@@ -69,7 +69,7 @@ describe("chat client", () => {
     canal = canalFalso();
     desligar = connectChat({ canal, meuNome: () => "ana", servidor: () => "http://srv:1" });
     useChat.getState().entrarNaSala(null);
-    useCall.setState({ sala: null, salaDeTexto: null });
+    useCall.setState({ room: null, textRoom: null });
   });
   afterEach(() => desligar());
 
@@ -115,7 +115,7 @@ describe("chat client", () => {
   });
 
   it("open text room choose the channel and ask to open it on the server", () => {
-    useCall.setState({ sala: null, salaDeTexto: null, salas: [canalDeTexto] });
+    useCall.setState({ room: null, textRoom: null, rooms: [canalDeTexto] });
     openTextRoom("MURAL", "1234");
     expect(useChat.getState().sala).toBe("MURAL");
     expect(useChat.getState().deFora).toBe(true);
@@ -128,17 +128,17 @@ describe("chat client", () => {
   });
 
   it("closing text room without call clears the reading and does not leave the drawer", () => {
-    useCall.setState({ sala: null, salaDeTexto: canalDeTexto });
+    useCall.setState({ room: null, textRoom: canalDeTexto });
     useChat.getState().espiarSala("MURAL");
     closeTextRoom();
-    expect(useCall.getState().salaDeTexto).toBeNull();
+    expect(useCall.getState().textRoom).toBeNull();
     expect(useChat.getState().sala).toBeNull();
     expect(useChat.getState().deFora).toBe(false);
     expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
   });
 
   it("closing text room with call returns the chat to the voice room", () => {
-    useCall.setState({ sala: room, salaDeTexto: canalDeTexto });
+    useCall.setState({ room: room, textRoom: canalDeTexto });
     useChat.getState().espiarSala("MURAL");
     closeTextRoom();
     expect(useChat.getState().sala).toBe("PATIO");
@@ -161,12 +161,12 @@ describe("chat client", () => {
       icon: "✎",
       tipo: "texto" as const,
     };
-    useCall.setState({ sala: null, salaDeTexto: MURAL });
+    useCall.setState({ room: null, textRoom: MURAL });
     useChat.getState().espiarSala("MURAL");
 
     peekChat("PATIO");
 
-    expect(useCall.getState().salaDeTexto).toBeNull();
+    expect(useCall.getState().textRoom).toBeNull();
     expect(useChat.getState().sala).toBe("PATIO");
     expect(useChat.getState().deFora).toBe(true);
     expect(canal.enviadas).toContainEqual({ type: "chat:espiar", sala: "PATIO" });
@@ -180,12 +180,12 @@ describe("chat client", () => {
       icon: "✎",
       tipo: "texto" as const,
     };
-    useCall.setState({ sala: room, salaDeTexto: MURAL });
+    useCall.setState({ room: room, textRoom: MURAL });
     useChat.getState().espiarSala("MURAL");
 
     peekChat("PATIO");
 
-    expect(useCall.getState().salaDeTexto).toBeNull();
+    expect(useCall.getState().textRoom).toBeNull();
     expect(useChat.getState().sala).toBe("PATIO");
     expect(useChat.getState().deFora).toBe(false);
     expect(useChat.getState().aberto).toBe(true);

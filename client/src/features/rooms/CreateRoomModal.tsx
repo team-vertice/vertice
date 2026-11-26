@@ -27,9 +27,9 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
   // Guest has no account to manage the room later: the server creates it
   // temporarily anyway, so the box is already locked. A local account can
   // choose, just like an account on the published server.
-  const modo = useCall((state) => state.modo);
-  const vpnDisponivel = useCall((state) => state.vpnDisponivel);
-  const account = useCall((state) => state.conta);
+  const modo = useCall((state) => state.mode);
+  const vpnDisponivel = useCall((state) => state.vpnAvailable);
+  const account = useCall((state) => state.account);
   const sempreTemporaria = !account;
   // Text room is a channel and does not disappear when emptied: it stays until it is deleted. As
   // guest cannot delete, creating text room requires account (in local mode

@@ -31,13 +31,13 @@ const profile = (permissions: string[]) =>
   }) as never;
 
 beforeEach(() => {
-  useCall.setState({ nome: "eu", perfil: profile([]) });
+  useCall.setState({ name: "eu", profile: profile([]) });
 });
 
 describe("moderation menu", () => {
   it("shows ban, server mute and server deafen to a moderator", () => {
     useCall.setState({
-      perfil: profile([
+      profile: profile([
         "banir_membros",
         "silenciar_membros",
         "ensurdecer_membros",
@@ -58,7 +58,7 @@ describe("moderation menu", () => {
   });
 
   it("sends the toggle the user chose", () => {
-    useCall.setState({ perfil: profile(["silenciar_membros"]) });
+    useCall.setState({ profile: profile(["silenciar_membros"]) });
     render(<MenuDeModeracao />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
     fireEvent.click(screen.getByTestId("moderacao-mutar"));
@@ -75,7 +75,7 @@ describe("moderation menu", () => {
 
   it("keeps the tag ban enabled for an offline account", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    useCall.setState({ perfil: profile(["banir_membros", "silenciar_membros"]) });
+    useCall.setState({ profile: profile(["banir_membros", "silenciar_membros"]) });
     render(<MenuDeModeracao />);
     const offline = target();
     offline.setAttribute("data-alvo-online", "0");

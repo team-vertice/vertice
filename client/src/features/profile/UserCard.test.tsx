@@ -50,7 +50,7 @@ const gerente = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useCall.setState({ perfil: gerente() });
+  useCall.setState({ profile: gerente() });
   useRoles.setState({
     roles: [CARGO],
     members: [],

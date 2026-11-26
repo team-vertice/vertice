@@ -292,8 +292,8 @@ export function ThemeStore({
   const unpublishTheme = useTheme((state) => state.unpublishTheme);
   const accountBusy = useTheme((state) => state.accountBusy);
   const accountError = useTheme((state) => state.accountError);
-  const accountId = useCall((state) => state.perfil?.id ?? null);
-  const modo = useCall((state) => state.modo);
+  const accountId = useCall((state) => state.profile?.id ?? null);
+  const modo = useCall((state) => state.mode);
   const [hostError, setHostError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const canPublish = modo === "local" && Boolean(getDesktopBridge()?.themes);

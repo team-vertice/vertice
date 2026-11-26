@@ -28,7 +28,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const codigoLido = useChat((state) => state.sala);
   const nomeDaSalaLida = useCall(
     (state) =>
-      state.salas.find((s) => s.code === codigoLido)?.name ?? codigoLido,
+      state.rooms.find((s) => s.code === codigoLido)?.name ?? codigoLido,
   );
   const { escolherAba, definirAviso, destacar, recolher } = useChat.getState();
   // Those who only read from the outside also stop reading when closing.
@@ -66,7 +66,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   useEffect(() => {
     if (!aberto) return;
     const chat = useChat.getState();
-    const voz = useCall.getState().sala?.code ?? null;
+    const voz = useCall.getState().room?.code ?? null;
     if (!chat.sala && voz) {
       chat.entrarNaSala(voz);
       requestHistory();

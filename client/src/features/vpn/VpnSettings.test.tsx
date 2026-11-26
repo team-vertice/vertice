@@ -180,7 +180,7 @@ describe("VPN settings tab", () => {
         listApps: vi.fn(),
       },
     };
-    useCall.setState({ modo: "local" });
+    useCall.setState({ mode: "local" });
     render(<ConfiguracaoDaVpn />);
     await vi.waitFor(() =>
       expect(screen.getByTestId("vpn-local-endereco")).toHaveValue(

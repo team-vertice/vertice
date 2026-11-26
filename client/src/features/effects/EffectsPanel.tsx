@@ -348,10 +348,10 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const aberto = Boolean(ancora);
   const [criando, setCriando] = useState(false);
   const list = useEffects((e) => e.list);
-  const room = useCall((e) => e.sala);
+  const room = useCall((e) => e.room);
   // Creating effect requires role permission in server mode; on site, everyone creates.
-  const modo = useCall((e) => e.modo);
-  const perfil = useCall((e) => e.perfil);
+  const modo = useCall((e) => e.mode);
+  const perfil = useCall((e) => e.profile);
   const podeAdicionar =
     modo === "local" ||
     Boolean(perfil?.owner) ||

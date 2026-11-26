@@ -13,11 +13,11 @@ const runtime = await import("@/lib/runtime");
 describe("AvisoDeReconexao", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useCall.setState({ situacao: "conectado" });
+    useCall.setState({ connection: "conectado" });
   });
 
   it("warns while the signaling channel is being re-established", () => {
-    useCall.setState({ situacao: "reconectando" });
+    useCall.setState({ connection: "reconectando" });
     render(<AvisoDeReconexao />);
     expect(screen.getByTestId("aviso-de-reconexao")).toHaveTextContent(
       "Sem conexão com o servidor. Reconectando…",
@@ -25,7 +25,7 @@ describe("AvisoDeReconexao", () => {
   });
 
   it("lets the person force an attempt without waiting", async () => {
-    useCall.setState({ situacao: "reconectando" });
+    useCall.setState({ connection: "reconectando" });
     render(<AvisoDeReconexao />);
     await userEvent.click(screen.getByRole("button", { name: "Tentar agora" }));
     expect(runtime.reconectarAgora).toHaveBeenCalledOnce();

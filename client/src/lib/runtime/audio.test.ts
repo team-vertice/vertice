@@ -65,7 +65,7 @@ describe("microphone in calls", () => {
     microphoneState.processed = null;
     captureDevice.mockResolvedValue({ stream: STREAM });
     useAudio.setState({ muted: false, deafened: false, microphoneBeforeDeafening: true });
-    useCall.setState({ sala: null });
+    useCall.setState({ room: null });
   });
 
   it("the default is unmuted — the call is not muted", () => {
@@ -73,7 +73,7 @@ describe("microphone in calls", () => {
   });
 
   it("entering unmuted opens the capture: no 'unmuted' and no audio", async () => {
-    useCall.setState({ sala: ROOM });
+    useCall.setState({ room: ROOM });
     const { actions, events } = create();
     await actions.applyMicrophoneInRoom();
 
@@ -84,7 +84,7 @@ describe("microphone in calls", () => {
   });
 
   it("entering muted does not open the microphone", async () => {
-    useCall.setState({ sala: ROOM });
+    useCall.setState({ room: ROOM });
     useAudio.setState({ muted: true });
     const { actions, events } = create();
     await actions.applyMicrophoneInRoom();
@@ -94,7 +94,7 @@ describe("microphone in calls", () => {
   });
 
   it("without permission, the room warns and is muted (without promising audio that doesn't exist)", async () => {
-    useCall.setState({ sala: ROOM });
+    useCall.setState({ room: ROOM });
     captureDevice.mockRejectedValue(new Error("denied"));
     const { actions, events } = create();
     await actions.applyMicrophoneInRoom();
@@ -117,7 +117,7 @@ describe("microphone in calls", () => {
   });
 
   it("inside the call, unmuting opens the microphone for real", async () => {
-    useCall.setState({ sala: ROOM });
+    useCall.setState({ room: ROOM });
     useAudio.setState({ muted: true });
     const { actions, events } = create();
     await actions.toggleMicrophone();
@@ -130,7 +130,7 @@ describe("microphone in calls", () => {
   });
 
   it("muting closes the capture and maintains the preference for the next call", async () => {
-    useCall.setState({ sala: ROOM });
+    useCall.setState({ room: ROOM });
     const { actions, events } = create();
     await actions.applyMicrophoneInRoom();
     await actions.toggleMicrophone();

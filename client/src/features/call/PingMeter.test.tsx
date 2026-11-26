@@ -5,7 +5,7 @@ import { MedidorDePing } from "./PingMeter";
 
 describe("medidor de ping", () => {
   beforeEach(() =>
-    useCall.setState({ latencia: null, situacao: "conectado" }),
+    useCall.setState({ latency: null, connection: "conectado" }),
   );
 
   it("says it hasn't measured yet, instead of showing zero", () => {
@@ -14,14 +14,14 @@ describe("medidor de ping", () => {
   });
 
   it("mostra o tempo medido", () => {
-    useCall.setState({ latencia: 42 });
+    useCall.setState({ latency: 42 });
     render(<MedidorDePing />);
     expect(screen.getByTestId("ping")).toHaveTextContent("42 ms");
   });
 
   it("classifies quality by range", () => {
     const qualidadeDe = (ms: number) => {
-      useCall.setState({ latencia: ms });
+      useCall.setState({ latency: ms });
       const { unmount } = render(<MedidorDePing />);
       const value = screen.getByTestId("ping").dataset.qualidade;
       unmount();
@@ -33,13 +33,13 @@ describe("medidor de ping", () => {
   });
 
   it("does not pretend to be sub-millisecond accurate", () => {
-    useCall.setState({ latencia: 0 });
+    useCall.setState({ latency: 0 });
     render(<MedidorDePing />);
     expect(screen.getByTestId("ping")).toHaveTextContent("<1 ms");
   });
 
   it("explains the number to anyone who passes the pointer", () => {
-    useCall.setState({ latencia: 42 });
+    useCall.setState({ latency: 42 });
     render(<MedidorDePing />);
     expect(screen.getByTestId("ping")).toHaveAttribute(
       "title",
@@ -48,7 +48,7 @@ describe("medidor de ping", () => {
   });
 
   it("deletes the measurement when the connection drops, so as not to lie", () => {
-    useCall.setState({ latencia: 42, situacao: "reconectando" });
+    useCall.setState({ latency: 42, connection: "reconectando" });
     render(<MedidorDePing />);
     expect(screen.getByTestId("ping").className).toContain("is-parada");
   });

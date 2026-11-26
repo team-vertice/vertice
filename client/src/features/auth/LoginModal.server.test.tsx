@@ -44,18 +44,18 @@ describe("DentroModal on the published server", () => {
     vi.clearAllMocks();
     useIdentity.setState({ saving: false, error: null });
     useCall.setState({
-      modo: "servidor",
-      autenticado: true,
-      conta: true,
-      nome: "marina",
-      perfil,
+      mode: "servidor",
+      authenticated: true,
+      account: true,
+      name: "marina",
+      profile: perfil,
       google: false,
       googleClientId: null,
-      convidados: false,
-      senhaMinima: 8,
-      sessaoExpirada: null,
-      erroDeAutenticacao: null,
-      entrandoSozinho: false,
+      guests: false,
+      minimumPasswordLength: 8,
+      sessionExpired: null,
+      authenticationError: null,
+      enteringAlone: false,
     });
   });
 
@@ -77,14 +77,14 @@ describe("DentroModal on the published server", () => {
   });
 
   it("with guests, the tab is gone after signing in to an account", () => {
-    useCall.setState({ convidados: true });
+    useCall.setState({ guests: true });
     render(<EntradaModal aberto aoFechar={() => {}} />);
     expect(screen.queryByTestId("aba-convidado")).not.toBeInTheDocument();
   });
 
   it("guest does not get the identity editor", () => {
     useCall.setState({
-      perfil: {
+      profile: {
         id: null,
         userName: "visita",
         owner: false,
@@ -102,9 +102,9 @@ describe("DentroModal on the published server", () => {
 
   it("expired session appears as a notice in the entry", () => {
     useCall.setState({
-      autenticado: false,
-      perfil: null,
-      sessaoExpirada: "Sua sessão expirou. Entre de novo.",
+      authenticated: false,
+      profile: null,
+      sessionExpired: "Sua sessão expirou. Entre de novo.",
     });
     render(<EntradaModal />);
     expect(screen.getByTestId("sessao-expirada")).toHaveTextContent(
@@ -113,7 +113,7 @@ describe("DentroModal on the published server", () => {
   });
 
   it("the tab account requires the minimum server password", async () => {
-    useCall.setState({ autenticado: false, perfil: null });
+    useCall.setState({ authenticated: false, profile: null });
     render(<EntradaModal aberto aoFechar={() => {}} />);
     await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
     await userEvent.type(screen.getByTestId("entrada-senha"), "123");
@@ -122,7 +122,7 @@ describe("DentroModal on the published server", () => {
   });
 
   it("shows nickname and saves display name", async () => {
-    useCall.setState({ perfil: { ...perfil, displayName: "Marina Costa" } });
+    useCall.setState({ profile: { ...perfil, displayName: "Marina Costa" } });
     render(<EntradaModal aberto aoFechar={() => {}} />);
 
     expect(screen.getByTestId("conta-resumo")).toHaveTextContent("Marina Costa");
@@ -142,7 +142,7 @@ describe("DentroModal on the published server", () => {
 
   it("change login with password, within the deadline", async () => {
     useCall.setState({
-      perfil: {
+      profile: {
         ...perfil,
         hasPassword: true,
         usernameChange: { days: 30, nextChangeAt: null, daysLeft: 0 },
@@ -170,7 +170,7 @@ describe("DentroModal on the published server", () => {
   it("with a deadline in progress, login is stuck and the date appears", () => {
     const proximaEm = new Date("2026-03-10T12:00:00Z").getTime();
     useCall.setState({
-      perfil: { ...perfil, usernameChange: { days: 30, nextChangeAt: proximaEm, daysLeft: 12 } },
+      profile: { ...perfil, usernameChange: { days: 30, nextChangeAt: proximaEm, daysLeft: 12 } },
     });
     render(<EntradaModal aberto aoFechar={() => {}} />);
 
@@ -185,7 +185,7 @@ describe("DentroModal on the published server", () => {
 
   it("account without password (Google only) changes login without asking for password", () => {
     useCall.setState({
-      perfil: {
+      profile: {
         ...perfil,
         hasPassword: false,
         usernameChange: { days: 30, nextChangeAt: null, daysLeft: 0 },

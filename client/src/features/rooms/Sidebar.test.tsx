@@ -150,7 +150,7 @@ describe("list of rooms with participants", () => {
     vi.clearAllMocks();
     localStorage.clear();
     useGroups.setState({ layout: LAYOUT, canEdit: true, received: true });
-    useCall.setState({ modo: "servidor", salas: rooms, sala: null, nome: "ana", meuId: "1", perfil: null });
+    useCall.setState({ mode: "servidor", rooms: rooms, room: null, name: "ana", myId: "1", profile: null });
     useChat.setState({ deFora: false, sala: null });
   });
 
@@ -169,7 +169,7 @@ describe("list of rooms with participants", () => {
     fireEvent.click(screen.getByTestId("open-themes"));
     expect(abrir).toHaveBeenCalledOnce();
 
-    useCall.setState({ modo: "local" });
+    useCall.setState({ mode: "local" });
     rerender(
       <BarraLateral
         aoAbrirConta={() => {}}
@@ -191,7 +191,7 @@ describe("list of rooms with participants", () => {
 
   it("changes the status and keeps it in the browser", () => {
     vi.mocked(runtime.alterarStatus).mockImplementation((status) =>
-      useCall.getState().definirStatus(status),
+      useCall.getState().setStatus(status),
     );
     montar();
     const picker = screen.getByTestId("status-picker");
@@ -210,7 +210,7 @@ describe("list of rooms with participants", () => {
 
   it("shows the account image in the footer when there is one", () => {
     useCall.setState({
-      perfil: {
+      profile: {
         id: "1",
         userName: "ana",
         displayName: "Ana",
@@ -280,7 +280,7 @@ describe("list of rooms with participants", () => {
 
   it("room that is not in the layout appears in No group", () => {
     useCall.setState({
-      salas: [
+      rooms: [
         ...rooms,
         { code: "NOVA", name: "Nova", description: "", icon: "✦", count: 0 },
       ],
@@ -294,7 +294,7 @@ describe("list of rooms with participants", () => {
 
   it("dragging a participant to another voice room sends the move", () => {
     useCall.setState({
-      perfil: {
+      profile: {
         id: "1",
         userName: "ana",
         displayName: "ana",
@@ -452,7 +452,7 @@ describe("list of rooms with participants", () => {
 
   it("the call room and the room being read are both highlighted", () => {
     useCall.setState({
-      sala: { code: "PATIO", name: "Pátio", description: "", icon: "⌁", tipo: "voz" },
+      room: { code: "PATIO", name: "Pátio", description: "", icon: "⌁", tipo: "voz" },
     });
     useChat.setState({ deFora: true, sala: "ESTUDIO" });
     montar();
@@ -530,7 +530,7 @@ describe("list of rooms with participants", () => {
   it("in local mode, guest does not organize and account created in the app does", () => {
     // Before the server response, the right comes from the profile.
     useGroups.setState({ layout: LAYOUT, canEdit: false, received: false });
-    useCall.setState({ modo: "local", conta: false });
+    useCall.setState({ mode: "local", account: false });
     montar();
     expect(screen.queryByTestId("alca-PATIO")).toBeNull();
     expect(screen.queryByTestId("novo-grupo")).toBeNull();
@@ -538,7 +538,7 @@ describe("list of rooms with participants", () => {
 
   it("in local mode, the account created in the app can organize", () => {
     useGroups.setState({ layout: LAYOUT, canEdit: false, received: false });
-    useCall.setState({ modo: "local", conta: true });
+    useCall.setState({ mode: "local", account: true });
     montar();
     expect(screen.getByTestId("alca-PATIO")).toBeInTheDocument();
     expect(screen.getByTestId("novo-grupo")).toBeInTheDocument();
@@ -632,7 +632,7 @@ describe("list of rooms with participants", () => {
       desktop: true,
       platform: "linux",
     };
-    useCall.setState({ modo: "local" });
+    useCall.setState({ mode: "local" });
     const abrir = vi.fn();
     render(
       <BarraLateral

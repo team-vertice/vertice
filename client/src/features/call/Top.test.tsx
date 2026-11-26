@@ -35,7 +35,7 @@ const montar = () => render(<Topo aoAvisar={() => {}} />);
 
 describe("room header", () => {
   beforeEach(() => {
-    useCall.setState({ sala: null, salaDeTexto: null, salas: [PATIO, ESTUDIO] });
+    useCall.setState({ room: null, textRoom: null, rooms: [PATIO, ESTUDIO] });
     useChat.setState({
       deFora: false,
       sala: null,
@@ -60,7 +60,7 @@ describe("room header", () => {
   });
 
   it("reading another room from within a call, shows both", () => {
-    useCall.setState({ sala: NA_CHAMADA });
+    useCall.setState({ room: NA_CHAMADA });
     useChat.setState({ deFora: true, sala: "ESTUDIO" });
     montar();
     expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Estúdio");
@@ -68,13 +68,13 @@ describe("room header", () => {
   });
 
   it("on the welcome screen the people action replaces the chat one, even with an active call", () => {
-    useCall.setState({ sala: NA_CHAMADA });
+    useCall.setState({ room: NA_CHAMADA });
     render(<Topo aoAvisar={() => {}} inicio />);
     expect(screen.getByTestId("acao-mobile-pessoas")).toBeInTheDocument();
   });
 
   it("in the call itself, it shows the code to invite", () => {
-    useCall.setState({ sala: NA_CHAMADA });
+    useCall.setState({ room: NA_CHAMADA });
     montar();
     expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Pátio");
     expect(screen.getByText("sala de voz ativa")).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("room header", () => {
   });
 
   it("mobile: inside the voice room the action becomes chat", () => {
-    useCall.setState({ sala: NA_CHAMADA });
+    useCall.setState({ room: NA_CHAMADA });
     render(<Topo aoAvisar={() => {}} />);
 
     expect(screen.queryByTestId("acao-mobile-pessoas")).toBeNull();

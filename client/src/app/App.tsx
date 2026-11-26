@@ -101,14 +101,14 @@ export function App() {
   const [inicio, setInicio] = useState(true);
   const [pessoasNoInicio, setPessoasNoInicio] = useState(false);
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
-  const room = useCall((state) => state.sala);
-  const salaDeTexto = useCall((state) => state.salaDeTexto);
-  const rooms = useCall((state) => state.salas);
-  const autenticado = useCall((state) => state.autenticado);
-  const perfil = useCall((state) => state.perfil);
+  const room = useCall((state) => state.room);
+  const salaDeTexto = useCall((state) => state.textRoom);
+  const rooms = useCall((state) => state.rooms);
+  const autenticado = useCall((state) => state.authenticated);
+  const perfil = useCall((state) => state.profile);
   // The recovery screen owns the window while the server is unreachable: the
   // login modal behind it would only invite an attempt that cannot work.
-  const semConexao = useCall((state) => state.situacao === "sem-conexao");
+  const semConexao = useCall((state) => state.connection === "sem-conexao");
   const chatDestacado = useChat((state) => state.destacado);
   const stageDetached = useStreaming((state) => state.stageDetached);
   const lendoDeFora = useChat((state) => state.deFora);
@@ -181,7 +181,7 @@ export function App() {
     void useTheme.getState().load();
   }, []);
 
-  const perfilId = useCall((state) => state.perfil?.id ?? null);
+  const perfilId = useCall((state) => state.profile?.id ?? null);
   useEffect(() => {
     let alive = true;
     const refresh = () => {
@@ -215,7 +215,7 @@ export function App() {
     () =>
       connectChat({
         canal: canalDeSinalizacao(),
-        meuNome: () => useCall.getState().nome,
+        meuNome: () => useCall.getState().name,
         servidor: serverHttpAddress,
       }),
     [],
@@ -288,7 +288,7 @@ export function App() {
       if (!codigo) return;
       const alvo = useCall
         .getState()
-        .salas.find((item) => item.code === String(codigo).toUpperCase());
+        .rooms.find((item) => item.code === String(codigo).toUpperCase());
       setInicio(false);
       if (alvo?.tipo === "texto") openTextRoom(alvo.code);
       else entrarNaSala(String(codigo).toUpperCase());
@@ -304,7 +304,7 @@ export function App() {
     if (!codigo) return;
     const alvo = useCall
       .getState()
-      .salas.find((item) => item.code === codigo.toUpperCase());
+      .rooms.find((item) => item.code === codigo.toUpperCase());
     setInicio(false);
     if (alvo?.tipo === "texto") openTextRoom(alvo.code);
     else entrarNaSala(codigo.toUpperCase());
@@ -319,10 +319,10 @@ export function App() {
   const abrirNotificacao = useCallback((item: AppNotification) => {
     if (!item.room) return;
     setInicio(false);
-    if (useCall.getState().sala?.code === item.room.code) return;
+    if (useCall.getState().room?.code === item.room.code) return;
     const alvo = useCall
       .getState()
-      .salas.find((sala) => sala.code === item.room?.code);
+      .rooms.find((sala) => sala.code === item.room?.code);
     if (alvo?.tipo === "texto") openTextRoom(alvo.code);
     else if (alvo) entrarNaSala(alvo.code);
   }, []);
@@ -346,9 +346,9 @@ export function App() {
   // active — so only close the drawer here.
   const irParaInicio = useCallback(() => {
     const chamada = useCall.getState();
-    if (chamada.salaDeTexto) closeTextRoom();
+    if (chamada.textRoom) closeTextRoom();
     else if (useChat.getState().deFora) stopPeeking();
-    else if (!chamada.sala) leaveChat();
+    else if (!chamada.room) leaveChat();
     useChat.getState().fechar();
     setInicio(true);
     document

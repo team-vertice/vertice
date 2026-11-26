@@ -40,7 +40,7 @@ async function copiar(texto: string) {
 
 export function LocalVpnSection() {
   const { t } = useTranslation();
-  const modo = useCall((state) => state.modo);
+  const modo = useCall((state) => state.mode);
   const local = useLocalVpn();
   const [endereco, setEndereco] = useState(local.roomName ?? "");
   const [senha, setSenha] = useState(local.password ?? "");

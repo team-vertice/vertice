@@ -10,7 +10,7 @@ import { useCall } from "@/stores/call";
  */
 export function AvisoDeReconexao() {
   const { t } = useTranslation();
-  const situacao = useCall((state) => state.situacao);
+  const situacao = useCall((state) => state.connection);
 
   if (situacao !== "reconectando") return null;
 

@@ -16,7 +16,7 @@ import type { RoomSummary } from "@/types/signaling-internal";
  */
 export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
   const { t } = useTranslation();
-  const minha = useCall((state) => state.sala);
+  const minha = useCall((state) => state.room);
   const people = room.participantes ?? [];
 
   return (

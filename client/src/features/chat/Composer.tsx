@@ -119,21 +119,21 @@ export function Compositor() {
   }, [comando?.inicio, comando?.prefix, salaDoChat, typedPrefix]);
 
   const podeConversar = useCall((state) => {
-    if (state.modo === "local") return true;
+    if (state.mode === "local") return true;
     // The list is resent with each permission change; the object in the room comes from
     // `room-joined` and may be old. The list rules.
-    const resumo = state.salas.find((item) => item.code === salaDoChat);
+    const resumo = state.rooms.find((item) => item.code === salaDoChat);
     if (resumo) return resumo.podeConversar !== false;
-    if (state.sala && state.sala.code === salaDoChat)
-      return state.sala.podeConversar !== false;
+    if (state.room && state.room.code === salaDoChat)
+      return state.room.podeConversar !== false;
     return true;
   });
   const podeAnexar = useCall((state) => {
-    if (state.modo === "local") return true;
-    const resumo = state.salas.find((item) => item.code === salaDoChat);
+    if (state.mode === "local") return true;
+    const resumo = state.rooms.find((item) => item.code === salaDoChat);
     if (resumo) return resumo.podeAnexar !== false;
-    if (state.sala && state.sala.code === salaDoChat)
-      return state.sala.podeAnexar !== false;
+    if (state.room && state.room.code === salaDoChat)
+      return state.room.podeAnexar !== false;
     return true;
   });
 

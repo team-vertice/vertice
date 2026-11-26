@@ -34,14 +34,14 @@ const message = (extra: Partial<ChatMessage> = {}): ChatMessage => ({
 
 function open({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } = {}) {
   useCall.setState({
-    modo: "servidor",
-    autenticado: true,
-    conta: true,
-    nome: "marina",
-    meuId: "eu",
-    sala: null,
-    salaDeTexto: { ...ROOM, ...sala },
-    salas: [
+    mode: "servidor",
+    authenticated: true,
+    account: true,
+    name: "marina",
+    myId: "eu",
+    room: null,
+    textRoom: { ...ROOM, ...sala },
+    rooms: [
       {
         code: "MURAL",
         name: "Mural",

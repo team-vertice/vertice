@@ -67,8 +67,8 @@ describe("gaveta do chat", () => {
     vi.clearAllMocks();
     usePeople.setState({ lists: {}, loading: {}, error: {} });
     useCall.setState({
-      nome: "ana",
-      salas: [{ code: "ESTUDIO", name: "Estúdio", description: "", icon: "x", count: 0, participantes: [] }],
+      name: "ana",
+      rooms: [{ code: "ESTUDIO", name: "Estúdio", description: "", icon: "x", count: 0, participantes: [] }],
     });
   });
 
@@ -190,7 +190,7 @@ describe("gaveta do chat", () => {
   it("a room moderator can delete someone else's message", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     useCall.setState({
-      salas: [
+      rooms: [
         {
           code: "PATIO",
           name: "Pátio",
@@ -265,7 +265,7 @@ describe("gaveta do chat", () => {
     });
 
     it("fix, delete the message itself and upload files, like inside", () => {
-      useCall.setState({ nome: "bia" });
+      useCall.setState({ name: "bia" });
       espiar([item("a", { texto: "da bia", autor: "bia" })]);
       expect(screen.getByTestId("pin-a")).toBeInTheDocument();
       expect(screen.getByTestId("deleteMessage-a")).toBeInTheDocument();

@@ -59,7 +59,7 @@ export function connectChat(newItem: ChatLink): () => void {
         return;
       case "retomado": {
         // Messages may have arrived during the fall: ask for everything again.
-        const aberta = useCall.getState().salaDeTexto;
+        const aberta = useCall.getState().textRoom;
         if (aberta && chat().sala === aberta.code) {
           // Text room: reopen the channel (the reading session died with the
           // connection) with the password that has already been used.
@@ -77,9 +77,9 @@ export function connectChat(newItem: ChatLink): () => void {
       }
       case "rooms": {
         // The room I only read in disappeared from the list: there is nothing left to read.
-        const text = useCall.getState().salaDeTexto;
+        const text = useCall.getState().textRoom;
         if (text && !message.rooms.some((r) => r.code === text.code)) {
-          useCall.getState().definirSalaDeTexto(null);
+          useCall.getState().setTextRoom(null);
           if (chat().deFora) stopPeeking();
           return;
         }
@@ -152,10 +152,10 @@ export function leaveChat(): void {
  * server checks access/password and responds `sala-aberta`.
  */
 export function openTextRoom(codigo: string, password?: string): void {
-  const room = useCall.getState().salas.find((item) => item.code === codigo);
+  const room = useCall.getState().rooms.find((item) => item.code === codigo);
   if (!room || room.tipo !== "texto") return;
   if (password) textPasswords.set(codigo, password);
-  useCall.getState().fecharPedidoDeSenha();
+  useCall.getState().closePasswordPrompt();
   // The history is only included if the room is already chosen on the client's side.
   useChat.getState().espiarSala(codigo);
   useChat.getState().fechar();
@@ -167,9 +167,9 @@ export function openTextRoom(codigo: string, password?: string): void {
  */
 export function closeTextRoom(): void {
   const call = useCall.getState();
-  if (!call.salaDeTexto) return;
-  call.definirSalaDeTexto(null);
-  const voice = call.sala?.code ?? null;
+  if (!call.textRoom) return;
+  call.setTextRoom(null);
+  const voice = call.room?.code ?? null;
   // Without a voice room, the chat will no longer have a room at all — and the drawer will not
   // reappears showing the channel you just closed.
   if (useChat.getState().deFora) link?.canal.enviar({ type: "chat:parar-de-espiar" });
@@ -187,8 +187,8 @@ export function peekChat(codigo: string): void {
   // The drawer takes the place of the text room, if there was one open: the panel
   // central and the drawer show different chats, and the central one would have the
   // wrong (the title of one and the messages of the other).
-  if (call.salaDeTexto) call.definirSalaDeTexto(null);
-  if (call.sala?.code === codigo) {
+  if (call.textRoom) call.setTextRoom(null);
+  if (call.room?.code === codigo) {
     // It's the room I'm in: her chat instead of any outside reading.
     if (useChat.getState().deFora) stopPeeking();
     useChat.getState().abrir();
@@ -204,7 +204,7 @@ export function peekChat(codigo: string): void {
  */
 export function stopPeeking(): void {
   link?.canal.enviar({ type: "chat:parar-de-espiar" });
-  const minha = useCall.getState().sala?.code ?? null;
+  const minha = useCall.getState().room?.code ?? null;
   useChat.getState().entrarNaSala(minha);
   if (minha) requestHistory();
   else useChat.getState().fechar();

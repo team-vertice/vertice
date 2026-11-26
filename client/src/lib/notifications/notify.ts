@@ -81,7 +81,7 @@ export interface MencaoRecebida {
 
 export function notifyIfNeeded(message: ChatMessage): void {
   if (!useAudio.getState().notifications) return;
-  const { nome: name, sala: room, participantes, perfil } = useCall.getState();
+  const { name, room, participants: participantes, profile: perfil } = useCall.getState();
   const chat = useChat.getState();
   // Only what comes from the room I'm in, or what arrived in the chat I'm reading.
   if (!room || chat.sala !== room.code) return;

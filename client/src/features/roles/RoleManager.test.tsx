@@ -61,9 +61,9 @@ describe("GerenciadorDeCargos", () => {
     vi.clearAllMocks();
     useRoles.getState().clear();
     useCall.setState({
-      modo: "servidor",
-      autenticado: true,
-      perfil: perfilDono,
+      mode: "servidor",
+      authenticated: true,
+      profile: perfilDono,
     });
     useRoles.setState({
       roles: [admin, member],
@@ -89,14 +89,14 @@ describe("GerenciadorDeCargos", () => {
   });
 
   it("those who don't manage roles don't open the screen", () => {
-    useCall.setState({ perfil: perfilMembro });
+    useCall.setState({ profile: perfilMembro });
     render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
     expect(screen.queryByTestId("modal-cargos")).not.toBeInTheDocument();
   });
 
   it("scrolling on the level appears locked for editing", async () => {
     useCall.setState({
-      perfil: { ...perfilDono, owner: false, permissions: ["gerenciar_cargos"] },
+      profile: { ...perfilDono, owner: false, permissions: ["gerenciar_cargos"] },
     });
     useRoles.setState({ myMaxRole: 80 });
     render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);

@@ -7,25 +7,25 @@ import { useCall } from "@/stores/call";
 
 export function SenhaDaSalaModal() {
   const { t } = useTranslation();
-  const pedido = useCall((state) => state.salaPedindoSenha);
-  const close = useCall((state) => state.fecharPedidoDeSenha);
-  const rooms = useCall((state) => state.salas);
+  const pedido = useCall((state) => state.roomAskingPassword);
+  const close = useCall((state) => state.closePasswordPrompt);
+  const rooms = useCall((state) => state.rooms);
   const [password, setSenha] = useState("");
 
   // Each order starts with a clean field, even after making a mistake.
-  useEffect(() => setSenha(""), [pedido?.codigo, pedido?.tentativaErrada]);
+  useEffect(() => setSenha(""), [pedido?.code, pedido?.wrongAttempt]);
 
   if (!pedido) return null;
 
   const name =
-    rooms.find((room) => room.code === pedido.codigo)?.name ?? pedido.codigo;
+    rooms.find((room) => room.code === pedido.code)?.name ?? pedido.code;
 
   const join = (event: FormEvent) => {
     event.preventDefault();
     if (!password) return;
     // Text room is a channel: open to read and write, without joining the call.
-    if (pedido.texto) openTextRoom(pedido.codigo, password);
-    else entrarNaSala(pedido.codigo, password);
+    if (pedido.text) openTextRoom(pedido.code, password);
+    else entrarNaSala(pedido.code, password);
   };
 
   return (
@@ -48,7 +48,7 @@ export function SenhaDaSalaModal() {
           data-testid="senha-para-entrar"
           onChange={(event) => setSenha(event.target.value)}
         />
-        {pedido.tentativaErrada && (
+        {pedido.wrongAttempt && (
           <p className="modal-hint" role="alert" data-testid="senha-incorreta">
             {t("rooms.password.wrong")}
           </p>
@@ -63,7 +63,7 @@ export function SenhaDaSalaModal() {
             disabled={!password}
             data-testid="confirmar-senha-da-sala"
           >
-            {pedido.texto
+            {pedido.text
               ? t("rooms.password.open")
               : t("rooms.password.enter")}
           </button>

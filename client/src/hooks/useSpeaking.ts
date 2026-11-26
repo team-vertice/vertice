@@ -14,7 +14,7 @@ const same = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
  * talk: without this the entire room would render ten times per second for nothing.
  */
 export function useSpeaking(): ReadonlySet<string> {
-  const participantes = useCall((state) => state.participantes);
+  const participantes = useCall((state) => state.participants);
   const muted = useAudio((state) => state.muted);
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(new Set());
 

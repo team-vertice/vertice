@@ -26,7 +26,7 @@ describe("effects panel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useEffects.setState({ list: [], loaded: true, playing: {} });
-    useCall.setState({ sala: { code: "X", name: "x", description: "", icon: "" } });
+    useCall.setState({ room: { code: "X", name: "x", description: "", icon: "" } });
   });
 
   it("closed, does not render anything", () => {
@@ -61,7 +61,7 @@ describe("effects panel", () => {
   });
 
   it("without room, effects are disabled", () => {
-    useCall.setState({ sala: null });
+    useCall.setState({ room: null });
     useEffects.setState({ list: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect((screen.getByTestId("efeito-a") as HTMLButtonElement).disabled).toBe(true);

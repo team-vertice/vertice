@@ -123,7 +123,7 @@ export function CartaoDeUsuario() {
     };
   }, [aberto]);
 
-  const perfil = useCall((state) => state.perfil);
+  const perfil = useCall((state) => state.profile);
   const cargosDoSistema = useRoles((state) => state.roles);
   const membros = useRoles((state) => state.members);
   const meuCargoMaximo = useRoles((state) => state.myMaxRole);

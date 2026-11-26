@@ -42,11 +42,11 @@ export function ControlesDaChamada({
 }: Props) {
   const { t } = useTranslation();
   const { muted: mudo, deafened: surdo } = useAudio();
-  const { situacao, sala: room } = useCall();
-  const mudoServidor = useCall((state) => state.mudoServidor);
-  const surdoServidor = useCall((state) => state.surdoServidor);
+  const { connection: situacao, room } = useCall();
+  const mudoServidor = useCall((state) => state.serverMuted);
+  const surdoServidor = useCall((state) => state.serverDeafened);
   const resumo = useCall((state) =>
-    state.salas.find((item) => item.code === state.sala?.code),
+    state.rooms.find((item) => item.code === state.room?.code),
   );
   const podeFalar = (resumo ?? room)?.podeFalar !== false;
   const podeCamera = (resumo ?? room)?.podeCamera !== false;

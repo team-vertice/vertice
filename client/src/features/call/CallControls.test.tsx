@@ -25,7 +25,7 @@ describe("ControlesDaChamada", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAudio.setState({ muted: true, deafened: false });
-    useCall.setState({ situacao: "conectado", sala: room });
+    useCall.setState({ connection: "conectado", room: room });
     useStreaming.setState({ sharing: false });
     useCamera.setState({ enabled: false, local: null, remoteStreams: {} });
   });
@@ -72,14 +72,14 @@ describe("ControlesDaChamada", () => {
   });
 
   it("shows the connection status in words", () => {
-    useCall.setState({ situacao: "reconectando" });
+    useCall.setState({ connection: "reconectando" });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     expect(screen.getByTestId("situacao")).toHaveTextContent("Reconectando...");
     expect(screen.getByTestId("detalhe-da-situacao")).toHaveTextContent("microfone desligado");
   });
 
   it("without a room there is nothing to share and nowhere to leave", () => {
-    useCall.setState({ sala: null });
+    useCall.setState({ room: null });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     expect(screen.getByTestId("botao-tela")).toBeDisabled();
     expect(screen.getByTestId("botao-sair")).toBeDisabled();

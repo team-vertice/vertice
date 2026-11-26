@@ -20,7 +20,7 @@ import { useFileDrag } from "./useFileDrag";
  */
 export function SalaDeTexto() {
   const { t } = useTranslation();
-  const room = useCall((state) => state.salaDeTexto);
+  const room = useCall((state) => state.textRoom);
   const aba = useChat((state) => state.aba);
   const quantosFixados = useChat((state) => state.fixados.length);
   const notice = useChat((state) => state.aviso);

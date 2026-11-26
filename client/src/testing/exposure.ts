@@ -37,10 +37,10 @@ export function expor(): void {
 
   alvo.state = {
     get authenticated() {
-      return useCall.getState().autenticado;
+      return useCall.getState().authenticated;
     },
     get room() {
-      return useCall.getState().sala;
+      return useCall.getState().room;
     },
     get muted() {
       return useAudio.getState().muted;
@@ -70,7 +70,7 @@ export function expor(): void {
       return appliedChain();
     },
     get reconectando() {
-      return useCall.getState().situacao === "reconectando";
+      return useCall.getState().connection === "reconectando";
     },
     get socket() {
       return internos().sinalizacao.socket;
@@ -97,7 +97,7 @@ export function expor(): void {
  * Map with the old names (connection/remoteStream) that the routes read.
  */
     get peers() {
-      const names = useCall.getState().participantes;
+      const names = useCall.getState().participants;
       return new Map(
         internos()
           .pares.list()

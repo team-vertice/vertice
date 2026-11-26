@@ -20,7 +20,7 @@ function ponteFalsa() {
 }
 
 describe("desktop title bar", () => {
-  beforeEach(() => useCall.setState({ sala: null }));
+  beforeEach(() => useCall.setState({ room: null }));
   afterEach(() => {
     delete (window as { vertice?: unknown }).vertice;
     document.body.classList.remove("com-barra-de-titulo");
@@ -39,7 +39,7 @@ describe("desktop title bar", () => {
     expect(barra).toHaveTextContent("Vértice");
     expect(screen.getByTestId("titulo-versao")).toHaveTextContent(`v${version}`);
     expect(screen.queryByTestId("titulo-da-janela-sala")).toBeNull();
-    act(() => useCall.setState({ sala: room }));
+    act(() => useCall.setState({ room: room }));
     expect(screen.getByTestId("titulo-da-janela-sala")).toHaveTextContent("Pátio");
     // Reserve space: the rest of the app drops down to avoid being under the bar.
     expect(document.body.classList.contains("com-barra-de-titulo")).toBe(true);

@@ -209,7 +209,7 @@ function EffectOnCard({ effect }: { effect?: EffectOnCardType }) {
 
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const { t } = useTranslation();
-  const { participantes, nome: name, sala: room, meuId, perfil } = useCall();
+  const { participants: participantes, name, room, myId: meuId, profile: perfil } = useCall();
   const vpnCode = useVpn((state) => state.code);
   const vpnPhase = useVpn((state) => state.phase);
   const vpnIp = useVpn((state) => state.ownIp);

@@ -93,7 +93,7 @@ export function ligarEfeitos(newItem: Ligacao): () => void {
     }
   });
   // Already authenticated when the connection is created (e.g. recharging the module): order now.
-  if (useCall.getState().autenticado) pedirLista();
+  if (useCall.getState().authenticated) pedirLista();
   return () => {
     desligar();
     if (ligacao === newItem) ligacao = null;

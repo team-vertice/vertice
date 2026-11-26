@@ -33,9 +33,9 @@ export function Topo({
   inicio = false,
 }: Props) {
   const { t } = useTranslation();
-  const room = useCall((state) => state.sala);
-  const salaDeTexto = useCall((state) => state.salaDeTexto);
-  const rooms = useCall((state) => state.salas);
+  const room = useCall((state) => state.room);
+  const salaDeTexto = useCall((state) => state.textRoom);
+  const rooms = useCall((state) => state.rooms);
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
   const chatAberto = useChat((state) => state.aberto);

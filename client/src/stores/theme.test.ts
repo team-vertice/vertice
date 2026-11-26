@@ -27,7 +27,7 @@ const baseDraft = {
 describe("theme store", () => {
   beforeEach(async () => {
     localStorage.clear();
-    useCall.setState({ perfil: null });
+    useCall.setState({ profile: null });
     useTheme.setState({
       ready: false,
       themes: [],

@@ -18,8 +18,8 @@ import { useCall } from "@/stores/call";
  */
 export function AvisoDeServidorFora() {
   const { t } = useTranslation();
-  const situacao = useCall((state) => state.situacao);
-  const incompatibilidade = useCall((state) => state.incompatibilidade);
+  const situacao = useCall((state) => state.connection);
+  const incompatibilidade = useCall((state) => state.incompatibility);
   const ponte = getDesktopBridge();
   const nativoAndroid = isAndroidNativeApp();
 

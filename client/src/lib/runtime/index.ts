@@ -118,13 +118,13 @@ function terminarSessao(motivo: string | null): void {
   void cameraActions.stopCamera();
   if (useStreaming.getState().sharing) void stopStreaming();
   const call = useCall.getState();
-  call.limparSessao();
+  call.clearSession();
   // Who sees a channel (and its bot commands) and who organizes the
   // groups change with the account.
   usePeople.getState().clear();
   useCommands.getState().clear();
   useGroups.getState().forget();
-  if (motivo) call.definirSessaoExpirada(motivo);
+  if (motivo) call.setSessionExpired(motivo);
 }
 
 function reentrarNaSalaSePreciso(): void {
@@ -150,15 +150,15 @@ const pares = new PeerManager({
   // Bot does not receive media: the list of participants (the `bot`
   // chega junto do par em `room-joined`/`peer-joined`).
   isBot: (peerId) =>
-    Boolean(useCall.getState().participantes.find((p) => p.id === peerId)?.bot),
+    Boolean(useCall.getState().participants.find((p) => p.id === peerId)?.bot),
   hasRemoteCamera: (peerId) =>
     Boolean(
-      useCall.getState().participantes.find((p) => p.id === peerId)?.camera,
+      useCall.getState().participants.find((p) => p.id === peerId)?.camera,
     ),
   iceServers: () => iceServers,
   quality: () => useStreaming.getState().quality,
   cameraQuality: () => useCamera.getState().quality,
-  myId: () => useCall.getState().meuId,
+  myId: () => useCall.getState().myId,
   localTracks: () => ({
     microphone: microphoneState.processed?.getAudioTracks()[0] ?? null,
     streamSound: streamingState.sound?.getAudioTracks()[0] ?? null,
@@ -177,10 +177,10 @@ const pares = new PeerManager({
   onVideoChange: (peerId) => atualizarTransmissoes(),
   onCameraChange: (peerId) => syncCamera(peerId),
   onStateChange: (peerId, state) =>
-    useCall.getState().alterarParticipante(peerId, { connection: state }),
+    useCall.getState().updateParticipant(peerId, { connection: state }),
   onFailure: (peerId) => {
     const name =
-      useCall.getState().participantes.find((p) => p.id === peerId)?.name ??
+      useCall.getState().participants.find((p) => p.id === peerId)?.name ??
       i18n.t("runtime.aParticipant");
     avisar(
       i18n.t(
@@ -270,7 +270,7 @@ function participanteDe(
 function aplicarVolumesDe(peerId: string): void {
   const call = useCall.getState();
   const audio = useAudio.getState();
-  const participante = call.participantes.find((p) => p.id === peerId);
+  const participante = call.participants.find((p) => p.id === peerId);
   const name = participante?.name ?? "";
   const settings = audio.volumesOf(name);
   for (const tipo of ["voice", "stream"] as ChannelType[]) {
@@ -287,7 +287,7 @@ function aplicarVolumesDe(peerId: string): void {
  *  The rule is in webrtc/stage.ts, with the why and the tests.
  */
 function atualizarTransmissoes(): void {
-  const { participantes } = useCall.getState();
+  const { participants: participantes } = useCall.getState();
   const noPalco = useStreaming.getState().streams;
   const candidatos = participantes.map((participante) => ({
     id: participante.id,
@@ -319,7 +319,7 @@ function som(event: SoundNotice, ligado = false): void {
 }
 
 const acoesDeAtencao = createAttentionActions({
-  hasRoom: () => Boolean(useCall.getState().sala),
+  hasRoom: () => Boolean(useCall.getState().room),
   sendShake: (peerId) => sinalizacao.enviar({ type: "shake", to: peerId }),
 });
 
@@ -334,14 +334,14 @@ export const callAttention = acoesDeAtencao.callAttention;
  * @param action Action announced on the button.
  */
 export function acionarBotao(botId: string, action: string): void {
-  const room = useCall.getState().sala?.code;
+  const room = useCall.getState().room?.code;
   if (!room) return;
   sinalizacao.enviar({ type: "bot:acao", bot: botId, sala: room, action });
 }
 
 /** Changes the own status and tells the server (if the socket is open). */
 export function alterarStatus(status: PresenceStatus): void {
-  useCall.getState().definirStatus(status);
+  useCall.getState().setStatus(status);
   sinalizacao.enviar({ type: "status", status });
 }
 
@@ -359,18 +359,18 @@ function tratar(message: ServerMessage): void {
       // In server mode, `token` is the access JWT; the opaque token of the seat does not
       // you can overwrite it on reconnection. It stays at `seatToken`.
       sinalizacao.seatToken = message.token ?? null;
-      if (useCall.getState().modo !== "servidor")
+      if (useCall.getState().mode !== "servidor")
         sinalizacao.token = message.token ?? null;
-      useCall.setState({ meuId: message.id });
+      useCall.setState({ myId: message.id });
       return;
     case "auth-config":
-      call.definirConfiguracaoDeAuth({
-        modo: message.modo,
+      call.setAuthConfig({
+        mode: message.modo,
         vpn: message.vpn,
         google: message.google,
         googleClientId: message.googleClientId,
-        convidados: message.convidados,
-        senhaMinima: message.senhaMinima,
+        guests: message.convidados,
+        minimumPasswordLength: message.senhaMinima,
       });
       // A refresh saved in another way (server) is not valid locally: without
       // That way, the modal would be hidden waiting for a session that doesn't exist.
@@ -382,7 +382,7 @@ function tratar(message: ServerMessage): void {
           sinalizacao.credenciais = { type: "guest", name: lembradoAgora };
           sinalizacao.enviar(sinalizacao.credenciais);
         } else {
-          useCall.setState({ entrandoSozinho: false });
+          useCall.setState({ enteringAlone: false });
         }
       }
       return;
@@ -394,12 +394,12 @@ function tratar(message: ServerMessage): void {
           message.servers;
       return;
     case "rooms":
-      call.definirSalas(message.rooms);
+      call.setRooms(message.rooms);
       return;
     case "authenticated":
       applyProfileLanguage(message.perfil);
-      call.definirSessao(
-        call.meuId ?? "",
+      call.setSession(
+        call.myId ?? "",
         message.perfil?.displayName ?? message.perfil?.userName ?? message.name,
         message.account,
         message.perfil,
@@ -420,8 +420,8 @@ function tratar(message: ServerMessage): void {
       if (message.expiraEm)
         cancelarRenovacao = scheduleRenewal(message.expiraEm, renovarAgora);
       applyProfileLanguage(message.perfil);
-      call.definirSessao(
-        call.meuId ?? "",
+      call.setSession(
+        call.myId ?? "",
         message.perfil.displayName ?? message.perfil.userName,
         Boolean(message.perfil.id),
         message.perfil,
@@ -443,7 +443,7 @@ function tratar(message: ServerMessage): void {
       return;
     case "conta:perfil":
       applyProfileLanguage(message.perfil);
-      call.definirPerfil(message.perfil);
+      call.setProfile(message.perfil);
       return;
     case "google:desafio":
       // The nonce is generated by the client and saved by the server; the echo alone
@@ -451,7 +451,7 @@ function tratar(message: ServerMessage): void {
       return;
     case "auth-error":
       sinalizacao.credenciais = null;
-      call.definirErroDeAutenticacao(translateServerMessage(message.message));
+      call.setAuthenticationError(translateServerMessage(message.message));
       return;
     case "room-created": {
       if (message.protegida && senhaPendenteDaCriacao) {
@@ -481,12 +481,12 @@ function tratar(message: ServerMessage): void {
       if (vpnAoEntrarNaSala.code && vpnAoEntrarNaSala.code !== message.room.code)
         useVpn.getState().clear();
       desmontarPares();
-      call.definirSala(message.room);
+      call.setRoom(message.room);
       void keepNativeCall(true);
-      call.fecharPedidoDeSenha();
+      call.closePasswordPrompt();
       sinalizacao.salaParaRetomar = message.room.code;
-      const anteriores = new Map(call.participantes.map((item) => [item.id, item]));
-      call.sincronizarParticipantes(
+      const anteriores = new Map(call.participants.map((item) => [item.id, item]));
+      call.syncParticipants(
         message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
       );
       // The room state carries the relay room name. If the server key changed
@@ -526,18 +526,18 @@ function tratar(message: ServerMessage): void {
       // We returned to the same wave: the media connections remained standing.
       void keepNativeCall(true);
       sinalizacao.seatToken = message.token ?? null;
-      if (call.modo !== "servidor") sinalizacao.token = message.token ?? null;
-      useCall.setState({ meuId: message.id });
-      call.definirSessao(
+      if (call.mode !== "servidor") sinalizacao.token = message.token ?? null;
+      useCall.setState({ myId: message.id });
+      call.setSession(
         message.id,
         message.name,
         message.account,
         message.perfil,
       );
-      call.definirSala(message.room);
+      call.setRoom(message.room);
       sinalizacao.salaParaRetomar = message.room.code;
-      const anteriores = new Map(call.participantes.map((item) => [item.id, item]));
-      call.sincronizarParticipantes(
+      const anteriores = new Map(call.participants.map((item) => [item.id, item]));
+      call.syncParticipants(
         message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
       );
       if (message.room.vpn)
@@ -558,7 +558,7 @@ function tratar(message: ServerMessage): void {
         );
       // The JWT may have won during the fall; the place is already guaranteed, so
       // renewing now only updates the token for routes HTTP.
-      if (call.modo === "servidor") renovarAgora();
+      if (call.mode === "servidor") renovarAgora();
       enviarStatus();
       avisar(i18n.t("runtime.connectionRestored"));
       return;
@@ -566,7 +566,7 @@ function tratar(message: ServerMessage): void {
     case "retomada-falhou":
       sinalizacao.seatToken = null;
       desmontarPares();
-      if (call.modo === "servidor") {
+      if (call.mode === "servidor") {
         // The account is already authenticated on the channel; only the seat has expired. After the
         // auth (renew/authenticate), the room is re-entered by the handler of `auth`.
         salaParaReentrar = sinalizacao.salaParaRetomar;
@@ -590,9 +590,9 @@ function tratar(message: ServerMessage): void {
         });
       return;
     case "peer-joined": {
-      const anterior = call.participantes.find((p) => p.id === message.peer.id);
-      call.sincronizarParticipantes([
-        ...call.participantes.filter((p) => p.id !== message.peer.id),
+      const anterior = call.participants.find((p) => p.id === message.peer.id);
+      call.syncParticipants([
+        ...call.participants.filter((p) => p.id !== message.peer.id),
         participanteDe(message.peer, anterior),
       ]);
       aplicarVolumesDe(message.peer.id);
@@ -606,8 +606,8 @@ function tratar(message: ServerMessage): void {
         avisar(translateServerMessage(message.erro));
       return;
     case "peer-updated": {
-      const anterior = call.participantes.find((p) => p.id === message.peer.id);
-      call.alterarParticipante(
+      const anterior = call.participants.find((p) => p.id === message.peer.id);
+      call.updateParticipant(
         message.peer.id,
         participanteDe(message.peer, anterior),
       );
@@ -621,11 +621,11 @@ function tratar(message: ServerMessage): void {
       return;
     }
     case "moderacao:estado": {
-      const eraMudoServidor = call.mudoServidor;
-      const eraSurdoServidor = call.surdoServidor;
-      call.definirModeracaoServidor({
-        mudo: message.mudo,
-        surdo: message.surdo,
+      const eraMudoServidor = call.serverMuted;
+      const eraSurdoServidor = call.serverDeafened;
+      call.setServerModeration({
+        muted: message.mudo,
+        deafened: message.surdo,
       });
       const audio = useAudio.getState();
       // When the moderator removes the punishment, the local state that was forced
@@ -698,7 +698,7 @@ function tratar(message: ServerMessage): void {
     case "shake": {
       const call = useCall.getState();
       if (useAudio.getState().receiveShake) {
-        const autor = call.participantes.find(
+        const autor = call.participants.find(
           (pessoa) => pessoa.id === message.from,
         );
         useNotifications.getState().add({
@@ -706,13 +706,13 @@ function tratar(message: ServerMessage): void {
           title:
             autor?.name ??
             i18n.t("notifications.someoneCalledAttention"),
-          body: call.sala
+          body: call.room
             ? i18n.t("notifications.attentionInRoom", {
-                sala: call.sala.name,
+                sala: call.room.name,
               })
             : i18n.t("notifications.attentionText"),
-          room: call.sala
-            ? { code: call.sala.code, name: call.sala.name }
+          room: call.room
+            ? { code: call.room.code, name: call.room.name }
             : undefined,
           authorId: message.from,
           authorName: autor?.name,
@@ -727,7 +727,7 @@ function tratar(message: ServerMessage): void {
     case "sala-aberta":
       // The server checked the access/password and sent the history; here only if
       // opens the central panel (the voice room, if there is one, remains standing).
-      call.definirSalaDeTexto({
+      call.setTextRoom({
         code: message.code,
         name: message.name,
         description: message.description ?? "",
@@ -741,7 +741,7 @@ function tratar(message: ServerMessage): void {
       // A saved password that is no longer useful cannot interfere with
       // next attempts.
       if (message.tentativaErrada) senhasDasSalas.delete(message.code);
-      call.pedirSenhaDaSala(
+      call.requestRoomPassword(
         message.code,
         message.tentativaErrada,
         message.texto,
@@ -759,7 +759,7 @@ function tratar(message: ServerMessage): void {
       useVpn.getState().updateState(message);
       // Keeps the VPN button next to the room name (and the sidebar badge)
       // counting in real time as people join or leave the tunnel.
-      call.atualizarRedeDaSala(message.code, {
+      call.updateRoomNetwork(message.code, {
         ativo: message.ativo,
         capacidade: message.capacidade,
         provider: message.provider,
@@ -782,7 +782,7 @@ function tratar(message: ServerMessage): void {
       return;
     case "acesso-negado":
       // The room exists, but the exception of @all/role/account does not allow entry.
-      call.fecharPedidoDeSenha();
+      call.closePasswordPrompt();
       avisar(translateServerMessage(message.message));
       return;
     case "acesso-removido":
@@ -791,7 +791,7 @@ function tratar(message: ServerMessage): void {
       useVpn.getState().clear();
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
-      useCall.getState().definirSala(null);
+      useCall.getState().setRoom(null);
       void cameraActions.stopCamera();
       avisar(translateServerMessage(message.message));
       return;
@@ -800,7 +800,7 @@ function tratar(message: ServerMessage): void {
       useVpn.getState().clear();
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
-      useCall.getState().definirSala(null);
+      useCall.getState().setRoom(null);
       void cameraActions.stopCamera();
       avisar(translateServerMessage(message.message));
       return;
@@ -817,7 +817,7 @@ function desmontarPares(): void {
   for (const par of pares.list()) removerAudioDoParticipante(par.id);
   pares.removeAll();
   useCamera.getState().clearRemoteStreams();
-  useCall.getState().sincronizarParticipantes([]);
+  useCall.getState().syncParticipants([]);
   atualizarTransmissoes();
 }
 
@@ -833,24 +833,24 @@ export function start(mostrarAviso: Aviso): void {
       // Without a server, entry alone will not happen: the modal needs
       // appears — this is where the address is changed.
       if (incompativel || desistiu)
-        useCall.setState({ entrandoSozinho: false });
+        useCall.setState({ enteringAlone: false });
       if (incompativel) {
         desmontarPares();
-        call.definirIncompatibilidade(incompativel);
-        call.definirSituacao("sem-conexao");
+        call.setIncompatibility(incompativel);
+        call.setConnection("sem-conexao");
         return;
       }
       if (desistiu) {
         desmontarPares();
-        call.definirSituacao("sem-conexao");
+        call.setConnection("sem-conexao");
         return;
       }
-      call.definirSituacao(
+      call.setConnection(
         conectado ? "conectado" : reconectando ? "reconectando" : "conectando",
       );
     },
   );
-  sinalizacao.aoMedirLatencia((ms) => useCall.getState().definirLatencia(ms));
+  sinalizacao.aoMedirLatencia((ms) => useCall.getState().setLatency(ms));
   // Returning from the background should be silent: reconnect immediately and
   // go through "connecting" instead of showing the loss screen for a socket
   // that only slept with the app.
@@ -863,7 +863,7 @@ export function start(mostrarAviso: Aviso): void {
       }
       const escondeu = escondidoEm === null ? 0 : Date.now() - escondidoEm;
       escondidoEm = null;
-      if (!useCall.getState().autenticado) return;
+      if (!useCall.getState().authenticated) return;
       if (sinalizacao.estado.incompativel) return;
       // A quick glance at another app should not tear down a healthy socket.
       if (escondeu < 1500 && sinalizacao.estado.conectado) return;
@@ -878,10 +878,10 @@ export function start(mostrarAviso: Aviso): void {
   const lembrado = rememberedName();
   if (sessaoSalva) {
     sinalizacao.refreshToken = sessaoSalva.refresh;
-    useCall.setState({ entrandoSozinho: true });
+    useCall.setState({ enteringAlone: true });
   } else if (lembrado) {
     sinalizacao.credenciais = { type: "guest", name: lembrado };
-    useCall.setState({ entrandoSozinho: true });
+    useCall.setState({ enteringAlone: true });
   }
   sinalizacao.conectar();
   document.addEventListener("pointerdown", releasePlayback, {
@@ -959,11 +959,11 @@ const senhasDasSalas = new Map<string, string>();
 let senhaPendenteDaCriacao: string | null = null;
 
 export function entrarNaSala(codigo: string, password?: string): void {
-  if (useCall.getState().sala?.code && useCall.getState().sala?.code !== codigo)
+  if (useCall.getState().room?.code && useCall.getState().room?.code !== codigo)
     useVpn.getState().clear();
-  if (useCall.getState().salaDeTexto)
-    useCall.getState().definirSalaDeTexto(null);
-  if (useCall.getState().sala?.code === codigo) return;
+  if (useCall.getState().textRoom)
+    useCall.getState().setTextRoom(null);
+  if (useCall.getState().room?.code === codigo) return;
   const guardada = password ?? senhasDasSalas.get(codigo);
   if (password) senhasDasSalas.set(codigo, password);
   sinalizacao.enviar({ type: "join-room", code: codigo, password: guardada });
@@ -1088,7 +1088,7 @@ export function sairDaSala(): void {
   som("left");
   sinalizacao.enviar({ type: "leave-room" });
   desmontarPares();
-  useCall.getState().definirSala(null);
+  useCall.getState().setRoom(null);
   sinalizacao.salaParaRetomar = null;
   void keepNativeCall(false);
   if (useStreaming.getState().sharing) void stopStreaming();

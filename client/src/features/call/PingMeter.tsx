@@ -13,8 +13,8 @@ const FAIXAS = [
 
 export function MedidorDePing() {
   const { t } = useTranslation();
-  const latencia = useCall((state) => state.latencia);
-  const situacao = useCall((state) => state.situacao);
+  const latencia = useCall((state) => state.latency);
+  const situacao = useCall((state) => state.connection);
 
   if (latencia === null)
     return (

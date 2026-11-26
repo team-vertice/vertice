@@ -15,7 +15,7 @@ describe("room creation", () => {
       vpn: {},
     };
     // Account (server or local): permanent by default. Guest: always temporary.
-    useCall.setState({ modo: "servidor", vpnDisponivel: true, conta: true });
+    useCall.setState({ mode: "servidor", vpnAvailable: true, account: true });
   });
 
   afterEach(() => {
@@ -65,7 +65,7 @@ describe("room creation", () => {
   });
 
   it("local account can choose a permanent voice room", async () => {
-    useCall.setState({ modo: "local", conta: true });
+    useCall.setState({ mode: "local", account: true });
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     const caixa = screen.getByTestId("sala-temporaria");
     expect(caixa).not.toBeChecked();
@@ -80,7 +80,7 @@ describe("room creation", () => {
     });
   });
 
-  it("guest does not choose: the room is already temporary", async () => {    useCall.setState({ modo: "servidor", conta: false });
+  it("guest does not choose: the room is already temporary", async () => {    useCall.setState({ mode: "servidor", account: false });
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     const caixa = screen.getByTestId("sala-temporaria");
     expect(caixa).toBeChecked();
@@ -118,7 +118,7 @@ describe("room creation", () => {
   });
 
   it("guest does not create text room (no way to delete it)", () => {
-    useCall.setState({ modo: "servidor", conta: false });
+    useCall.setState({ mode: "servidor", account: false });
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("sala-tipo-texto")).toBeDisabled();
   });
@@ -145,7 +145,7 @@ describe("room creation", () => {
   });
 
   it("does not offer VPN on a local server", () => {
-    useCall.setState({ modo: "local", vpnDisponivel: false, conta: true });
+    useCall.setState({ mode: "local", vpnAvailable: false, account: true });
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     expect(screen.queryByTestId("sala-vpn")).not.toBeInTheDocument();
   });

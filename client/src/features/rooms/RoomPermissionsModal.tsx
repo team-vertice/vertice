@@ -128,9 +128,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   const permissions = useRoomPermissions((state) => state.permissions);
   const catalog = useRoomPermissions((state) => state.catalog);
   const sala = useCall((state) =>
-    state.salas.find((item) => item.code === code),
+    state.rooms.find((item) => item.code === code),
   );
-  const vpnDisponivel = useCall((state) => state.vpnDisponivel);
+  const vpnDisponivel = useCall((state) => state.vpnAvailable);
   const tipoDaSala = sala?.tipo ?? "voz";
   const [vpnAtivo, setVpnAtivo] = useState(false);
   const [vpnCapacidade, setVpnCapacidade] = useState(8);

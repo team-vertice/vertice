@@ -30,18 +30,18 @@ describe("avisar", () => {
     playNotice.mockClear();
     useAudio.setState({ notifications: true, notificationSound: true, soundNotices: true, deafened: false } as never);
     (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", notificar: notify };
-    useCall.setState({ nome: "ana", sala: { code: "PATIO", name: "Pátio", description: "", icon: "x" } } as never);
-    useCall.setState({ participantes: [{ id: "2", name: "bia" }] } as never);
+    useCall.setState({ name: "ana", room: { code: "PATIO", name: "Pátio", description: "", icon: "x" } } as never);
+    useCall.setState({ participants: [{ id: "2", name: "bia" }] } as never);
     // Real account: it is the one that receives mention by the server.
     useCall.setState({
-      perfil: {
+      profile: {
         id: "conta-ana",
-        usuario: "ana",
-        exibicao: "Ana",
-        dono: false,
-        convidado: false,
-        cargos: [],
-        permissoes: [],
+        userName: "ana",
+        displayName: "Ana",
+        owner: false,
+        guest: false,
+        roles: [],
+        permissions: [],
       },
     } as never);
     useChat.setState({ aberto: false, sala: "PATIO" } as never);
@@ -70,7 +70,7 @@ describe("avisar", () => {
   });
 
   it("no guest (no account, no @), the mention follows the usual path", () => {
-    useCall.setState({ perfil: null } as never);
+    useCall.setState({ profile: null } as never);
     useChat.setState({ aberto: true } as never);
     notifyIfNeeded(msg("bia", "@ana olha isso"));
     expect(notify).toHaveBeenCalledWith(
@@ -96,7 +96,7 @@ describe("avisar", () => {
 
     // It's valid even without being in the message room: it's the point of the server's announcement.
     it("does not depend on being in the room or on the call", () => {
-      useCall.setState({ sala: null, participantes: [] } as never);
+      useCall.setState({ room: null, participants: [] } as never);
       useChat.setState({ aberto: false, sala: null } as never);
       notifyMention(MENCAO);
       expect(notify).toHaveBeenCalledTimes(1);

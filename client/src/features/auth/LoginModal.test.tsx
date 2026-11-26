@@ -56,7 +56,7 @@ describe("EntradaModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useCall.setState({ autenticado: false, erroDeAutenticacao: null, entrandoSozinho: false });
+    useCall.setState({ authenticated: false, authenticationError: null, enteringAlone: false });
     useLocalVpn.setState({ mode: "off", phase: "off" });
     forgetName();
   });
@@ -66,7 +66,7 @@ describe("EntradaModal", () => {
   });
 
   it("does not appear while logging in alone with name remembered", () => {
-    useCall.setState({ entrandoSozinho: true });
+    useCall.setState({ enteringAlone: true });
     render(<EntradaModal />);
     expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
   });
@@ -120,7 +120,7 @@ describe("EntradaModal", () => {
   });
 
   it("disappears as soon as the session is accepted", () => {
-    useCall.setState({ autenticado: true });
+    useCall.setState({ authenticated: true });
     render(<EntradaModal />);
     expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
   });
@@ -153,11 +153,11 @@ describe("EntradaModal", () => {
 
   it("host manages the local accounts from the Account tab", async () => {
     useCall.setState({
-      modo: "local",
-      autenticado: true,
-      conta: true,
-      nome: "César",
-      perfil: {
+      mode: "local",
+      authenticated: true,
+      account: true,
+      name: "César",
+      profile: {
         id: "host-1",
         userName: "cesar",
         displayName: "César",
@@ -195,11 +195,11 @@ describe("EntradaModal", () => {
 
   it("guest on the host machine also manages local accounts", async () => {
     useCall.setState({
-      modo: "local",
-      autenticado: true,
-      conta: false,
-      nome: "visita",
-      perfil: {
+      mode: "local",
+      authenticated: true,
+      account: false,
+      name: "visita",
+      profile: {
         id: null,
         userName: "visita",
         displayName: "visita",
@@ -219,11 +219,11 @@ describe("EntradaModal", () => {
 
   it("local guest can choose an image", async () => {
     useCall.setState({
-      modo: "local",
-      autenticado: true,
-      conta: false,
-      nome: "marina",
-      perfil: {
+      mode: "local",
+      authenticated: true,
+      account: false,
+      name: "marina",
+      profile: {
         id: null,
         userName: "marina",
         displayName: "marina",
@@ -277,7 +277,7 @@ describe("EntradaModal", () => {
   });
 
   it("shows the reason when the server refuses", async () => {
-    useCall.setState({ erroDeAutenticacao: "Senha incorreta." });
+    useCall.setState({ authenticationError: "Senha incorreta." });
     render(<EntradaModal />);
     // The server warning appears in the Account tab; in local mode the home tab is
     // that of a guest.
@@ -290,7 +290,7 @@ describe("modal reopened by gear", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useCall.setState({ autenticado: true, nome: "marina", erroDeAutenticacao: null });
+    useCall.setState({ authenticated: true, name: "marina", authenticationError: null });
   });
 
   it("stays out of the way while nobody asks", () => {

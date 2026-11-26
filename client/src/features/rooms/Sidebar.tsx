@@ -113,14 +113,14 @@ export function BarraLateral({
 }: Props) {
   const { t } = useTranslation();
   const {
-    salas: rooms,
-    sala: room,
-    salaDeTexto,
-    nome: name,
-    meuId,
-    perfil,
-    modo,
-    conta: account,
+    rooms,
+    room,
+    textRoom: salaDeTexto,
+    name,
+    myId: meuId,
+    profile: perfil,
+    mode: modo,
+    account,
   } = useCall();
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);

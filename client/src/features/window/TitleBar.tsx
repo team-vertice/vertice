@@ -35,7 +35,7 @@ function GlifoDeJanela({ tipo }: { tipo: "minimizar" | "maximizar" | "restaurar"
 export function BarraDeTitulo() {
   const { t } = useTranslation();
   const appWindow = getDesktopBridge()?.janela ?? null;
-  const room = useCall((state) => state.sala);
+  const room = useCall((state) => state.room);
   const [maximizada, setMaximizada] = useState(false);
 
   useEffect(() => {

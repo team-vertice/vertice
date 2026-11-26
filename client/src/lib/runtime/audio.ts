@@ -148,8 +148,8 @@ export function createAudioActions(dependencies: {
    * no audio, because the capture had been closed at the output.
    */
   async function applyMicrophoneInRoom(): Promise<void> {
-    if (useCall.getState().mudoServidor) return;
-    if (useAudio.getState().muted || !useCall.getState().sala) return;
+    if (useCall.getState().serverMuted) return;
+    if (useAudio.getState().muted || !useCall.getState().room) return;
     if (!(await startCapture())) {
       useAudio.getState().setMuted(true);
       dependencies.notify(i18n.t("runtime.micPermission"));
@@ -161,7 +161,7 @@ export function createAudioActions(dependencies: {
   }
 
   async function toggleMicrophone(): Promise<void> {
-    if (useCall.getState().mudoServidor) {
+    if (useCall.getState().serverMuted) {
       dependencies.notify(i18n.t("runtime.serverMuted"));
       return;
     }
@@ -169,7 +169,7 @@ export function createAudioActions(dependencies: {
     if (!audio.muted) {
       stopMicrophone();
       audio.setMuted(true);
-    } else if (!useCall.getState().sala) {
+    } else if (!useCall.getState().room) {
       // Outside of a call, the button is only a preference: no holding down the
       // microphone (and no asking permission) without talking to someone.
       audio.setMuted(false);
@@ -199,7 +199,7 @@ export function createAudioActions(dependencies: {
   }
 
   async function toggleDeafened(): Promise<void> {
-    if (useCall.getState().surdoServidor) {
+    if (useCall.getState().serverDeafened) {
       dependencies.notify(i18n.t("runtime.serverDeafened"));
       return;
     }
@@ -228,7 +228,7 @@ export function createAudioActions(dependencies: {
   }
 
   function toggleDeafenedOnly(): void {
-    if (useCall.getState().surdoServidor) {
+    if (useCall.getState().serverDeafened) {
       dependencies.notify(i18n.t("runtime.serverDeafened"));
       return;
     }

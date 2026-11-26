@@ -18,7 +18,7 @@ export function useLanguage() {
       await i18n.changeLanguage(selected);
       localStorage.setItem(STORAGE.language, selected);
       // Guest does not have an account: the choice remains only on this device.
-      const { modo, perfil } = useCall.getState();
+      const { mode: modo, profile: perfil } = useCall.getState();
       if (modo === "servidor" && perfil?.id) setLanguage(selected);
     },
     [i18n],

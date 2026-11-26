@@ -10,7 +10,7 @@ import { useStreaming } from "@/stores/streaming";
  * it just translates.
  */
 export function useBodyClasses(): void {
-  const naSala = useCall((state) => Boolean(state.sala));
+  const naSala = useCall((state) => Boolean(state.room));
   const mode = useStreaming((state) => state.mode);
   // The local preview counts as on-stage video: it is what appears when you
   // shares and no one else is transmitting.

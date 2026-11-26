@@ -12,7 +12,7 @@ import "./VpnUi.css";
  */
 export function VpnRoomButton() {
   const { t } = useTranslation();
-  const room = useCall((state) => state.sala);
+  const room = useCall((state) => state.room);
   const code = useVpn((state) => state.code);
   const phase = useVpn((state) => state.phase);
   const error = useVpn((state) => state.error);

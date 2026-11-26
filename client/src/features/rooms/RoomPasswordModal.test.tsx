@@ -21,7 +21,7 @@ const room = {
 describe("room password request", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useCall.setState({ salaPedindoSenha: null, salas: [room] });
+    useCall.setState({ roomAskingPassword: null, rooms: [room] });
   });
 
   it("stays out of the way while no room asks for a password", () => {
@@ -30,7 +30,7 @@ describe("room password request", () => {
   });
 
   it("appears with the name of the room when the server asks for it", () => {
-    useCall.getState().pedirSenhaDaSala("ENSAIO", false);
+    useCall.getState().requestRoomPassword("ENSAIO", false);
     render(<SenhaDaSalaModal />);
     expect(screen.getByTestId("modal-senha-da-sala")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: /Ensaio/ })).toBeInTheDocument();
@@ -38,7 +38,7 @@ describe("room password request", () => {
   });
 
   it("enter the room with the password entered", async () => {
-    useCall.getState().pedirSenhaDaSala("ENSAIO", false);
+    useCall.getState().requestRoomPassword("ENSAIO", false);
     render(<SenhaDaSalaModal />);
     await userEvent.type(screen.getByTestId("senha-para-entrar"), "segredo");
     await userEvent.click(screen.getByTestId("confirmar-senha-da-sala"));
@@ -47,7 +47,7 @@ describe("room password request", () => {
 
   it("text room: open the channel instead of joining the call", async () => {
     useCall.setState({
-      salaPedindoSenha: { codigo: "ENSAIO", tentativaErrada: false, texto: true },
+      roomAskingPassword: { code: "ENSAIO", wrongAttempt: false, text: true },
     });
     render(<SenhaDaSalaModal />);
     await userEvent.type(screen.getByTestId("senha-para-entrar"), "segredo");
@@ -57,16 +57,16 @@ describe("room password request", () => {
   });
 
   it("tells you when the password was wrong and clears the field", () => {
-    useCall.getState().pedirSenhaDaSala("ENSAIO", true);
+    useCall.getState().requestRoomPassword("ENSAIO", true);
     render(<SenhaDaSalaModal />);
     expect(screen.getByTestId("senha-incorreta")).toBeInTheDocument();
     expect(screen.getByTestId("senha-para-entrar")).toHaveValue("");
   });
 
   it("disappears when input is accepted", () => {
-    useCall.getState().pedirSenhaDaSala("ENSAIO", false);
+    useCall.getState().requestRoomPassword("ENSAIO", false);
     render(<SenhaDaSalaModal />);
-    act(() => useCall.getState().fecharPedidoDeSenha());
+    act(() => useCall.getState().closePasswordPrompt());
     expect(screen.queryByTestId("modal-senha-da-sala")).not.toBeInTheDocument();
   });
 });

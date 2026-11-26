@@ -27,14 +27,14 @@ const PEOPLE = [
 
 function open(list = PEOPLE) {
   useCall.setState({
-    modo: "servidor",
-    autenticado: true,
-    conta: true,
-    nome: "eu",
-    meuId: "eu",
-    sala: null,
-    salaDeTexto: null,
-    salas: [
+    mode: "servidor",
+    authenticated: true,
+    account: true,
+    name: "eu",
+    myId: "eu",
+    room: null,
+    textRoom: null,
+    rooms: [
       {
         code: "MURAL",
         name: "Mural",

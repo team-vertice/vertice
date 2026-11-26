@@ -12,7 +12,7 @@ vi.mock("@/lib/runtime", () => ({
 describe("theme store modal", () => {
   beforeEach(async () => {
     localStorage.clear();
-    useCall.setState({ perfil: null, modo: "local" });
+    useCall.setState({ profile: null, mode: "local" });
     useTheme.setState({
       ready: false,
       themes: [],

@@ -24,7 +24,7 @@ const atributo = (elemento: Element, nome: string) =>
   elemento.getAttribute(`data-alvo-${nome}`) ?? "";
 
 const permitido = (
-  perfil: ReturnType<typeof useCall.getState>["perfil"],
+  perfil: ReturnType<typeof useCall.getState>["profile"],
   key: Permission,
 ): boolean =>
   Boolean(
@@ -51,7 +51,7 @@ export function MenuDeModeracao() {
       if (atributo(elemento, "eu") === "1") return;
       if (atributo(elemento, "bot") === "1") return;
 
-      const { perfil, nome } = useCall.getState();
+      const { profile: perfil, name: nome } = useCall.getState();
       const contaId = atributo(elemento, "conta") || undefined;
       const alvoNome = atributo(elemento, "nome");
       if (!alvoNome) return;
@@ -97,7 +97,7 @@ export function MenuDeModeracao() {
     };
   }, [alvo]);
 
-  const perfil = useCall((state) => state.perfil);
+  const perfil = useCall((state) => state.profile);
   const itens = useMemo(() => {
     if (!alvo) return [];
     const lista: {

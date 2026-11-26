@@ -9,7 +9,7 @@ import { useCall } from "@/stores/call";
  */
 export function AvisoDeIncompatibilidade() {
   const { t } = useTranslation();
-  const motivo = useCall((state) => state.incompatibilidade);
+  const motivo = useCall((state) => state.incompatibility);
   const ponte = getDesktopBridge();
   if (!motivo) return null;
 

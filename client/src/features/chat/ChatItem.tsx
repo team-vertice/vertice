@@ -67,20 +67,20 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
   // The server is the authority; This just avoids showing the delete button in
   // messages from someone else. The account says: the nickname may have changed since
   // the message went out.
-  const autorAtual = useCall((state) => state.nome);
-  const meuHandle = useCall((state) => state.perfil?.userName ?? null);
-  const minhaConta = useCall((state) => state.perfil?.id ?? null);
+  const autorAtual = useCall((state) => state.name);
+  const meuHandle = useCall((state) => state.profile?.userName ?? null);
+  const minhaConta = useCall((state) => state.profile?.id ?? null);
   const minhaMensagem = message.autorId
     ? message.autorId === minhaConta
     : message.autor === autorAtual;
   // A room moderator (`apagar_mensagens`) can remove other people's messages too.
   const codigoDoChat = useChat((state) => state.sala);
   const resumoDoChat = useCall((state) =>
-    state.salas.find((sala) => sala.code === codigoDoChat),
+    state.rooms.find((sala) => sala.code === codigoDoChat),
   );
   const salaAberta = useCall((state) => {
-    if (state.sala?.code === codigoDoChat) return state.sala;
-    if (state.salaDeTexto?.code === codigoDoChat) return state.salaDeTexto;
+    if (state.room?.code === codigoDoChat) return state.room;
+    if (state.textRoom?.code === codigoDoChat) return state.textRoom;
     return null;
   });
   const podeApagar =

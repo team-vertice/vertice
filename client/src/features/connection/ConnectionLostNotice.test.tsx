@@ -28,7 +28,7 @@ function desktopBridge(overrides: Record<string, unknown> = {}) {
 describe("AvisoDeServidorFora", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useCall.setState({ situacao: "sem-conexao", incompatibilidade: null });
+    useCall.setState({ connection: "sem-conexao", incompatibility: null });
     delete (window as unknown as Record<string, unknown>).vertice;
   });
 
@@ -44,7 +44,7 @@ describe("AvisoDeServidorFora", () => {
   });
 
   it("does not replace the incompatibility screen", () => {
-    useCall.setState({ incompatibilidade: "versão diferente" });
+    useCall.setState({ incompatibility: "versão diferente" });
     render(<AvisoDeServidorFora />);
     expect(
       screen.queryByTestId("aviso-de-servidor-fora"),
@@ -55,7 +55,7 @@ describe("AvisoDeServidorFora", () => {
     const { rerender } = render(<AvisoDeServidorFora />);
     expect(screen.getByTestId("aviso-de-servidor-fora")).toBeInTheDocument();
 
-    act(() => useCall.setState({ situacao: "conectado" }));
+    act(() => useCall.setState({ connection: "conectado" }));
     rerender(<AvisoDeServidorFora />);
     expect(
       screen.queryByTestId("aviso-de-servidor-fora"),

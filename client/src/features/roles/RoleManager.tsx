@@ -490,8 +490,8 @@ interface Props {
 
 export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
   const { t } = useTranslation();
-  const perfil = useCall((state) => state.perfil);
-  const modo = useCall((state) => state.modo);
+  const perfil = useCall((state) => state.profile);
+  const modo = useCall((state) => state.mode);
   const {
     roles: cargos,
     members: membros,

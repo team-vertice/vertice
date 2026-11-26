@@ -34,7 +34,7 @@ const ROOM: RoomSummary = {
 };
 
 describe("spy voice room", () => {
-  beforeEach(() => useCall.setState({ sala: null }));
+  beforeEach(() => useCall.setState({ room: null }));
 
   it("shows who is in the room, without stage controls", () => {
     render(<PreviaDaSala sala={ROOM} />);
@@ -56,7 +56,7 @@ describe("spy voice room", () => {
 
   it("remembers which call the person continues on", () => {
     useCall.setState({
-      sala: { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◒", tipo: "voz" },
+      room: { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◒", tipo: "voz" },
     });
     render(<PreviaDaSala sala={ROOM} />);
     expect(screen.getByTestId("previa-aviso")).toHaveTextContent(/continua na voz em Estúdio/i);

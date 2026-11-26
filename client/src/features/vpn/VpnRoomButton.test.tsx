@@ -16,7 +16,7 @@ const sala = {
 
 describe("room VPN button", () => {
   afterEach(() => {
-    useCall.setState({ sala: null });
+    useCall.setState({ room: null });
     useVpn.setState({ code: null, phase: "off" });
     delete (window as unknown as { vertice?: unknown }).vertice;
   });
@@ -31,7 +31,7 @@ describe("room VPN button", () => {
         disconnect: vi.fn(),
       },
     };
-    useCall.setState({ sala: sala as never });
+    useCall.setState({ room: sala as never });
     render(<VpnRoomButton />);
 
     await userEvent.click(screen.getByTestId("botao-vpn-sala"));
@@ -40,7 +40,7 @@ describe("room VPN button", () => {
   });
 
   it("does not appear in the browser (no agent)", () => {
-    useCall.setState({ sala: sala as never });
+    useCall.setState({ room: sala as never });
     render(<VpnRoomButton />);
     expect(screen.queryByTestId("botao-vpn-sala")).not.toBeInTheDocument();
   });

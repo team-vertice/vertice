@@ -55,17 +55,17 @@ export function EntradaModal({
   aoAbrirCargos,
 }: Props) {
   const { t, i18n } = useTranslation();
-  const autenticado = useCall((state) => state.autenticado);
-  const nomeAtual = useCall((state) => state.nome);
-  const error = useCall((state) => state.erroDeAutenticacao);
-  const entrandoSozinho = useCall((state) => state.entrandoSozinho);
-  const modo = useCall((state) => state.modo);
-  const perfil = useCall((state) => state.perfil);
+  const autenticado = useCall((state) => state.authenticated);
+  const nomeAtual = useCall((state) => state.name);
+  const error = useCall((state) => state.authenticationError);
+  const entrandoSozinho = useCall((state) => state.enteringAlone);
+  const modo = useCall((state) => state.mode);
+  const perfil = useCall((state) => state.profile);
   const google = useCall((state) => state.google);
   const googleClientId = useCall((state) => state.googleClientId);
-  const convidados = useCall((state) => state.convidados);
-  const senhaMinima = useCall((state) => state.senhaMinima);
-  const sessaoExpirada = useCall((state) => state.sessaoExpirada);
+  const convidados = useCall((state) => state.guests);
+  const senhaMinima = useCall((state) => state.minimumPasswordLength);
+  const sessaoExpirada = useCall((state) => state.sessionExpired);
   // With the local VPN on (host) or joined, the embedded server is no longer
   // the address this machine should use: joining points at the host and
   // hosting must stay put, so the Server section is hidden while it is up.

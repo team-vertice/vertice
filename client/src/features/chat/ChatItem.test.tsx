@@ -32,8 +32,8 @@ const message = (text: string): ChatMessage => ({
 
 function open(text: string, { sou = "zeca" } = {}) {
   useCall.setState({
-    nome: sou === "zeca" ? "zeca" : "Marina Costa",
-    perfil: {
+    name: sou === "zeca" ? "zeca" : "Marina Costa",
+    profile: {
       id: `conta-${sou}`,
       userName: sou,
       displayName: sou === "zeca" ? "zeca" : "Marina Costa",

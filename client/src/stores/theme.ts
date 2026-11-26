@@ -576,7 +576,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
     allPacks: () => [...get().packs, ...get().serverPacks, BUILTIN_SOUND_PACK],
 
     syncAccount: async () => {
-      const profile = useCall.getState().perfil;
+      const profile = useCall.getState().profile;
       if (!profile?.id || !canalDeSinalizacao().token) {
         set({ accountError: "Sign in to use account themes." });
         return;
@@ -676,7 +676,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
     },
 
     uploadTheme: async (id) => {
-      const profile = useCall.getState().perfil;
+      const profile = useCall.getState().profile;
       if (!profile?.id || !canalDeSinalizacao().token)
         throw new Error("Sign in to save themes to your account.");
       const state = get();
