@@ -139,8 +139,8 @@ const BASE = {
   usernameChange: "troca",
 };
 
-const VALUE = { voice: "voz", text: "texto", file: "arquivo", server: "servidor", open: "aberto", closed: "fechado", expired: "expirada", revoked: "revogada", reuse: "reuso", allow: "permitir", deny: "negar" };
-const ENUM = new Set(["tipo", "kind", "modo", "mode", "registro", "registration", "motivo", "reason"]);
+const VALUE = { voice: "voz", text: "texto", file: "arquivo", server: "servidor", open: "aberto", closed: "fechado", expired: "expirada", revoked: "revogada", reuse: "reuso", allow: "permitir", deny: "negar", online: "disponivel", away: "ausente", busy: "ocupado", invisible: "invisivel" };
+const ENUM = new Set(["tipo", "kind", "modo", "mode", "registro", "registration", "motivo", "reason", "status"]);
 
 function base(value) {
   if (Array.isArray(value)) return value.map(base);
@@ -253,7 +253,7 @@ export function fromEnglish(message) {
 
 const BASE_EN = Object.fromEntries(Object.entries(BASE).map(([english, internal]) => [internal, english]));
 const VALUE_EN = Object.fromEntries(Object.entries(VALUE).map(([english, internal]) => [internal, english]));
-const ENUM_EN = new Set(["kind", "mode", "registration", "reason"]);
+const ENUM_EN = new Set(["kind", "mode", "registration", "reason", "status"]);
 
 function baseEn(value) {
   if (Array.isArray(value)) return value.map(baseEn);

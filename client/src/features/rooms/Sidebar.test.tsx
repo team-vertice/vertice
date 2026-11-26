@@ -195,17 +195,17 @@ describe("list of rooms with participants", () => {
     );
     mount();
     const picker = screen.getByTestId("status-picker");
-    expect(picker).toHaveAttribute("data-status", "disponivel");
+    expect(picker).toHaveAttribute("data-status", "online");
 
     fireEvent.click(picker);
-    fireEvent.click(screen.getByTestId("status-ocupado"));
+    fireEvent.click(screen.getByTestId("status-busy"));
 
-    expect(runtime.changeStatus).toHaveBeenCalledWith("ocupado");
+    expect(runtime.changeStatus).toHaveBeenCalledWith("busy");
     expect(screen.getByTestId("status-picker")).toHaveAttribute(
       "data-status",
-      "ocupado",
+      "busy",
     );
-    expect(localStorage.getItem(STORAGE.status)).toBe("ocupado");
+    expect(localStorage.getItem(STORAGE.status)).toBe("busy");
   });
 
   it("shows the account image in the footer when there is one", () => {

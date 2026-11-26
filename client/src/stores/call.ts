@@ -118,7 +118,8 @@ export const useCall = create<CallState>((set) => ({
   latency: null,
   status: (() => {
     const value = localStorage.getItem(STORAGE.status);
-    return isPresenceStatus(value) ? value : "disponivel";
+    const legacy = ({ disponivel: "online", ausente: "away", ocupado: "busy", invisivel: "invisible" } as const)[value as string];
+    return isPresenceStatus(value) ? value : (legacy ?? "online");
   })(),
   serverMuted: false,
   serverDeafened: false,

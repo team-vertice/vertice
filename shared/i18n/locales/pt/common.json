@@ -563,10 +563,10 @@
   },
   "presence": {
     "label": "Status",
-    "disponivel": "Disponível",
-    "ausente": "Ausente",
-    "ocupado": "Ocupado",
-    "invisivel": "Invisível",
+    "online": "Disponível",
+    "away": "Ausente",
+    "busy": "Ocupado",
+    "invisible": "Invisível",
     "offline": "Offline"
   },
   "app": {

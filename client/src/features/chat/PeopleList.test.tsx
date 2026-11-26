@@ -38,9 +38,9 @@ describe("who can see the channel", () => {
 
   it("only invisible goes to offline; away and busy stay online", () => {
     mount([
-      { usuario: "ana", online: true, status: "ausente" },
-      { usuario: "bia", online: true, status: "ocupado" },
-      { usuario: "carla", online: true, status: "invisivel" },
+      { usuario: "ana", online: true, status: "away" },
+      { usuario: "bia", online: true, status: "busy" },
+      { usuario: "carla", online: true, status: "invisible" },
       { usuario: "zeca", online: false, status: null },
     ]);
     render(<PeopleList code="MURAL" />);
@@ -65,7 +65,7 @@ describe("who can see the channel", () => {
     );
     expect(screen.getByTestId("person-MURAL-carla")).toHaveAttribute(
       "data-status",
-      "invisivel",
+      "invisible",
     );
     expect(screen.getByTestId("person-MURAL-carla")).toHaveTextContent(
       "Offline",
@@ -77,7 +77,7 @@ describe("who can see the channel", () => {
       screen
         .getByTestId("person-MURAL-ana")
         .querySelector(".people-state"),
-    ).toHaveAttribute("data-status", "ausente");
+    ).toHaveAttribute("data-status", "away");
   });
 
   it("shows the display name, with the login next to it when different", () => {

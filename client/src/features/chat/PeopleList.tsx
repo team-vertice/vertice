@@ -16,12 +16,12 @@ function PersonRow({
 }) {
   const { t } = useTranslation();
   // Invisible is connected, but appears with the offline people.
-  const online = person.online && person.status !== "invisivel";
+  const online = person.online && person.status !== "invisible";
   // Invisible is shown exactly as offline in the list.
   const status =
-    person.status === "invisivel"
+    person.status === "invisible"
       ? "offline"
-      : (person.status ?? (person.online ? "disponivel" : "offline"));
+      : (person.status ?? (person.online ? "online" : "offline"));
   const state = t(`presence.${status}`);
   // The nickname is the name that appears in the chat (and what is typed after the `@`). The
   // login is on the side, small, when it is different.
@@ -141,7 +141,7 @@ export function PeopleList({
         : true,
   );
   const isOnline = (person: ChannelPerson) =>
-    person.online && person.status !== "invisivel";
+    person.online && person.status !== "invisible";
   const online = list.filter(isOnline);
   const offline = list.filter((person) => !isOnline(person));
 
