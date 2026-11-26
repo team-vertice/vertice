@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8240";
+const port = process.env.PORT || "8240";
 const tom = "/tmp/vertice-tone440.wav";
 
 if (process.platform !== "linux") {
@@ -69,21 +69,21 @@ const client = (name, extra, roteiro) =>
     },
   );
 
-const a = client("a", { PORT: porta }, "drive-listen-return.js");
+const a = client("a", { PORT: port }, "drive-listen-return.js");
 let saidaA = "";
 a.stdout.on("data", (c) => (saidaA += c));
 a.stderr.on("data", (c) => (saidaA += c));
 
-const prazo = Date.now() + 150000;
+const deadline = Date.now() + 150000;
 while (!saidaA.includes("captura entregue")) {
-  if (Date.now() > prazo) {
+  if (Date.now() > deadline) {
     console.error("Failed: the first client did not start streaming.");
     process.exit(1);
   }
   await new Promise((r) => setTimeout(r, 300));
 }
 
-const b = client("b", { VERTICE_SERVER: `http://localhost:${porta}` }, "drive-speech.js");
+const b = client("b", { VERTICE_SERVER: `http://localhost:${port}` }, "drive-speech.js");
 
 const waitFor = async (f, ms) => {
   const endTime = Date.now() + ms;
@@ -94,22 +94,22 @@ const waitFor = async (f, ms) => {
   }
   return null;
 };
-const linha = await waitFor(
+const line = await waitFor(
   () => saidaA.split("\n").find((l) => l.includes("RESULTADO ")),
   200000,
 );
-const matar = (p) => {
+const kill = (p) => {
   try {
     process.kill(-p.pid, "SIGKILL");
   } catch {
     p.kill("SIGKILL");
   }
 };
-matar(a);
-matar(b);
-matar(tocador);
+kill(a);
+kill(b);
+kill(tocador);
 
-const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
+const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
 if (!r) {
   console.error("Failed: the client did not return measurements.");
   console.error(saidaA.slice(-4000));
@@ -136,10 +136,10 @@ const portaoFechou =
 // Only the numbers that the mode criterion actually uses need exist: no exclusion at source,
 // the voice may not even touch the device (this is the case with runner with virtual sink),
 // and then there is no reference to measure.
-const medidas = exclusiveMode
+const measurements = exclusiveMode
   ? [r.vozDoOutro_dB, r.vozNaSaida_dB, r.outroApp_dB]
   : [r.vozDoOutro_dB, r.outroApp_dB];
-if (!medidas.every(Number.isFinite)) {
+if (!measurements.every(Number.isFinite)) {
   console.error("Failed: the client returned incomplete audio measurements.");
   console.error(JSON.stringify(r));
   process.exit(1);
@@ -164,16 +164,16 @@ const checks = exclusiveMode
       ["o cancelador reduziu o retorno", cancelouOBastante || portaoFechou],
       ["o som compartilhado continua passando", dB(r.outroApp_dB) > -70],
     ];
-let falhas = 0;
+let failures = 0;
 for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
 console.log(
   `\nmodo: ${exclusiveMode ? "exclusion at the source" : "gate (Linux fallback)"}`,
 );
-console.log(`${checks.length - falhas}/${checks.length} checks passed.`);
+console.log(`${checks.length - failures}/${checks.length} checks passed.`);
 spawn("bash", [
   "-c",
   "sleep 2; pkill -9 paplay; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
-]).on("exit", () => process.exit(falhas ? 1 : 0));
+]).on("exit", () => process.exit(failures ? 1 : 0));

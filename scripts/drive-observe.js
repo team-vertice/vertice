@@ -15,13 +15,13 @@
   await acoes.falarTom(440, 0.25);
   await wait(1500);
 
-  const linha = [];
+  const line = [];
   let viuSair = false;
   for (let i = 0; i < 100; i += 1) {
     await wait(300);
     const n = state.peers.size;
-    if (linha[linha.length - 1] !== n) linha.push(n);
+    if (line[line.length - 1] !== n) line.push(n);
     if (n === 0) viuSair = true;
   }
-  return { viuSair, sequenciaDePeers: linha, peersNoFim: state.peers.size };
+  return { viuSair, sequenciaDePeers: line, peersNoFim: state.peers.size };
 })();

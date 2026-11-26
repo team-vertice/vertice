@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8300";
+const port = process.env.PORT || "8300";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -36,7 +36,7 @@ const client = (name, extra, roteiro) => {
   );
 };
 
-const observador = client("obs", { PORT: porta }, "drive-observe-speech.js");
+const observador = client("obs", { PORT: port }, "drive-observe-speech.js");
 let saidaObs = "";
 observador.stdout.on("data", (c) => (saidaObs += c));
 observador.stderr.on("data", (c) => (saidaObs += c));
@@ -44,7 +44,7 @@ observador.stderr.on("data", (c) => (saidaObs += c));
 await new Promise((r) => setTimeout(r, 9000));
 const falante = client(
   "fala",
-  { VERTICE_SERVER: `http://localhost:${porta}` },
+  { VERTICE_SERVER: `http://localhost:${port}` },
   "drive-speech-bursts.js",
 );
 let saidaFala = "";
@@ -52,20 +52,20 @@ falante.stdout.on("data", (c) => (saidaFala += c));
 falante.stderr.on("data", (c) => (saidaFala += c));
 
 const achar = (text) =>
-  text.split("\n").find((linha) => linha.includes("RESULTADO "));
-const prazo = Date.now() + 200000;
-while (Date.now() < prazo && !achar(saidaObs))
+  text.split("\n").find((line) => line.includes("RESULTADO "));
+const deadline = Date.now() + 200000;
+while (Date.now() < deadline && !achar(saidaObs))
   await new Promise((r) => setTimeout(r, 400));
 
-const matar = (p) => {
+const kill = (p) => {
   try {
     process.kill(-p.pid, "SIGKILL");
   } catch {
     p.kill("SIGKILL");
   }
 };
-matar(observador);
-matar(falante);
+kill(observador);
+kill(falante);
 
 const r = achar(saidaObs)
   ? JSON.parse(achar(saidaObs).split("RESULTADO ")[1])
@@ -87,10 +87,10 @@ const checks = [
   ["a muted person never appears speaking", r.euNuncaMarquei === true],
 ];
 
-let falhas = 0;
+let failures = 0;
 for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
-console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
-process.exit(falhas ? 1 : 0);
+console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+process.exit(failures ? 1 : 0);

@@ -6,14 +6,14 @@ import { fileURLToPath } from "node:url";
 import { createConnection } from "node:net";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8130";
+const port = process.env.PORT || "8130";
 
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
 const server = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
   cwd: projectRoot,
-  env: { ...env, PORT: porta },
+  env: { ...env, PORT: port },
   detached: true,
   stdio: ["ignore", "pipe", "pipe"],
 });
@@ -27,9 +27,9 @@ const portaAberta = (port) =>
     socket.once("error", () => (socket.destroy(), resolve(false)));
   });
 
-const prazo = Date.now() + 15000;
-while (!(await portaAberta(porta))) {
-  if (Date.now() > prazo) {
+const deadline = Date.now() + 15000;
+while (!(await portaAberta(port))) {
+  if (Date.now() > deadline) {
     console.error("Failed: the server did not start.");
     process.exit(1);
   }
@@ -50,7 +50,7 @@ const app = spawn(
     cwd: projectRoot,
     env: {
       ...env,
-      VERTICE_SERVER: `http://localhost:${porta}`,
+      VERTICE_SERVER: `http://localhost:${port}`,
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-hosted.js"),
     },
     detached: true,
@@ -58,14 +58,14 @@ const app = spawn(
   },
 );
 
-let saida = "";
+let output = "";
 app.stdout.on("data", (chunk) => {
-  saida += chunk.toString();
+  output += chunk.toString();
   process.stdout.write(chunk);
 });
-app.stderr.on("data", (chunk) => (saida += chunk.toString()));
+app.stderr.on("data", (chunk) => (output += chunk.toString()));
 
-function matar(processo) {
+function kill(processo) {
   try {
     process.kill(-processo.pid, "SIGKILL");
   } catch {
@@ -75,23 +75,23 @@ function matar(processo) {
 
 const limite = setTimeout(() => {
   console.error("Failed: the app did not respond in time.");
-  matar(app);
-  matar(server);
+  kill(app);
+  kill(server);
   process.exit(1);
 }, 120000);
 
 app.on("exit", async () => {
   clearTimeout(limite);
-  const linha = saida.split("\n").find((item) => item.includes("RESULTADO "));
-  const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
-  const aindaNoAr = await portaAberta(porta);
-  matar(server);
+  const line = output.split("\n").find((item) => item.includes("RESULTADO "));
+  const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
+  const aindaNoAr = await portaAberta(port);
+  kill(server);
   console.log("\n" + JSON.stringify(r, null, 2));
 
   const checks = [
-    ["the app uses the configured server", saida.includes("using the server")],
-    ["no local server was started", !saida.includes("[vertice] server at")],
-    ["the page came from the external server", r?.origem === `http://localhost:${porta}`],
+    ["the app uses the configured server", output.includes("using the server")],
+    ["no local server was started", !output.includes("[vertice] server at")],
+    ["the page came from the external server", r?.origem === `http://localhost:${port}`],
     ["authenticated through the external server", r?.autenticado === true],
     ["joined the room", r?.sala === "PATIO"],
     ["signaling connected", r?.socketAberto === true],

@@ -26,9 +26,9 @@ const app = spawn(
     stdio: ["ignore", "pipe", "pipe"],
   },
 );
-let saida = "";
-app.stdout.on("data", (c) => (saida += c));
-app.stderr.on("data", (c) => (saida += c));
+let output = "";
+app.stdout.on("data", (c) => (output += c));
+app.stderr.on("data", (c) => (output += c));
 
 const limite = setTimeout(() => {
   console.error("Failed: the app did not respond.");
@@ -42,8 +42,8 @@ const limite = setTimeout(() => {
 
 app.on("exit", () => {
   clearTimeout(limite);
-  const linha = saida.split("\n").find((l) => l.includes("RESULTADO "));
-  const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
+  const line = output.split("\n").find((l) => l.includes("RESULTADO "));
+  const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
   console.log("\n" + JSON.stringify(r, null, 2));
 
   const avisos = r?.avisos || {};

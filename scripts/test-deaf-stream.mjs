@@ -18,7 +18,7 @@ import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8640";
+const port = process.env.PORT || "8640";
 // A single, long tone: repeating a short file restarts the player and each restart is a real
 // click, which the measurement would confuse with the defect.
 const tom = "/tmp/vertice-tone440-longo.wav";
@@ -97,7 +97,7 @@ const anfitriao = spawn(
     cwd: projectRoot,
     env: {
       ...env,
-      PORT: porta,
+      PORT: port,
       VERTICE_SEM_PWLINK: "1",
       VERTICE_TEST_ESCONDER: "1",
       VERTICE_TEST_KEEPALIVE: "1",
@@ -111,7 +111,7 @@ let saidaDoAnfitriao = "";
 anfitriao.stdout.on("data", (c) => (saidaDoAnfitriao += c));
 anfitriao.stderr.on("data", (c) => (saidaDoAnfitriao += c));
 
-const matar = (p) => {
+const kill = (p) => {
   try {
     process.kill(-p.pid, "SIGKILL");
   } catch {
@@ -119,9 +119,9 @@ const matar = (p) => {
   }
 };
 function encerrar(code) {
-  matar(tocador);
-  matar(anfitriao);
-  if (ouvinte) matar(ouvinte);
+  kill(tocador);
+  kill(anfitriao);
+  if (ouvinte) kill(ouvinte);
   spawn("bash", [
     "-c",
     `sleep 2; pkill -9 paplay; pactl unload-module ${moduloNulo}; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module`,
@@ -129,9 +129,9 @@ function encerrar(code) {
 }
 
 let ouvinte = null;
-const prazo = Date.now() + 90000;
+const deadline = Date.now() + 90000;
 while (!saidaDoAnfitriao.includes("RESULTADO ")) {
-  if (Date.now() > prazo) {
+  if (Date.now() > deadline) {
     console.error("Failed: the host did not start streaming.\n" + saidaDoAnfitriao);
     encerrar(1);
   }
@@ -152,7 +152,7 @@ if (
 ouvinte = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
   env: {
     ...env,
-    VERTICE_URL: `http://localhost:${porta}`,
+    VERTICE_URL: `http://localhost:${port}`,
     VERTICE_MEASURE: "measure-stutter.js",
     VERTICE_PRELUDE: detector,
     PULSE_SINK: saidaNula,
@@ -170,8 +170,8 @@ const prazoDoOuvinte = setTimeout(() => {
 
 ouvinte.on("exit", () => {
   clearTimeout(prazoDoOuvinte);
-  const linha = saidaDoOuvinte.split("\n").find((l) => l.includes("LISTENER "));
-  const r = linha ? JSON.parse(linha.split("LISTENER ")[1]) : null;
+  const line = saidaDoOuvinte.split("\n").find((l) => l.includes("LISTENER "));
+  const r = line ? JSON.parse(line.split("LISTENER ")[1]) : null;
   if (!r?.janelas) {
     console.error("Failed: no measurement from the listener.", JSON.stringify(r));
     encerrar(1);

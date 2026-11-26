@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8620";
+const port = process.env.PORT || "8620";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -92,8 +92,8 @@ function subir(person) {
       env: {
         ...env,
         ...(person.anfitriao
-          ? { PORT: porta }
-          : { VERTICE_SERVER: `http://localhost:${porta}` }),
+          ? { PORT: port }
+          : { VERTICE_SERVER: `http://localhost:${port}` }),
         VERTICE_TEST_KEEPALIVE: "1",
         VERTICE_TEST_SCRIPT: roteiro(person),
       },
@@ -116,9 +116,9 @@ for (const person of people.slice(1)) {
 }
 
 const achar = (text) => text.split("\n").find((l) => l.includes("RESULTADO "));
-const prazo = Date.now() + 240000;
+const deadline = Date.now() + 240000;
 while (
-  Date.now() < prazo &&
+  Date.now() < deadline &&
   [...saidas.values()].filter((s) => achar(s)).length < people.length
 )
   await new Promise((r) => setTimeout(r, 500));
@@ -133,9 +133,9 @@ for (const filho of processos) {
 
 const resultados = {};
 for (const person of people) {
-  const linha = achar(saidas.get(person.nome) ?? "");
-  resultados[person.nome] = linha
-    ? JSON.parse(linha.split("RESULTADO ")[1])
+  const line = achar(saidas.get(person.nome) ?? "");
+  resultados[person.nome] = line
+    ? JSON.parse(line.split("RESULTADO ")[1])
     : { nome: person.nome, erro: "did not report" };
 }
 console.log("\n" + JSON.stringify(resultados, null, 2));
@@ -174,10 +174,10 @@ const checks = [
     bia?.painelDeVideo === 1 && dani?.painelDeVideo === 1],
 ];
 
-let falhas = 0;
+let failures = 0;
 for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
-console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
-process.exit(falhas ? 1 : 0);
+console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+process.exit(failures ? 1 : 0);

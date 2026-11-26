@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8260";
+const port = process.env.PORT || "8260";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -39,7 +39,7 @@ const client = (name, extra, roteiro) => {
   );
 };
 
-const ouvinte = client("a", { PORT: porta }, "drive-listen-voice.js");
+const ouvinte = client("a", { PORT: port }, "drive-listen-voice.js");
 let saidaA = "";
 ouvinte.stdout.on("data", (c) => (saidaA += c));
 ouvinte.stderr.on("data", (c) => (saidaA += c));
@@ -47,7 +47,7 @@ ouvinte.stderr.on("data", (c) => (saidaA += c));
 await new Promise((r) => setTimeout(r, 9000));
 const falante = client(
   "b",
-  { VERTICE_SERVER: `http://localhost:${porta}` },
+  { VERTICE_SERVER: `http://localhost:${port}` },
   "drive-speech.js",
 );
 let saidaB = "";
@@ -57,28 +57,28 @@ falante.stderr.on("data", (c) => (saidaB += c));
 // Expect both ends: the measurement of those who listen and the report of those who speak.
 // Without wait until two, the speaker's report would arrive late and the checks that depend on
 // it would fail without any defect.
-const prazo = Date.now() + 200000;
-let linha = null;
+const deadline = Date.now() + 200000;
+let line = null;
 let linhaDoFalante = null;
 let linhaDoGanho = null;
-while (Date.now() < prazo && !(linha && linhaDoFalante && linhaDoGanho)) {
-  linha ??= saidaA.split("\n").find((l) => l.includes("RESULTADO "));
+while (Date.now() < deadline && !(line && linhaDoFalante && linhaDoGanho)) {
+  line ??= saidaA.split("\n").find((l) => l.includes("RESULTADO "));
   linhaDoFalante ??= saidaB.split("\n").find((l) => l.includes("FALANTE "));
   linhaDoGanho ??= saidaB.split("\n").find((l) => l.includes("GANHO "));
   await new Promise((r) => setTimeout(r, 400));
 }
 
-const matar = (p) => {
+const kill = (p) => {
   try {
     process.kill(-p.pid, "SIGKILL");
   } catch {
     p.kill("SIGKILL");
   }
 };
-matar(ouvinte);
-matar(falante);
+kill(ouvinte);
+kill(falante);
 
-const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
+const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
 const f = linhaDoFalante
   ? JSON.parse(linhaDoFalante.split("FALANTE ")[1])
   : null;
@@ -114,10 +114,10 @@ const checks = [
     (r.razaoDoGanho ?? 0) > 1.6 && (r.razaoDoGanho ?? 0) < 2.6],
 ];
 
-let falhas = 0;
+let failures = 0;
 for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
-console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
-process.exit(falhas ? 1 : 0);
+console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+process.exit(failures ? 1 : 0);

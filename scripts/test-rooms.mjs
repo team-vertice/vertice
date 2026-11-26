@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8290";
+const port = process.env.PORT || "8290";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -35,7 +35,7 @@ const client = (name, extra, roteiro) => {
   );
 };
 
-const matar = (processo) => {
+const kill = (processo) => {
   if (!processo) return;
   try {
     process.kill(-processo.pid, "SIGKILL");
@@ -44,18 +44,18 @@ const matar = (processo) => {
   }
 };
 
-const owner = client("dono", { PORT: porta }, "drive-room-with-password.js");
+const owner = client("dono", { PORT: port }, "drive-room-with-password.js");
 let visita = null;
 const matarTudo = () => {
-  matar(owner);
-  matar(visita);
+  kill(owner);
+  kill(visita);
 };
 let saidaDono = "";
 owner.stdout.on("data", (c) => (saidaDono += c));
 owner.stderr.on("data", (c) => (saidaDono += c));
 
 const achar = (text) =>
-  text.split("\n").find((linha) => linha.includes("RESULTADO "));
+  text.split("\n").find((line) => line.includes("RESULTADO "));
 
 // The requested port may be busy — the app then chooses another one and announces which one.
 // Pointing the visitor to the supposed port resulted in a connection being refused.
@@ -81,8 +81,8 @@ let saidaVisita = "";
 visita.stdout.on("data", (c) => (saidaVisita += c));
 visita.stderr.on("data", (c) => (saidaVisita += c));
 
-const prazo = Date.now() + 150000;
-while (Date.now() < prazo && !achar(saidaVisita))
+const deadline = Date.now() + 150000;
+while (Date.now() < deadline && !achar(saidaVisita))
   await new Promise((r) => setTimeout(r, 400));
 
 matarTudo();
@@ -113,10 +113,10 @@ const checks = [
   ["and the password prompt goes away", v?.modalFechou === true],
 ];
 
-let falhas = 0;
+let failures = 0;
 for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
-console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
-process.exit(falhas ? 1 : 0);
+console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+process.exit(failures ? 1 : 0);

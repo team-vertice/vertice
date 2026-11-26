@@ -40,17 +40,17 @@ const host = spawn(
   },
 );
 
-let saida = "";
+let output = "";
 host.stdout.on("data", (chunk) => {
-  saida += chunk.toString();
+  output += chunk.toString();
   process.stdout.write(chunk);
 });
-host.stderr.on("data", (chunk) => (saida += chunk.toString()));
+host.stderr.on("data", (chunk) => (output += chunk.toString()));
 
 // The second client only enters when the host is already transmitting: enter Before, I would
 // make the measurement take the track that still changes.
 const pronto = Date.now() + 120000;
-while (!saida.includes("captura entregue")) {
+while (!output.includes("captura entregue")) {
   if (Date.now() > pronto) {
     console.error("Failed: the host did not start streaming.");
     process.exit(1);
@@ -79,7 +79,7 @@ listener.stderr.on("data", (chunk) => {
 });
 listener.on("exit", (code) => console.log(`[listener] exited with code ${code}`));
 
-function matar(processo) {
+function kill(processo) {
   try {
     process.kill(-processo.pid, "SIGKILL");
   } catch {
@@ -89,13 +89,13 @@ function matar(processo) {
 
 const limite = setTimeout(() => {
   console.error("Failed: the host did not respond in time.");
-  matar(host);
-  matar(listener);
+  kill(host);
+  kill(listener);
   process.exit(1);
 }, 180000);
 
-async function esperarPor(get, prazo, oQue) {
-  const limite = Date.now() + prazo;
+async function esperarPor(get, deadline, oQue) {
+  const limite = Date.now() + deadline;
   while (Date.now() < limite) {
     const value = get();
     if (value) return value;
@@ -106,7 +106,7 @@ async function esperarPor(get, prazo, oQue) {
 }
 
 const linhaDoAnfitriao = await esperarPor(
-  () => saida.split("\n").find((item) => item.includes("RESULTADO ")),
+  () => output.split("\n").find((item) => item.includes("RESULTADO ")),
   150000,
   "the host did not finish the checks.",
 );
@@ -116,8 +116,8 @@ const linhaDoOuvinte = await esperarPor(
   "the listener did not finish the checks.",
 );
 clearTimeout(limite);
-matar(host);
-matar(listener);
+kill(host);
+kill(listener);
 
 const r = linhaDoAnfitriao
   ? JSON.parse(linhaDoAnfitriao.split("RESULTADO ")[1])
@@ -193,15 +193,15 @@ const checks = [
         !ouvinte?.modos?.transmissao?.participantesVisiveis],
   ];
 
-let falhas = 0;
+let failures = 0;
 for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
 console.log(
-  `\n${checks.length - falhas}/${checks.length} checks passed.`,
+  `\n${checks.length - failures}/${checks.length} checks passed.`,
 );
 spawn("bash", [
   "-c",
   "sleep 2; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
-]).on("exit", () => process.exit(falhas ? 1 : 0));
+]).on("exit", () => process.exit(failures ? 1 : 0));

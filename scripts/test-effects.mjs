@@ -150,6 +150,6 @@ try {
   rmSync(dados, { recursive: true, force: true });
 }
 
-const falhas = results.filter((ok) => !ok).length;
-console.log(`\n${results.length - falhas}/${results.length} checks passed.`);
-process.exit(falhas ? 1 : 0);
+const failures = results.filter((ok) => !ok).length;
+console.log(`\n${results.length - failures}/${results.length} checks passed.`);
+process.exit(failures ? 1 : 0);

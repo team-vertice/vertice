@@ -27,15 +27,15 @@
   // position, which no voice reaches, and the gate would close forever.
   const controle = ui.elemento("sensibilidade");
   const valorAnterior = controle?.value;
-  const alvo = valorAnterior === "10" ? "12" : "10";
-  const changed = ui.definir("sensibilidade", alvo) && controle?.value === alvo;
+  const target = valorAnterior === "10" ? "12" : "10";
+  const changed = ui.definir("sensibilidade", target) && controle?.value === target;
   await wait(1500);
   console.error(
     "FALANTE " +
       JSON.stringify({
         painelAbriu,
         valorAnterior,
-        alvo,
+        alvo: target,
         mudou: changed,
         limiar: state.microfone.limiar,
         portao: state.microfone.portao,

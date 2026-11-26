@@ -69,11 +69,11 @@
   const data = ruido.getChannelData(0);
   for (let i = 0; i < data.length; i += 1)
     data[i] = i % taxa < taxa * 0.15 ? (Math.random() * 2 - 1) * 0.2 : 0;
-  const fonte = ctx.createBufferSource();
-  fonte.buffer = ruido;
-  fonte.connect(playback.master);
+  const source = ctx.createBufferSource();
+  source.buffer = ruido;
+  source.connect(playback.master);
   const gravado = new Promise((r) => (gravador.port.onmessage = ({ data }) => r(data)));
-  fonte.start();
+  source.start();
   const { ref, cap } = await gravado;
 
   // Normalized cross-correlation for delays from 0 to 1.5 s, decimated by 4

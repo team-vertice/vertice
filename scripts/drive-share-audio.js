@@ -12,9 +12,9 @@
   // Waits for the thumbnails to arrive instead of betting on a fixed time.
   for (let i = 0; i < 60 && !document.querySelector(".share-source"); i += 1)
     await wait(250);
-  const fonte = document.querySelector(".share-source");
-  if (!fonte) return { erro: "picker did not list sources" };
-  fonte.click();
+  const source = document.querySelector(".share-source");
+  if (!source) return { erro: "picker did not list sources" };
+  source.click();
   await wait(300);
   ui.marcar("com-audio", true);
   ui.clicar("confirmar-compartilhamento");
