@@ -286,11 +286,11 @@ export function App() {
       const detail = (event as CustomEvent).detail;
       const code = typeof detail === "string" ? detail : detail?.codigo;
       if (!code) return;
-      const alvo = useCall
+      const targetRoom = useCall
         .getState()
         .rooms.find((item) => item.code === String(code).toUpperCase());
       setHome(false);
-      if (alvo?.tipo === "texto") openTextRoom(alvo.code);
+      if (targetRoom?.tipo === "texto") openTextRoom(targetRoom.code);
       else joinRoom(String(code).toUpperCase());
     };
     window.addEventListener("vertice:abrir-sala", onOpen);
@@ -302,11 +302,11 @@ export function App() {
     if (!authenticated) return;
     const code = new URLSearchParams(location.search).get("sala");
     if (!code) return;
-    const alvo = useCall
+    const targetRoom = useCall
       .getState()
       .rooms.find((item) => item.code === code.toUpperCase());
     setHome(false);
-    if (alvo?.tipo === "texto") openTextRoom(alvo.code);
+    if (targetRoom?.tipo === "texto") openTextRoom(targetRoom.code);
     else joinRoom(code.toUpperCase());
   }, [authenticated]);
 
@@ -320,11 +320,11 @@ export function App() {
     if (!item.room) return;
     setHome(false);
     if (useCall.getState().room?.code === item.room.code) return;
-    const alvo = useCall
+    const targetRoom = useCall
       .getState()
       .rooms.find((roomItem) => roomItem.code === item.room?.code);
-    if (alvo?.tipo === "texto") openTextRoom(alvo.code);
-    else if (alvo) joinRoom(alvo.code);
+    if (targetRoom?.tipo === "texto") openTextRoom(targetRoom.code);
+    else if (targetRoom) joinRoom(targetRoom.code);
   }, []);
 
   // Opening one panel closes the other: two floating panels cover each other at the same time.
