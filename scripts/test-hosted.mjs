@@ -82,8 +82,8 @@ const limite = setTimeout(() => {
 
 app.on("exit", async () => {
   clearTimeout(limite);
-  const line = output.split("\n").find((item) => item.includes("RESULTADO "));
-  const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
+  const line = output.split("\n").find((item) => item.includes("RESULT "));
+  const r = line ? JSON.parse(line.split("RESULT ")[1]) : null;
   const aindaNoAr = await portOpen(port);
   kill(server);
   console.log("\n" + JSON.stringify(r, null, 2));

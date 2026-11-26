@@ -115,7 +115,7 @@ for (const person of people.slice(1)) {
   await new Promise((r) => setTimeout(r, 3000));
 }
 
-const findResult = (text) => text.split("\n").find((l) => l.includes("RESULTADO "));
+const findResult = (text) => text.split("\n").find((l) => l.includes("RESULT "));
 const deadline = Date.now() + 240000;
 while (
   Date.now() < deadline &&
@@ -135,7 +135,7 @@ const results = {};
 for (const person of people) {
   const line = findResult(outputs.get(person.name) ?? "");
   results[person.name] = line
-    ? JSON.parse(line.split("RESULTADO ")[1])
+    ? JSON.parse(line.split("RESULT ")[1])
     : { name: person.name, error: "did not report" };
 }
 console.log("\n" + JSON.stringify(results, null, 2));

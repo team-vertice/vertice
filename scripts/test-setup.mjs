@@ -104,8 +104,8 @@ app.on("exit", () => {
 
   const setupLine = output.split("\n").find((l) => l.includes("SETUP "));
   const setup = setupLine ? JSON.parse(setupLine.split("SETUP ")[1]) : null;
-  const appLine = output.split("\n").find((l) => l.includes("RESULTADO "));
-  const result = appLine ? JSON.parse(appLine.split("RESULTADO ")[1]) : null;
+  const appLine = output.split("\n").find((l) => l.includes("RESULT "));
+  const result = appLine ? JSON.parse(appLine.split("RESULT ")[1]) : null;
   const file = join(userDataDir, "config.json");
   const savedConfig = existsSync(file)
     ? JSON.parse(readFileSync(file, "utf8"))

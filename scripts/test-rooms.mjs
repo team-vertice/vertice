@@ -1,14 +1,18 @@
 // Rooms with password, through the real interface: a client creates the protected room and
 // another tries to enter. Code alone cannot open the door.
 import { spawn } from "node:child_process";
-import { rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const port = process.env.PORT || "8290";
+const port =
+  process.env.PORT || String(8300 + Math.floor(Math.random() * 500));
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
+// Disposable server data: a previous run leaving COFRE behind would make this test meaningless.
+const dataDir = mkdtempSync(join(tmpdir(), "vertice-e2e-rooms-"));
 
 const client = (name, extra, roteiro) => {
   // Clean state: the owner keeps the session password, and the remainder would mask the
@@ -44,7 +48,11 @@ const kill = (processo) => {
   }
 };
 
-const owner = client("owner", { PORT: port }, "drive-room-with-password.js");
+const owner = client(
+  "owner",
+  { PORT: port, VERTICE_CHAT_DADOS: dataDir },
+  "drive-room-with-password.js",
+);
 let visitor = null;
 const matarTudo = () => {
   kill(owner);
@@ -55,7 +63,7 @@ owner.stdout.on("data", (c) => (ownerOutput += c));
 owner.stderr.on("data", (c) => (ownerOutput += c));
 
 const findResult = (text) =>
-  text.split("\n").find((line) => line.includes("RESULTADO "));
+  text.split("\n").find((line) => line.includes("RESULT "));
 
 // The requested port may be busy — the app then chooses another one and announces which one.
 // Pointing the visitor to the supposed port resulted in a connection being refused.
@@ -90,7 +98,7 @@ matarTudo();
 const ownerLine = ownerOutput.split("\n").find((l) => l.includes("OWNER "));
 const d = ownerLine ? JSON.parse(ownerLine.split("OWNER ")[1]) : null;
 const v = findResult(visitorOutput)
-  ? JSON.parse(findResult(visitorOutput).split("RESULTADO ")[1])
+  ? JSON.parse(findResult(visitorOutput).split("RESULT ")[1])
   : null;
 console.log("\n" + JSON.stringify({ owner: d, visitor: v }, null, 2));
 
@@ -119,4 +127,5 @@ for (const [name, ok] of checks) {
   if (!ok) failures += 1;
 }
 console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+rmSync(dataDir, { recursive: true, force: true });
 process.exit(failures ? 1 : 0);

@@ -80,8 +80,8 @@ app.on("exit", () => {
   clearTimeout(timer);
   player.kill("SIGKILL");
   spawn("pkill", ["-f", "paplay"], { stdio: "ignore" });
-  const line = output.split("\n").find((item) => item.includes("RESULTADO "));
-  const result = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
+  const line = output.split("\n").find((item) => item.includes("RESULT "));
+  const result = line ? JSON.parse(line.split("RESULT ")[1]) : null;
   if (!result) {
     console.error("\nFailed: no result from the app.");
     process.exit(1);

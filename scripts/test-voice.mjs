@@ -62,7 +62,7 @@ let line = null;
 let linhaDoFalante = null;
 let linhaDoGanho = null;
 while (Date.now() < deadline && !(line && linhaDoFalante && linhaDoGanho)) {
-  line ??= outputA.split("\n").find((l) => l.includes("RESULTADO "));
+  line ??= outputA.split("\n").find((l) => l.includes("RESULT "));
   linhaDoFalante ??= outputB.split("\n").find((l) => l.includes("FALANTE "));
   linhaDoGanho ??= outputB.split("\n").find((l) => l.includes("GANHO "));
   await new Promise((r) => setTimeout(r, 400));
@@ -78,7 +78,7 @@ const kill = (p) => {
 kill(listener);
 kill(speaker);
 
-const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
+const r = line ? JSON.parse(line.split("RESULT ")[1]) : null;
 const f = linhaDoFalante
   ? JSON.parse(linhaDoFalante.split("FALANTE ")[1])
   : null;

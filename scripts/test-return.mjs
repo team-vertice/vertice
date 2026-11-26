@@ -95,7 +95,7 @@ const waitFor = async (f, ms) => {
   return null;
 };
 const line = await waitFor(
-  () => outputA.split("\n").find((l) => l.includes("RESULTADO ")),
+  () => outputA.split("\n").find((l) => l.includes("RESULT ")),
   200000,
 );
 const kill = (p) => {
@@ -109,7 +109,7 @@ kill(a);
 kill(b);
 kill(tocador);
 
-const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
+const r = line ? JSON.parse(line.split("RESULT ")[1]) : null;
 if (!r) {
   console.error("Failed: the client did not return measurements.");
   console.error(outputA.slice(-4000));

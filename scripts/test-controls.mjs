@@ -106,7 +106,7 @@ async function esperarPor(get, deadline, oQue) {
 }
 
 const linhaDoAnfitriao = await esperarPor(
-  () => output.split("\n").find((item) => item.includes("RESULTADO ")),
+  () => output.split("\n").find((item) => item.includes("RESULT ")),
   150000,
   "the host did not finish the checks.",
 );
@@ -120,7 +120,7 @@ kill(host);
 kill(listener);
 
 const r = linhaDoAnfitriao
-  ? JSON.parse(linhaDoAnfitriao.split("RESULTADO ")[1])
+  ? JSON.parse(linhaDoAnfitriao.split("RESULT ")[1])
   : null;
 // Viewers are the ones with video on screen: the modes are checked there.
 const listener = linhaDoOuvinte

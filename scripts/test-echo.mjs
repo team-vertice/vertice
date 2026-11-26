@@ -91,8 +91,8 @@ app.on("exit", () => {
     }
     spawn("pkill", ["-f", "paplay"], { stdio: "ignore" });
   }
-  const line = output.split("\n").find((item) => item.includes("RESULTADO "));
-  const result = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
+  const line = output.split("\n").find((item) => item.includes("RESULT "));
+  const result = line ? JSON.parse(line.split("RESULT ")[1]) : null;
   console.log("\n" + JSON.stringify(result, null, 2));
   const exclusiveMode = result?.exclusiveMode;
   // Absolute silence becomes null at JSON (-Infinity): treat it as -Infinity.

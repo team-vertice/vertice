@@ -74,9 +74,9 @@ const timer = setTimeout(() => kill(listener), 90000);
 
 listener.on("exit", () => {
   clearTimeout(timer);
-  const lineA = hostOutput.split("\n").find((l) => l.includes("RESULTADO "));
+  const lineA = hostOutput.split("\n").find((l) => l.includes("RESULT "));
   const lineB = listenerOutput.split("\n").find((l) => l.includes("LISTENER "));
-  const a = lineA ? JSON.parse(lineA.split("RESULTADO ")[1]) : null;
+  const a = lineA ? JSON.parse(lineA.split("RESULT ")[1]) : null;
   const b = lineB ? JSON.parse(lineB.split("LISTENER ")[1]) : null;
   kill(host);
   rmSync(testDataDir, { recursive: true, force: true });

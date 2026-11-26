@@ -138,7 +138,7 @@ function finish(code) {
 
 // Wait for the host to announce that he is already sharing.
 const deadline = Date.now() + 60000;
-while (!hostOutput.includes("RESULTADO ")) {
+while (!hostOutput.includes("RESULT ")) {
   if (Date.now() > deadline) {
     console.error("Failed: the host did not start sharing.");
     finish(1);
@@ -146,7 +146,7 @@ while (!hostOutput.includes("RESULTADO ")) {
   await new Promise((resolve) => setTimeout(resolve, 300));
 }
 const hostResult = JSON.parse(
-  hostOutput.split("RESULTADO ")[1].split("\n")[0],
+  hostOutput.split("RESULT ")[1].split("\n")[0],
 );
 console.log("host:", JSON.stringify(hostResult));
 

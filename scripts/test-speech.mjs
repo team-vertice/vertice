@@ -52,7 +52,7 @@ speaker.stdout.on("data", (c) => (speechOutput += c));
 speaker.stderr.on("data", (c) => (speechOutput += c));
 
 const findResult = (text) =>
-  text.split("\n").find((line) => line.includes("RESULTADO "));
+  text.split("\n").find((line) => line.includes("RESULT "));
 const deadline = Date.now() + 200000;
 while (Date.now() < deadline && !findResult(observerOutput))
   await new Promise((r) => setTimeout(r, 400));
@@ -68,7 +68,7 @@ kill(observer);
 kill(speaker);
 
 const r = findResult(observerOutput)
-  ? JSON.parse(findResult(observerOutput).split("RESULTADO ")[1])
+  ? JSON.parse(findResult(observerOutput).split("RESULT ")[1])
   : null;
 console.log("\n" + JSON.stringify(r, null, 2));
 

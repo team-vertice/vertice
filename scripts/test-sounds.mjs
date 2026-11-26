@@ -42,8 +42,8 @@ const limite = setTimeout(() => {
 
 app.on("exit", () => {
   clearTimeout(limite);
-  const line = output.split("\n").find((l) => l.includes("RESULTADO "));
-  const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
+  const line = output.split("\n").find((l) => l.includes("RESULT "));
+  const r = line ? JSON.parse(line.split("RESULT ")[1]) : null;
   console.log("\n" + JSON.stringify(r, null, 2));
 
   const notices = r?.notices || {};

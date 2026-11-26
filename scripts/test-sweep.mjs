@@ -40,7 +40,7 @@ app.stderr.on("data", (c) => (output += c));
 const deadline = Date.now() + 300000;
 let line = null;
 while (Date.now() < deadline && !line) {
-  line = output.split("\n").find((l) => l.includes("RESULTADO "));
+  line = output.split("\n").find((l) => l.includes("RESULT "));
   await new Promise((r) => setTimeout(r, 400));
 }
 try {
@@ -55,7 +55,7 @@ if (!line) {
   process.exit(1);
 }
 
-const r = JSON.parse(line.split("RESULTADO ")[1]);
+const r = JSON.parse(line.split("RESULT ")[1]);
 const skippedScreens = r.screens.filter((screen) => screen.skipped);
 const notOpened = r.screens.filter((screen) => !screen.opened && !screen.skipped);
 const crashed = r.screens.filter((screen) => !screen.appAlive);

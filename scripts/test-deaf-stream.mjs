@@ -130,14 +130,14 @@ function encerrar(code) {
 
 let listener = null;
 const deadline = Date.now() + 90000;
-while (!hostOutput.includes("RESULTADO ")) {
+while (!hostOutput.includes("RESULT ")) {
   if (Date.now() > deadline) {
     console.error("Failed: the host did not start streaming.\n" + hostOutput);
     encerrar(1);
   }
   await new Promise((r) => setTimeout(r, 300));
 }
-const host = JSON.parse(hostOutput.split("RESULTADO ")[1].split("\n")[0]);
+const host = JSON.parse(hostOutput.split("RESULT ")[1].split("\n")[0]);
 console.log("host:", JSON.stringify(host));
 if (
   !host.deafened ||
