@@ -27,7 +27,7 @@
   };
 
   const result = { baselineSilence: await peak(400), notices: {} };
-  for (const event of ["entrou", "saiu", "microfone", "surdez", "screen"]) {
+  for (const event of ["joined", "left", "microphone", "deafened", "screen"]) {
     avisos.tocar(event);
     result.notices[event] = await peak(1200);
     await wait(400);
@@ -49,7 +49,7 @@
 
   // Turned off in the settings, it does not play either.
   avisos.definirAtivos(false);
-  avisos.tocar("entrou");
+  avisos.tocar("joined");
   result.desligado = await peak(1200);
   return result;
 })();

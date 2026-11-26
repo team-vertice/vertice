@@ -47,7 +47,7 @@ app.on("exit", () => {
   console.log("\n" + JSON.stringify(r, null, 2));
 
   const notices = r?.notices || {};
-  const events = ["entrou", "saiu", "microfone", "surdez", "screen"];
+  const events = ["joined", "left", "microphone", "deafened", "screen"];
   const checks = [
     // Alternative names are tried on purpose; what matters is that the existing files decode —
     // one per event.
