@@ -139,7 +139,7 @@ export function ChatItem({ message }: { message: ChatMessage | DeletedChatMessag
     <article
       className={`chat-item${pinned ? " is-pinned" : ""}${mentions ? " is-mention" : ""}`}
       data-testid={`item-${message.id}`}
-      data-mencao={mentions ? "sim" : undefined}
+      data-mention={mentions ? "yes" : undefined}
     >
       <header>
         <b>{message.autor}</b>

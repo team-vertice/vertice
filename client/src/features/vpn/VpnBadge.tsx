@@ -22,8 +22,8 @@ const POP_HEIGHT = 108;
 export function VpnBadge({ ip }: Props) {
   const { t } = useTranslation();
   const ping = usePingForIp(ip);
-  const [open, setAberto] = useState(false);
-  const [position, setPosicao] = useState<{ left: number; top: number } | null>(
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(
     null,
   );
   const [copied, setCopiado] = useState(false);
@@ -49,7 +49,7 @@ export function VpnBadge({ ip }: Props) {
       Math.max(8, window.innerWidth - POP_WIDTH - 8),
     );
     const below = rect.bottom + 8 + POP_HEIGHT < window.innerHeight;
-    setPosicao({
+    setPosition({
       left: left,
       top: below ? rect.bottom + 8 : Math.max(8, rect.top - 8 - POP_HEIGHT),
     });
@@ -58,12 +58,12 @@ export function VpnBadge({ ip }: Props) {
   const showPopover = () => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     positionPopover();
-    setAberto(true);
+    setOpen(true);
   };
 
   const scheduleClose = () => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setAberto(false), 160);
+    closeTimer.current = window.setTimeout(() => setOpen(false), 160);
   };
 
   const copy = async () => {
@@ -93,7 +93,7 @@ export function VpnBadge({ ip }: Props) {
         onClick={(event) => {
           // Inside the participant card the click also selects the person.
           event.stopPropagation();
-          if (open) setAberto(false);
+          if (open) setOpen(false);
           else showPopover();
         }}
       >

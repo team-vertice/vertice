@@ -152,7 +152,7 @@ export async function getIceServers() {
       if (!cloudflareWarned) {
         cloudflareWarned = true;
         console.warn(
-          `Cloudflare TURN unavailable (${descreverFalhaDeRede(error)}). Using fallback ICE; retrying in ${CLOUDFLARE_RETRY_MS / 1000}s.`,
+          `Cloudflare TURN unavailable (${describeNetworkFailure(error)}). Using fallback ICE; retrying in ${CLOUDFLARE_RETRY_MS / 1000}s.`,
         );
       }
     }

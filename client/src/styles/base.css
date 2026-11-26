@@ -317,11 +317,11 @@ button {
   line-height: 1;
 }
 /* The color alternates by position in the list: the component supplies the index. */
-.room-glyph[data-cor="1"] {
+.room-glyph[data-color="1"] {
   color: var(--coral);
   background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
-.room-glyph[data-cor="2"] {
+.room-glyph[data-color="2"] {
   color: var(--yellow);
   background: color-mix(in srgb, var(--yellow) 10%, transparent);
 }

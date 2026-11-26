@@ -40,8 +40,8 @@ export function createAttentionActions(dependencies: {
  */
   function shakeCards(peerId?: string): void {
     const selector = peerId
-      ? `[data-participante="${CSS.escape(peerId)}"]`
-      : "[data-participante]";
+      ? `[data-participant="${CSS.escape(peerId)}"]`
+      : "[data-participant]";
     const documents = new Set<Document>([document]);
     const detached = detachedStageRoot();
     if (detached) documents.add(detached.ownerDocument);

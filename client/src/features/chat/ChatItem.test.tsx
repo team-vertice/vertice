@@ -61,24 +61,24 @@ describe("mention in chat", () => {
     open("oi @marina, tudo bem?");
     const realce = screen.getByTestId("mention-in-text-other");
     expect(realce).toHaveTextContent("@marina");
-    expect(screen.getByTestId("item-m1")).not.toHaveAttribute("data-mencao");
+    expect(screen.getByTestId("item-m1")).not.toHaveAttribute("data-mention");
   });
 
   it("the mention of me is highlighted, and the whole message too", () => {
     open("@zeca olha isso");
     expect(screen.getByTestId("mention-in-text-mine")).toHaveTextContent("@zeca");
-    expect(screen.getByTestId("item-m1")).toHaveAttribute("data-mencao", "sim");
+    expect(screen.getByTestId("item-m1")).toHaveAttribute("data-mention", "yes");
   });
 
   it("handwritten display name also sticks with me", () => {
     open("@marina costa oi", { sou: "marina" });
-    expect(screen.getByTestId("item-m1")).toHaveAttribute("data-mencao", "sim");
+    expect(screen.getByTestId("item-m1")).toHaveAttribute("data-mention", "yes");
   });
 
   it("whoever is not in the channel (or a loose @) remains as regular text", () => {
     open("oi @ninguem e @");
     expect(screen.queryByTestId("mention-in-text-other")).toBeNull();
-    expect(screen.getByTestId("item-m1")).not.toHaveAttribute("data-mencao");
+    expect(screen.getByTestId("item-m1")).not.toHaveAttribute("data-mention");
   });
 
   it("nothing is mentioned inside the code", () => {

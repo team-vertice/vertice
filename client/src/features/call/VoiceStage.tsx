@@ -766,16 +766,16 @@ export function VoiceStage({ onOpenVolume }: Props) {
                 !remoteCamera && person.buttons?.length ? "has-buttons" : ""
               }`}
               data-testid={`participant-${person.id}`}
-              data-participante={person.id}
+              data-participant={person.id}
               data-moderation=""
               data-target-id={person.id}
-              data-target-conta={person.accountId ?? ""}
+              data-target-account-id={person.accountId ?? ""}
               data-target-name={person.name}
               data-target-tag={person.userName ?? person.name}
               data-target-online="1"
               data-target-bot={person.bot ? "1" : undefined}
-              data-target-servidor-muted={person.serverMuted ? "1" : "0"}
-              data-target-servidor-deafened={person.serverDeafened ? "1" : "0"}
+              data-target-server-muted={person.serverMuted ? "1" : "0"}
+              data-target-server-deafened={person.serverDeafened ? "1" : "0"}
               data-camera={remoteCamera || undefined}
               data-speaking={speaking.has(person.id) || undefined}
             >

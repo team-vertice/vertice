@@ -30,7 +30,7 @@ export interface VpnCredentials {
   secretMode: VpnSecretMode;
   /** Optional Nuuvia relay URL chosen by the server (VERTICE_VPN_RELAY). */
   server?: string;
-  /** Optional relay UDP endpoint, e.g. "relay.exemplo:443" (VERTICE_VPN_UDP). */
+  /** Optional relay UDP endpoint, e.g. "relay.example:443" (VERTICE_VPN_UDP). */
   serverUdp?: string;
   /** Optional mesh base, e.g. "10.99.0.0/16" (VERTICE_VPN_SUBNET). */
   subnet?: string;

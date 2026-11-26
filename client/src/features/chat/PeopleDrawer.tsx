@@ -50,7 +50,7 @@ export function PeopleDrawer({
       aria-label={t("chat.people.drawerAria")}
       aria-hidden={!open}
       data-testid="channel-people"
-      data-aberta={open}
+      data-open={open}
     >
       <header className="chat-header">
         <TabBar

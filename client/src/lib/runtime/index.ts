@@ -101,7 +101,7 @@ function applyProfileLanguage(
     void i18n.changeLanguage(language);
 }
 
-function endSession(motivo: string | null): void {
+function endSession(reason: string | null): void {
   stopRenewal();
   renewing = false;
   signaling.token = null;
@@ -124,17 +124,17 @@ function endSession(motivo: string | null): void {
   usePeople.getState().clear();
   useCommands.getState().clear();
   useGroups.getState().forget();
-  if (motivo) call.setSessionExpired(motivo);
+  if (reason) call.setSessionExpired(reason);
 }
 
-function rejoinRoomSePreciso(): void {
+function rejoinRoomIfNeeded(): void {
   if (!roomToReenter) return;
-  const codigo = roomToReenter;
+  const code = roomToReenter;
   roomToReenter = null;
   signaling.send({
     type: "join-room",
-    code: codigo,
-    password: roomPasswords.get(codigo),
+    code,
+    password: roomPasswords.get(code),
   });
 }
 
@@ -404,7 +404,7 @@ function handleMessage(message: ServerMessage): void {
         message.account,
         message.perfil,
       );
-      rejoinRoomSePreciso();
+      rejoinRoomIfNeeded();
       sendStatus();
       return;
     case "auth":
@@ -426,7 +426,7 @@ function handleMessage(message: ServerMessage): void {
         Boolean(message.perfil.id),
         message.perfil,
       );
-      rejoinRoomSePreciso();
+      rejoinRoomIfNeeded();
       sendStatus();
       return;
     case "session-expired":
@@ -477,17 +477,17 @@ function handleMessage(message: ServerMessage): void {
       // Changing rooms dismantles the previous one: old peers remained on the grid and the
       // connections leaked.
       // A server-forced move bypasses `joinRoom`: drop the old tunnel too.
-      const vpnAoEntrarNaSala = useVpn.getState();
-      if (vpnAoEntrarNaSala.code && vpnAoEntrarNaSala.code !== message.room.code)
+      const vpnBeforeJoin = useVpn.getState();
+      if (vpnBeforeJoin.code && vpnBeforeJoin.code !== message.room.code)
         useVpn.getState().clear();
       teardownPeers();
       call.setRoom(message.room);
       void keepNativeCall(true);
       call.closePasswordPrompt();
       signaling.roomToResume = message.room.code;
-      const anteriores = new Map(call.participants.map((item) => [item.id, item]));
+      const previous = new Map(call.participants.map((item) => [item.id, item]));
       call.syncParticipants(
-        message.peers.map((peer) => participantOf(peer, anteriores.get(peer.id))),
+        message.peers.map((peer) => participantOf(peer, previous.get(peer.id))),
       );
       // The room state carries the relay room name. If the server key changed
       // while this client was away, the store drops the stale tunnel and asks
@@ -499,16 +499,16 @@ function handleMessage(message: ServerMessage): void {
         });
       // The agent may still be connected from before a reload: the server's
       // fresh member starts disconnected, so report the tunnel again.
-      const vpnAoEntrar = useVpn.getState();
+      const vpnOnJoin = useVpn.getState();
       if (
         message.room.vpn?.ativo &&
-        vpnAoEntrar.code === message.room.code &&
-        vpnAoEntrar.phase === "connected"
+        vpnOnJoin.code === message.room.code &&
+        vpnOnJoin.phase === "connected"
       )
         reportNetworkConnection(
           message.room.code,
           true,
-          vpnAoEntrar.ownIp ?? undefined,
+          vpnOnJoin.ownIp ?? undefined,
         );
       for (const peer of message.peers) {
         peers.ensure(peer.id, true);
@@ -536,9 +536,9 @@ function handleMessage(message: ServerMessage): void {
       );
       call.setRoom(message.room);
       signaling.roomToResume = message.room.code;
-      const anteriores = new Map(call.participants.map((item) => [item.id, item]));
+      const previous = new Map(call.participants.map((item) => [item.id, item]));
       call.syncParticipants(
-        message.peers.map((peer) => participantOf(peer, anteriores.get(peer.id))),
+        message.peers.map((peer) => participantOf(peer, previous.get(peer.id))),
       );
       if (message.room.vpn)
         useVpn.getState().updateState({
@@ -854,19 +854,19 @@ export function start(showNotice: NoticeHandler): void {
   // Returning from the background should be silent: reconnect immediately and
   // go through "connecting" instead of showing the loss screen for a socket
   // that only slept with the app.
-  let escondidoEm: number | null = null;
+  let hiddenAt: number | null = null;
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
-        escondidoEm = Date.now();
+        hiddenAt = Date.now();
         return;
       }
-      const escondeu = escondidoEm === null ? 0 : Date.now() - escondidoEm;
-      escondidoEm = null;
+      const hiddenFor = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+      hiddenAt = null;
       if (!useCall.getState().authenticated) return;
       if (signaling.state.incompatible) return;
       // A quick glance at another app should not tear down a healthy socket.
-      if (escondeu < 1500 && signaling.state.connected) return;
+      if (hiddenFor < 1500 && signaling.state.connected) return;
       signaling.resumeSilently();
     });
   }
