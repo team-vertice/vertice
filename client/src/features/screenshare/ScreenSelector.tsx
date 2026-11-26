@@ -5,22 +5,22 @@ import { startStreaming } from "@/lib/runtime";
 import { useStreaming } from "@/stores/streaming";
 
 const resolutions = [
-  { valor: 720, rotuloKey: "share.resolutions.720" },
-  { valor: 1080, rotuloKey: "share.resolutions.1080" },
-  { valor: 1440, rotuloKey: "share.resolutions.1440" },
-  { valor: 0, rotuloKey: "share.resolutions.native" },
+  { value: 720, labelKey: "share.resolutions.720" },
+  { value: 1080, labelKey: "share.resolutions.1080" },
+  { value: 1440, labelKey: "share.resolutions.1440" },
+  { value: 0, labelKey: "share.resolutions.native" },
 ] as const;
 
 const bitrates = [
-  { valor: 64_000, rotuloKey: "share.bitrates.64" },
-  { valor: 128_000, rotuloKey: "share.bitrates.128" },
-  { valor: 256_000, rotuloKey: "share.bitrates.256" },
+  { value: 64_000, labelKey: "share.bitrates.64" },
+  { value: 128_000, labelKey: "share.bitrates.128" },
+  { value: 256_000, labelKey: "share.bitrates.256" },
 ] as const;
 
 const frameRates = [
-  { valor: 15, rotuloKey: "share.frames.15" },
-  { valor: 30, rotuloKey: "share.frames.30" },
-  { valor: 60, rotuloKey: "share.frames.60" },
+  { value: 15, labelKey: "share.frames.15" },
+  { value: 30, labelKey: "share.frames.30" },
+  { value: 60, labelKey: "share.frames.60" },
 ] as const;
 
 export function ScreenSelector() {
@@ -29,7 +29,7 @@ export function ScreenSelector() {
   if (!state.selectorOpen) return null;
 
   const sources = state.sources.filter(
-    (fonte) => fonte.kind === state.sourceType,
+    (source) => source.kind === state.sourceType,
   );
 
   const confirm = () => {
@@ -119,8 +119,8 @@ export function ScreenSelector() {
               }
             >
               {resolutions.map((item) => (
-                <option key={item.valor} value={item.valor}>
-                  {t(item.rotuloKey)}
+                <option key={item.value} value={item.value}>
+                  {t(item.labelKey)}
                 </option>
               ))}
             </select>
@@ -138,8 +138,8 @@ export function ScreenSelector() {
               }
             >
               {bitrates.map((item) => (
-                <option key={item.valor} value={item.valor}>
-                  {t(item.rotuloKey)}
+                <option key={item.value} value={item.value}>
+                  {t(item.labelKey)}
                 </option>
               ))}
             </select>
@@ -157,8 +157,8 @@ export function ScreenSelector() {
               }
             >
               {frameRates.map((item) => (
-                <option key={item.valor} value={item.valor}>
-                  {t(item.rotuloKey)}
+                <option key={item.value} value={item.value}>
+                  {t(item.labelKey)}
                 </option>
               ))}
             </select>

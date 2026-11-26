@@ -96,25 +96,25 @@ function RoomMember({
       className="room-member"
       data-testid={`participant-${code}-${person.id}`}
       data-estado={state}
-      data-moderacao=""
-      data-alvo-id={person.id}
-      data-alvo-conta={person.contaId ?? ""}
-      data-alvo-nome={person.name}
-      data-alvo-tag={person.usuario ?? person.name}
-      data-alvo-online="1"
-      data-alvo-bot={person.bot ? "1" : undefined}
-      data-alvo-eu={selfId ? "1" : undefined}
-      data-alvo-servidor-mudo={person.serverMuted ? "1" : "0"}
-      data-alvo-servidor-surdo={person.serverDeafened ? "1" : "0"}
-      data-perfil-usuario={person.usuario ?? person.name}
-      data-perfil-nome={person.name}
-      data-perfil-conta={person.contaId ?? ""}
-      data-perfil-avatar={person.avatar ?? ""}
-      data-perfil-avatar-mime={person.avatarMime ?? ""}
-      data-perfil-dono={person.cargo?.owner ? "1" : "0"}
-      data-perfil-bot={person.bot ? "1" : undefined}
-      data-perfil-cargo={JSON.stringify(person.cargo ?? null)}
-      data-perfil-cargos={JSON.stringify(person.cargos ?? [])}
+      data-moderation=""
+      data-target-id={person.id}
+      data-target-account-id={person.contaId ?? ""}
+      data-target-name={person.name}
+      data-target-tag={person.usuario ?? person.name}
+      data-target-online="1"
+      data-target-bot={person.bot ? "1" : undefined}
+      data-target-self={selfId ? "1" : undefined}
+      data-target-server-muted={person.serverMuted ? "1" : "0"}
+      data-target-server-deafened={person.serverDeafened ? "1" : "0"}
+      data-profile-user-name={person.usuario ?? person.name}
+      data-profile-name={person.name}
+      data-profile-account-id={person.contaId ?? ""}
+      data-profile-avatar={person.avatar ?? ""}
+      data-profile-avatar-mime={person.avatarMime ?? ""}
+      data-profile-owner={person.cargo?.owner ? "1" : "0"}
+      data-profile-bot={person.bot ? "1" : undefined}
+      data-profile-role={JSON.stringify(person.cargo ?? null)}
+      data-profile-roles={JSON.stringify(person.cargos ?? [])}
       data-mover={draggable ? "1" : undefined}
       title={draggable ? t("rooms.room.dragMember") : undefined}
       onPointerDown={(event) => {
@@ -166,7 +166,7 @@ function RoomMember({
           if (!moved) return;
           // The browser may synthesize a click after the drag: the profile card ignores
           // clicks for a moment so the drop does not open it.
-          document.documentElement.dataset.ignorarPerfil = String(Date.now());
+          document.documentElement.dataset.ignoreProfile = String(Date.now());
           if (destination && destination !== code) moveMember(person.id, destination);
         };
         cleanup.current?.();

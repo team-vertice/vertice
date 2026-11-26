@@ -28,7 +28,7 @@ interface OpenProfile {
 }
 
 const attributeValue = (element: Element, name: string) =>
-  element.getAttribute(`data-perfil-${name}`) ?? "";
+  element.getAttribute(`data-profile-${name}`) ?? "";
 
 function readRoles(raw: string): RoleSummary[] {
   try {
@@ -67,26 +67,26 @@ export function UserCard() {
   useEffect(() => {
     const openCard = (event: MouseEvent) => {
       const ignoreUntil = Number(
-        document.documentElement.dataset.ignorarPerfil ?? 0,
+        document.documentElement.dataset.ignoreProfile ?? 0,
       );
       if (ignoreUntil && Date.now() - ignoreUntil < 400) {
-        delete document.documentElement.dataset.ignorarPerfil;
+        delete document.documentElement.dataset.ignoreProfile;
         return;
       }
       const target = event.target as HTMLElement | null;
       if (target?.closest("button, a, input, textarea, select")) return;
-      const element = target?.closest("[data-perfil-usuario]");
+      const element = target?.closest("[data-profile-user-name]");
       if (!element) return;
       const rect = element.getBoundingClientRect();
       setOpenProfile({
-        name: attributeValue(element, "nome"),
-        userName: attributeValue(element, "usuario"),
-        accountId: attributeValue(element, "conta"),
+        name: attributeValue(element, "name"),
+        userName: attributeValue(element, "user-name"),
+        accountId: attributeValue(element, "account-id"),
         avatar: attributeValue(element, "avatar"),
         avatarMime: attributeValue(element, "avatar-mime"),
-        roles: readRoles(attributeValue(element, "cargos")),
-        role: readRole(attributeValue(element, "cargo")),
-        owner: attributeValue(element, "dono") === "1",
+        roles: readRoles(attributeValue(element, "roles")),
+        role: readRole(attributeValue(element, "role")),
+        owner: attributeValue(element, "owner") === "1",
         bot: attributeValue(element, "bot") === "1",
         rect,
       });

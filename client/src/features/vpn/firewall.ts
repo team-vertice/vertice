@@ -133,9 +133,9 @@ export function appCovered(
   app: { ports: { port: number; tcp: boolean; udp: boolean }[] },
 ): boolean {
   return app.ports.every(
-    (entrada) =>
-      (!entrada.tcp || portAllowed(rules, entrada.port, true)) &&
-      (!entrada.udp || portAllowed(rules, entrada.port, false)),
+    (entry) =>
+      (!entry.tcp || portAllowed(rules, entry.port, true)) &&
+      (!entry.udp || portAllowed(rules, entry.port, false)),
   );
 }
 
@@ -161,11 +161,11 @@ export function addAppPorts(
   app: { ports: { port: number; tcp: boolean; udp: boolean }[] },
 ): FirewallRuleRow[] {
   const batch: FirewallRuleRow[] = [];
-  for (const entrada of app.ports) {
-    let needsTcp = entrada.tcp;
-    let needsUdp = entrada.udp;
+  for (const entry of app.ports) {
+    let needsTcp = entry.tcp;
+    let needsUdp = entry.udp;
     for (const rule of [...rules, ...batch]) {
-      if (!ruleCoversPort(rule, entrada.port)) continue;
+      if (!ruleCoversPort(rule, entry.port)) continue;
       if (rule.protocol === "both") {
         needsTcp = false;
         needsUdp = false;
@@ -175,7 +175,7 @@ export function addAppPorts(
     if (!needsTcp && !needsUdp) continue;
     batch.push({
       protocol: needsTcp && needsUdp ? "both" : needsTcp ? "tcp" : "udp",
-      start: String(entrada.port),
+      start: String(entry.port),
       end: "",
     });
   }
@@ -188,10 +188,10 @@ export function removeAppPorts(
   rules: FirewallRuleRow[],
   app: { ports: { port: number; tcp: boolean; udp: boolean }[] },
 ): FirewallRuleRow[] {
-  let atuais = rules;
-  for (const entrada of app.ports)
-    atuais = removePort(atuais, entrada.port, entrada.tcp, entrada.udp);
-  return atuais;
+  let current = rules;
+  for (const entry of app.ports)
+    current = removePort(current, entry.port, entry.tcp, entry.udp);
+  return current;
 }
 
 function removePort(

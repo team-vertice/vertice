@@ -11,7 +11,7 @@ import {
 import { useStreaming } from "@/stores/streaming";
 import { useCamera } from "@/stores/camera";
 import type { ViewMode, Participant } from "@/types/domain";
-import { PreviaLocal } from "@/features/screenshare/LocalPreview";
+import { LocalPreview } from "@/features/screenshare/LocalPreview";
 import { RemoteVideo } from "./RemoteVideo";
 import { BotButtons } from "./BotButtons";
 import { CameraSettings } from "./CameraSettings";
@@ -767,7 +767,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
               }`}
               data-testid={`participant-${person.id}`}
               data-participante={person.id}
-              data-moderacao=""
+              data-moderation=""
               data-target-id={person.id}
               data-target-conta={person.accountId ?? ""}
               data-target-name={person.name}
@@ -898,7 +898,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
             className="participant grid-media"
             data-testid="local-grid-media"
           >
-            <PreviaLocal />
+            <LocalPreview />
           </div>
         )}
         {fillGrid &&
@@ -926,7 +926,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
           aria-live="polite"
           data-testid="streams-grid"
         >
-          <PreviaLocal />
+          <LocalPreview />
           {streams.map((peerId) => (
             <RemoteVideo
               key={peerId}

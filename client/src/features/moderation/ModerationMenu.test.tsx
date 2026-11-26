@@ -8,13 +8,13 @@ const runtime = await import("@/lib/runtime");
 
 const target = () => {
   const element = document.createElement("li");
-  element.setAttribute("data-moderacao", "");
-  element.setAttribute("data-alvo-id", "peer-2");
-  element.setAttribute("data-alvo-nome", "Marina");
-  element.setAttribute("data-alvo-tag", "marina");
-  element.setAttribute("data-alvo-online", "1");
-  element.setAttribute("data-alvo-servidor-mudo", "0");
-  element.setAttribute("data-alvo-servidor-surdo", "1");
+  element.setAttribute("data-moderation", "");
+  element.setAttribute("data-target-id", "peer-2");
+  element.setAttribute("data-target-name", "Marina");
+  element.setAttribute("data-target-tag", "marina");
+  element.setAttribute("data-target-online", "1");
+  element.setAttribute("data-target-server-muted", "0");
+  element.setAttribute("data-target-server-deafened", "1");
   document.body.append(element);
   return element;
 };
@@ -78,7 +78,7 @@ describe("moderation menu", () => {
     useCall.setState({ profile: profile(["banir_membros", "silenciar_membros"]) });
     render(<ModerationMenu />);
     const offline = target();
-    offline.setAttribute("data-alvo-online", "0");
+    offline.setAttribute("data-target-online", "0");
     fireEvent.contextMenu(offline, { clientX: 20, clientY: 20 });
 
     expect(screen.getByTestId("moderacao-banir-tag")).toBeEnabled();

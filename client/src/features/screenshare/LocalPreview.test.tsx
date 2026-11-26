@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useStreaming } from "@/stores/streaming";
-import { PreviaLocal } from "./LocalPreview";
+import { LocalPreview } from "./LocalPreview";
 
 const fluxo = { id: "tela-local" } as unknown as MediaStream;
 vi.mock("@/lib/runtime", () => ({ myScreenStream: () => fluxo }));
@@ -37,31 +37,31 @@ const focar = () => {
 describe("preview of the share itself", () => {
   it("does not appear when you are not sharing", () => {
     useStreaming.setState({ sharing: false });
-    render(<PreviaLocal />);
+    render(<LocalPreview />);
     expect(screen.queryByTestId("local-preview")).not.toBeInTheDocument();
   });
 
   it("shows an image of what is being shared", () => {
-    render(<PreviaLocal />);
+    render(<LocalPreview />);
     const video = screen.getByTestId("local-preview").querySelector("video");
     expect(video?.srcObject).toBe(fluxo);
     expect(play).toHaveBeenCalled();
   });
 
   it("never reproduces the sound itself, which is already being sent", () => {
-    render(<PreviaLocal />);
+    render(<LocalPreview />);
     expect(screen.getByTestId("local-preview").querySelector("video")?.muted).toBe(true);
   });
 
   it("pauses the image when the window loses focus", () => {
-    render(<PreviaLocal />);
+    render(<LocalPreview />);
     desfocar();
     expect(pause).toHaveBeenCalled();
     expect(screen.getByTestId("paused-preview")).toBeInTheDocument();
   });
 
   it("losing focus doesn't stop sharing", () => {
-    render(<PreviaLocal />);
+    render(<LocalPreview />);
     desfocar();
     expect(useStreaming.getState().sharing).toBe(true);
     expect(screen.getByTestId("paused-preview")).toHaveTextContent(
@@ -70,7 +70,7 @@ describe("preview of the share itself", () => {
   });
 
   it("redisplays when focus returns", () => {
-    render(<PreviaLocal />);
+    render(<LocalPreview />);
     desfocar();
     play.mockClear();
     focar();
@@ -80,7 +80,7 @@ describe("preview of the share itself", () => {
 
   it("starts paused if the app opens in the background", () => {
     temFoco = false;
-    render(<PreviaLocal />);
+    render(<LocalPreview />);
     expect(screen.getByTestId("paused-preview")).toBeInTheDocument();
     expect(play).not.toHaveBeenCalled();
   });

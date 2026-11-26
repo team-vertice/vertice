@@ -23,14 +23,14 @@ const CARGO = {
 
 function pessoa(extra: Record<string, string> = {}) {
   const element = document.createElement("li");
-  element.setAttribute("data-perfil-usuario", "marina");
-  element.setAttribute("data-perfil-nome", "Marina");
-  element.setAttribute("data-perfil-conta", "conta-1");
-  element.setAttribute("data-perfil-avatar", "");
-  element.setAttribute("data-perfil-avatar-mime", "");
-  element.setAttribute("data-perfil-dono", "0");
-  element.setAttribute("data-perfil-cargos", "[]");
-  element.setAttribute("data-perfil-cargo", "null");
+  element.setAttribute("data-profile-user-name", "marina");
+  element.setAttribute("data-profile-name", "Marina");
+  element.setAttribute("data-profile-account-id", "conta-1");
+  element.setAttribute("data-profile-avatar", "");
+  element.setAttribute("data-profile-avatar-mime", "");
+  element.setAttribute("data-profile-owner", "0");
+  element.setAttribute("data-profile-roles", "[]");
+  element.setAttribute("data-profile-role", "null");
   for (const [key, value] of Object.entries(extra))
     element.setAttribute(key, value);
   document.body.append(element);
@@ -75,7 +75,7 @@ describe("user card", () => {
     render(<UserCard />);
     fireEvent.click(
       pessoa({
-        "data-perfil-cargos": JSON.stringify([
+        "data-profile-roles": JSON.stringify([
           { id: "moderador", name: "Moderador", color: "#8ab4f8", system: true },
         ]),
       }),
@@ -90,7 +90,7 @@ describe("user card", () => {
     render(<UserCard />);
     fireEvent.click(
       pessoa({
-        "data-perfil-cargos": JSON.stringify([CARGO]),
+        "data-profile-roles": JSON.stringify([CARGO]),
       }),
     );
 

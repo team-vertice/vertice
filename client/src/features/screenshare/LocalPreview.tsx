@@ -15,21 +15,21 @@ import { useStreaming } from "@/stores/streaming";
  *
  * Always muted: it's the audio you're sending yourself.
  */
-export function PreviaLocal() {
+export function LocalPreview() {
   const { t } = useTranslation();
   const sharing = useStreaming((state) => state.sharing);
-  const emFoco = useWindowFocus();
+  const focused = useWindowFocus();
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const element = video.current;
     if (!element) return;
-    if (!emFoco) {
+    if (!focused) {
       element.pause();
       return;
     }
-    const fluxo = myScreenStream();
-    if (element.srcObject !== fluxo) element.srcObject = fluxo;
+    const stream = myScreenStream();
+    if (element.srcObject !== stream) element.srcObject = stream;
     // play() does not always return promise; encapsulate prevents it from bursting when it
     // doesn't come.
     void Promise.resolve(element.play()).catch(() => {
@@ -37,7 +37,7 @@ export function PreviaLocal() {
  * no user gesture yet: next click resolves
  */
     });
-  }, [emFoco, sharing]);
+  }, [focused, sharing]);
 
   if (!sharing) return null;
 
@@ -48,7 +48,7 @@ export function PreviaLocal() {
       aria-label={t("call.screenshare.previewAria")}
     >
       <video ref={video} autoPlay playsInline muted />
-      {!emFoco && (
+      {!focused && (
         <p className="preview-paused" data-testid="paused-preview">
           {t("call.screenshare.paused")}
         </p>

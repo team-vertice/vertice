@@ -21,7 +21,7 @@ interface ModerationTarget {
 }
 
 const attribute = (element: Element, name: string) =>
-  element.getAttribute(`data-alvo-${name}`) ?? "";
+  element.getAttribute(`data-target-${name}`) ?? "";
 
 const allowed = (
   profile: ReturnType<typeof useCall.getState>["profile"],
@@ -35,7 +35,7 @@ const allowed = (
 
 /**
  * Right-click menu on a participant: ban by IP (and erase what they did), server mute
- * and server deafen. It works by delegation: any element with `data-moderacao` is a
+ * and server deafen. It works by delegation: any element with `data-moderation` is a
  * target, so the sidebar, the voice stage and the channel people list share it.
  */
 export function ModerationMenu() {
@@ -45,15 +45,15 @@ export function ModerationMenu() {
   useEffect(() => {
     const openMenu = (event: MouseEvent) => {
       const element = (event.target as HTMLElement | null)?.closest(
-        "[data-moderacao]",
+        "[data-moderation]",
       );
       if (!element) return;
-      if (attribute(element, "eu") === "1") return;
+      if (attribute(element, "self") === "1") return;
       if (attribute(element, "bot") === "1") return;
 
       const { profile, name } = useCall.getState();
-      const accountId = attribute(element, "conta") || undefined;
-      const targetName = attribute(element, "nome");
+      const accountId = attribute(element, "account-id") || undefined;
+      const targetName = attribute(element, "name");
       if (!targetName) return;
       if (accountId && accountId === profile?.id) return;
       if (!accountId && targetName === name) return;
@@ -71,8 +71,8 @@ export function ModerationMenu() {
         name: targetName,
         tag: attribute(element, "tag") || targetName,
         online: attribute(element, "online") !== "0",
-        serverMuted: attribute(element, "servidor-mudo") === "1",
-        serverDeafened: attribute(element, "servidor-surdo") === "1",
+        serverMuted: attribute(element, "server-muted") === "1",
+        serverDeafened: attribute(element, "server-deafened") === "1",
         x: event.clientX,
         y: event.clientY,
       });

@@ -102,37 +102,37 @@ function finishWait() {
  * server through the mesh before switching the app to it.
  */
 function resolveIfReady() {
-  const atual = pending;
-  if (!atual || !atual.connected) return;
-  if (atual.mode === "host") {
-    if (!atual.ownIp) return;
+  const current = pending;
+  if (!current || !current.connected) return;
+  if (current.mode === "host") {
+    if (!current.ownIp) return;
     useLocalVpn.setState({ phase: "connected", error: null });
-    atual.resolve({ ownIp: atual.ownIp });
+    current.resolve({ ownIp: current.ownIp });
     finishWait();
     return;
   }
-  if (!atual.serverUrl || atual.testing) return;
-  atual.testing = true;
-  void verifyVerticeServer(atual.serverUrl)
+  if (!current.serverUrl || current.testing) return;
+  current.testing = true;
+  void verifyVerticeServer(current.serverUrl)
     .then((result) => {
-      if (pending !== atual) return;
-      atual.testing = false;
+      if (pending !== current) return;
+      current.testing = false;
       if (result !== "ok") return; // the next peers/status event retries
       useLocalVpn.setState({
         phase: "connected",
-        hostIp: atual.hostIp,
-        serverUrl: atual.serverUrl,
+        hostIp: current.hostIp,
+        serverUrl: current.serverUrl,
         error: null,
       });
-      atual.resolve({
-        ownIp: atual.ownIp ?? undefined,
-        hostIp: atual.hostIp ?? undefined,
-        serverUrl: atual.serverUrl ?? undefined,
+      current.resolve({
+        ownIp: current.ownIp ?? undefined,
+        hostIp: current.hostIp ?? undefined,
+        serverUrl: current.serverUrl ?? undefined,
       });
       finishWait();
     })
     .catch(() => {
-      if (pending === atual) atual.testing = false;
+      if (pending === current) current.testing = false;
     });
 }
 
