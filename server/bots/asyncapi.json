@@ -4,7 +4,7 @@
     "title": "Vértice — bot gateway",
     "version": "1",
     "description": "WebSocket at `/bots/gateway`, one connection per bot.\n\n**Flow.** The server sends `hello` (op 10) on open; the bot replies with `identify` (op 2) carrying the session and intents; the server sends `ready` (dispatch) with channels, commands and ICE. From then on: `heartbeat` (op 1) every `heartbeatMs`, with the server replying `heartbeat_ack` (op 11); events arrive as numbered `dispatch` (op 0); actions go out as op 4.\n\n**Resume.** On reconnect, `resume` (op 6) with `{ sessao, seq }` resends what came after that sequence (the last 200). Without `seq`, the server sends `ready` again.\n\n**One connection per bot.** Identifying again drops the previous one with 4000.\n\n**Voice.** Audio does not pass through here: the bot joins the room as one more mesh peer (WebRTC), and the gateway only relays offer/answer/candidate.",
-    "x-contrato": "2026-10",
+    "x-contrato": "2026-11",
     "x-gateway": 1,
     "x-limites": {
       "mensagensPorMinuto": 30,

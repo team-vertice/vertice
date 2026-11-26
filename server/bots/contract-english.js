@@ -1,7 +1,6 @@
-// English names for the bot contract, with the old Portuguese names kept as
-// aliases. The server accepts either name on input and sends both on output, so
-// bots written against the old contract keep working while new bots and the SDK
-// use English.
+// English bot contract. The server keeps internal Portuguese names around the
+// gateway; this module is the single output boundary that turns them into the
+// English fields the SDK and bot authors use.
 const TO_ENGLISH = {
   mensagem: "message",
   mensagens: "messages",
@@ -49,7 +48,38 @@ const TO_ENGLISH = {
   Icone: "icon",
   comandos: "commands",
   botoes: "buttons",
+  ouvindo: "listening",
+  eu: "self",
+  de: "from",
+  motivo: "reason",
 };
+
+const VALUES = {
+  texto: "text",
+  arquivo: "file",
+  voz: "voice",
+  pedido: "requested",
+  acesso: "access",
+};
+
+const ENUM_KEYS = new Set(["kind", "tipo", "motivo", "reason"]);
+
+function toEnglish(value) {
+  if (Array.isArray(value)) return value.map(toEnglish);
+  if (!value || typeof value !== "object") return value;
+  const out = {};
+  for (const [key, item] of Object.entries(value)) {
+    const translatedKey = TO_ENGLISH[key] ?? key;
+    const translated = toEnglish(item);
+    out[translatedKey] =
+      ENUM_KEYS.has(key) && typeof translated === "string"
+        ? (VALUES[translated] ?? translated)
+        : translated;
+  }
+  return out;
+}
+
+export { toEnglish };
 
 const TO_INTERNAL = Object.fromEntries(
   Object.entries(TO_ENGLISH).map(([internal, english]) => [english, internal]),
@@ -65,10 +95,6 @@ const ACTION_TO_INTERNAL = {
   "voice.signal": "voice.signal",
 };
 
-/**
- * Accepts an action written with English names and returns the internal shape
- * (Portuguese field names), keeping any alias the caller already sent.
- */
 function normalizeValue(value) {
   if (Array.isArray(value)) return value.map(normalizeValue);
   if (!value || typeof value !== "object") return value;
@@ -79,8 +105,6 @@ function normalizeValue(value) {
       out[internal] = out[english];
     }
   }
-  // The SDK names the room field `channel` in voice actions, while the
-  // gateway reads `code` everywhere. Accept both, in both directions.
   if (out.channel !== undefined && out.code === undefined) out.code = out.channel;
   if (out.code !== undefined && out.channel === undefined) out.channel = out.code;
   return out;
@@ -96,28 +120,5 @@ export function normalizeAction(data) {
   return out;
 }
 
-function cloneWithAliases(value, seen) {
-  if (Array.isArray(value)) {
-    return value.map((item) => cloneWithAliases(item, seen));
-  }
-  if (!value || typeof value !== "object") return value;
-  if (seen.has(value)) return value;
-  seen.add(value);
-  const out = {};
-  for (const [key, item] of Object.entries(value)) {
-    out[key] = cloneWithAliases(item, seen);
-  }
-  for (const [internal, english] of Object.entries(TO_ENGLISH)) {
-    if (out[internal] !== undefined && out[english] === undefined) {
-      out[english] = cloneWithAliases(out[internal], seen);
-    }
-  }
-  return out;
-}
-
-/**
- * Adds the English names next to the Portuguese ones on any server payload.
- */
-export function withEnglishAliases(value) {
-  return cloneWithAliases(value, new Set());
-}
+/** @deprecated use toEnglish */
+export const withEnglishAliases = toEnglish;

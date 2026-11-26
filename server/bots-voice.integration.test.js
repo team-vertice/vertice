@@ -84,7 +84,7 @@ before(async () => {
 
   gw = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   await ligar(gw, doBot);
-  gw.send(JSON.stringify({ op: 2, d: { sessao: aberta.sessao, intents: ["MESSAGES"] } }));
+  gw.send(JSON.stringify({ op: 2, d: { session: aberta.session, intents: ["MESSAGES"] } }));
   await esperar(doBot, (m) => m.t === "ready");
   humano.id = session.id;
 });
@@ -101,11 +101,11 @@ describe("bot voice", () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "patio" } }));
     const joined = await esperar(doBot, (m) => m.t === "voice.joined");
     assert.equal(joined.d.code, "PATIO");
-    assert.equal(joined.d.nome, "Pátio");
+    assert.equal(joined.d.name, "Pátio");
     // The id of the bot in the room is what resolves the bid dispute on both sides.
-    assert.equal(joined.d.eu, `bot:${bot.id}`);
+    assert.equal(joined.d.self, `bot:${bot.id}`);
     assert.partialDeepStrictEqual(joined.d.peers, [
-      { id: humano.id, nome: "Convidado", bot: false },
+      { id: humano.id, name: "Convidado", bot: false },
     ]);
   });
 
@@ -142,7 +142,7 @@ describe("bot voice", () => {
       }),
     );
     const resposta = await esperar(doBot, (m) => m.t === "voice.signal");
-    assert.equal(resposta.d.de, humano.id);
+    assert.equal(resposta.d.from, humano.id);
     assert.equal(resposta.d.signal.sdp, "v=0 resposta");
   });
 
@@ -154,15 +154,15 @@ describe("bot voice", () => {
       }),
     );
     const error = await esperar(doBot, (m) => m.t === "error");
-    assert.equal(error.d.codigo, "voz");
+    assert.equal(error.d.code, "voz");
     gw.send(JSON.stringify({ op: 1, d: null }));
     assert.ok(await esperar(doBot, (m) => m.op === 11));
   });
 
   it("voice channel outside the panel is refused", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "VARANDA" } }));
-    const error = await esperar(doBot, (m) => m.t === "error" && m.d.codigo === "canal");
-    assert.match(error.d.mensagem, /VARANDA/);
+    const error = await esperar(doBot, (m) => m.t === "error" && m.d.code === "canal");
+    assert.match(error.d.message, /VARANDA/);
   });
 
   it("the bot appears in the list of people in the room, with the badge", async () => {
@@ -213,7 +213,7 @@ describe("bot voice", () => {
       doBot,
       (m) => m.t === "voice.joined" && m.d.code === "SALA2",
     );
-    assert.equal(joined.d.eu, `bot:${bot.id}`);
+    assert.equal(joined.d.self, `bot:${bot.id}`);
     const confirmation = await esperar(
       doDono,
       (m) => m.type === "membro-movido" && m.id === `bot:${bot.id}`,
@@ -239,7 +239,7 @@ describe("bot voice", () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.sair" } }));
     const left = await esperar(doBot, (m) => m.t === "voice.left");
     assert.equal(left.d.code, "PATIO");
-    assert.equal(left.d.motivo, "pedido");
+    assert.equal(left.d.reason, "requested");
     const notice = await esperar(
       doHumano,
       (m) => m.type === "peer-left" && m.id === `bot:${bot.id}`,

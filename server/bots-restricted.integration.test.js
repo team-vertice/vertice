@@ -70,12 +70,12 @@ const conectarBot = async (criado) => {
         headers: { Authorization: `Bot ${criado.token}` },
       })
     ).json()
-  ).sessao;
+  ).session;
   const caixa = [];
   const socket = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   socket.on("message", (bruto) => caixa.push(JSON.parse(String(bruto))));
   await new Promise((r) => socket.once("open", r));
-  socket.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
+  socket.send(JSON.stringify({ op: 2, d: { session: session, intents: ["MESSAGES"] } }));
   await esperar(caixa, (m) => m.t === "ready", 5000, "ready");
   return { socket, caixa };
 };
@@ -132,10 +132,10 @@ describe("bot with Owner access", () => {
     send({ type: "chat:enviar", texto: "!ping", idLocal: "p1" });
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!ping",
+      (m) => m.t === "message.created" && m.d.text === "!ping",
     );
-    assert.equal(event.d.sala, "RADIO");
-    assert.equal(event.d.autor, "maicon");
+    assert.equal(event.d.room, "RADIO");
+    assert.equal(event.d.author, "maicon");
   });
 
   it("joins the voice of the closed room", async () => {
@@ -163,9 +163,9 @@ describe("bot with Owner access", () => {
     send({ type: "chat:enviar", texto: "!depois", idLocal: "p2" });
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!depois",
+      (m) => m.t === "message.created" && m.d.text === "!depois",
     );
-    assert.equal(event.d.sala, "RADIO");
+    assert.equal(event.d.room, "RADIO");
     assert.equal(
       doBot.some((m) => m.t === "voice.left" && m.d.code === "COFRE"),
       false,
@@ -197,7 +197,7 @@ describe("the token is what limits it (the panel list)", () => {
     send({ type: "chat:enviar", texto: "!ping", idLocal: "p3" });
     await new Promise((r) => setTimeout(r, 500));
     assert.equal(
-      other.caixa.some((m) => m.t === "message.created" && m.d.sala === "RADIO"),
+      other.caixa.some((m) => m.t === "message.created" && m.d.room === "RADIO"),
       false,
       "o canal fora da lista do bot não chega nele",
     );
@@ -206,11 +206,11 @@ describe("the token is what limits it (the panel list)", () => {
     other.socket.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
     const error = await esperar(
       other.caixa,
-      (m) => m.t === "error" && m.d.codigo === "canal",
+      (m) => m.t === "error" && m.d.code === "canal",
       5000,
       "recusa por canal",
     );
-    assert.match(error.d.mensagem, /não pode entrar em EQUIPE/);
+    assert.match(error.d.message, /não pode entrar em EQUIPE/);
     other.socket.terminate();
   });
 
@@ -223,7 +223,7 @@ describe("the token is what limits it (the panel list)", () => {
       5000,
       "sair do COFRE",
     );
-    assert.equal(left.d.motivo, "acesso");
+    assert.equal(left.d.reason, "access");
   });
 
   it("removing the text channel from the panel stops the bot from hearing immediately", async () => {

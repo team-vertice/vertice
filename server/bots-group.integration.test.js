@@ -111,11 +111,11 @@ before(async () => {
         headers: { Authorization: `Bot ${criado.token}` },
       })
     ).json()
-  ).sessao;
+  ).session;
   gateway = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
-  gateway.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
+  gateway.send(JSON.stringify({ op: 2, d: { session: session, intents: ["MESSAGES"] } }));
 
   // The owner enters the voice of the room he inherits and begins to read the text.
   send({ type: "join-room", code: "EQUIPE" });
@@ -135,14 +135,14 @@ after(async () => {
 describe("room that inherits group permissions", () => {
   it("the bot joins text and voice without any exception", async () => {
     const pronto = await esperar(doBot, (m) => m.t === "ready");
-    assert.deepEqual(pronto.d.ouvindo, ["RADIO"]);
+    assert.deepEqual(pronto.d.listening, ["RADIO"]);
 
     send({ type: "chat:enviar", texto: "!ping", idLocal: "g1" });
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!ping",
+      (m) => m.t === "message.created" && m.d.text === "!ping",
     );
-    assert.equal(event.d.sala, "RADIO");
+    assert.equal(event.d.room, "RADIO");
 
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
     const joined = await esperar(doBot, (m) => m.t === "voice.joined");
@@ -172,11 +172,11 @@ describe("room that inherits group permissions", () => {
     send({ type: "chat:enviar", texto: "!ping2", idLocal: "g2" });
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!ping2",
+      (m) => m.t === "message.created" && m.d.text === "!ping2",
       5000,
       "o texto com o grupo fechado",
     );
-    assert.equal(event.d.sala, "RADIO");
+    assert.equal(event.d.room, "RADIO");
   });
 
   it("disabling inheritance also changes nothing for the bot", async () => {

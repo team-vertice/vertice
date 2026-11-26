@@ -80,11 +80,11 @@ before(async () => {
         headers: { Authorization: `Bot ${criado.token}` },
       })
     ).json()
-  ).sessao;
+  ).session;
   gateway = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
-  gateway.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
+  gateway.send(JSON.stringify({ op: 2, d: { session: session, intents: ["MESSAGES"] } }));
   await esperar(doBot, (m) => m.t === "ready");
 
   // The owner enters the room to receive the announcement from inside.
@@ -160,8 +160,8 @@ describe("voice.presence (video streaming)", () => {
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.sair" } }));
     await esperar(doBot, (m) => m.t === "voice.left");
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
-    const error = await esperar(doBot, (m) => m.t === "error" && m.d.codigo === "voz");
-    assert.match(error.d.mensagem, /não está numa sala de voz/);
+    const error = await esperar(doBot, (m) => m.t === "error" && m.d.code === "voz");
+    assert.match(error.d.message, /não está numa sala de voz/);
   });
 
   it("on returning to voice, presence starts again as false", async () => {

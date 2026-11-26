@@ -206,7 +206,7 @@ describe("discovery", () => {
       origem: "wss://vertice.exemplo",
       iceServers: [{ urls: ["stun:x"] }],
     });
-    assert.equal(descoberta.contrato, "2026-10");
+    assert.equal(descoberta.contrato, "2026-11");
     assert.equal(descoberta.bot.id, bot.id);
     assert.equal(descoberta.gateway.url, "wss://vertice.exemplo/bots/gateway");
     assert.deepEqual(descoberta.canais.texto, [

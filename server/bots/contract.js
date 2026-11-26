@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 /**
  * Contract and gateway version (SDK checks both on discovery).
  */
-export const CONTRACT = "2026-10";
+export const CONTRACT = "2026-11";
 export const GATEWAY_VERSION = 1;
 
 export const INTENTS = ["MESSAGES", "MEMBERS", "ROOMS", "PRESENCE"];

@@ -5,7 +5,7 @@
 // The bot does not have a parallel path in the chat: it is a virtual socket with
 // synthetic profile, then the room, channel and mention rules are those
 // same as anyone else.
-import { normalizeAction, withEnglishAliases } from "./contract-english.js";
+import { normalizeAction, toEnglish } from "./contract-english.js";
 import { randomUUID } from "node:crypto";
 
 import { WebSocketServer } from "ws";
@@ -106,12 +106,12 @@ export function createGateway({
   function send(state, op, t, d) {
     if (state.ws.readyState !== OPEN) return;
     if (op !== 0) {
-      state.ws.send(JSON.stringify({ op, d: withEnglishAliases(d) }));
+      state.ws.send(JSON.stringify({ op, d: toEnglish(d) }));
       return;
     }
     const owner = state.botId ? byBot.get(state.botId) : null;
     if (!owner) return;
-    const envelope = { op, t, d: withEnglishAliases(d), s: ++owner.seq };
+    const envelope = { op, t, d: toEnglish(d), s: ++owner.seq };
     owner.events.push(envelope);
     if (owner.events.length > EVENT_BUFFER) owner.events.shift();
     state.ws.send(JSON.stringify(envelope));

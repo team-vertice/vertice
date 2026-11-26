@@ -2,7 +2,7 @@
 // return JSON; nothing here knows WebSocket.
 import { LIMITS, publicBot, channelToSpeak, channelToListen, cleanCode, botProfile } from "./contract.js";
 import { BotError } from "./service.js";
-import { withEnglishAliases } from "./contract-english.js";
+import { toEnglish } from "./contract-english.js";
 
 const STATUS = {
   validacao: 400,
@@ -19,7 +19,7 @@ const json = (response, status, body) => {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   });
-  response.end(JSON.stringify(withEnglishAliases(body)));
+  response.end(JSON.stringify(toEnglish(body)));
   // The caller returns true: this is how the server knows that the route responded
   // (and does not try to serve the index of SPA above).
   return true;
@@ -212,7 +212,7 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
               "permissao",
             );
           const before =
-            Number(url.searchParams.get("antesDe")) || null;
+            Number(url.searchParams.get("before")) || null;
           const history = await chat.historyOf(socket, code, { before });
           if (history.erro)
             throw new BotError(history.erro, "permissao");
@@ -233,10 +233,10 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
         if (contentType && contentType !== "application/json") {
           const result = await chat.uploadFileTo(socket, code, {
             stream: request,
-            name: String(request.headers["x-vertice-nome"] ?? "arquivo"),
+            name: String(request.headers["x-vertice-name"] ?? "file"),
             mime: contentType,
             kind:
-              String(request.headers["x-vertice-tipo"] ?? "").toLowerCase() === "voz"
+              String(request.headers["x-vertice-kind"] ?? "").toLowerCase() === "voice"
                 ? "voz"
                 : "arquivo",
           });

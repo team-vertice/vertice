@@ -101,15 +101,15 @@ before(async () => {
         headers: { Authorization: `Bot ${criado.token}` },
       })
     ).json()
-  ).sessao;
+  ).session;
   gateway = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
   gateway.send(
-    JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"], botoes: BOTOES } }),
+    JSON.stringify({ op: 2, d: { session: session, intents: ["MESSAGES"], botoes: BOTOES } }),
   );
   const pronto = await esperar(doBot, (m) => m.t === "ready");
-  assert.equal(pronto.d.botoes.length, 2, "an item without icon or text is discarded");
+  assert.equal(pronto.d.buttons.length, 2, "an item without icon or text is discarded");
 
   // The owner joins VOZ1 to see the bot card.
   send({ type: "join-room", code: "VOZ1" });
@@ -154,11 +154,11 @@ describe("buttons on the bot card", () => {
       5000,
       "a interação no bot",
     );
-    assert.equal(event.d.sala, "VOZ1");
-    assert.equal(event.d.autor, "maicon");
+    assert.equal(event.d.room, "VOZ1");
+    assert.equal(event.d.author, "maicon");
     assert.equal(event.d.actionText, "Tocar");
-    assert.equal(event.d.texto, null);
-    assert.partialDeepStrictEqual(event.d.autorVoz, { code: "VOZ1", nome: "VOZ1" });
+    assert.equal(event.d.text, null);
+    assert.partialDeepStrictEqual(event.d.authorVoice, { code: "VOZ1", name: "VOZ1" });
     assert.match(event.d.id, /^int_/);
 
     const resultado = await esperar(
@@ -176,7 +176,7 @@ describe("buttons on the bot card", () => {
     );
     assert.equal(event.d.actionText, "Pedir");
     assert.equal(
-      event.d.texto,
+      event.d.text,
       "exemplo de texto interativo [abrir] e mais [fechar]",
       "o bot recebe o texto do card, para saber de onde veio o clique",
     );
@@ -263,9 +263,9 @@ describe("buttons on the bot card", () => {
       updated.peer.botoes.map((b) => b.action ?? "texto"),
       ["pular", "texto"],
     );
-    const textoLongo = updated.peer.botoes[1].texto;
-    assert.ok(textoLongo.endsWith("fim"), "o texto longo chega inteiro");
-    assert.ok(textoLongo.length > 4000, `chegou com ${textoLongo.length} caracteres`);
+    const longText = updated.peer.botoes[1].texto;
+    assert.ok(longText.endsWith("fim"), "o texto longo chega inteiro");
+    assert.ok(longText.length > 4000, `chegou com ${longText.length} caracteres`);
   });
 
   it("clicks in sequence above the ceiling are refused", async () => {

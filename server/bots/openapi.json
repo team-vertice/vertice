@@ -2,14 +2,14 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vértice — bots API",
-    "version": "2026-10",
+    "version": "2026-11",
     "license": {
       "name": "Internal use",
       "identifier": "LicenseRef-Proprietario"
     },
     "summary": "HTTP for bots: discovery, session, messages (text and voice) and webhook.",
     "description": "Contract between the Vértice server and the bot program (the `@vertice/bot-sdk` SDK is a client of this contract).\n\n**Credentials.** `Authorization: Bot vtb_…` (the panel token) or `Authorization: Bearer <session>`, obtained from `POST /api/bots/session` and valid for 15 minutes. The webhook is the exception: the secret goes in the URL.\n\n**Gateway.** Real time is not HTTP: it is the WebSocket at `/bots/gateway`, described in AsyncAPI (`GET /api/bots/asyncapi.json`). Discovery's `gateway.url` is computed from the request host.\n\n**Wildcard.** In `canaisTexto`/`canaisVoz`, `\"*\"` allows every channel of that type, including ones created later. An explicit channel wins over the wildcard.",
-    "x-contrato": "2026-10",
+    "x-contrato": "2026-11",
     "x-limites": {
       "mensagensPorMinuto": 30,
       "identifyPorMinuto": 1,
@@ -1197,12 +1197,12 @@
           "contract": {
             "type": "string",
             "description": "Contract version (changes only on a breaking change).",
-            "example": "2026-10"
+            "example": "2026-11"
           },
           "contrato": {
             "type": "string",
             "description": "Contract version (changes only on a breaking change).",
-            "example": "2026-10",
+            "example": "2026-11",
             "deprecated": true
           },
           "bot": {
@@ -1328,12 +1328,12 @@
           "contract": {
             "type": "string",
             "description": "Contract version (changes only on a breaking change).",
-            "example": "2026-10"
+            "example": "2026-11"
           },
           "contrato": {
             "type": "string",
             "description": "Contract version (changes only on a breaking change).",
-            "example": "2026-10",
+            "example": "2026-11",
             "deprecated": true
           },
           "bot": {
