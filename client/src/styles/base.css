@@ -2785,10 +2785,6 @@ body.has-stream.view-stream .remote-media-card {
   opacity: 0.4;
   cursor: default;
 }
-.effects-previa {
-  width: 100%;
-  height: 32px;
-}
 .effects-error {
   margin: 0;
   color: var(--coral);
@@ -2898,7 +2894,7 @@ body.has-stream.view-stream .remote-media-card {
 }
 
 /* snippet editor: waveform with draggable window */
-.trecho {
+.clip {
   position: relative;
   height: 64px;
   border: 1px solid var(--line);
@@ -2908,12 +2904,12 @@ body.has-stream.view-stream .remote-media-card {
   touch-action: none;
   user-select: none;
 }
-.trecho-onda {
+.clip-wave {
   display: block;
   width: 100%;
   height: 100%;
 }
-.trecho-janela {
+.clip-window {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -2921,23 +2917,23 @@ body.has-stream.view-stream .remote-media-card {
   background: color-mix(in srgb, var(--lime) 8%, transparent);
   cursor: grab;
 }
-.trecho-janela:active {
+.clip-window:active {
   cursor: grabbing;
 }
-.trecho-alca {
+.clip-handle {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 14px;
   cursor: ew-resize;
 }
-.trecho-alca.inicio {
+.clip-handle.start {
   left: -8px;
 }
-.trecho-alca.fim {
+.clip-handle.end {
   right: -8px;
 }
-.trecho-alca::after {
+.clip-handle::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -2948,11 +2944,11 @@ body.has-stream.view-stream .remote-media-card {
   border-radius: 3px;
   background: var(--lime);
 }
-.trecho-alca:focus-visible {
+.clip-handle:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: -2px;
 }
-.effects-trecho-info {
+.effects-clip-info {
   color: var(--muted);
   font-size: 12px;
 }
@@ -3492,7 +3488,7 @@ body:not(.layout-mobile) .control-dock {
  * same behavior as the stage controls (shows when the pointer is over the stage
  * or over the dock, and steps aside after a moment without movement).
  */
-body:has(.voice-stage:not(.previa)) .app-shell .main-content > .call-controls {
+body:has(.voice-stage:not(.preview)) .app-shell .main-content > .call-controls {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -3505,7 +3501,7 @@ body:has(.voice-stage:not(.previa)) .app-shell .main-content > .call-controls {
   pointer-events: none;
 }
 
-body:has(.voice-stage:not(.previa))
+body:has(.voice-stage:not(.preview))
   .app-shell
   .main-content
   > .call-controls
@@ -3513,7 +3509,7 @@ body:has(.voice-stage:not(.previa))
   display: none;
 }
 
-body:has(.voice-stage:not(.previa))
+body:has(.voice-stage:not(.preview))
   .app-shell
   .main-content
   > .call-controls
@@ -3522,7 +3518,7 @@ body:has(.voice-stage:not(.previa))
 }
 
 @media (hover: hover) {
-  body:has(.voice-stage:not(.previa))
+  body:has(.voice-stage:not(.preview))
     .app-shell
     .main-content
     > .call-controls
@@ -3532,17 +3528,17 @@ body:has(.voice-stage:not(.previa))
     transition: opacity 160ms ease;
   }
 
-  body:has(.voice-stage:not(.previa))
+  body:has(.voice-stage:not(.preview))
     .app-shell
     .main-content
     > .call-controls
     .control-dock:hover,
-  body:has(.voice-stage:not(.previa))
+  body:has(.voice-stage:not(.preview))
     .app-shell
     .main-content
     > .call-controls:has(.control-dock :focus-visible)
     .control-dock,
-  body:has(.voice-stage:not(.previa):hover)
+  body:has(.voice-stage:not(.preview):hover)
     .app-shell
     .main-content
     > .call-controls
@@ -3551,7 +3547,7 @@ body:has(.voice-stage:not(.previa))
     pointer-events: auto;
   }
 
-  body:has(.voice-stage:not(.previa).idle-controls)
+  body:has(.voice-stage:not(.preview).idle-controls)
     .app-shell
     .main-content
     > .call-controls
@@ -4106,7 +4102,7 @@ body.view-grid
 body.view-grid
   .voice-stage.has-grid-fill
   .participant.grid-media
-  .remote-media-card.is-previa {
+  .remote-media-card.is-preview {
   position: absolute;
   inset: 0;
   width: 100%;

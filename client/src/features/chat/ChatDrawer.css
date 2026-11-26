@@ -132,7 +132,7 @@ body.chat-open.chat-side-baixo .app-shell {
   }
 }
 /* Chat highlighted in its own window: the drawer occupies the entire window. */
-body.chat-janela {
+body.chat-window {
   margin: 0;
   overflow: hidden;
   background: var(--panel);

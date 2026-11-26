@@ -82,15 +82,15 @@ export function ClipEditor({ buffer, clip, onChange }: Props) {
   const width = ((clip.end - clip.start) / duration) * 100;
 
   return (
-    <div className="trecho" ref={box} data-testid="clip-editor">
-      <canvas ref={screen} width={BARS * 3} height={HEIGHT} className="trecho-onda" />
+    <div className="clip" ref={box} data-testid="clip-editor">
+      <canvas ref={screen} width={BARS * 3} height={HEIGHT} className="clip-wave" />
       <div
-        className="trecho-janela"
+        className="clip-window"
         style={{ left: `${left}%`, width: `${width}%` }}
         onPointerDown={drag("window")}
       >
         <span
-          className="trecho-alca inicio"
+          className="clip-handle start"
           role="slider"
           tabIndex={0}
           aria-label={t("effects.editor.start")}
@@ -104,7 +104,7 @@ export function ClipEditor({ buffer, clip, onChange }: Props) {
           onKeyDown={handleKey("start")}
         />
         <span
-          className="trecho-alca fim"
+          className="clip-handle end"
           role="slider"
           tabIndex={0}
           aria-label={t("effects.editor.end")}

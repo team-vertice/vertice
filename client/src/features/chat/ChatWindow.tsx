@@ -58,7 +58,7 @@ export function ChatWindow() {
         return copy;
       }),
     );
-    doc.body.className = "chat-janela";
+    doc.body.className = "chat-window";
     const root = doc.createElement("div");
     doc.body.replaceChildren(root);
     setTarget(root);
