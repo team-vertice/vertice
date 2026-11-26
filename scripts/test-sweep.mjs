@@ -67,7 +67,7 @@ for (const screen of r.screens)
   );
 if (skippedScreens.length)
   console.log(
-    `\nSkipped: ${skippedScreens.map((screen) => screen.screen).join(", ")} — this machine has no microphone.`,
+    `\nSkipped: ${skippedScreens.map((screen) => screen.screen).join(", ")} — the microphone could not be opened on this machine.`,
   );
 if (r.errors.length) {
   console.log("\nErros registrados:");
