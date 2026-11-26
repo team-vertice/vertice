@@ -5,6 +5,8 @@ import type { RoomVpn } from "./vpn";
 // unexpected, divergent state) that several bugs were born from the previous client.
 import type { Language } from "@/i18n/languages";
 import type { BotButton, Effect } from "./domain";
+import type { RoomPermissionCategory } from "./roles";
+import type { VpnCredentials } from "./vpn";
 import type { PresenceStatus } from "./presence";
 import type {
   Role,
@@ -172,8 +174,6 @@ export interface BotWithCommands {
    * The English contract calls it `prefix`.
    */
   prefix?: string | null;
-  /** @deprecated Old field name; still sent by older servers. */
-  prefixo?: string | null;
   commands: BotCommand[];
 }
 
@@ -260,7 +260,7 @@ export type ServerMessage =
   | { type: "role:removed"; id: string }
   | { type: "member:list"; members: ServerMember[] }
   | { type: "member:updated"; member: ServerMember }
-  | { type: "room-created"; code: string; roomName?: string; kind?: "voice" | "text"; protected?: boolean; temporary?: boolean }
+  | { type: "room-created"; code: string; roomName?: string; kind?: "voice" | "text"; protected?: boolean; temporary?: boolean; vpn?: RoomVpn }
   | { type: "password-required"; code: string; wrongAttempt: boolean; text?: boolean }
   | { type: "access-denied"; code: string; message: string }
   | { type: "access-removed"; code: string; message: string }
@@ -281,7 +281,12 @@ export type ServerMessage =
  * Group the room is in, with its exceptions; null = no group.
  */
       group?: { id: string; name: string; permissions: RoomPermissions } | null;
-      catalog: { key: RoomPermission; label: string; description: string }[];
+      catalog: {
+        key: RoomPermission;
+        label: string;
+        description: string;
+        category?: RoomPermissionCategory;
+      }[];
       roles: Role[];
       members: RoomMember[];
     }
@@ -290,11 +295,16 @@ export type ServerMessage =
       groupId: string;
       name: string;
       permissions: RoomPermissions;
-      catalog: { key: RoomPermission; label: string; description: string }[];
+      catalog: {
+        key: RoomPermission;
+        label: string;
+        description: string;
+        category?: RoomPermissionCategory;
+      }[];
       roles: Role[];
       members: RoomMember[];
     }
-  | { type: "room:error"; code?: string; message: string; text?: boolean }
+  | { type: "room:error"; code?: string; message: string; text?: boolean; network?: boolean }
   | {
       type: "room:people";
       code: string;
@@ -340,15 +350,23 @@ export type ServerMessage =
  */
       canEdit: boolean;
     }
-  | { type: "room-joined"; room: Room; peers: RemotePeer[] }
+  | { type: "room-joined"; room: Room; peers: RemotePeer[]; moved?: boolean }
   | {
       type: "room-open";
       code: string;
       roomName: string;
       description?: string;
       icon?: string;
-      kind: "texto";
+      kind: "text";
       canChat?: boolean;
+      canAttach?: boolean;
+      canReadHistory?: boolean;
+      canSpeak?: boolean;
+      canCamera?: boolean;
+      canShareScreen?: boolean;
+      canUseEffects?: boolean;
+      canDeleteMessages?: boolean;
+      canPin?: boolean;
       manage?: boolean;
     }
   | {
@@ -371,6 +389,29 @@ export type ServerMessage =
   | { type: "effect:removed"; id: string }
   | { type: "effect:played"; from: string; id: string; icon: string; text: string }
   | { type: "signal"; from: string; signal: WebRTCSignal }
+  | {
+      type: "room:network:state";
+      code: string;
+      enabled: boolean;
+      capacity: number;
+      provider?: string;
+      networkId?: string;
+      connected?: number;
+    }
+  | ({ type: "room:network:credentials" } & VpnCredentials)
+  | { type: "member:moved"; id: string; room: string; name: string }
+  | { type: "moderation:state"; muted: boolean; deafened: boolean }
+  | {
+      type: "moderation:result";
+      action: "ban" | "mute" | "deafen";
+      ok: boolean;
+      target?: string;
+      targetType?: "ip" | "tag";
+      value?: boolean;
+      error?: string;
+      removed?: number;
+      effects?: number;
+    }
   | { type: "ping" }
   | { type: "error"; message: string }
   | ChatMessageFromServer;
@@ -404,7 +445,7 @@ export type ClientMessage =
   | { type: "resume"; token: string }
   | { type: "cliente"; protocol: number; version: string; wire?: "en" }
   | { type: "eco"; t: number }
-  | { type: "create-room"; code?: string; name?: string; kind?: "voice" | "text"; password?: string; temporary?: boolean }
+  | { type: "create-room"; code?: string; name?: string; kind?: "voice" | "text"; password?: string; temporary?: boolean; vpn?: { enabled: boolean; capacity: number } }
   | { type: "join-room"; code: string; password?: string }
   | { type: "room:permissions"; code: string }
   | { type: "room:delete"; code: string }
