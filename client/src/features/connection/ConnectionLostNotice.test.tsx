@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
-import { AvisoDeServidorFora } from "./ConnectionLostNotice";
+import { ConnectionLostNotice } from "./ConnectionLostNotice";
 
 vi.mock("@/lib/runtime", () => ({
   reconnectNow: vi.fn(),
@@ -25,7 +25,7 @@ function desktopBridge(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe("AvisoDeServidorFora", () => {
+describe("ConnectionLostNotice", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useCall.setState({ connection: "sem-conexao", incompatibility: null });
@@ -33,7 +33,7 @@ describe("AvisoDeServidorFora", () => {
   });
 
   it("appears when the connection was given up and retries immediately", async () => {
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
     expect(screen.getByTestId("aviso-de-servidor-fora")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Sem conexão com o servidor." }),
@@ -45,25 +45,25 @@ describe("AvisoDeServidorFora", () => {
 
   it("does not replace the incompatibility screen", () => {
     useCall.setState({ incompatibility: "versão diferente" });
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
     expect(
       screen.queryByTestId("aviso-de-servidor-fora"),
     ).not.toBeInTheDocument();
   });
 
   it("disappears as soon as the server answers again", () => {
-    const { rerender } = render(<AvisoDeServidorFora />);
+    const { rerender } = render(<ConnectionLostNotice />);
     expect(screen.getByTestId("aviso-de-servidor-fora")).toBeInTheDocument();
 
     act(() => useCall.setState({ connection: "conectado" }));
-    rerender(<AvisoDeServidorFora />);
+    rerender(<ConnectionLostNotice />);
     expect(
       screen.queryByTestId("aviso-de-servidor-fora"),
     ).not.toBeInTheDocument();
   });
 
   it("in the browser only offers retry", () => {
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
     expect(
       screen.queryByTestId("iniciar-servidor-local"),
     ).not.toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("AvisoDeServidorFora", () => {
   it("on the desktop starts the embedded server and keeps the remote setting", async () => {
     const ponte = desktopBridge();
     (window as unknown as Record<string, unknown>).vertice = ponte;
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
 
     await userEvent.click(screen.getByTestId("iniciar-servidor-local"));
     expect(ponte.iniciarServidorLocal).toHaveBeenCalledOnce();
@@ -88,7 +88,7 @@ describe("AvisoDeServidorFora", () => {
         embutido: true,
       })),
     });
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
 
     await waitFor(() =>
       expect(
@@ -100,7 +100,7 @@ describe("AvisoDeServidorFora", () => {
   it("on the desktop changes the address", async () => {
     const ponte = desktopBridge();
     (window as unknown as Record<string, unknown>).vertice = ponte;
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
 
     await waitFor(() =>
       expect(ponte.servidor).toHaveBeenCalledOnce(),
@@ -121,7 +121,7 @@ describe("AvisoDeServidorFora", () => {
     (window as unknown as Record<string, unknown>).vertice = desktopBridge({
       iniciarServidorLocal: vi.fn(async () => ({ error: "porta ocupada" })),
     });
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
 
     await userEvent.click(screen.getByTestId("iniciar-servidor-local"));
     expect(screen.getByRole("alert")).toHaveTextContent(

@@ -16,91 +16,91 @@ import { useCall } from "@/stores/call";
  * server. On the desktop the app can also change the address or bring up the
  * embedded server, which is the way back when the configured one is down.
  */
-export function AvisoDeServidorFora() {
+export function ConnectionLostNotice() {
   const { t } = useTranslation();
-  const situacao = useCall((state) => state.connection);
-  const incompatibilidade = useCall((state) => state.incompatibility);
-  const ponte = getDesktopBridge();
-  const nativoAndroid = isAndroidNativeApp();
+  const connection = useCall((state) => state.connection);
+  const incompatibility = useCall((state) => state.incompatibility);
+  const bridge = getDesktopBridge();
+  const androidNative = isAndroidNativeApp();
 
-  const offline = situacao === "sem-conexao" && !incompatibilidade;
-  const [endereco, setEndereco] = useState("");
-  const [emUso, setEmUso] = useState("");
-  const [embutido, setEmbutido] = useState(false);
-  const [trocando, setTrocando] = useState(false);
-  const [iniciando, setIniciando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  const offline = connection === "sem-conexao" && !incompatibility;
+  const [address, setAddress] = useState("");
+  const [inUse, setInUse] = useState("");
+  const [embedded, setEmbedded] = useState(false);
+  const [changingServer, setChangingServer] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!offline || !ponte) return;
-    let ativo = true;
-    void ponte
+    if (!offline || !bridge) return;
+    let alive = true;
+    void bridge
       .servidor()
       .then((data) => {
-        if (!ativo) return;
-        setEmUso(data.emUso);
-        setEndereco(data.configurado ?? "");
-        setEmbutido(data.embutido);
+        if (!alive) return;
+        setInUse(data.emUso);
+        setAddress(data.configurado ?? "");
+        setEmbedded(data.embutido);
       })
       .catch(() => {
         /* the address in use is enough to explain the screen */
       });
     return () => {
-      ativo = false;
+      alive = false;
     };
-  }, [offline, ponte]);
+  }, [offline, bridge]);
 
   // Each new outage starts clean; a failure from the previous one must not
   // reappear when the screen is opened again.
   useEffect(() => {
     if (!offline) return;
-    setTrocando(false);
-    setIniciando(false);
-    setErro(null);
+    setChangingServer(false);
+    setStarting(false);
+    setError(null);
   }, [offline]);
 
   if (!offline) return null;
 
-  const exibido =
-    emUso ||
-    (nativoAndroid
+  const shown =
+    inUse ||
+    (androidNative
       ? serverHttpAddress()
       : typeof window === "undefined"
         ? ""
         : window.location.host);
-  const podeIniciarLocal = Boolean(ponte?.iniciarServidorLocal);
+  const canStartLocal = Boolean(bridge?.iniciarServidorLocal);
 
-  const tentar = () => {
-    setErro(null);
+  const retry = () => {
+    setError(null);
     reconnectNow();
   };
 
-  const salvar = async (event: FormEvent) => {
+  const saveServer = async (event: FormEvent) => {
     event.preventDefault();
-    if (!ponte) return;
-    const destino = endereco.trim();
-    if (!destino) return;
-    const resposta = await ponte.definirServidor(destino);
-    if (resposta.error)
-      setErro(t("connection.serverError", { motivo: resposta.error }));
+    if (!bridge) return;
+    const destination = address.trim();
+    if (!destination) return;
+    const response = await bridge.definirServidor(destination);
+    if (response.error)
+      setError(t("connection.serverError", { motivo: response.error }));
   };
 
-  const iniciarLocal = async () => {
-    if (!ponte?.iniciarServidorLocal) return;
-    setIniciando(true);
-    setErro(null);
+  const startLocal = async () => {
+    if (!bridge?.iniciarServidorLocal) return;
+    setStarting(true);
+    setError(null);
     try {
-      const resposta = await ponte.iniciarServidorLocal();
-      if (resposta.error)
-        setErro(t("connection.localError", { motivo: resposta.error }));
+      const response = await bridge.iniciarServidorLocal();
+      if (response.error)
+        setError(t("connection.localError", { motivo: response.error }));
     } catch (failure) {
-      setErro(
+      setError(
         t("connection.localError", {
           motivo: failure instanceof Error ? failure.message : String(failure),
         }),
       );
     } finally {
-      setIniciando(false);
+      setStarting(false);
     }
   };
 
@@ -118,15 +118,15 @@ export function AvisoDeServidorFora() {
         <span className="eyebrow">{t("connection.eyebrow")}</span>
         <h2>{t("connection.offlineTitle")}</h2>
         <p className="modal-hint" data-testid="motivo-da-queda">
-          {t("connection.offlineDescription", { endereco: exibido })}
+          {t("connection.offlineDescription", { address: shown })}
         </p>
         <p className="connection-lost__status" data-testid="situacao-da-conexao">
           {t("connection.trying")}
         </p>
 
-        {erro && (
+        {error && (
           <p className="connection-lost__error" role="alert">
-            {erro}
+            {error}
           </p>
         )}
 
@@ -135,33 +135,33 @@ export function AvisoDeServidorFora() {
             type="button"
             className="primary-button"
             data-testid="reconectar-agora"
-            onClick={tentar}
+            onClick={retry}
             autoFocus
           >
             {t("connection.retry")}
           </button>
-          {ponte && !embutido && podeIniciarLocal && (
+          {bridge && !embedded && canStartLocal && (
             <button
               type="button"
               className="secondary-button"
               data-testid="iniciar-servidor-local"
-              onClick={() => void iniciarLocal()}
-              disabled={iniciando}
+              onClick={() => void startLocal()}
+              disabled={starting}
             >
-              {iniciando
+              {starting
                 ? t("connection.localStarting")
                 : t("connection.useThisMachine")}
             </button>
           )}
         </div>
 
-        {ponte && !embutido && (
+        {bridge && !embedded && (
           <p className="modal-hint connection-lost__hint">
             {t("connection.localHint")}
           </p>
         )}
 
-        {!ponte && nativoAndroid && (
+        {!bridge && androidNative && (
           <div className="connection-lost__change">
             <button
               type="button"
@@ -177,19 +177,19 @@ export function AvisoDeServidorFora() {
           </div>
         )}
 
-        {ponte ? (
+        {bridge ? (
           <div className="connection-lost__change">
             <button
               type="button"
               className="link-button"
               data-testid="abrir-troca-de-servidor"
-              aria-expanded={trocando}
-              onClick={() => setTrocando((aberto) => !aberto)}
+              aria-expanded={changingServer}
+              onClick={() => setChangingServer((open) => !open)}
             >
               {t("connection.changeServer")}
             </button>
-            {trocando && (
-              <form onSubmit={(event) => void salvar(event)}>
+            {changingServer && (
+              <form onSubmit={(event) => void saveServer(event)}>
                 <label htmlFor="connectionServer">
                   {t("connection.serverAddress")}
                 </label>
@@ -198,22 +198,22 @@ export function AvisoDeServidorFora() {
                   type="url"
                   autoComplete="off"
                   placeholder={t("connection.serverPlaceholder")}
-                  value={endereco}
+                  value={address}
                   data-testid="endereco-do-servidor"
-                  onChange={(event) => setEndereco(event.target.value)}
+                  onChange={(event) => setAddress(event.target.value)}
                 />
                 <button
                   type="submit"
                   className="primary-button"
                   data-testid="salvar-servidor"
-                  disabled={!endereco.trim()}
+                  disabled={!address.trim()}
                 >
                   {t("connection.saveServer")}
                 </button>
               </form>
             )}
           </div>
-        ) : !nativoAndroid ? (
+        ) : !androidNative ? (
           <p className="modal-hint connection-lost__hint">
             {t("connection.browserHint")}
           </p>

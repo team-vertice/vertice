@@ -8,11 +8,11 @@ import { useCall } from "@/stores/call";
  * The full recovery screen only appears when the call is dismantled; without
  * this pill a half-open socket looks exactly like a frozen app.
  */
-export function AvisoDeReconexao() {
+export function ReconnectingBanner() {
   const { t } = useTranslation();
-  const situacao = useCall((state) => state.connection);
+  const connection = useCall((state) => state.connection);
 
-  if (situacao !== "reconectando") return null;
+  if (connection !== "reconectando") return null;
 
   return (
     <div

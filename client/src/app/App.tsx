@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/Notice";
 import { AvisoDeIncompatibilidade } from "@/features/auth/IncompatibilityNotice";
 import { EntradaModal } from "@/features/auth/LoginModal";
-import { AvisoDeServidorFora } from "@/features/connection/ConnectionLostNotice";
-import { AvisoDeReconexao } from "@/features/connection/ReconnectingBanner";
+import { ConnectionLostNotice } from "@/features/connection/ConnectionLostNotice";
+import { ReconnectingBanner } from "@/features/connection/ReconnectingBanner";
 import { AtualizacaoPronta } from "@/features/updates/UpdateReadyBanner";
 import { AndroidUpdate } from "@/features/updates/AndroidUpdate";
 import { EffectsPanel } from "@/features/effects/EffectsPanel";
@@ -565,11 +565,11 @@ export function App() {
       <ModerationMenu />
       <UserCard />
       <Notice message={notice} onExpire={() => setNotice(null)} />
-      <AvisoDeReconexao />
+      <ReconnectingBanner />
       <AtualizacaoPronta />
       <AndroidUpdate />
       <AvisoDeIncompatibilidade />
-      <AvisoDeServidorFora />
+      <ConnectionLostNotice />
       <ThemeStore open={themesOpen} onClose={() => setThemesOpen(false)} />
       {!semConexao && (
         <EntradaModal
