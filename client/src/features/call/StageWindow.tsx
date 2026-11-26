@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStreaming } from "@/stores/streaming";
 import { registerDetachedStageRoot } from "@/lib/runtime/stageWindow";
-import { PalcoDeVoz } from "./VoiceStage";
+import { VoiceStage } from "./VoiceStage";
 
 interface Props {
   onOpenVolume: (peerId: string, name: string, anchor: DOMRect) => void;
@@ -98,6 +98,6 @@ export function StageWindow({ onOpenVolume }: Props) {
   }, []);
 
   return target
-    ? createPortal(<PalcoDeVoz onOpenVolume={onOpenVolume} />, target)
+    ? createPortal(<VoiceStage onOpenVolume={onOpenVolume} />, target)
     : null;
 }

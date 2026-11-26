@@ -26,23 +26,23 @@ import { PiVibrate } from "react-icons/pi";
 import { callAttention } from "@/lib/runtime";
 
 interface Props {
-  onOpenVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
+  onOpenVolume: (peerId: string, name: string, anchor: DOMRect) => void;
 }
 
-const modos: {
-  valor: ViewMode;
-  icone: string;
-  rotuloKey:
+const viewModes: {
+  value: ViewMode;
+  icon: string;
+  labelKey:
     | "call.stage.grid"
     | "call.stage.highlight"
     | "call.stage.broadcastOnly";
 }[] = [
-  { valor: "grid", icone: "▦", rotuloKey: "call.stage.grid" },
-  { valor: "spotlight", icone: "▤", rotuloKey: "call.stage.highlight" },
-  { valor: "stream", icone: "▣", rotuloKey: "call.stage.broadcastOnly" },
+  { value: "grid", icon: "▦", labelKey: "call.stage.grid" },
+  { value: "spotlight", icon: "▤", labelKey: "call.stage.highlight" },
+  { value: "stream", icon: "▣", labelKey: "call.stage.broadcastOnly" },
 ];
 
-function descrever(person: Partial<Participant>) {
+function describeParticipant(person: Partial<Participant>) {
   if (person.connection === "failed")
     return <AiOutlineDisconnect size="12px" />;
   return (
@@ -57,10 +57,10 @@ function descrever(person: Partial<Participant>) {
 /** Camera video inside the participant card; the name is the only overlay. */
 function CameraFeed({
   stream,
-  espelhado = false,
+  mirrored = false,
 }: {
   stream: MediaStream | null;
-  espelhado?: boolean;
+  mirrored?: boolean;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -73,7 +73,7 @@ function CameraFeed({
   return (
     <video
       ref={video}
-      className={`participant-camera${espelhado ? " is-local" : ""}`}
+      className={`participant-camera${mirrored ? " is-local" : ""}`}
       autoPlay
       playsInline
       muted
@@ -84,49 +84,49 @@ function CameraFeed({
 /**
  * The effect that the person just touched, on top of their card.
  */
-interface DestaqueDoPalcoProps {
-  tipo: "camera" | "pessoa";
+interface FeaturedStageProps {
+  type: "camera" | "person";
   id: string;
-  nome: string;
+  name: string;
   local: boolean;
   stream?: MediaStream | null;
   avatar?: string | null;
   avatarMime?: string | null;
-  mudo: boolean;
-  surdo: boolean;
-  compartilhando: boolean;
-  falando: boolean;
+  muted: boolean;
+  deafened: boolean;
+  sharing: boolean;
+  speaking: boolean;
   person?: Participant;
   vpn?: boolean;
   vpnIp?: string | null;
-  onOpenVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
+  onOpenVolume: (peerId: string, name: string, anchor: DOMRect) => void;
 }
 
 /** Main tile in Focus/Cinema: camera, active speaker or the local participant. */
-function DestaqueDoPalco({
-  tipo,
+function FeaturedStage({
+  type,
   id,
-  nome,
+  name,
   local,
   stream,
   avatar,
   avatarMime,
-  mudo,
-  surdo,
-  compartilhando,
-  falando,
+  muted,
+  deafened,
+  sharing,
+  speaking,
   person,
   vpn = false,
   vpnIp = null,
   onOpenVolume,
-}: DestaqueDoPalcoProps) {
+}: FeaturedStageProps) {
   const { t } = useTranslation();
-  const camera = tipo === "camera" && Boolean(stream);
+  const camera = type === "camera" && Boolean(stream);
   return (
     <article
       className={`stage-featured ${camera ? "is-camera" : "is-pessoa"}`}
       data-testid="destaque-do-palco"
-      data-destaque-id={id}
+      data-featured-id={id}
     >
       {vpn && (
         <span className="participant-vpn">
@@ -134,16 +134,16 @@ function DestaqueDoPalco({
         </span>
       )}
       {camera ? (
-        <CameraFeed stream={stream ?? null} espelhado={local} />
+        <CameraFeed stream={stream ?? null} mirrored={local} />
       ) : (
         <>
           <UserAvatar
-            name={nome}
+            name={name}
             avatar={avatar}
             avatarMime={avatarMime}
-            speaking={falando}
+            speaking={speaking}
           />
-          {falando && (
+          {speaking && (
             <div className="speaking-wave">
               <i />
               <i />
@@ -158,12 +158,12 @@ function DestaqueDoPalco({
           <button
             type="button"
             className="participant-volume"
-            title={t("call.stage.volumeOf", { nome })}
-            aria-label={t("call.stage.volumeOf", { nome })}
+            title={t("call.stage.volumeOf", { nome: name })}
+            aria-label={t("call.stage.volumeOf", { nome: name })}
             onClick={(event) =>
               onOpenVolume(
                 id,
-                nome,
+                name,
                 event.currentTarget.getBoundingClientRect(),
               )
             }
@@ -173,8 +173,8 @@ function DestaqueDoPalco({
           <button
             type="button"
             className="participant-shake"
-            title={t("call.stage.callAttention", { nome })}
-            aria-label={t("call.stage.callAttention", { nome })}
+            title={t("call.stage.callAttention", { nome: name })}
+            aria-label={t("call.stage.callAttention", { nome: name })}
             onClick={() => callAttention(id)}
           >
             <PiVibrate size="14px" />
@@ -182,11 +182,11 @@ function DestaqueDoPalco({
         </div>
       )}
       <div className="stage-featured-footer">
-        <strong>{nome}</strong>
+        <strong>{name}</strong>
         <span
-          className={`control-icon ${surdo || mudo ? "is-off" : "is-on"}`}
+          className={`control-icon ${deafened || muted ? "is-off" : "is-on"}`}
         >
-          {descrever({ muted: mudo, deafened: surdo, sharing: compartilhando })}
+          {describeParticipant({ muted: muted, deafened: deafened, sharing: sharing })}
         </span>
       </div>
     </article>
@@ -207,16 +207,16 @@ function EffectOnCard({ effect }: { effect?: EffectOnCardType }) {
   );
 }
 
-export function PalcoDeVoz({ onOpenVolume }: Props) {
+export function VoiceStage({ onOpenVolume }: Props) {
   const { t } = useTranslation();
-  const { participants: participantes, name, room, myId: meuId, profile: perfil } = useCall();
+  const { participants: participants, name, room, myId: myId, profile: profile } = useCall();
   const vpnCode = useVpn((state) => state.code);
   const vpnPhase = useVpn((state) => state.phase);
   const vpnIp = useVpn((state) => state.ownIp);
   const vpnLocal = Boolean(
     room && vpnCode === room.code && vpnPhase === "connected",
   );
-  const tocando = useEffects((state) => state.playing);
+  const playing = useEffects((state) => state.playing);
   const { streams, mode, setMode } = useStreaming();
   const sharing = useStreaming((state) => state.sharing);
   const muted = useAudio((state) => state.muted);
@@ -224,331 +224,331 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
   const speaking = useSpeaking();
   const volumesOf = useAudio((state) => state.volumesOf);
   useAudio((state) => state.volumes); // monitors local adjustments
-  const cameraLigada = useCamera((state) => state.enabled);
-  const cameraLocal = useCamera((state) => state.local);
-  const camerasRemotas = useCamera((state) => state.remoteStreams);
+  const cameraEnabled = useCamera((state) => state.enabled);
+  const localCamera = useCamera((state) => state.local);
+  const remoteCameras = useCamera((state) => state.remoteStreams);
 
-  const totalPessoas = participantes.length + 1;
+  const totalPeople = participants.length + 1;
   const total =
-    totalPessoas + (sharing ? 1 : 0) + streams.length;
-  const meuNome = name || t("call.stage.guest");
-  const telaAtiva = sharing || streams.length > 0;
+    totalPeople + (sharing ? 1 : 0) + streams.length;
+  const myName = name || t("call.stage.guest");
+  const screenActive = sharing || streams.length > 0;
   // In Grid, a screen share is one more tile — not a separate board below the grid.
-  const preencherGrade = mode === "grid" && Boolean(room);
-  const gradeRef = useRef<HTMLDivElement>(null);
-  const [gradeLayout, setGradeLayout] = useState({
-    colunas: 1,
-    largura: 210,
-    altura: 131,
-    espaco: 10,
+  const fillGrid = mode === "grid" && Boolean(room);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [gridLayout, setGridLayout] = useState({
+    columns: 1,
+    width: 210,
+    height: 131,
+    gap: 10,
   });
-  const destaqueRef = useRef<HTMLDivElement>(null);
-  const [destaqueSize, setDestaqueSize] = useState<{
-    largura: number;
-    altura: number;
+  const featuredRef = useRef<HTMLDivElement>(null);
+  const [featuredSize, setFeaturedSize] = useState<{
+    width: number;
+    height: number;
   } | null>(null);
   const stageRef = useRef<HTMLElement>(null);
-  const [palcoPos, setPalcoPos] = useState<{
-    topo: number;
-    centro: number;
-    acoesBottom: number;
+  const [stagePosition, setStagePosition] = useState<{
+    top: number;
+    center: number;
+    actionsBottom: number;
   } | null>(null);
-  const [controlesOciosos, setControlesOciosos] = useState(false);
-  const [emTelaCheia, setEmTelaCheia] = useState(false);
+  const [idleControls, setIdleControls] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const stageDetached = useStreaming((state) => state.stageDetached);
-  const ociosidadeRef = useRef<number | null>(null);
-  const sobreControlesRef = useRef(false);
+  const idleTimerRef = useRef<number | null>(null);
+  const overControlsRef = useRef(false);
 
-  const limparOciosidade = useCallback(() => {
-    if (ociosidadeRef.current !== null) {
-      window.clearTimeout(ociosidadeRef.current);
-      ociosidadeRef.current = null;
+  const clearIdle = useCallback(() => {
+    if (idleTimerRef.current !== null) {
+      window.clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = null;
     }
   }, []);
 
-  const agendarOcultacao = useCallback(() => {
-    limparOciosidade();
+  const scheduleHide = useCallback(() => {
+    clearIdle();
     // With the pointer over the controls themselves, they stay put: hiding
     // under the pointer would make the buttons impossible to click.
-    if (sobreControlesRef.current) return;
-    ociosidadeRef.current = window.setTimeout(() => {
-      ociosidadeRef.current = null;
-      setControlesOciosos(true);
+    if (overControlsRef.current) return;
+    idleTimerRef.current = window.setTimeout(() => {
+      idleTimerRef.current = null;
+      setIdleControls(true);
     }, 2500);
-  }, [limparOciosidade]);
+  }, [clearIdle]);
 
-  const acordarControles = useCallback(() => {
-    setControlesOciosos(false);
-    agendarOcultacao();
-  }, [agendarOcultacao]);
+  const wakeControls = useCallback(() => {
+    setIdleControls(false);
+    scheduleHide();
+  }, [scheduleHide]);
 
-  useEffect(() => () => limparOciosidade(), [limparOciosidade]);
+  useEffect(() => () => clearIdle(), [clearIdle]);
 
   useEffect(() => {
-    const palco = stageRef.current;
-    const doc = palco?.ownerDocument ?? document;
-    const sincronizar = () =>
-      setEmTelaCheia(Boolean(doc.fullscreenElement?.contains(palco)));
-    doc.addEventListener("fullscreenchange", sincronizar);
-    sincronizar();
-    return () => doc.removeEventListener("fullscreenchange", sincronizar);
+    const stage = stageRef.current;
+    const doc = stage?.ownerDocument ?? document;
+    const sync = () =>
+      setFullscreen(Boolean(doc.fullscreenElement?.contains(stage)));
+    doc.addEventListener("fullscreenchange", sync);
+    sync();
+    return () => doc.removeEventListener("fullscreenchange", sync);
   }, []);
 
-  const alternarTelaCheia = useCallback(async () => {
-    const palco = stageRef.current;
-    if (!palco) return;
-    const doc = palco.ownerDocument;
+  const toggleFullscreen = useCallback(async () => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const doc = stage.ownerDocument;
     // In the app, the whole content column goes fullscreen so the call dock
     // travels with the stage. The detached window has no column: the stage is
     // the whole screen by itself.
-    const alvo = palco.closest<HTMLElement>(".main-content") ?? palco;
+    const target = stage.closest<HTMLElement>(".main-content") ?? stage;
     try {
       if (doc.fullscreenElement) await doc.exitFullscreen();
-      else await alvo.requestFullscreen();
+      else await target.requestFullscreen();
     } catch (failure) {
       console.warn("Fullscreen refused:", failure);
     }
   }, []);
 
   useEffect(() => {
-    if (!preencherGrade) return;
-    const elemento = gradeRef.current;
-    if (!elemento) return;
-    const janelaDoElemento = elemento.ownerDocument.defaultView ?? window;
+    if (!fillGrid) return;
+    const element = gridRef.current;
+    if (!element) return;
+    const elementWindow = element.ownerDocument.defaultView ?? window;
 
-    const calcular = () => {
-      const estilo = janelaDoElemento.getComputedStyle(elemento);
-      const espaco = parseFloat(estilo.columnGap) || 10;
+    const calculate = () => {
+      const style = elementWindow.getComputedStyle(element);
+      const gap = parseFloat(style.columnGap) || 10;
       // The grid width is computed from the layout; measure the stage instead,
       // otherwise the ResizeObserver sees its own shrinking width and collapses to 1 column.
-      const referencia = elemento.parentElement ?? elemento;
-      const disponivelW =
-        referencia.clientWidth -
-        (parseFloat(estilo.paddingLeft) || 0) -
-        (parseFloat(estilo.paddingRight) || 0);
-      const disponivelH =
-        elemento.clientHeight -
-        (parseFloat(estilo.paddingTop) || 0) -
-        (parseFloat(estilo.paddingBottom) || 0);
-      if (!disponivelW || !disponivelH || !total) return;
-      const proporcao = 16 / 10;
+      const reference = element.parentElement ?? element;
+      const availableWidth =
+        reference.clientWidth -
+        (parseFloat(style.paddingLeft) || 0) -
+        (parseFloat(style.paddingRight) || 0);
+      const availableHeight =
+        element.clientHeight -
+        (parseFloat(style.paddingTop) || 0) -
+        (parseFloat(style.paddingBottom) || 0);
+      if (!availableWidth || !availableHeight || !total) return;
+      const ratio = 16 / 10;
       // Discord-like cap: 3 people are 2+1, 4 are 2x2, 5–6 are 3x2, 7–9 are 3x3.
       // Without this, a very wide browser window stretched them into a single row.
-      const maxColunas = Math.max(1, Math.ceil(Math.sqrt(total)));
-      let melhor = {
-        colunas: 1,
-        largura: 0,
-        altura: 0,
-        espaco,
-        valor: -Infinity,
+      const maxColumns = Math.max(1, Math.ceil(Math.sqrt(total)));
+      let best = {
+        columns: 1,
+        width: 0,
+        height: 0,
+        gap,
+        value: -Infinity,
       };
       for (
-        let colunas = 1;
-        colunas <= Math.min(total, maxColunas);
-        colunas += 1
+        let columns = 1;
+        columns <= Math.min(total, maxColumns);
+        columns += 1
       ) {
-        const linhas = Math.ceil(total / colunas);
-        const maxW = (disponivelW - (colunas - 1) * espaco) / colunas;
-        const maxH = (disponivelH - (linhas - 1) * espaco) / linhas;
+        const rows = Math.ceil(total / columns);
+        const maxW = (availableWidth - (columns - 1) * gap) / columns;
+        const maxH = (availableHeight - (rows - 1) * gap) / rows;
         if (maxW <= 0 || maxH <= 0) continue;
-        const largura = Math.min(maxW, maxH * proporcao);
-        const altura = largura / proporcao;
-        if (largura <= 0 || altura <= 0) continue;
-        const valor = largura * altura;
-        if (valor > melhor.valor)
-          melhor = { colunas, largura, altura, espaco, valor };
+        const width = Math.min(maxW, maxH * ratio);
+        const height = width / ratio;
+        if (width <= 0 || height <= 0) continue;
+        const value = width * height;
+        if (value > best.value)
+          best = { columns, width, height, gap, value };
       }
-      const largura = Math.max(1, Math.floor(melhor.largura));
-      const altura = Math.max(1, Math.floor(largura / proporcao));
-      const colunas = melhor.colunas;
-      setGradeLayout((anterior) =>
-        anterior.colunas === colunas &&
-        anterior.largura === largura &&
-        anterior.altura === altura &&
-        anterior.espaco === espaco
-          ? anterior
-          : { colunas, largura, altura, espaco },
+      const width = Math.max(1, Math.floor(best.width));
+      const height = Math.max(1, Math.floor(width / ratio));
+      const columns = best.columns;
+      setGridLayout((previous) =>
+        previous.columns === columns &&
+        previous.width === width &&
+        previous.height === height &&
+        previous.gap === gap
+          ? previous
+          : { columns, width, height, gap },
       );
     };
 
-    calcular();
-    const Observador = janelaDoElemento.ResizeObserver ?? ResizeObserver;
-    const observador = new Observador(calcular);
-    observador.observe(elemento.parentElement ?? elemento);
-    observador.observe(elemento);
-    janelaDoElemento.addEventListener("resize", calcular);
+    calculate();
+    const ObserverImpl = elementWindow.ResizeObserver ?? ResizeObserver;
+    const observer = new ObserverImpl(calculate);
+    observer.observe(element.parentElement ?? element);
+    observer.observe(element);
+    elementWindow.addEventListener("resize", calculate);
     return () => {
-      observador.disconnect();
-      janelaDoElemento.removeEventListener("resize", calcular);
+      observer.disconnect();
+      elementWindow.removeEventListener("resize", calculate);
     };
-  }, [preencherGrade, total, room?.code]);
+  }, [fillGrid, total, room?.code]);
 
-  const temDestaque = Boolean(
-    !telaAtiva && mode !== "grid" && room,
+  const hasFeatured = Boolean(
+    !screenActive && mode !== "grid" && room,
   );
 
   // The main tile in Focus/Cinema keeps the same 16:10 proportion as the grid
   // cards and stays centered in the free area; the participant strip below
   // keeps its own height.
   useEffect(() => {
-    const area = destaqueRef.current;
+    const area = featuredRef.current;
     if (!area) return;
-    const janelaDoElemento = area.ownerDocument.defaultView ?? window;
+    const elementWindow = area.ownerDocument.defaultView ?? window;
 
-    const calcular = () => {
-      const disponivelW = area.clientWidth;
-      const disponivelH = area.clientHeight;
-      if (!disponivelW || !disponivelH) return;
-      const proporcao = 16 / 10;
-      const largura = Math.min(disponivelW, disponivelH * proporcao);
-      const altura = largura / proporcao;
-      const medida = {
-        largura: Math.max(1, Math.floor(largura)),
-        altura: Math.max(1, Math.floor(altura)),
+    const calculate = () => {
+      const availableWidth = area.clientWidth;
+      const availableHeight = area.clientHeight;
+      if (!availableWidth || !availableHeight) return;
+      const ratio = 16 / 10;
+      const width = Math.min(availableWidth, availableHeight * ratio);
+      const height = width / ratio;
+      const measurement = {
+        width: Math.max(1, Math.floor(width)),
+        height: Math.max(1, Math.floor(height)),
       };
-      setDestaqueSize((anterior) =>
-        anterior &&
-        anterior.largura === medida.largura &&
-        anterior.altura === medida.altura
-          ? anterior
-          : medida,
+      setFeaturedSize((previous) =>
+        previous &&
+        previous.width === measurement.width &&
+        previous.height === measurement.height
+          ? previous
+          : measurement,
       );
     };
 
-    calcular();
-    const Observador = janelaDoElemento.ResizeObserver ?? ResizeObserver;
-    const observador = new Observador(calcular);
-    observador.observe(area);
-    janelaDoElemento.addEventListener("resize", calcular);
+    calculate();
+    const ObserverImpl = elementWindow.ResizeObserver ?? ResizeObserver;
+    const observer = new ObserverImpl(calculate);
+    observer.observe(area);
+    elementWindow.addEventListener("resize", calculate);
     return () => {
-      observador.disconnect();
-      janelaDoElemento.removeEventListener("resize", calcular);
+      observer.disconnect();
+      elementWindow.removeEventListener("resize", calculate);
     };
-  }, [temDestaque, mode]);
+  }, [hasFeatured, mode]);
 
   // The stage controls float over the top of the screen, above the header. They
   // are fixed so the content area (which clips its overflow in the video modes)
   // cannot cut them; the stage position is measured to keep the same offset.
   useEffect(() => {
-    const palco = stageRef.current;
-    if (!palco) return;
-    const janelaDoElemento = palco.ownerDocument.defaultView ?? window;
+    const stage = stageRef.current;
+    if (!stage) return;
+    const elementWindow = stage.ownerDocument.defaultView ?? window;
 
-    const medir = () => {
-      const retangulo = palco.getBoundingClientRect();
+    const measure = () => {
+      const rect = stage.getBoundingClientRect();
       // The pop-out/fullscreen buttons sit at the right edge, level with the
       // center of the dock. The dock is outside the stage, so measure it.
-      const dock = palco.ownerDocument.querySelector<HTMLElement>(
+      const dock = stage.ownerDocument.querySelector<HTMLElement>(
         ".app-shell .main-content > .call-controls .control-dock",
       );
       const dockRect = dock?.getBoundingClientRect();
-      const acoesBottom = dockRect
+      const actionsBottom = dockRect
         ? Math.max(
             0,
             Math.round(
-              retangulo.bottom -
+              rect.bottom -
                 (dockRect.top + dockRect.height / 2) -
                 18,
             ),
           )
         : 30;
-      const medida = {
-        topo: Math.round(retangulo.top),
-        centro: Math.round(retangulo.left + retangulo.width / 2),
-        acoesBottom,
+      const measurement = {
+        top: Math.round(rect.top),
+        center: Math.round(rect.left + rect.width / 2),
+        actionsBottom,
       };
-      setPalcoPos((anterior) =>
-        anterior &&
-        anterior.topo === medida.topo &&
-        anterior.centro === medida.centro &&
-        anterior.acoesBottom === medida.acoesBottom
-          ? anterior
-          : medida,
+      setStagePosition((previous) =>
+        previous &&
+        previous.top === measurement.top &&
+        previous.center === measurement.center &&
+        previous.actionsBottom === measurement.actionsBottom
+          ? previous
+          : measurement,
       );
     };
 
-    medir();
-    const Observador = janelaDoElemento.ResizeObserver ?? ResizeObserver;
-    const observador = new Observador(medir);
-    observador.observe(palco);
-    janelaDoElemento.addEventListener("resize", medir);
-    janelaDoElemento.addEventListener("scroll", medir, true);
+    measure();
+    const ObserverImpl = elementWindow.ResizeObserver ?? ResizeObserver;
+    const observer = new ObserverImpl(measure);
+    observer.observe(stage);
+    elementWindow.addEventListener("resize", measure);
+    elementWindow.addEventListener("scroll", measure, true);
     return () => {
-      observador.disconnect();
-      janelaDoElemento.removeEventListener("resize", medir);
-      janelaDoElemento.removeEventListener("scroll", medir, true);
+      observer.disconnect();
+      elementWindow.removeEventListener("resize", measure);
+      elementWindow.removeEventListener("scroll", measure, true);
     };
-  }, [mode, telaAtiva]);
+  }, [mode, screenActive]);
 
   if (!room) return null;
 
-  const cameraPropria = cameraLigada && Boolean(cameraLocal);
+  const ownCamera = cameraEnabled && Boolean(localCamera);
 
   // Discord-like Focus: the tile follows the active speaker. When the voice stops,
   // the last speaker stays featured until someone else speaks. Before anyone speaks,
   // we keep the normal grid instead of arbitrarily promoting the first participant.
-  const ultimoFalante = useRef<string | null>(null);
+  const lastSpeaker = useRef<string | null>(null);
   useEffect(() => {
-    const atuais = [...speaking];
-    if (atuais.length) {
-      ultimoFalante.current =
-        atuais.find((id) => id !== SELF) ?? (atuais.includes(SELF) ? SELF : null);
+    const currentSpeakers = [...speaking];
+    if (currentSpeakers.length) {
+      lastSpeaker.current =
+        currentSpeakers.find((id) => id !== SELF) ?? (currentSpeakers.includes(SELF) ? SELF : null);
     }
-    const id = ultimoFalante.current;
-    if (id && id !== SELF && !participantes.some((person) => person.id === id))
-      ultimoFalante.current = null;
-  }, [speaking, participantes]);
+    const id = lastSpeaker.current;
+    if (id && id !== SELF && !participants.some((person) => person.id === id))
+      lastSpeaker.current = null;
+  }, [speaking, participants]);
 
-  const falanteAtual = speaking.has(SELF)
+  const currentSpeaker = speaking.has(SELF)
     ? SELF
-    : (participantes.find((person) => speaking.has(person.id))?.id ?? null);
+    : (participants.find((person) => speaking.has(person.id))?.id ?? null);
   // Until anyone speaks, the local participant is the stable fallback — never the
   // first remote person in the list.
-  const falanteId = falanteAtual ?? ultimoFalante.current ?? SELF;
-  const falanteRemoto =
-    falanteId && falanteId !== SELF
-      ? (participantes.find((person) => person.id === falanteId) ?? null)
+  const speakerId = currentSpeaker ?? lastSpeaker.current ?? SELF;
+  const remoteSpeaker =
+    speakerId && speakerId !== SELF
+      ? (participants.find((person) => person.id === speakerId) ?? null)
       : null;
-  const falanteLocal = falanteId === SELF;
+  const localSpeaker = speakerId === SELF;
 
-  let destaque: DestaqueDoPalcoProps | null = null;
-  if (!telaAtiva && mode !== "grid" && falanteId) {
-    if (falanteLocal) {
-      destaque = {
-        tipo: cameraPropria && cameraLocal ? "camera" : "pessoa",
-        id: meuId ?? "local",
-        nome: meuNome,
+  let featured: FeaturedStageProps | null = null;
+  if (!screenActive && mode !== "grid" && speakerId) {
+    if (localSpeaker) {
+      featured = {
+        type: ownCamera && localCamera ? "camera" : "person",
+        id: myId ?? "local",
+        name: myName,
         local: true,
-        stream: cameraPropria ? cameraLocal : null,
-        avatar: perfil?.avatar ?? null,
-        avatarMime: perfil?.avatarMime ?? null,
-        mudo: muted,
-        surdo: deafened,
-        compartilhando: sharing,
-        falando: speaking.has(SELF),
+        stream: ownCamera ? localCamera : null,
+        avatar: profile?.avatar ?? null,
+        avatarMime: profile?.avatarMime ?? null,
+        muted: muted,
+        deafened: deafened,
+        sharing: sharing,
+        speaking: speaking.has(SELF),
         vpn: vpnLocal,
         vpnIp: vpnLocal ? vpnIp : null,
         onOpenVolume,
       };
-    } else if (falanteRemoto) {
-      const cameraRemota = falanteRemoto.camera
-        ? (camerasRemotas[falanteRemoto.id] ?? null)
+    } else if (remoteSpeaker) {
+      const remoteCamera = remoteSpeaker.camera
+        ? (remoteCameras[remoteSpeaker.id] ?? null)
         : null;
-      destaque = {
-        tipo: cameraRemota ? "camera" : "pessoa",
-        id: falanteRemoto.id,
-        nome: falanteRemoto.name,
+      featured = {
+        type: remoteCamera ? "camera" : "person",
+        id: remoteSpeaker.id,
+        name: remoteSpeaker.name,
         local: false,
-        stream: cameraRemota,
-        avatar: falanteRemoto.avatar ?? null,
-        avatarMime: falanteRemoto.avatarMime ?? null,
-        mudo: falanteRemoto.muted,
-        surdo: falanteRemoto.deafened,
-        compartilhando: falanteRemoto.sharing,
-        falando: speaking.has(falanteRemoto.id),
-        person: falanteRemoto,
-        vpn: Boolean(falanteRemoto.vpn),
-        vpnIp: falanteRemoto.vpnIp ?? null,
+        stream: remoteCamera,
+        avatar: remoteSpeaker.avatar ?? null,
+        avatarMime: remoteSpeaker.avatarMime ?? null,
+        muted: remoteSpeaker.muted,
+        deafened: remoteSpeaker.deafened,
+        sharing: remoteSpeaker.sharing,
+        speaking: speaking.has(remoteSpeaker.id),
+        person: remoteSpeaker,
+        vpn: Boolean(remoteSpeaker.vpn),
+        vpnIp: remoteSpeaker.vpnIp ?? null,
         onOpenVolume,
       };
     }
@@ -557,23 +557,23 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
   return (
     <section
       ref={stageRef}
-      className={`voice-stage${destaque ? " has-featured" : ""}${preencherGrade ? " has-grid-fill" : ""}${controlesOciosos ? " controles-ociosos" : ""}`}
+      className={`voice-stage${featured ? " has-featured" : ""}${fillGrid ? " has-grid-fill" : ""}${idleControls ? " controles-ociosos" : ""}`}
       aria-labelledby="voiceStageTitle"
-      onPointerEnter={acordarControles}
+      onPointerEnter={wakeControls}
       onPointerMove={() => {
-        if (!sobreControlesRef.current) acordarControles();
+        if (!overControlsRef.current) wakeControls();
       }}
       onPointerLeave={() => {
-        limparOciosidade();
-        setControlesOciosos(false);
+        clearIdle();
+        setIdleControls(false);
       }}
       style={
-        palcoPos === null
+        stagePosition === null
           ? undefined
           : ({
-              "--palco-topo": `${palcoPos.topo}px`,
-              "--palco-centro": `${palcoPos.centro}px`,
-              "--acoes-bottom": `${palcoPos.acoesBottom}px`,
+              "--palco-topo": `${stagePosition.top}px`,
+              "--palco-centro": `${stagePosition.center}px`,
+              "--acoes-bottom": `${stagePosition.actionsBottom}px`,
             } as React.CSSProperties)
       }
     >
@@ -581,9 +581,9 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
         <div>
           <span className="eyebrow">{t("call.stage.liveNow")}</span>
           <h3 id="voiceStageTitle">
-            <span data-testid="contagem">{totalPessoas}</span>{" "}
+            <span data-testid="contagem">{totalPeople}</span>{" "}
             <span>
-              {totalPessoas === 1
+              {totalPeople === 1
                 ? t("call.stage.onePerson")
                 : t("call.stage.manyPeople")}
             </span>
@@ -592,13 +592,13 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
         <div
           className="stage-tools"
           onPointerEnter={() => {
-            sobreControlesRef.current = true;
-            setControlesOciosos(false);
-            limparOciosidade();
+            overControlsRef.current = true;
+            setIdleControls(false);
+            clearIdle();
           }}
           onPointerLeave={() => {
-            sobreControlesRef.current = false;
-            agendarOcultacao();
+            overControlsRef.current = false;
+            scheduleHide();
           }}
         >
           <div
@@ -606,17 +606,17 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
             role="group"
             aria-label={t("call.stage.viewMode")}
           >
-            {modos.map((item) => (
+            {viewModes.map((item) => (
               <button
-                key={item.valor}
+                key={item.value}
                 type="button"
-                className={`view-button ${mode === item.valor ? "active" : ""}`}
-                title={t(item.rotuloKey)}
-                aria-label={t(item.rotuloKey)}
-                data-testid={`modo-${item.valor}`}
-                onClick={() => setMode(item.valor)}
+                className={`view-button ${mode === item.value ? "active" : ""}`}
+                title={t(item.labelKey)}
+                aria-label={t(item.labelKey)}
+                data-testid={`modo-${item.value}`}
+                onClick={() => setMode(item.value)}
               >
-                {item.icone}
+                {item.icon}
               </button>
             ))}
           </div>
@@ -626,7 +626,7 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
             title={t("call.stage.callEveryone")}
             aria-label={t("call.stage.callEveryone")}
             data-testid="chamar-atencao-todos"
-            disabled={participantes.length === 0}
+            disabled={participants.length === 0}
             onClick={() => callAttention()}
           >
             <PiVibrate size="16px" /> {t("call.stage.callEveryoneShort")}
@@ -637,62 +637,62 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
         </div>
       </div>
 
-      {destaque && (
+      {featured && (
         <div
-          ref={destaqueRef}
+          ref={featuredRef}
           className="stage-featured-area"
           data-testid="area-destaque"
           style={
-            destaqueSize
+            featuredSize
               ? ({
-                  "--destaque-largura": `${destaqueSize.largura}px`,
-                  "--destaque-altura": `${destaqueSize.altura}px`,
+                  "--destaque-largura": `${featuredSize.width}px`,
+                  "--destaque-altura": `${featuredSize.height}px`,
                 } as React.CSSProperties)
               : undefined
           }
         >
-          <DestaqueDoPalco {...destaque} />
+          <FeaturedStage {...featured} />
         </div>
       )}
 
       <div
-        ref={gradeRef}
+        ref={gridRef}
         className="participant-grid"
         data-testid="grade-de-participantes"
         style={
-          preencherGrade
+          fillGrid
             ? ({
-                "--card-largura": `${gradeLayout.largura}px`,
-                "--card-altura": `${gradeLayout.altura}px`,
+                "--card-largura": `${gridLayout.width}px`,
+                "--card-altura": `${gridLayout.height}px`,
                 "--grade-largura": `${
-                  gradeLayout.colunas * gradeLayout.largura +
-                  (gradeLayout.colunas - 1) * gradeLayout.espaco
+                  gridLayout.columns * gridLayout.width +
+                  (gridLayout.columns - 1) * gridLayout.gap
                 }px`,
               } as React.CSSProperties)
             : undefined
         }
       >
-        {!destaque?.local && (
+        {!featured?.local && (
         <article
-          className={`participant ${cameraPropria ? "is-camera" : ""} ${
+          className={`participant ${ownCamera ? "is-camera" : ""} ${
             speaking.has(SELF) ? "is-speaking" : ""
           }`}
           data-testid="participante-local"
           data-local=""
-          data-camera={cameraPropria || undefined}
-          data-falando={speaking.has(SELF) || undefined}
+          data-camera={ownCamera || undefined}
+          data-speaking={speaking.has(SELF) || undefined}
         >
           {vpnLocal && (
             <span className="participant-vpn">
               <VpnBadge ip={vpnIp} />
             </span>
           )}
-          {cameraPropria ? (
+          {ownCamera ? (
             <>
-              <CameraFeed stream={cameraLocal} espelhado />
+              <CameraFeed stream={localCamera} mirrored />
               <CameraSettings />
               <div className="participant-camera-footer">
-                <strong className="participant-name">{meuNome}</strong>
+                <strong className="participant-name">{myName}</strong>
                 <span
                   className="participant-state participant-camera-state"
                   data-testid="estado-camera-local"
@@ -700,7 +700,7 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
                   <span
                     className={`control-icon ${muted || deafened ? "is-off" : "is-on"}`}
                   >
-                    {descrever({
+                    {describeParticipant({
                       muted,
                       sharing,
                       deafened,
@@ -711,11 +711,11 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
             </>
           ) : (
             <>
-              <EffectOnCard effect={meuId ? tocando[meuId] : undefined} />
+              <EffectOnCard effect={myId ? playing[myId] : undefined} />
               <UserAvatar
-                name={meuNome}
-                avatar={perfil?.avatar}
-                avatarMime={perfil?.avatarMime}
+                name={myName}
+                avatar={profile?.avatar}
+                avatarMime={profile?.avatarMime}
                 speaking={speaking.has(SELF)}
                 colorIndex={0}
               />
@@ -727,13 +727,13 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
                 </div>
               )}
               <strong className="participant-name">
-                {t("call.stage.you", { nome: meuNome })}
+                {t("call.stage.you", { nome: myName })}
               </strong>
               <span className="participant-state">
                 <span
                   className={`control-icon ${muted || deafened ? "is-off" : "is-on"}`}
                 >
-                  {descrever({
+                  {describeParticipant({
                     muted,
                     sharing,
                     deafened,
@@ -745,48 +745,48 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
         </article>
         )}
 
-        {participantes.map((person, indice) => {
-          if (destaque?.id === person.id) return null;
+        {participants.map((person, index) => {
+          if (featured?.id === person.id) return null;
           const settings = volumesOf(person.name);
-          const porcentagem = Math.round(settings.voz * 100);
-          const detalhe = settings.silenciado
+          const percentage = Math.round(settings.voz * 100);
+          const detail = settings.silenciado
             ? t("call.stage.mutedByYou")
-            : porcentagem !== 100
-              ? t("call.stage.volumeAt", { percent: porcentagem })
+            : percentage !== 100
+              ? t("call.stage.volumeAt", { percent: percentage })
               : "";
-          const cameraRemota = Boolean(
-            person.camera && camerasRemotas[person.id],
+          const remoteCamera = Boolean(
+            person.camera && remoteCameras[person.id],
           );
           return (
             <article
               key={person.id}
               className={`participant ${settings.silenciado ? "is-silenced" : ""} ${
                 speaking.has(person.id) ? "is-speaking" : ""
-              } ${cameraRemota ? "is-camera" : ""} ${
-                !cameraRemota && person.buttons?.length ? "tem-botoes" : ""
+              } ${remoteCamera ? "is-camera" : ""} ${
+                !remoteCamera && person.buttons?.length ? "tem-botoes" : ""
               }`}
               data-testid={`participante-${person.id}`}
               data-participante={person.id}
               data-moderacao=""
-              data-alvo-id={person.id}
-              data-alvo-conta={person.accountId ?? ""}
-              data-alvo-name={person.name}
-              data-alvo-tag={person.userName ?? person.name}
-              data-alvo-online="1"
-              data-alvo-bot={person.bot ? "1" : undefined}
-              data-alvo-servidor-mudo={person.serverMuted ? "1" : "0"}
-              data-alvo-servidor-surdo={person.serverDeafened ? "1" : "0"}
-              data-camera={cameraRemota || undefined}
-              data-falando={speaking.has(person.id) || undefined}
+              data-target-id={person.id}
+              data-target-conta={person.accountId ?? ""}
+              data-target-name={person.name}
+              data-target-tag={person.userName ?? person.name}
+              data-target-online="1"
+              data-target-bot={person.bot ? "1" : undefined}
+              data-target-servidor-muted={person.serverMuted ? "1" : "0"}
+              data-target-servidor-deafened={person.serverDeafened ? "1" : "0"}
+              data-camera={remoteCamera || undefined}
+              data-speaking={speaking.has(person.id) || undefined}
             >
               {person.vpn && (
                 <span className="participant-vpn">
                   <VpnBadge ip={person.vpnIp} />
                 </span>
               )}
-              {cameraRemota ? (
+              {remoteCamera ? (
                 <>
-                  <CameraFeed stream={camerasRemotas[person.id] ?? null} />
+                  <CameraFeed stream={remoteCameras[person.id] ?? null} />
                   <div className="participant-camera-footer">
                     <strong className="participant-name">
                       {person.name}
@@ -800,20 +800,20 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
                           person.deafened || person.muted ? "is-off" : "is-on"
                         }`}
                       >
-                        {descrever(person)}
+                        {describeParticipant(person)}
                       </span>
                     </span>
                   </div>
                 </>
               ) : (
                 <>
-                  <EffectOnCard effect={tocando[person.id]} />
+                  <EffectOnCard effect={playing[person.id]} />
                   <UserAvatar
                     name={person.name}
                     avatar={person.avatar}
                     avatarMime={person.avatarMime}
                     speaking={speaking.has(person.id)}
-                    colorIndex={indice}
+                    colorIndex={index}
                   />
                   {speaking.has(person.id) && (
                     <div className="speaking-wave">
@@ -869,22 +869,22 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
                     />
                   ) : null}
 
-                  {preencherGrade && detalhe && (
+                  {fillGrid && detail && (
                     <span
                       className="participant-volume-info"
                       data-testid={`volume-info-${person.id}`}
                     >
-                      {detalhe}
+                      {detail}
                     </span>
                   )}
 
                   <span className="participant-state">
-                    {!preencherGrade && detalhe && ` · ${detalhe}`}
+                    {!fillGrid && detail && ` · ${detail}`}
 
                     <span
                       className={`control-icon ${person.deafened || person.muted ? "is-off" : "is-on"} ${person.bot ? "is-bot" : ""} `}
                     >
-                      {descrever(person)}
+                      {describeParticipant(person)}
                     </span>
                   </span>
                 </>
@@ -893,7 +893,7 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
           );
         })}
 
-        {preencherGrade && sharing && (
+        {fillGrid && sharing && (
           <div
             className="participant grid-media"
             data-testid="midia-na-grade-local"
@@ -901,8 +901,8 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
             <PreviaLocal />
           </div>
         )}
-        {preencherGrade &&
-          streams.map((peerId, indice) => (
+        {fillGrid &&
+          streams.map((peerId, index) => (
             <div
               className="participant grid-media"
               key={`midia-${peerId}`}
@@ -911,7 +911,7 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
               <RemoteVideo
                 peerId={peerId}
                 name={
-                  participantes.find((p) => p.id === peerId)?.name ??
+                  participants.find((p) => p.id === peerId)?.name ??
                   t("call.stage.participant")
                 }
                 onOpenVolume={onOpenVolume}
@@ -920,7 +920,7 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
           ))}
       </div>
 
-      {!preencherGrade && (
+      {!fillGrid && (
         <div
           className="remote-media-grid"
           aria-live="polite"
@@ -932,7 +932,7 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
               key={peerId}
               peerId={peerId}
               name={
-                participantes.find((p) => p.id === peerId)?.name ??
+                participants.find((p) => p.id === peerId)?.name ??
                 t("call.stage.participant")
               }
               onOpenVolume={onOpenVolume}
@@ -945,16 +945,16 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
         <div
           className="stage-corner-actions"
           onPointerEnter={() => {
-            sobreControlesRef.current = true;
-            setControlesOciosos(false);
-            limparOciosidade();
+            overControlsRef.current = true;
+            setIdleControls(false);
+            clearIdle();
           }}
           onPointerLeave={() => {
-            sobreControlesRef.current = false;
-            agendarOcultacao();
+            overControlsRef.current = false;
+            scheduleHide();
           }}
         >
-          {!emTelaCheia && (
+          {!fullscreen && (
             <button
               type="button"
               className="stage-action"
@@ -970,19 +970,19 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
             type="button"
             className="stage-action"
             title={
-              emTelaCheia
+              fullscreen
                 ? t("call.stage.exitFullscreen")
                 : t("call.stage.fullscreen")
             }
             aria-label={
-              emTelaCheia
+              fullscreen
                 ? t("call.stage.exitFullscreen")
                 : t("call.stage.fullscreen")
             }
             data-testid="tela-cheia-do-palco"
-            onClick={() => void alternarTelaCheia()}
+            onClick={() => void toggleFullscreen()}
           >
-            <Icon name={emTelaCheia ? "collapse" : "expand"} size={15} />
+            <Icon name={fullscreen ? "collapse" : "expand"} size={15} />
           </button>
         </div>
       )}

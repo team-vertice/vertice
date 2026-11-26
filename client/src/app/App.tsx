@@ -14,7 +14,7 @@ import {
   type VolumeTarget,
 } from "@/features/audio/VolumePanel";
 import { CallControls } from "@/features/call/CallControls";
-import { PalcoDeVoz } from "@/features/call/VoiceStage";
+import { VoiceStage } from "@/features/call/VoiceStage";
 import { RoomPreview } from "@/features/call/RoomPreview";
 import { Icon } from "@/components/Icon";
 import { BotaoDoChat } from "@/features/chat/ChatButton";
@@ -528,7 +528,7 @@ export function App() {
                           </div>
                         </section>
                       ) : (
-                        <PalcoDeVoz onOpenVolume={abrirVolume} />
+                        <VoiceStage onOpenVolume={abrirVolume} />
                       )
                     ) : (
                       <section className="room-notes" data-testid="sem-sala">
