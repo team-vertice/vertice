@@ -10,7 +10,7 @@ function Title() {
   return (
     <h3 className="config-titulo">
       {`${t("vpn.local.title")} (`}
-      <span className="vpn-local__marca">{t("vpn.local.brand")}</span>
+      <span className="vpn-local__brand">{t("vpn.local.brand")}</span>
       {")"}
     </h3>
   );
@@ -134,14 +134,14 @@ export function LocalVpnSection() {
           {isHost ? t("vpn.local.hostActiveHint") : t("vpn.local.joinActiveHint")}
         </p>
         <p style={{ color: "var(--erro)", minHeight: 18 }}>{local.error ?? ""}</p>
-        <dl className="vpn-local__dados">
+        <dl className="vpn-local__data">
           <div>
             <dt>{t("vpn.local.address")}</dt>
             <dd>
               <code>{local.roomName}</code>
               <button
                 type="button"
-                className="vpn-local__copiar"
+                className="vpn-local__copy"
                 onClick={() => void copyValue(local.roomName ?? "", "sala")}
               >
                 {copied === "sala" ? t("vpn.local.copied") : t("vpn.local.copy")}
@@ -155,7 +155,7 @@ export function LocalVpnSection() {
               {local.password && (
                 <button
                   type="button"
-                  className="vpn-local__copiar"
+                  className="vpn-local__copy"
                   onClick={() => void copyValue(local.password, "senha")}
                 >
                   {copied === "senha" ? t("vpn.local.copied") : t("vpn.local.copy")}
@@ -185,10 +185,10 @@ export function LocalVpnSection() {
             <dd>{local.peers}</dd>
           </div>
         </dl>
-        <div className="vpn-local__acoes">
+        <div className="vpn-local__actions">
           <button
             type="button"
-            className="vpn-local__acao perigo"
+            className="vpn-local__action perigo"
             onClick={() => void local.disconnect()}
           >
             {isHost ? t("vpn.local.stop") : t("vpn.local.disconnect")}
@@ -204,9 +204,9 @@ export function LocalVpnSection() {
       <p className="modal-hint">{t("vpn.local.hint")}</p>
       <p style={{ color: "var(--erro)", minHeight: 18 }}>{error ?? local.error ?? ""}</p>
 
-      <div className="vpn-local__bloco">
+      <div className="vpn-local__block">
         <h4>{t("vpn.local.hostTitle")}</h4>
-        <label className="vpn-local__campo">
+        <label className="vpn-local__field">
           <span>{t("vpn.local.address")}</span>
           <input
             value={address}
@@ -216,14 +216,14 @@ export function LocalVpnSection() {
           />
           <button
             type="button"
-            className="vpn-local__copiar"
+            className="vpn-local__copy"
             disabled={!address}
             onClick={() => void copyValue(address, "host")}
           >
             {copied === "host" ? t("vpn.local.copied") : t("vpn.local.copy")}
           </button>
         </label>
-        <label className="vpn-local__campo">
+        <label className="vpn-local__field">
           <span>{t("vpn.local.password")}</span>
           <input
             type={showPassword ? "text" : "password"}
@@ -235,25 +235,25 @@ export function LocalVpnSection() {
           />
           <button
             type="button"
-            className="vpn-local__copiar"
+            className="vpn-local__copy"
             onClick={() => setShowPassword((current) => !current)}
           >
             {showPassword ? t("vpn.local.hide") : t("vpn.local.show")}
           </button>
           <button
             type="button"
-            className="vpn-local__copiar"
+            className="vpn-local__copy"
             onClick={() => setPassword(randomPassword())}
           >
             {t("vpn.local.generatePassword")}
           </button>
         </label>
-        <p className="vpn-local__dica">
+        <p className="vpn-local__hint">
           {password ? t("vpn.local.passwordSet") : t("vpn.local.noPasswordHint")}
         </p>
         <button
           type="button"
-          className="vpn-local__acao primario"
+          className="vpn-local__action primario"
           disabled={!address || local.phase === "connecting"}
           data-testid="vpn-local-criar"
           onClick={() => void createHost()}
@@ -262,9 +262,9 @@ export function LocalVpnSection() {
         </button>
       </div>
 
-      <div className="vpn-local__bloco">
+      <div className="vpn-local__block">
         <h4>{t("vpn.local.joinTitle")}</h4>
-        <label className="vpn-local__campo">
+        <label className="vpn-local__field">
           <span>{t("vpn.local.address")}</span>
           <input
             value={joinAddress}
@@ -273,7 +273,7 @@ export function LocalVpnSection() {
             onChange={(event) => setJoinAddress(event.target.value)}
           />
         </label>
-        <label className="vpn-local__campo">
+        <label className="vpn-local__field">
           <span>{t("vpn.local.password")}</span>
           <input
             type="password"
@@ -286,7 +286,7 @@ export function LocalVpnSection() {
         </label>
         <button
           type="button"
-          className="vpn-local__acao primario"
+          className="vpn-local__action primario"
           disabled={!joinAddress || local.phase === "connecting"}
           data-testid="vpn-local-entrar"
           onClick={() => void join()}

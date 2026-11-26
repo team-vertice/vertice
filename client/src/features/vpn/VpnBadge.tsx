@@ -97,7 +97,7 @@ export function VpnBadge({ ip }: Props) {
           else showPopover();
         }}
       >
-        <span className="vpn-badge__selo">VPN</span>
+        <span className="vpn-badge__badge">VPN</span>
       </span>
 
       {open &&
@@ -113,10 +113,10 @@ export function VpnBadge({ ip }: Props) {
             }}
             onPointerLeave={scheduleClose}
           >
-            <span className="vpn-badge__titulo">{t("vpn.badge.title")}</span>
+            <span className="vpn-badge__title">{t("vpn.badge.title")}</span>
             {desktop ? (
               <>
-                <span className="vpn-badge__linha">
+                <span className="vpn-badge__row">
                   <span>{t("vpn.badge.ip")}</span>
                   <code>{ip ?? "—"}</code>
                   {ip && (
@@ -133,7 +133,7 @@ export function VpnBadge({ ip }: Props) {
                     </button>
                   )}
                 </span>
-                <span className="vpn-badge__linha">
+                <span className="vpn-badge__row">
                   <span>{t("vpn.badge.ping")}</span>
                   <strong
                     title={
@@ -145,7 +145,7 @@ export function VpnBadge({ ip }: Props) {
                 </span>
               </>
             ) : (
-              <span className="vpn-badge__aviso">{t("vpn.desktopOnly")}</span>
+              <span className="vpn-badge__notice">{t("vpn.desktopOnly")}</span>
             )}
           </span>,
           document.body,

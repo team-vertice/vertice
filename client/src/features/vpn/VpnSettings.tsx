@@ -150,7 +150,7 @@ export function VpnSettings() {
   if (!getVpnBridge())
     return (
       <div className="vpn-desktop-only" data-testid="vpn-desktop-only">
-        <span className="vpn-desktop-only__icone" aria-hidden="true">
+        <span className="vpn-desktop-only__icon" aria-hidden="true">
           <Icon name="screen" size={20} />
         </span>
         <p>{t("vpn.desktopOnly")}</p>
@@ -164,7 +164,7 @@ export function VpnSettings() {
       <p className="modal-hint">{t("vpn.settings.hint")}</p>
 
       <div
-        className="vpn-config__modos"
+        className="vpn-config__modes"
         role="group"
         aria-label={t("vpn.settings.title")}
       >
@@ -172,7 +172,7 @@ export function VpnSettings() {
           <button
             key={item}
             type="button"
-            className={`vpn-config__modo${mode === item ? " is-ativo" : ""}`}
+            className={`vpn-config__mode${mode === item ? " is-ativo" : ""}`}
             data-testid={`vpn-modo-${item}`}
             aria-pressed={mode === item}
             onClick={() => changeMode(item)}
@@ -182,18 +182,18 @@ export function VpnSettings() {
         ))}
       </div>
 
-      <p className="vpn-config__descricao">
+      <p className="vpn-config__description">
         {t(`vpn.settings.desc.${mode}`)}
       </p>
       {(mode === "games" || mode === "block") && (
-        <p className="vpn-config__aviso">{t("vpn.settings.warning")}</p>
+        <p className="vpn-config__notice">{t("vpn.settings.warning")}</p>
       )}
 
       {mode === "custom" && (
-        <div className="vpn-config__regras">
-          <div className="vpn-config__cabecalho">
+        <div className="vpn-config__rules">
+          <div className="vpn-config__header">
             <span>{t("vpn.settings.ports")}</span>
-            <div className="vpn-config__acoes">
+            <div className="vpn-config__actions">
               <button
                 type="button"
                 className="vpn-config__apps-botao"
@@ -205,7 +205,7 @@ export function VpnSettings() {
               </button>
               <button
                 type="button"
-                className="vpn-config__adicionar"
+                className="vpn-config__add"
                 data-testid="vpn-adicionar-regra"
                 title={t("vpn.settings.add")}
                 aria-label={t("vpn.settings.add")}
@@ -224,7 +224,7 @@ export function VpnSettings() {
           )}
 
           {rules.map((rule, index) => (
-            <div className="vpn-config__linha" key={index}>
+            <div className="vpn-config__row" key={index}>
               <select
                 value={rule.protocol}
                 data-testid={`vpn-regra-${index}-protocolo`}
@@ -262,7 +262,7 @@ export function VpnSettings() {
               />
               <button
                 type="button"
-                className="vpn-config__remover"
+                className="vpn-config__remove"
                 data-testid={`vpn-regra-${index}-remover`}
                 title={t("vpn.settings.remove")}
                 aria-label={t("vpn.settings.remove")}
@@ -294,14 +294,14 @@ export function VpnSettings() {
       )}
 
       {!valid && (
-        <p className="vpn-config__erro" role="alert">
+        <p className="vpn-config__error" role="alert">
           {t("vpn.settings.invalid")}
         </p>
       )}
 
       <button
         type="button"
-        className="vpn-config__aplicar"
+        className="vpn-config__apply"
         data-testid="vpn-aplicar"
         disabled={!valid}
         onClick={apply}
@@ -321,15 +321,15 @@ export function VpnSettings() {
             if (event.target === event.currentTarget) setAppsOpen(false);
           }}
         >
-          <div className="vpn-apps__cartao">
-            <div className="vpn-apps__cabecalho">
-              <div className="vpn-apps__titulo-bloco">
+          <div className="vpn-apps__card">
+            <div className="vpn-apps__header">
+              <div className="vpn-apps__title-block">
                 <span className="vpn-apps__eyebrow">{t("config.vpn")}</span>
                 <strong>{t("vpn.settings.appsTitle")}</strong>
               </div>
               <button
                 type="button"
-                className="vpn-apps__fechar-icone"
+                className="vpn-apps__close-icon"
                 aria-label={t("vpn.settings.appsClose")}
                 onClick={() => setAppsOpen(false)}
               >
@@ -338,9 +338,9 @@ export function VpnSettings() {
             </div>
             <p className="modal-hint">{t("vpn.settings.appsHint")}</p>
 
-            <div className="vpn-apps__ferramentas">
+            <div className="vpn-apps__tools">
               <input
-                className="vpn-apps__busca"
+                className="vpn-apps__search"
                 type="search"
                 placeholder={t("vpn.settings.appsFilter")}
                 aria-label={t("vpn.settings.appsFilter")}
@@ -350,7 +350,7 @@ export function VpnSettings() {
               />
               <button
                 type="button"
-                className="vpn-apps__atualizar"
+                className="vpn-apps__refresh"
                 data-testid="vpn-apps-atualizar"
                 disabled={appsLoading}
                 onClick={() => void loadApps()}
@@ -360,21 +360,21 @@ export function VpnSettings() {
             </div>
 
             {appsLoading && (
-              <p className="vpn-apps__estado">
+              <p className="vpn-apps__status">
                 {t("vpn.settings.appsLoading")}
               </p>
             )}
             {!appsLoading && appsError && (
-              <p className="vpn-apps__estado vpn-config__erro">{appsError}</p>
+              <p className="vpn-apps__status vpn-config__error">{appsError}</p>
             )}
             {!appsLoading && !appsError && visibleApps.length === 0 && (
-              <p className="vpn-apps__estado">
+              <p className="vpn-apps__status">
                 {t("vpn.settings.appsEmpty")}
               </p>
             )}
 
             {!appsLoading && visibleApps.length > 0 && (
-              <ul className="vpn-apps__lista">
+              <ul className="vpn-apps__list">
                 {visibleApps.map((group, index) => {
                   const tcp = portRanges(group.ports, "tcp");
                   const udp = portRanges(group.ports, "udp");
@@ -393,21 +393,21 @@ export function VpnSettings() {
                   return (
                     <li className="vpn-apps__item" key={group.process}>
                       <div className="vpn-apps__info">
-                        <div className="vpn-apps__nome">
+                        <div className="vpn-apps__name">
                           <strong>{group.process}</strong>
                           <small>
                             {t("vpn.settings.appsPids")}{" "}
                             {group.pids.join(", ")}
                           </small>
                         </div>
-                        <div className="vpn-apps__portas" title={detail}>
+                        <div className="vpn-apps__ports" title={detail}>
                           {chips.map((chip) => (
-                            <span className="vpn-apps__porta" key={chip}>
+                            <span className="vpn-apps__port" key={chip}>
                               {chip}
                             </span>
                           ))}
                           {remaining > 0 && (
-                            <span className="vpn-apps__porta vpn-apps__porta--mais">
+                            <span className="vpn-apps__port vpn-apps__port--more">
                               +{remaining}
                             </span>
                           )}
@@ -417,8 +417,8 @@ export function VpnSettings() {
                         type="button"
                         className={
                           covered
-                            ? "vpn-apps__remover"
-                            : "vpn-apps__adicionar"
+                            ? "vpn-apps__remove"
+                            : "vpn-apps__add"
                         }
                         data-testid={`vpn-app-${index}`}
                         onClick={() => toggleApp(group)}

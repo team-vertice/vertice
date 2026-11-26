@@ -76,7 +76,7 @@
   cursor: default;
 }
 
-.vpn-badge__selo {
+.vpn-badge__badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -90,7 +90,7 @@
   letter-spacing: 0.05em;
 }
 
-.vpn-badge:focus-visible .vpn-badge__selo {
+.vpn-badge:focus-visible .vpn-badge__badge {
   border-color: var(--lime-text);
 }
 
@@ -114,7 +114,7 @@
   font-size: 11px;
 }
 
-.vpn-badge__titulo {
+.vpn-badge__title {
   color: var(--lime-text);
   font-size: 9px;
   font-weight: 800;
@@ -122,19 +122,19 @@
   text-transform: uppercase;
 }
 
-.vpn-badge__linha {
+.vpn-badge__row {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.vpn-badge__linha > span {
+.vpn-badge__row > span {
   flex: none;
   color: var(--muted);
   font-size: 10px;
 }
 
-.vpn-badge__linha code {
+.vpn-badge__row code {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -145,13 +145,13 @@
   white-space: nowrap;
 }
 
-.vpn-badge__linha strong {
+.vpn-badge__row strong {
   flex: 1;
   font-size: 11px;
   text-align: right;
 }
 
-.vpn-badge__linha button {
+.vpn-badge__row button {
   display: grid;
   flex: none;
   place-items: center;
@@ -165,12 +165,12 @@
   font-size: 11px;
 }
 
-.vpn-badge__linha button:hover {
+.vpn-badge__row button:hover {
   border-color: color-mix(in srgb, var(--lime) 40%, transparent);
   color: var(--lime-text);
 }
 
-.vpn-badge__aviso {
+.vpn-badge__notice {
   color: var(--muted);
   font-size: 10.5px;
   line-height: 1.45;
