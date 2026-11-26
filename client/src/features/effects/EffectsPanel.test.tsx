@@ -8,7 +8,7 @@ import { PainelDeEfeitos } from "./EffectsPanel";
 const client = vi.hoisted(() => ({
   playEffect: vi.fn(),
   removeEffect: vi.fn(),
-  criarEfeito: vi.fn(),
+  createEffect: vi.fn(),
 }));
 vi.mock("@/lib/effects/client", () => client);
 

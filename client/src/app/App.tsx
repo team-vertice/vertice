@@ -45,7 +45,7 @@ import {
 } from "@/lib/chat/client";
 import { connectRoles } from "@/lib/roles/client";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
-import { ligarEfeitos } from "@/lib/effects/client";
+import { connectEffects } from "@/lib/effects/client";
 import { ligarIdentidade } from "@/lib/identity/client";
 import { connectRoomPermissions } from "@/lib/rooms/client";
 import { connectGroups, requestGroups } from "@/lib/rooms/groups";
@@ -224,9 +224,9 @@ export function App() {
   // The effects panel also speaks for the channel, alone.
   useEffect(
     () =>
-      ligarEfeitos({
-        canal: canalDeSinalizacao(),
-        servidor: serverHttpAddress,
+      connectEffects({
+        channel: canalDeSinalizacao(),
+        server: serverHttpAddress,
       }),
     [],
   );

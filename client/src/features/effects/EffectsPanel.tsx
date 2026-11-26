@@ -15,7 +15,7 @@ import {
   initialClip,
   type Snippet,
 } from "@/lib/effects/audio";
-import { criarEfeito, removeEffect, playEffect } from "@/lib/effects/client";
+import { createEffect, removeEffect, playEffect } from "@/lib/effects/client";
 import { useCall } from "@/stores/call";
 import { useAudio } from "@/stores/audio";
 import { useEffects } from "@/stores/effects";
@@ -155,7 +155,7 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
       original.size <= MAX_SIZE
         ? original
         : await trimAudio(buffer, trecho);
-    const motivo = await criarEfeito(audio, text.trim(), icone.trim());
+    const motivo = await createEffect(audio, text.trim(), icone.trim());
     setOcupado(false);
     if (motivo) setErro(motivo);
     else aoVoltar();
