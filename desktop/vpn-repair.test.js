@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { copiarInstaladorParaTmp, createVpnAgent } from "./vpn/agent.js";
+import { copyInstallerToTmp, createVpnAgent } from "./vpn/agent.js";
 
 // The real agent answers `connect` before opening the TAP. The fake reproduces
 // that order: it replies ok, then emits a helper/TAP error. With
@@ -141,7 +141,7 @@ describe("installer staging", () => {
         mode: 0o755,
       });
 
-      const preparado = copiarInstaladorParaTmp(join(source, "install-helper.sh"));
+      const preparado = copyInstallerToTmp(join(source, "install-helper.sh"));
       stagedDirs.push(preparado.dir);
       assert.ok(existsSync(preparado.script));
       assert.match(readFileSync(preparado.script, "utf8"), /echo ok/);

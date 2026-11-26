@@ -31,7 +31,7 @@ const PLATFORM_DIR =
 const ARCH = process.arch === "arm64" ? "arm64" : "x64";
 const BINARY = process.platform === "win32" ? "Vertice Agent.exe" : "nuvia-agent";
 
-const identificadorDaCpu = () => {
+const cpuIdentifier = () => {
   try {
     return `${process.env.PROCESSOR_IDENTIFIER ?? ""} ${
       process.env.PROCESSOR_ARCHITECTURE ?? ""
@@ -43,42 +43,42 @@ const identificadorDaCpu = () => {
 // Windows on ARM64 runs this x64 build under emulation. tap-windows6 is a
 // kernel driver and has no ARM64 variant, so the tunnel can never start: hide
 // it instead of offering a button that always fails.
-const WINDOWS_ARM = process.platform === "win32" && /arm/i.test(identificadorDaCpu());
-const AVISO_WINDOWS_ARM =
+const WINDOWS_ARM = process.platform === "win32" && /arm/i.test(cpuIdentifier());
+const WINDOWS_ARM_WARNING =
   "A VPN não está disponível no Windows em ARM64: o driver TAP-Windows não tem versão para ARM64. O restante do Vértice funciona normalmente.";
 // x64 and arm64 are the only bundles we build. The x64 app runs on Windows
 // ARM64 under emulation, but the kernel TAP driver does not, hence the extra
 // check above.
-const PLATAFORMA_SUPORTADA =
+const SUPPORTED_PLATFORM =
   (process.platform === "linux" &&
     (process.arch === "x64" || process.arch === "arm64")) ||
   (process.platform === "win32" && process.arch === "x64" && !WINDOWS_ARM);
-const AVISO_PLATAFORMA = WINDOWS_ARM
-  ? AVISO_WINDOWS_ARM
+const PLATFORM_WARNING = WINDOWS_ARM
+  ? WINDOWS_ARM_WARNING
   : "A VPN não está disponível nesta arquitetura. Use a versão x64 (Windows) ou x64/arm64 (Linux).";
 
 // The agent reports raw errors from nuvia-core. Translate the ones that need a
 // user action (installing or updating the privileged TAP helper) so the UI does
 // not show a Rust error string.
-function explicarErro(mensagem) {
-  const texto = String(mensagem ?? "");
-  if (/unexpected TAP name/i.test(texto))
+function explainError(message) {
+  const text = String(message ?? "");
+  if (/unexpected TAP name/i.test(text))
     return "O helper do Vértice está desatualizado e não conhece o adaptador vertice0. Rode de novo o install-helper e tente outra vez.";
-  if (/Access is denied|os error 5/i.test(texto))
+  if (/Access is denied|os error 5/i.test(text))
     return "O Windows recusou o acesso ao TAP/componente de rede (precisa de administrador). O Vértice vai solicitar autorização para instalar/consertar; aceite o UAC.";
-  if (/TAP indisponível|TAP open failed|open TAP|tap-windows|TAP adapter/i.test(texto))
+  if (/TAP indisponível|TAP open failed|open TAP|tap-windows|TAP adapter/i.test(text))
     return "O driver TAP-Windows não está disponível. O pacote do Vértice já traz o driver; rode o install-helper como administrador e tente de novo.";
-  if (/\/dev\/net\/tun|no such file or directory.*tun|tun.*no such/i.test(texto))
+  if (/\/dev\/net\/tun|no such file or directory.*tun|tun.*no such/i.test(text))
     return "O dispositivo /dev/net/tun não está disponível. Rode `sudo modprobe tun` (ou habilite o módulo no kernel/host) e tente de novo.";
-  if (/operation not permitted|EPERM/i.test(texto) && /tap|tun|adapter|helper/i.test(texto))
+  if (/operation not permitted|EPERM/i.test(text) && /tap|tun|adapter|helper/i.test(text))
     return "O sistema recusou o acesso ao TAP. O helper precisa de root (instale com sudo install-helper.sh) e o container/host precisa expor /dev/net/tun.";
-  if (/helper is not installed/i.test(texto))
+  if (/helper is not installed/i.test(text))
     return "O componente de rede do Vértice (vertice-helper) não está instalado. O Vértice vai pedir autorização (UAC no Windows, polkit/sudo no Linux) para instalar; aceite para conectar.";
-  if (/Connection refused|os error 111|os error 10061/i.test(texto))
+  if (/Connection refused|os error 111|os error 10061/i.test(text))
     return "O serviço vertice-helper não está em execução. Instale/repare o componente de rede do Vértice.";
-  if (/Permission denied|permission denied/i.test(texto))
+  if (/Permission denied|permission denied/i.test(text))
     return "O helper do Vértice recusou a conexão. Reinstale o componente de rede.";
-  return texto;
+  return text;
 }
 
 /**
@@ -87,7 +87,7 @@ function explicarErro(mensagem) {
  * Copy the small installer bundle to a world-readable /tmp directory first.
  * Exported for the regression test.
  */
-export function copiarInstaladorParaTmp(script) {
+export function copyInstallerToTmp(script) {
   const staged = mkdtempSync(join(tmpdir(), "vertice-installer-"));
   try {
     cpSync(dirname(script), staged, { recursive: true });
@@ -109,7 +109,7 @@ export function copiarInstaladorParaTmp(script) {
 // agent would then fail with "Connection refused". The helper SDDL lets this
 // user start it, so try before every connect. Already running (1056) and not
 // installed (1060) are harmless.
-function iniciarServicoDoHelper() {
+function startHelperService() {
   if (process.platform !== "win32") return Promise.resolve();
   const sc = join(
     process.env.SystemRoot ?? "C:\\Windows",
@@ -137,22 +137,22 @@ export function createVpnAgent({
   let hello = null;
   // Each spawn gets a generation. Killing the old agent while starting a new
   // one must not let the old exit handler clear the new child/hello/pending.
-  let geracao = 0;
+  let generation = 0;
   // Relay, UDP endpoint and mesh subnet are startup flags of the agent; keep
   // what is running so a different server configuration restarts it.
-  const configDoAmbiente = () => ({
+  const environmentConfig = () => ({
     server: process.env.NUVIA_SERVER_URL || null,
     serverUdp: process.env.NUVIA_SERVER_UDP || null,
     subnet: process.env.NUVIA_MESH_BASE || null,
   });
-  let configDoAgente = configDoAmbiente();
+  let agentConfig = environmentConfig();
   const pending = new Map();
   const listeners = new Set();
   // The agent answers `connect` before opening the TAP; a missing helper/TAP
   // failure arrives later as an `error` event. Keep the last payload per room
   // and repair once per manual connect, then retry automatically.
-  const ultimoConnect = new Map();
-  const reparos = new Set();
+  const lastConnect = new Map();
+  const repairs = new Set();
 
   const emit = (event) => {
     for (const listener of listeners) {
@@ -194,7 +194,7 @@ export function createVpnAgent({
   // missing after a Windows reinstall or an update that replaced the binary.
   // install-helper.ps1 elevates itself (one UAC prompt), installs the service
   // under C:\ProgramData\Vertice and starts it. Then we wait for its port.
-  const esperarPorta = (porta, prazo) => {
+  const waitForPort = (porta, prazo) => {
     const fim = Date.now() + prazo;
     return new Promise((resolve) => {
       const tentar = () => {
@@ -216,7 +216,7 @@ export function createVpnAgent({
     });
   };
 
-  const repararHelper = () => {
+  const repairHelper = () => {
     if (process.platform === "linux") {
       // AppImage installs do not run a post-install script: repair with the
       // bundled installer through polkit. The .deb already did this in
@@ -236,23 +236,23 @@ export function createVpnAgent({
       // as "Permissão negada". Copy the tiny installer bundle to a normal
       // world-readable /tmp directory first.
       let staged = null;
-      let scriptParaRodar = script;
+      let scriptToRun = script;
       try {
-        const preparado = copiarInstaladorParaTmp(script);
+        const preparado = copyInstallerToTmp(script);
         staged = preparado.dir;
-        scriptParaRodar = preparado.script;
+        scriptToRun = preparado.script;
         log(`instalador copiado para ${staged} (pkexec não consegue ler o AppImage)`);
       } catch (error) {
         log(
           `não foi possível copiar o instalador para /tmp: ${error.message}; tentando direto`,
         );
-        scriptParaRodar = script;
+        scriptToRun = script;
       }
-      log(`reparando o helper com ${scriptParaRodar} (vai pedir autorização)`);
+      log(`reparando o helper com ${scriptToRun} (vai pedir autorização)`);
       return new Promise((resolve) => {
-        execFile(pkexec, ["bash", scriptParaRodar], { timeout: 120000 }, (error) => {
+        execFile(pkexec, ["bash", scriptToRun], { timeout: 120000 }, (error) => {
           if (error) log(`install-helper falhou: ${error.message}`);
-          void esperarPorta(4648, 20000).then((ok) => {
+          void waitForPort(4648, 20000).then((ok) => {
             if (staged) {
               try {
                 rmSync(staged, { recursive: true, force: true });
@@ -286,13 +286,13 @@ export function createVpnAgent({
         ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script],
         { windowsHide: true, timeout: 120000 },
         () => {
-          void esperarPorta(4648, 90000).then(resolve);
+          void waitForPort(4648, 90000).then(resolve);
         },
       );
     });
   };
 
-  const erroDeHelper = (error) =>
+  const helperError = (error) =>
     /helper is not installed|Connection refused|os error 10061|os error 111|Access is denied|unexpected TAP name|Permission denied|nuvia helper failed|TAP indisponível|TAP open failed|devcon falhou/i.test(
       String(error?.message ?? error),
     );
@@ -317,14 +317,14 @@ export function createVpnAgent({
       }
 
       const args = [`--identity=${identityPath}`];
-      if (configDoAgente.server) args.push(`--server=${configDoAgente.server}`);
-      if (configDoAgente.serverUdp)
-        args.push(`--server-udp=${configDoAgente.serverUdp}`);
-      if (configDoAgente.subnet) args.push(`--subnet=${configDoAgente.subnet}`);
+      if (agentConfig.server) args.push(`--server=${agentConfig.server}`);
+      if (agentConfig.serverUdp)
+        args.push(`--server-udp=${agentConfig.serverUdp}`);
+      if (agentConfig.subnet) args.push(`--subnet=${agentConfig.subnet}`);
 
       // Never log the room secret: only the executable and identity location.
       log(`iniciando ${path} (identidade ${identityPath})`);
-      const minhaGeracao = ++geracao;
+      const minhaGeracao = ++generation;
       const proc = spawn(path, args, {
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
@@ -341,7 +341,7 @@ export function createVpnAgent({
       const finish = (error) => {
         if (settled) return;
         settled = true;
-        if (minhaGeracao === geracao) starting = null;
+        if (minhaGeracao === generation) starting = null;
         if (error) reject(error);
       };
 
@@ -389,14 +389,14 @@ export function createVpnAgent({
           if (
             message.type === "error" &&
             message.room &&
-            erroDeHelper(message.message)
+            helperError(message.message)
           ) {
-            void recuperarHelper(message.room);
+            void recoverHelper(message.room);
           }
           emit({
             ...message,
             ...(message.type === "error"
-              ? { message: explicarErro(message.message) }
+              ? { message: explainError(message.message) }
               : {}),
             roomCode: message.room,
           });
@@ -427,11 +427,11 @@ export function createVpnAgent({
         // Only reject requests belonging to this process; a request issued to
         // the replacement must survive the old process exiting.
         for (const [id, waiter] of pending) {
-          if (waiter.geracao !== minhaGeracao) continue;
+          if (waiter.generation !== minhaGeracao) continue;
           pending.delete(id);
           waiter.reject(new Error("o componente VPN encerrou"));
         }
-        if (minhaGeracao === geracao) starting = null;
+        if (minhaGeracao === generation) starting = null;
         if (!settled) finish(new Error("o componente VPN encerrou ao iniciar"));
         if (atual)
           emit({
@@ -456,7 +456,7 @@ export function createVpnAgent({
         reject(new Error("tempo esgotado no componente VPN"));
       }, timeout);
       pending.set(id, {
-        geracao,
+        generation,
         resolve: (value) => {
           clearTimeout(timer);
           resolve(value);
@@ -479,18 +479,18 @@ export function createVpnAgent({
   // Runs at most once per manual connect. The agent's error event has no
   // request id, so a successful repair is retried with the same payload; if
   // the person leaves or reconnects meanwhile, the newer payload wins.
-  async function recuperarHelper(room) {
-    const payload = ultimoConnect.get(room);
-    if (!payload || reparos.has(room)) return;
-    reparos.add(room);
+  async function recoverHelper(room) {
+    const payload = lastConnect.get(room);
+    if (!payload || repairs.has(room)) return;
+    repairs.add(room);
     log(`erro de TAP/helper na sala ${room}; reparando o componente de rede`);
     let reparado = false;
     try {
-      reparado = await (reparar ?? repararHelper)();
+      reparado = await (reparar ?? repairHelper)();
     } catch (error) {
       log(`reparo do componente de rede falhou: ${error.message}`);
     }
-    if (!reparado || ultimoConnect.get(room) !== payload) return;
+    if (!reparado || lastConnect.get(room) !== payload) return;
     log(`componente de rede reparado; reconectando a sala ${room}`);
     try {
       await request("connect", payload);
@@ -503,16 +503,16 @@ export function createVpnAgent({
     // Only checks whether the bundle carries the agent; unlike `status()`, it
     // never starts the process (the room button hides itself on platforms
     // without binaries, e.g. Windows ARM64 or a Linux arch without a bundle).
-    disponivel: () => PLATAFORMA_SUPORTADA && Boolean(agentPath()),
+    disponivel: () => SUPPORTED_PLATFORM && Boolean(agentPath()),
 
     async status() {
-      if (!PLATAFORMA_SUPORTADA)
+      if (!SUPPORTED_PLATFORM)
         return {
           installed: false,
           agent: null,
           protocol: null,
           rooms: [],
-          error: AVISO_PLATAFORMA,
+          error: PLATFORM_WARNING,
         };
       const installed = Boolean(agentPath());
       if (!installed)
@@ -546,16 +546,16 @@ export function createVpnAgent({
     },
 
     async connect(input) {
-      if (!PLATAFORMA_SUPORTADA) throw new Error(AVISO_PLATAFORMA);
+      if (!SUPPORTED_PLATFORM) throw new Error(PLATFORM_WARNING);
       const desejado = {
         server: input.server || process.env.NUVIA_SERVER_URL || null,
         serverUdp: input.serverUdp || process.env.NUVIA_SERVER_UDP || null,
         subnet: input.subnet || process.env.NUVIA_MESH_BASE || null,
       };
       if (
-        desejado.server !== configDoAgente.server ||
-        desejado.serverUdp !== configDoAgente.serverUdp ||
-        desejado.subnet !== configDoAgente.subnet
+        desejado.server !== agentConfig.server ||
+        desejado.serverUdp !== agentConfig.serverUdp ||
+        desejado.subnet !== agentConfig.subnet
       ) {
         // Stop the current agent; the relay only changes with a new process.
         if (child) {
@@ -573,9 +573,9 @@ export function createVpnAgent({
           hello = null;
           starting = null;
         }
-        configDoAgente = desejado;
+        agentConfig = desejado;
       }
-      await iniciarServicoDoHelper();
+      await startHelperService();
       const payload = {
         room: input.roomCode,
         networkId: input.networkId,
@@ -586,14 +586,14 @@ export function createVpnAgent({
       };
       // A manual connect is a new attempt: allow one repair again. The
       // automatic retry below calls `request` directly and keeps this set.
-      reparos.delete(input.roomCode);
-      ultimoConnect.set(input.roomCode, payload);
+      repairs.delete(input.roomCode);
+      lastConnect.set(input.roomCode, payload);
       try {
         await request("connect", payload);
       } catch (error) {
-        if (!erroDeHelper(error)) throw error;
+        if (!helperError(error)) throw error;
         // Missing/stopped helper or an old TAP name: repair once and retry.
-        if (!(await repararHelper())) throw error;
+        if (!(await repairHelper())) throw error;
         await request("connect", payload);
       }
       return { ok: true };
@@ -614,8 +614,8 @@ export function createVpnAgent({
     },
 
     async disconnect(roomCode) {
-      reparos.delete(roomCode);
-      ultimoConnect.delete(roomCode);
+      repairs.delete(roomCode);
+      lastConnect.delete(roomCode);
       await request("disconnect", { room: roomCode });
       return { ok: true };
     },
@@ -649,8 +649,8 @@ export function createVpnAgent({
       }
       child = null;
       hello = null;
-      reparos.clear();
-      ultimoConnect.clear();
+      repairs.clear();
+      lastConnect.clear();
       emit({ type: "status", phase: "stopped", roomCode: null, code: null });
     },
   };
