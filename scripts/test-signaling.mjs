@@ -131,7 +131,7 @@ try {
     denied?.message,
   );
 
-  // 6. Relay bloqueado entre sockets fora de sala.
+  // 6. Relay blocked between sockets outside a room.
   const outsider = await login(url, "outsider");
   outsider.drain();
   const target = await login(url, "target");
@@ -272,7 +272,7 @@ try {
   );
   doFuturo.close();
 
-  // 10. Sair da sala avisa os outros participantes.
+  // 10. Leaving the room notifies the other participants.
   bob.drain();
   const dave = await login(url, "dave");
   dave.send({ type: "join-room", code: "PATIO" });

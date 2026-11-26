@@ -4,7 +4,7 @@
  */
 
 /* ---- permissions per room ------------------------------------------------ */
-/* Especificidade acima de `.modal` (largura do shell), sem depender da ordem. */
+/* Specificity above `.modal` (shell width), without depending on order. */
 .modal.room-permissions-modal {
   width: min(100%, 900px);
   max-height: min(88dvh, 800px);

@@ -618,7 +618,7 @@ export function createAccountService({
     return openSession(null, profile, { papel: "convidado", ip });
   }
 
-  // ---- identidade: nick e troca de login ---------------------------------
+  // ---- identity: nick and username change --------------------------------
 
   /**
    * Sets the display name. There is no deadline — the deadline is on login. It cannot
