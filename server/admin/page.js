@@ -1398,8 +1398,8 @@ export const PAGE = `<!doctype html>
     },
   };
 
-  const normalizeLanguage = (valor) => {
-    const base = String(valor ?? "").trim().toLowerCase().split(/[-_]/)[0];
+  const normalizeLanguage = (value) => {
+    const base = String(value ?? "").trim().toLowerCase().split(/[-_]/)[0];
     return base === "pt" || base === "en" || base === "es" ? base : null;
   };
   const initialLanguage =
@@ -1494,8 +1494,8 @@ export const PAGE = `<!doctype html>
   function linha(e) {
     const el = document.createElement("div");
     el.className = "ev " + e.nivel;
-    for (const [className, texto] of [["hora", time(e.quando)], ["nivel", T("logs.level." + e.nivel)], ["origem", e.origem], ["msg", e.mensagem]]) {
-      const s = document.createElement("span"); s.className = className; s.textContent = texto; el.append(s);
+    for (const [className, text] of [["hora", time(e.quando)], ["nivel", T("logs.level." + e.nivel)], ["origem", e.origem], ["msg", e.mensagem]]) {
+      const s = document.createElement("span"); s.className = className; s.textContent = text; el.append(s);
     }
     if (e.dados) {
       const d = document.createElement("pre"); d.className = "dados"; d.textContent = JSON.stringify(e.dados, null, 2);
@@ -1569,7 +1569,7 @@ export const PAGE = `<!doctype html>
     if (!instaladores.length) { const td = document.createElement("td"); td.colSpan = 8; td.className = "vazio"; td.textContent = T("installers.empty"); body.append(document.createElement("tr")); body.lastChild.append(td); return; }
     for (const i of instaladores) {
       const tr = document.createElement("tr");
-      const cell = (texto, className) => { const td = document.createElement("td"); td.textContent = texto; if (className) td.className = className; tr.append(td); };
+      const cell = (text, className) => { const td = document.createElement("td"); td.textContent = text; if (className) td.className = className; tr.append(td); };
       cell(i.sistema); cell(i.rotulo); cell(i.versao); cell(i.nome); cell(formatSize(i.tamanho)); cell(i.sha256.slice(0, 12) + "…", "hash"); cell(new Date(i.enviadoEm).toLocaleString(locale()));
       const td = document.createElement("td"); const b = document.createElement("button");
       b.className = "acao perigo"; b.textContent = T("installers.delete");
@@ -1577,7 +1577,7 @@ export const PAGE = `<!doctype html>
       td.append(b); tr.append(td); body.append(tr);
     }
   }
-  const notice = (texto, className) => { $("aviso").textContent = texto; $("aviso").className = className || ""; };
+  const notice = (text, className) => { $("aviso").textContent = text; $("aviso").className = className || ""; };
 
   const dropZone = $("zona-arrastar");
   const fileInput = $("f-arquivo");
@@ -1600,7 +1600,7 @@ export const PAGE = `<!doctype html>
     if (/\\.apk$/i.test(nome)) return { sistema: "android", rotulo: "Android (APK)" };
     return { sistema: "windows", rotulo: "Windows" };
   };
-  const key = (arquivo) => arquivo.name + ":" + arquivo.size + ":" + arquivo.lastModified;
+  const key = (file) => file.name + ":" + file.size + ":" + file.lastModified;
   const statusOf = (item) => {
     if (item.status === "enviando") return T("installers.uploading");
     if (item.status === "enviado") return T("installers.uploadedStatus");
@@ -1650,10 +1650,10 @@ export const PAGE = `<!doctype html>
       const systemLabel = document.createElement("label");
       systemLabel.textContent = T("installers.system");
       const sistema = document.createElement("select");
-      for (const valor of ["windows", "linux", "macos", "android"]) {
+      for (const value of ["windows", "linux", "macos", "android"]) {
         const option = document.createElement("option");
-        option.value = valor;
-        option.textContent = valor === "macos" ? "macOS" : valor === "android" ? "Android" : valor[0].toUpperCase() + valor.slice(1);
+        option.value = value;
+        option.textContent = value === "macos" ? "macOS" : value === "android" ? "Android" : value[0].toUpperCase() + value.slice(1);
         sistema.append(option);
       }
       sistema.value = item.sistema;
@@ -1696,10 +1696,10 @@ export const PAGE = `<!doctype html>
 
   const addFiles = (arquivos) => {
     let added = 0;
-    for (const arquivo of arquivos) {
-      if (queue.some((item) => key(item.file) === key(arquivo))) continue;
-      const { sistema, rotulo } = classify(arquivo.name);
-      queue.push({ file: arquivo, sistema, rotulo, status: "fila", percentual: 0, erro: "" });
+    for (const file of arquivos) {
+      if (queue.some((item) => key(item.file) === key(file))) continue;
+      const { sistema, rotulo } = classify(file.name);
+      queue.push({ file: file, sistema, rotulo, status: "fila", percentual: 0, erro: "" });
       added += 1;
     }
     if (added) {
@@ -1823,8 +1823,8 @@ export const PAGE = `<!doctype html>
 
   // ---- rede: IP bans and timeouts
   const banNotice = $("ban-aviso");
-  const banMessage = (texto, className = "") => {
-    banNotice.textContent = texto || "";
+  const banMessage = (text, className = "") => {
+    banNotice.textContent = text || "";
     banNotice.className = className;
   };
   async function listBans() {
@@ -1845,17 +1845,17 @@ export const PAGE = `<!doctype html>
     }
     for (const banido of banidos) {
       const tr = document.createElement("tr");
-      const cell = (texto) => { const td = document.createElement("td"); td.textContent = texto; tr.append(td); };
+      const cell = (text) => { const td = document.createElement("td"); td.textContent = text; tr.append(td); };
       cell(banido.alvoTipo === "tag" ? "@" + banido.tag : banido.ip);
       cell(T(banido.tipo === "timeout" ? "network.timeout" : "network.ban"));
       cell(banido.motivo || "—");
       cell(banido.expiraEm ? new Date(banido.expiraEm).toLocaleString(locale()) : T("network.permanent"));
       cell(new Date(banido.criadoEm).toLocaleString(locale()));
       const td = document.createElement("td");
-      const botao = document.createElement("button");
-      botao.className = "acao perigo";
-      botao.textContent = T("network.remove");
-      botao.onclick = async () => {
+      const button = document.createElement("button");
+      button.className = "acao perigo";
+      button.textContent = T("network.remove");
+      button.onclick = async () => {
         const alvo = banido.alvoTipo === "tag" ? "@" + banido.tag : banido.ip;
         if (!confirm(T("network.confirmRemove", { alvo }))) return;
         const caminho = banido.alvoTipo === "tag"
@@ -1864,7 +1864,7 @@ export const PAGE = `<!doctype html>
         await fetch(caminho, { method: "DELETE", headers: HEADERS });
         listBans();
       };
-      td.append(botao); tr.append(td); body.append(tr);
+      td.append(button); tr.append(td); body.append(tr);
     }
   }
   $("banir").onclick = async () => {
@@ -1878,7 +1878,7 @@ export const PAGE = `<!doctype html>
     try {
       const response = await fetch("/api/banidos", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...CABECALHO },
+        headers: { "Content-Type": "application/json", ...HEADERS },
         body: JSON.stringify({
           ...(targetType === "tag" ? { tag: alvo } : { ip: alvo }),
           targetType,
@@ -1887,8 +1887,8 @@ export const PAGE = `<!doctype html>
           minutes,
         }),
       });
-      const dados = await response.json().catch(() => ({}));
-      if (!response.ok) return banMessage(dados.erro || T("network.error"), "erro");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return banMessage(data.erro || T("network.error"), "erro");
       $("ban-alvo").value = "";
       $("ban-motivo").value = "";
       banMessage(T("network.saved"), "ok");
@@ -1905,15 +1905,15 @@ export const PAGE = `<!doctype html>
   let themePreviewUrl = null;
   let themeAudio = null;
   const themeSounds = {};
-  const themesNotice = (texto, className) => { $("temas-aviso").textContent = texto; $("temas-aviso").className = className || ""; };
-  const themeEditorNotice = (texto, className) => { $("tema-editor-aviso").textContent = texto; $("tema-editor-aviso").className = "aviso " + (className || ""); };
+  const themesNotice = (text, className) => { $("temas-aviso").textContent = text; $("temas-aviso").className = className || ""; };
+  const themeEditorNotice = (text, className) => { $("tema-editor-aviso").textContent = text; $("tema-editor-aviso").className = "aviso " + (className || ""); };
   const themeInputDate = (ms) => {
     if (!ms) return "";
     const d = new Date(Number(ms));
     const p = (n) => String(n).padStart(2, "0");
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
   };
-  const themeWhen = (valor) => valor ? new Date(Number(valor)).toLocaleString(locale()) : "—";
+  const themeWhen = (value) => value ? new Date(Number(value)).toLocaleString(locale()) : "—";
   const themeWindow = (item) => {
     if (!item.startsAt && !item.endsAt) return T("themes.windowAlways");
     const start = item.startsAt ? themeWhen(item.startsAt) : "…";
@@ -1996,11 +1996,11 @@ export const PAGE = `<!doctype html>
     const shade = document.querySelector("#tema-editor-fundo .tema-preview__shade");
     if (shade) shade.style.background = "rgba(0,0,0," + Number($("te-overlay").value) / 100 + ")";
     $("te-preview-panel").style.background = panel;
-    $("te-preview-panel").style.color = temaLuminancia(panel) > 0.48 ? inkLight : ink;
+    $("te-preview-panel").style.color = themeLuminance(panel) > 0.48 ? inkLight : ink;
     $("te-preview-light").style.color = inkLight;
     $("te-preview-dot").style.background = accent;
     $("te-preview-button").style.background = accent;
-    $("te-preview-button").style.color = temaLuminancia(accent) > 0.48 ? "#0b0d0c" : "#ffffff";
+    $("te-preview-button").style.color = themeLuminance(accent) > 0.48 ? "#0b0d0c" : "#ffffff";
     $("te-preview-online").style.background = online;
     $("te-preview-away").style.background = away;
     $("te-preview-busy").style.background = busy;
@@ -2016,7 +2016,7 @@ export const PAGE = `<!doctype html>
     for (const [inputId, previewId] of avatarCores) {
       const cor = $(inputId).value;
       $(previewId).style.background = cor;
-      $(previewId).style.color = temaLuminancia(cor) > 0.48 ? "#0b0d0c" : "#ffffff";
+      $(previewId).style.color = themeLuminance(cor) > 0.48 ? "#0b0d0c" : "#ffffff";
     }
     $("te-preview-bot").style.color = bot;
     $("te-preview-bot").style.background = "color-mix(in srgb, " + bot + " 16%, transparent)";
@@ -2036,7 +2036,7 @@ export const PAGE = `<!doctype html>
     const box = $("te-sons");
     box.replaceChildren();
     for (const slot of SLOTS) {
-      const entrada = temaSons[slot];
+      const entrada = themeSounds[slot];
       const row = document.createElement("div");
       row.className = "tema-som";
       const nome = document.createElement("span");
@@ -2051,9 +2051,9 @@ export const PAGE = `<!doctype html>
       ouvir.onclick = () => {
         if (!entrada?.url) return;
         try {
-          if (temaAudio) temaAudio.pause();
-          temaAudio = new Audio(entrada.url);
-          void temaAudio.play().catch(() => {});
+          if (themeAudio) themeAudio.pause();
+          themeAudio = new Audio(entrada.url);
+          void themeAudio.play().catch(() => {});
         } catch { /* no preview */ }
       };
       const enviar = document.createElement("button");
@@ -2066,7 +2066,7 @@ export const PAGE = `<!doctype html>
         arquivo.value = "";
         if (!file) return;
         if (entrada?.file && entrada.url) URL.revokeObjectURL(entrada.url);
-        temaSons[slot] = { file, url: URL.createObjectURL(file) };
+        themeSounds[slot] = { file, url: URL.createObjectURL(file) };
         renderSons();
       };
       enviar.onclick = () => arquivo.click();
@@ -2074,9 +2074,9 @@ export const PAGE = `<!doctype html>
       padrao.type = "button"; padrao.className = "acao"; padrao.textContent = T("themes.useDefault");
       padrao.disabled = !entrada;
       padrao.onclick = () => {
-        const atual = temaSons[slot];
+        const atual = themeSounds[slot];
         if (atual?.file && atual.url) URL.revokeObjectURL(atual.url);
-        delete temaSons[slot];
+        delete themeSounds[slot];
         renderSons();
       };
       row.append(nome, valor, ouvir, enviar, padrao);
@@ -2085,17 +2085,17 @@ export const PAGE = `<!doctype html>
     }
   }
   function openEditor(item) {
-    temaEditando = item ?? null;
-    temaArquivoFundo = null;
-    $("te-wallpaper-arquivo").value = "";
-    limparSons();
+    editingTheme = item ?? null;
+    themeBackgroundFile = null;
+    $("te-wallpaper-file").value = "";
+    clearSounds();
     const theme = item?.theme ?? {};
     const palette = theme.palette ?? {};
     $("tema-editor-titulo").textContent = item ? T("themes.edit") : T("themes.newTheme");
     $("tema-editor-salvar").textContent = item ? T("themes.save") : T("themes.create");
     $("te-nome").value = item?.name ?? "";
-    $("te-start").value = temaInputDate(item?.startsAt);
-    $("te-end").value = temaInputDate(item?.endsAt);
+    $("te-start").value = themeInputDate(item?.startsAt);
+    $("te-end").value = themeInputDate(item?.endsAt);
     $("te-forcar").checked = Boolean(item?.forced);
     $("te-desativado").checked = Boolean(item?.disabled);
     const bgKind = theme.background?.kind ?? "solid";
@@ -2137,9 +2137,9 @@ export const PAGE = `<!doctype html>
       const url = source?.url ?? (source?.assetId && item
         ? "/themes/" + encodeURIComponent(item.id) + "/" + encodeURIComponent(source.assetId)
         : null);
-      if (url) temaSons[slot] = { source, url };
+      if (url) themeSounds[slot] = { source, url };
     }
-    atualizarGruposFundo();
+    updateBackgroundGroups();
     renderSons();
     updateThemePreview();
     $("tema-editor-aviso").textContent = "";
@@ -2148,19 +2148,19 @@ export const PAGE = `<!doctype html>
   }
   function closeEditor() {
     $("tema-editor-fundo").hidden = true;
-    temaEditando = null;
-    temaArquivoFundo = null;
-    $("te-wallpaper-arquivo").value = "";
-    limparSons();
-    if (temaPreviewUrl) { URL.revokeObjectURL(temaPreviewUrl); temaPreviewUrl = null; }
-    if (temaAudio) { temaAudio.pause(); temaAudio = null; }
+    editingTheme = null;
+    themeBackgroundFile = null;
+    $("te-wallpaper-file").value = "";
+    clearSounds();
+    if (themePreviewUrl) { URL.revokeObjectURL(themePreviewUrl); themePreviewUrl = null; }
+    if (themeAudio) { themeAudio.pause(); themeAudio = null; }
   }
   async function enviarArquivoTema(id, kind, slot, file) {
     const q = new URLSearchParams({ kind });
     if (slot) q.set("slot", slot);
     const resposta = await fetch("/api/themes/" + encodeURIComponent(id) + "/asset?" + q, {
       method: "POST",
-      headers: { "Content-Type": file.type || "application/octet-stream", ...CABECALHO },
+      headers: { "Content-Type": file.type || "application/octet-stream", ...HEADERS },
       body: file,
     });
     if (!resposta.ok) {
@@ -2170,7 +2170,7 @@ export const PAGE = `<!doctype html>
   }
   async function listTemas() {
     const resposta = await fetch("/api/themes");
-    if (!resposta.ok) return temasAviso(T("themes.listFailed"), "erro");
+    if (!resposta.ok) return themesNotice(T("themes.listFailed"), "error");
     const dados = await resposta.json();
     const corpo = $("temas-lista");
     corpo.replaceChildren();
@@ -2184,12 +2184,12 @@ export const PAGE = `<!doctype html>
       const tr = document.createElement("tr");
       const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
       celula(item.name);
-      celula(temaJanela(item), "tema-janela");
+      celula(themeWindow(item), "tema-janela");
       const force = document.createElement("input");
       force.type = "checkbox"; force.checked = Boolean(item.forced);
       force.onchange = async () => {
         await fetch("/api/themes/" + encodeURIComponent(item.id), {
-          method: "PATCH", headers: { "Content-Type": "application/json", ...CABECALHO },
+          method: "PATCH", headers: { "Content-Type": "application/json", ...HEADERS },
           body: JSON.stringify({ forced: force.checked }),
         });
         listTemas();
@@ -2199,7 +2199,7 @@ export const PAGE = `<!doctype html>
       disabled.type = "checkbox"; disabled.checked = Boolean(item.disabled);
       disabled.onchange = async () => {
         await fetch("/api/themes/" + encodeURIComponent(item.id), {
-          method: "PATCH", headers: { "Content-Type": "application/json", ...CABECALHO },
+          method: "PATCH", headers: { "Content-Type": "application/json", ...HEADERS },
           body: JSON.stringify({ disabled: disabled.checked }),
         });
         listTemas();
@@ -2217,21 +2217,21 @@ export const PAGE = `<!doctype html>
       duplicar.onclick = async () => {
         const resposta = await fetch("/api/themes/" + encodeURIComponent(item.id) + "/duplicate", {
           method: "POST",
-          headers: { "Content-Type": "application/json", ...CABECALHO },
+          headers: { "Content-Type": "application/json", ...HEADERS },
           body: JSON.stringify({ name: item.name + " " + T("themes.copySuffix") }),
         });
         if (!resposta.ok) {
           const erro = await resposta.json().catch(() => ({}));
-          return temasAviso(erro.erro || T("themes.duplicateFailed"), "erro");
+          return themesNotice(erro.erro || T("themes.duplicateFailed"), "error");
         }
-        temasAviso(T("themes.duplicated"), "ok");
+        themesNotice(T("themes.duplicated"), "ok");
         listTemas();
       };
       const excluir = document.createElement("button");
       excluir.type = "button"; excluir.className = "acao perigo"; excluir.textContent = T("themes.delete");
       excluir.onclick = async () => {
         if (!confirm(T("themes.confirmDelete", { name: item.name }))) return;
-        await fetch("/api/themes/" + encodeURIComponent(item.id), { method: "DELETE", headers: CABECALHO });
+        await fetch("/api/themes/" + encodeURIComponent(item.id), { method: "DELETE", headers: HEADERS });
         listTemas();
       };
       actions.append(editar, duplicar, excluir); td.append(actions); tr.append(td);
@@ -2240,17 +2240,17 @@ export const PAGE = `<!doctype html>
   }
   async function saveEditor() {
     const name = $("te-nome").value.trim();
-    if (!name) return temaEditorAviso(T("themes.nameRequired"), "erro");
+    if (!name) return themeEditorNotice(T("themes.nameRequired"), "error");
     const tipo = $("te-bg-kind").value;
-    const existente = temaEditando?.theme ?? {};
+    const existente = editingTheme?.theme ?? {};
     let background;
     if (tipo === "solid") background = { kind: "solid", color: $("te-color").value };
     else if (tipo === "gradient") background = { kind: "gradient", from: $("te-de").value, to: $("te-para").value, angle: Number($("te-angulo").value) };
-    else if (temaArquivoFundo) background = { kind: "media", mime: temaArquivoFundo.type || "image/*" };
+    else if (themeBackgroundFile) background = { kind: "media", mime: themeBackgroundFile.type || "image/*" };
     else if (existente.background?.kind === "media") background = existente.background;
-    else return temaEditorAviso(T("themes.imageRequired"), "erro");
+    else return themeEditorNotice(T("themes.imageRequired"), "erro");
     const soundOverrides = {};
-    for (const [slot, entrada] of Object.entries(temaSons)) {
+    for (const [slot, entrada] of Object.entries(themeSounds)) {
       if (entrada.source) soundOverrides[slot] = entrada.source;
     }
     const theme = {
@@ -2291,7 +2291,7 @@ export const PAGE = `<!doctype html>
     const inicioMs = $("te-inicio").value ? new Date($("te-inicio").value).getTime() : null;
     const fimMs = $("te-fim").value ? new Date($("te-fim").value).getTime() : null;
     if (inicioMs && fimMs && fimMs <= inicioMs) {
-      return temaEditorAviso(T("themes.windowInvalid"), "erro");
+      return themeEditorNotice(T("themes.windowInvalid"), "erro");
     }
     const body = {
       name,
@@ -2301,31 +2301,31 @@ export const PAGE = `<!doctype html>
       disabled: $("te-desativado").checked,
       theme,
     };
-    const url = temaEditando ? "/api/themes/" + encodeURIComponent(temaEditando.id) : "/api/themes";
+    const url = editingTheme ? "/api/themes/" + encodeURIComponent(editingTheme.id) : "/api/themes";
     const resposta = await fetch(url, {
-      method: temaEditando ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json", ...CABECALHO },
+      method: editingTheme ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json", ...HEADERS },
       body: JSON.stringify(body),
     });
     if (!resposta.ok) {
       const erro = await resposta.json().catch(() => ({}));
-      return temaEditorAviso(erro.erro || T("themes.saveFailed"), "erro");
+      return themeEditorNotice(erro.erro || T("themes.saveFailed"), "erro");
     }
     const salvo = await resposta.json();
-    const id = temaEditando?.id ?? salvo?.theme?.id;
+    const id = editingTheme?.id ?? salvo?.theme?.id;
     try {
-      if (temaArquivoFundo && id) await enviarArquivoTema(id, "background", null, temaArquivoFundo);
-      for (const [slot, entrada] of Object.entries(temaSons)) {
+      if (themeBackgroundFile && id) await enviarArquivoTema(id, "background", null, themeBackgroundFile);
+      for (const [slot, entrada] of Object.entries(themeSounds)) {
         if (entrada.file && id) await enviarArquivoTema(id, "sound", slot, entrada.file);
       }
     } catch (error) {
-      temaEditorAviso(String(error?.message ?? error), "erro");
+      themeEditorNotice(String(error?.message ?? error), "erro");
       listTemas();
       return;
     }
-    const editing = Boolean(temaEditando);
+    const editing = Boolean(editingTheme);
     closeEditor();
-    temasAviso(T(editing ? "themes.saved" : "themes.created"), "ok");
+    themesNotice(T(editing ? "themes.saved" : "themes.created"), "ok");
     listTemas();
   }
   async function listPacks() {
@@ -2355,19 +2355,19 @@ export const PAGE = `<!doctype html>
         const file = arquivo.files?.[0]; arquivo.value = "";
         if (!file) return;
         const resposta = await fetch("/api/themes/packs/" + encodeURIComponent(item.id) + "/asset?slot=" + encodeURIComponent(slot.value), {
-          method: "POST", headers: { "Content-Type": file.type || "application/octet-stream", ...CABECALHO }, body: file,
+          method: "POST", headers: { "Content-Type": file.type || "application/octet-stream", ...HEADERS }, body: file,
         });
         if (!resposta.ok) {
           const erro = await resposta.json().catch(() => ({}));
-          return temasAviso(erro.erro || T("themes.uploadFailed"), "erro");
+          return themesNotice(erro.erro || T("themes.uploadFailed"), "erro");
         }
-        temasAviso(T("themes.uploaded"), "ok"); listPacks();
+        themesNotice(T("themes.uploaded"), "ok"); listPacks();
       };
       enviar.onclick = () => arquivo.click();
       const remove = document.createElement("button"); remove.className = "acao perigo"; remove.textContent = T("themes.delete");
       remove.onclick = async () => {
         if (!confirm(T("themes.packConfirmDelete", { name: item.name }))) return;
-        await fetch("/api/themes/packs/" + encodeURIComponent(item.id), { method: "DELETE", headers: CABECALHO });
+        await fetch("/api/themes/packs/" + encodeURIComponent(item.id), { method: "DELETE", headers: HEADERS });
         listPacks();
       };
       actions.append(slot, enviar, arquivo, remove); actionsCell.append(actions); tr.append(actionsCell);
@@ -2379,27 +2379,27 @@ export const PAGE = `<!doctype html>
   $("tema-editor-fechar").onclick = closeEditor;
   $("tema-editor-cancelar").onclick = closeEditor;
   $("tema-editor-salvar").onclick = saveEditor;
-  $("te-bg-tipo").onchange = () => { atualizarGruposFundo(); updateThemePreview(); };
+  $("te-bg-tipo").onchange = () => { updateBackgroundGroups(); updateThemePreview(); };
   $("te-wallpaper").onclick = () => $("te-wallpaper-arquivo").click();
   $("te-wallpaper-arquivo").onchange = () => {
-    temaArquivoFundo = $("te-wallpaper-arquivo").files?.[0] ?? null;
-    $("te-wallpaper-nome").textContent = temaArquivoFundo ? temaArquivoFundo.name : "";
+    themeBackgroundFile = $("te-wallpaper-arquivo").files?.[0] ?? null;
+    $("te-wallpaper-nome").textContent = themeBackgroundFile ? themeBackgroundFile.name : "";
     updateThemePreview();
   };
   for (const id of ["te-cor","te-de","te-para","te-angulo","te-accent","te-ink","te-ink-light","te-muted","te-canvas","te-panel","te-panel-soft","te-danger","te-warning","te-online","te-away","te-busy","te-offline","te-avatar-a","te-avatar-b","te-avatar-c","te-avatar-d","te-bot","te-mention","te-link","te-command-prefix","te-command-name","te-attachment","te-preview","te-overlay","te-blur","te-fit","te-position"])
     $(id).oninput = updateThemePreview;
   $("pack-criar").onclick = async () => {
     const name = $("pack-nome").value.trim();
-    if (!name) return temasAviso(T("themes.nameRequired"), "erro");
+    if (!name) return themesNotice(T("themes.nameRequired"), "erro");
     const resposta = await fetch("/api/themes/packs", {
-      method: "POST", headers: { "Content-Type": "application/json", ...CABECALHO }, body: JSON.stringify({ name }),
+      method: "POST", headers: { "Content-Type": "application/json", ...HEADERS }, body: JSON.stringify({ name }),
     });
     if (!resposta.ok) {
       const erro = await resposta.json().catch(() => ({}));
-      return temasAviso(erro.erro || T("themes.packCreateFailed"), "erro");
+      return themesNotice(erro.erro || T("themes.packCreateFailed"), "erro");
     }
     $("pack-nome").value = "";
-    temasAviso(T("themes.packCreated"), "ok");
+    themesNotice(T("themes.packCreated"), "ok");
     listPacks();
   };
 
@@ -2524,7 +2524,7 @@ export const PAGE = `<!doctype html>
         "/api/usuarios/" + encodeURIComponent(usuarioEditando.id),
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json", ...CABECALHO },
+          headers: { "Content-Type": "application/json", ...HEADERS },
           body: JSON.stringify(corpo),
         },
       );
@@ -2614,17 +2614,17 @@ export const PAGE = `<!doctype html>
       const lapis = document.createElement("span"); lapis.className = "bot-avatar-edit"; lapis.textContent = "✎"; rotulo.append(lapis);
       const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "image/png,image/jpeg,image/gif,image/webp"; fileInput.hidden = true;
       fileInput.onchange = async () => {
-        const arquivo = fileInput.files?.[0]; fileInput.value = "";
-        if (!arquivo) return;
+        const file = fileInput.files?.[0]; fileInput.value = "";
+        if (!file) return;
         const aviso = $("bots-aviso");
         const response = await fetch("/api/bots/" + bot.id + "/avatar", {
           method: "POST",
-          headers: { "Content-Type": arquivo.type, ...CABECALHO },
-          body: arquivo,
+          headers: { "Content-Type": file.type, ...HEADERS },
+          body: file,
         });
-        const dados = await response.json().catch(() => ({}));
+        const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-          aviso.textContent = translateServerError(dados.erro, dados.codigo) || T("bots.avatarFailed"); aviso.className = "erro";
+          aviso.textContent = translateServerError(data.erro, data.codigo) || T("bots.avatarFailed"); aviso.className = "erro";
           return;
         }
         listBots();
@@ -2637,7 +2637,7 @@ export const PAGE = `<!doctype html>
     };
     for (const bot of panelBots) {
       const tr = document.createElement("tr");
-      const cell = (texto, className) => { const td = document.createElement("td"); td.textContent = texto; if (className) td.className = className; tr.append(td); };
+      const cell = (text, className) => { const td = document.createElement("td"); td.textContent = text; if (className) td.className = className; tr.append(td); };
       tr.append(botCell(bot));
       cell("@" + bot.usuario);
       cell(bot.canaisTexto.map((c) => (c.code === "*" ? T("bots.all") : c.code) + (c.escutar ? "" : T("bots.speakOnly")) + (c.falar ? "" : T("bots.listenOnly")) + (c.prefix ? " " + c.prefix : "")).join(", ") || "—");
@@ -2645,42 +2645,42 @@ export const PAGE = `<!doctype html>
       cell(bot.intents.join(", "));
       cell(bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString(locale()) : T("bots.never"));
       const td = document.createElement("td");
-      const botao = (texto, className, aoClicar) => {
-        const b = document.createElement("button"); b.className = "acao " + (className || ""); b.textContent = texto;
+      const button = (text, className, aoClicar) => {
+        const b = document.createElement("button"); b.className = "acao " + (className || ""); b.textContent = text;
         b.style.marginRight = "6px"; b.onclick = aoClicar; td.append(b);
       };
-      botao(T("bots.rotate"), "", async () => {
+      button(T("bots.rotate"), "", async () => {
         if (!confirm(T("bots.rotateConfirm", { usuario: bot.usuario }))) return;
         const response = await fetch("/api/bots/" + bot.id + "/token", { method: "POST", headers: HEADERS });
-        const dados = await response.json();
-        if (!response.ok) return showToken(translateServerError(dados.erro, dados.codigo) || T("bots.failed"), null);
-        showToken(T("bots.tokenNew", { usuario: bot.usuario }), dados.token);
+        const data = await response.json();
+        if (!response.ok) return showToken(translateServerError(data.erro, data.codigo) || T("bots.failed"), null);
+        showToken(T("bots.tokenNew", { usuario: bot.usuario }), data.token);
         listBots();
       });
-      botao(bot.webhook ? T("bots.webhook") : T("bots.createWebhook"), "", async () => {
+      button(bot.webhook ? T("bots.webhook") : T("bots.createWebhook"), "", async () => {
         if (bot.webhook && !confirm(T("bots.webhookConfirm", { usuario: bot.usuario }))) return;
         const response = await fetch("/api/bots/" + bot.id + "/webhook", { method: "POST", headers: HEADERS });
-        const dados = await response.json();
-        if (!response.ok) return showToken(translateServerError(dados.erro, dados.codigo) || T("bots.failed"), null);
-        showWebhook(dados);
+        const data = await response.json();
+        if (!response.ok) return showToken(translateServerError(data.erro, data.codigo) || T("bots.failed"), null);
+        showWebhook(data);
         listBots();
       });
       if (bot.webhook)
-        botao(T("bots.removeWebhook"), "perigo", async () => {
+        button(T("bots.removeWebhook"), "perigo", async () => {
           if (!confirm(T("bots.removeWebhookConfirm", { usuario: bot.usuario }))) return;
           await fetch("/api/bots/" + bot.id + "/webhook", { method: "DELETE", headers: HEADERS });
           listBots();
         });
-      botao(T("bots.revoke"), "perigo", async () => {
+      button(T("bots.revoke"), "perigo", async () => {
         if (!confirm(T("bots.revokeConfirm", { usuario: bot.usuario }))) return;
         await fetch("/api/bots/" + bot.id + "/token", { method: "DELETE", headers: HEADERS });
         listBots();
       });
-      botao(bot.desativadoEm ? T("bots.activate") : T("bots.deactivate"), "", async () => {
+      button(bot.desativadoEm ? T("bots.activate") : T("bots.deactivate"), "", async () => {
         await fetch("/api/bots/" + bot.id + "/" + (bot.desativadoEm ? "ativar" : "desativar"), { method: "POST", headers: HEADERS });
         listBots();
       });
-      botao(T("bots.delete"), "perigo", async () => {
+      button(T("bots.delete"), "perigo", async () => {
         if (!confirm(T("bots.deleteConfirm", { usuario: bot.usuario }))) return;
         await fetch("/api/bots/" + bot.id, { method: "DELETE", headers: HEADERS });
         listBots();
@@ -2722,10 +2722,10 @@ export const PAGE = `<!doctype html>
       nome: $("b-nome").value, exibicao: $("b-exibicao").value, usuario: $("b-usuario").value,
       prefix: $("b-prefix").value, intents, canaisTexto, canaisVoz: selectedChannels("b-voz", "b-voz-todos"),
     };
-    const response = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...CABECALHO }, body: JSON.stringify(body) });
-    const dados = await response.json();
-    if (!response.ok) return showToken(translateServerError(dados.erro, dados.codigo) || T("bots.createFailed"), null);
-    showToken(T("bots.created"), dados.token);
+    const response = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...HEADERS }, body: JSON.stringify(body) });
+    const data = await response.json();
+    if (!response.ok) return showToken(translateServerError(data.erro, data.codigo) || T("bots.createFailed"), null);
+    showToken(T("bots.created"), data.token);
     $("b-nome").value = ""; $("b-exibicao").value = ""; $("b-usuario").value = "";
     listBots();
   };
