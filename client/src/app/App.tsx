@@ -108,7 +108,7 @@ export function App() {
   const profile = useCall((state) => state.profile);
   // The recovery screen owns the window while the server is unreachable: the
   // login modal behind it would only invite an attempt that cannot work.
-  const offline = useCall((state) => state.connection === "sem-conexao");
+  const offline = useCall((state) => state.connection === "offline");
   const chatDetached = useChat((state) => state.detached);
   const stageDetached = useStreaming((state) => state.stageDetached);
   const readingOutside = useChat((state) => state.outside);

@@ -34,7 +34,7 @@ const message = (extra: Partial<ChatMessage> = {}): ChatMessage => ({
 
 function open({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } = {}) {
   useCall.setState({
-    mode: "servidor",
+    mode: "server",
     authenticated: true,
     account: true,
     name: "marina",

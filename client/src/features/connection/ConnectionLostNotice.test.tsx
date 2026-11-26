@@ -28,7 +28,7 @@ function desktopBridge(overrides: Record<string, unknown> = {}) {
 describe("ConnectionLostNotice", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useCall.setState({ connection: "sem-conexao", incompatibility: null });
+    useCall.setState({ connection: "offline", incompatibility: null });
     delete (window as unknown as Record<string, unknown>).vertice;
   });
 
@@ -55,7 +55,7 @@ describe("ConnectionLostNotice", () => {
     const { rerender } = render(<ConnectionLostNotice />);
     expect(screen.getByTestId("server-offline-notice")).toBeInTheDocument();
 
-    act(() => useCall.setState({ connection: "conectado" }));
+    act(() => useCall.setState({ connection: "connected" }));
     rerender(<ConnectionLostNotice />);
     expect(
       screen.queryByTestId("server-offline-notice"),

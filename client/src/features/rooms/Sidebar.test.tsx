@@ -150,7 +150,7 @@ describe("list of rooms with participants", () => {
     vi.clearAllMocks();
     localStorage.clear();
     useGroups.setState({ layout: LAYOUT, canEdit: true, received: true });
-    useCall.setState({ mode: "servidor", rooms: rooms, room: null, name: "ana", myId: "1", profile: null });
+    useCall.setState({ mode: "server", rooms: rooms, room: null, name: "ana", myId: "1", profile: null });
     useChat.setState({ outside: false, room: null });
   });
 

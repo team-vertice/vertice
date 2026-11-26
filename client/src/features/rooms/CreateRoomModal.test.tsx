@@ -15,7 +15,7 @@ describe("room creation", () => {
       vpn: {},
     };
     // Account (server or local): permanent by default. Guest: always temporary.
-    useCall.setState({ mode: "servidor", vpnAvailable: true, account: true });
+    useCall.setState({ mode: "server", vpnAvailable: true, account: true });
   });
 
   afterEach(() => {
@@ -80,7 +80,7 @@ describe("room creation", () => {
     });
   });
 
-  it("guest does not choose: the room is already temporary", async () => {    useCall.setState({ mode: "servidor", account: false });
+  it("guest does not choose: the room is already temporary", async () => {    useCall.setState({ mode: "server", account: false });
     render(<CreateRoomModal open onClose={() => {}} />);
     const box = screen.getByTestId("temporary-room");
     expect(box).toBeChecked();
@@ -118,7 +118,7 @@ describe("room creation", () => {
   });
 
   it("guest does not create text room (no way to delete it)", () => {
-    useCall.setState({ mode: "servidor", account: false });
+    useCall.setState({ mode: "server", account: false });
     render(<CreateRoomModal open onClose={() => {}} />);
     expect(screen.getByTestId("room-type-text")).toBeDisabled();
   });

@@ -509,7 +509,7 @@ export function RoleManager({ open, onClose }: Props) {
   const selected = roles.find((role) => role.id === selectedId) ?? null;
 
   useEffect(() => {
-    if (!open || mode !== "servidor") return;
+    if (!open || mode !== "server") return;
     setCreating(false);
     if (!managesRoles && !managesMembers) return;
     listRoles();
@@ -518,7 +518,7 @@ export function RoleManager({ open, onClose }: Props) {
     listMembers();
   }, [open, mode, managesRoles, managesMembers]);
 
-  if (!open || mode !== "servidor" || !profile) return null;
+  if (!open || mode !== "server" || !profile) return null;
   if (!managesRoles && !managesMembers) return null;
 
   const save = (data: {

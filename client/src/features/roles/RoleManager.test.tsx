@@ -61,7 +61,7 @@ describe("RoleManager", () => {
     vi.clearAllMocks();
     useRoles.getState().clear();
     useCall.setState({
-      mode: "servidor",
+      mode: "server",
       authenticated: true,
       profile: ownerProfile,
     });

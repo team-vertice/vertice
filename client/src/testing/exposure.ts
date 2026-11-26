@@ -70,7 +70,7 @@ export function expor(): void {
       return appliedChain();
     },
     get reconectando() {
-      return useCall.getState().connection === "reconectando";
+      return useCall.getState().connection === "reconnecting";
     },
     get socket() {
       return internals().signaling.socket;

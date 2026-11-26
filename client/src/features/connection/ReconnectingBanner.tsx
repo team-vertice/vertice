@@ -12,7 +12,7 @@ export function ReconnectingBanner() {
   const { t } = useTranslation();
   const connection = useCall((state) => state.connection);
 
-  if (connection !== "reconectando") return null;
+  if (connection !== "reconnecting") return null;
 
   return (
     <div

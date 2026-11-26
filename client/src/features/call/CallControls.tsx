@@ -28,10 +28,10 @@ interface Props {
 }
 
 const situations = {
-  conectando: "call.status.connecting",
-  conectado: "call.status.connected",
-  reconectando: "call.status.reconnecting",
-  "sem-conexao": "call.status.offline",
+  connecting: "call.status.connecting",
+  connected: "call.status.connected",
+  reconnecting: "call.status.reconnecting",
+  offline: "call.status.offline",
 } as const;
 
 export function CallControls({

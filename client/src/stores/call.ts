@@ -8,7 +8,7 @@ import { isPresenceStatus, type PresenceStatus } from "@/types/presence";
 import type { Room, RoomSummary } from "@/types/signaling-internal";
 import type { RoomVpn } from "@/types/vpn";
 
-export type ConnectionStatus = "conectando" | "conectado" | "reconectando" | "sem-conexao";
+export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "offline";
 
 interface CallState {
   myId: string | null;
@@ -18,7 +18,7 @@ interface CallState {
   /**
  * "local" = accounts in memory; "server" = JWT, Google and roles.
  */
-  mode: "local" | "servidor";
+  mode: "local" | "server";
   /**
    * Room LAN is only offered by a deployed server (accounts module). The local
    * desktop mode has no persistent identity, so the feature stays hidden.
@@ -68,7 +68,7 @@ interface CallState {
   }) => void;
   setSession: (id: string, name: string, account: boolean, profile?: Profile | null) => void;
   setAuthConfig: (config: {
-    mode: "local" | "servidor";
+    mode: "local" | "server";
     vpn?: boolean;
     google: boolean;
     googleClientId?: string;
@@ -106,7 +106,7 @@ export const useCall = create<CallState>((set) => ({
   guests: true,
   minimumPasswordLength: 4,
   sessionExpired: null,
-  connection: "conectando",
+  connection: "connecting",
   rooms: [],
   room: null,
   textRoom: null,

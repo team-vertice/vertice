@@ -44,7 +44,7 @@ describe("DentroModal on the published server", () => {
     vi.clearAllMocks();
     useIdentity.setState({ saving: false, error: null });
     useCall.setState({
-      mode: "servidor",
+      mode: "server",
       authenticated: true,
       account: true,
       name: "marina",

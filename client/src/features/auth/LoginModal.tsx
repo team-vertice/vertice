@@ -87,7 +87,7 @@ export function LoginModal({
     }
   })();
 
-  const server = mode === "servidor";
+  const server = mode === "server";
   // Real account (guest also has a profile, but without `id`): this is the one
   // get the summary with nickname and login in the Account tab.
   const ownAccount = authenticated && Boolean(profile?.id);

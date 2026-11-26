@@ -5,7 +5,7 @@ import { PingMeter } from "./PingMeter";
 
 describe("ping meter", () => {
   beforeEach(() =>
-    useCall.setState({ latency: null, connection: "conectado" }),
+    useCall.setState({ latency: null, connection: "connected" }),
   );
 
   it("says it hasn't measured yet, instead of showing zero", () => {
@@ -48,7 +48,7 @@ describe("ping meter", () => {
   });
 
   it("deletes the measurement when the connection drops, so as not to lie", () => {
-    useCall.setState({ latency: 42, connection: "reconectando" });
+    useCall.setState({ latency: 42, connection: "reconnecting" });
     render(<PingMeter />);
     expect(screen.getByTestId("ping").className).toContain("is-parada");
   });

@@ -27,7 +27,7 @@ const PEOPLE = [
 
 function open(list = PEOPLE) {
   useCall.setState({
-    mode: "servidor",
+    mode: "server",
     authenticated: true,
     account: true,
     name: "eu",

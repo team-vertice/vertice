@@ -604,13 +604,13 @@ export function Sidebar({
           data-testid="open-themes"
           onClick={onOpenThemes}
         >
-          {mode === "servidor" ? (
+          {mode === "server" ? (
             <IoStorefrontOutline aria-hidden="true" />
           ) : (
             <IoColorPaletteOutline aria-hidden="true" />
           )}
           <span>
-            {mode === "servidor"
+            {mode === "server"
               ? t("rooms.sidebar.store")
               : t("rooms.sidebar.themes")}
           </span>

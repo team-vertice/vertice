@@ -359,13 +359,13 @@ function handleMessage(message: ServerMessage): void {
       // In server mode, `token` is the access JWT; the opaque token of the seat does not
       // you can overwrite it on reconnection. It stays at `seatToken`.
       signaling.seatToken = message.token ?? null;
-      if (useCall.getState().mode !== "servidor")
+      if (useCall.getState().mode !== "server")
         signaling.token = message.token ?? null;
       useCall.setState({ myId: message.id });
       return;
     case "auth-config":
       call.setAuthConfig({
-        mode: message.modo,
+        mode: message.modo === "servidor" ? "server" : "local",
         vpn: message.vpn,
         google: message.google,
         googleClientId: message.googleClientId,
@@ -526,7 +526,7 @@ function handleMessage(message: ServerMessage): void {
       // We returned to the same wave: the media connections remained standing.
       void keepNativeCall(true);
       signaling.seatToken = message.token ?? null;
-      if (call.mode !== "servidor") signaling.token = message.token ?? null;
+      if (call.mode !== "server") signaling.token = message.token ?? null;
       useCall.setState({ myId: message.id });
       call.setSession(
         message.id,
@@ -558,7 +558,7 @@ function handleMessage(message: ServerMessage): void {
         );
       // The JWT may have won during the fall; the place is already guaranteed, so
       // renewing now only updates the token for routes HTTP.
-      if (call.mode === "servidor") renewNow();
+      if (call.mode === "server") renewNow();
       sendStatus();
       notify(i18n.t("runtime.connectionRestored"));
       return;
@@ -566,7 +566,7 @@ function handleMessage(message: ServerMessage): void {
     case "retomada-falhou":
       signaling.seatToken = null;
       teardownPeers();
-      if (call.mode === "servidor") {
+      if (call.mode === "server") {
         // The account is already authenticated on the channel; only the seat has expired. After the
         // auth (renew/authenticate), the room is re-entered by the handler of `auth`.
         roomToReenter = signaling.roomToResume;
@@ -837,16 +837,16 @@ export function start(showNotice: NoticeHandler): void {
       if (incompatible) {
         teardownPeers();
         call.setIncompatibility(incompatible);
-        call.setConnection("sem-conexao");
+        call.setConnection("offline");
         return;
       }
       if (gaveUp) {
         teardownPeers();
-        call.setConnection("sem-conexao");
+        call.setConnection("offline");
         return;
       }
       call.setConnection(
-        connected ? "conectado" : reconnecting ? "reconectando" : "conectando",
+        connected ? "connected" : reconnecting ? "reconnecting" : "connecting",
       );
     },
   );

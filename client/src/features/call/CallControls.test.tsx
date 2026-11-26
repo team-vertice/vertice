@@ -25,7 +25,7 @@ describe("CallControls", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAudio.setState({ muted: true, deafened: false });
-    useCall.setState({ connection: "conectado", room: room });
+    useCall.setState({ connection: "connected", room: room });
     useStreaming.setState({ sharing: false });
     useCamera.setState({ enabled: false, local: null, remoteStreams: {} });
   });
@@ -72,7 +72,7 @@ describe("CallControls", () => {
   });
 
   it("shows the connection status in words", () => {
-    useCall.setState({ connection: "reconectando" });
+    useCall.setState({ connection: "reconnecting" });
     render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
     expect(screen.getByTestId("status")).toHaveTextContent("Reconectando...");
     expect(screen.getByTestId("status-detail")).toHaveTextContent("microfone desligado");

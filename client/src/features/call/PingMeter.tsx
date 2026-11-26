@@ -29,7 +29,7 @@ export function PingMeter() {
     );
 
   const range = RANGES.find((item) => latency <= item.max) ?? RANGES[2];
-  const stale = connection !== "conectado";
+  const stale = connection !== "connected";
 
   return (
     <span

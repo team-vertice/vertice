@@ -4,7 +4,7 @@ import { ServerSetup } from "@/features/setup/ServerSetup";
 import { isAndroidNativeApp } from "@/lib/native/background";
 import { savedServer } from "@/lib/server-url";
 
-type Estado = "checando" | "app" | "servidor";
+type BootState = "checking" | "app" | "setup";
 
 /**
  * The Android shell loads the bundled client from https://localhost. On the
@@ -13,28 +13,28 @@ type Estado = "checando" | "app" | "servidor";
  * knows its origin and goes straight to the app.
  */
 export function Boot() {
-  const [estado, setEstado] = useState<Estado>("checando");
+  const [state, setState] = useState<BootState>("checking");
 
   useEffect(() => {
-    let ativo = true;
-    const decidir = () => {
-      if (!ativo) return;
+    let active = true;
+    const decide = () => {
+      if (!active) return;
       const local = location.hostname === "localhost";
-      setEstado(
-        isAndroidNativeApp() && local && !savedServer() ? "servidor" : "app",
+      setState(
+        isAndroidNativeApp() && local && !savedServer() ? "setup" : "app",
       );
     };
     // Capacitor can finish injecting the bridge shortly after the first paint.
-    const id = window.setTimeout(decidir, 120);
+    const id = window.setTimeout(decide, 120);
     return () => {
-      ativo = false;
+      active = false;
       window.clearTimeout(id);
     };
   }, []);
 
-  if (estado === "checando") {
+  if (state === "checking") {
     return <div className="boot-splash" aria-hidden="true" />;
   }
-  if (estado === "servidor") return <ServerSetup />;
+  if (state === "setup") return <ServerSetup />;
   return <App />;
 }

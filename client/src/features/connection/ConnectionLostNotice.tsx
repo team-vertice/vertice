@@ -23,7 +23,7 @@ export function ConnectionLostNotice() {
   const bridge = getDesktopBridge();
   const androidNative = isAndroidNativeApp();
 
-  const offline = connection === "sem-conexao" && !incompatibility;
+  const offline = connection === "offline" && !incompatibility;
   const [address, setAddress] = useState("");
   const [inUse, setInUse] = useState("");
   const [embedded, setEmbedded] = useState(false);
