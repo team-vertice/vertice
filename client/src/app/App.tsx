@@ -17,12 +17,12 @@ import { CallControls } from "@/features/call/CallControls";
 import { VoiceStage } from "@/features/call/VoiceStage";
 import { RoomPreview } from "@/features/call/RoomPreview";
 import { Icon } from "@/components/Icon";
-import { BotaoDoChat } from "@/features/chat/ChatButton";
+import { ChatButton } from "@/features/chat/ChatButton";
 import { GavetaDoChat } from "@/features/chat/ChatDrawer";
 import { GavetaDePessoas } from "@/features/chat/PeopleDrawer";
 import { useOnlineInChannel } from "@/features/chat/PeopleList";
 import { SalaDeTexto } from "@/features/chat/TextRoom";
-import { JanelaDoChat } from "@/features/chat/ChatWindow";
+import { ChatWindow } from "@/features/chat/ChatWindow";
 import { StageWindow } from "@/features/call/StageWindow";
 import { TopBar } from "@/features/call/Top";
 import { BarraLateral } from "@/features/rooms/Sidebar";
@@ -626,14 +626,14 @@ export function App() {
        */}
       {!salaDeTexto &&
         (room && chatDestacado ? (
-          <JanelaDoChat />
+          <ChatWindow />
         ) : (
           <>
             {/*
              * Outside a room there is only the reading drawer, opened by the list icon.
              */}
             {(room || lendoDeFora) && <GavetaDoChat />}
-            {room && !mostrarPessoas && <BotaoDoChat />}
+            {room && !mostrarPessoas && <ChatButton />}
           </>
         ))}
     </>

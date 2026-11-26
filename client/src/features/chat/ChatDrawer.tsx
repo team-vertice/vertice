@@ -9,19 +9,19 @@ import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
 import { ListaDePessoas } from "./PeopleList";
-import { Fixados, Mensagens } from "./ChatList";
+import { PinnedMessages, Messages } from "./ChatList";
 import { VisualizadorDeImagem } from "./ImageViewer";
 import { useFileDrag } from "./useFileDrag";
 
 /**
  * The chat drawer. `destacada` is the same drawer drawn in its own window
- * (see JanelaDoChat): occupies the entire window and replaces "highlight" with "back".
+ * (see ChatWindow): occupies the entire window and replaces "highlight" with "back".
  */
 export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const { t } = useTranslation();
   const aberto = useChat((state) => state.open) || destacada;
   const aba = useChat((state) => state.tab);
-  const quantosFixados = useChat((state) => state.pinned.length);
+  const quantosPinnedMessages = useChat((state) => state.pinned.length);
   const notice = useChat((state) => state.notice);
   const lado = useChat((state) => state.lado);
   const deFora = useChat((state) => state.outside);
@@ -95,7 +95,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
               label: (
                 <>
                   {t("chat.drawer.pinned")}
-                  {quantosFixados ? ` · ${quantosFixados}` : ""}
+                  {quantosPinnedMessages ? ` · ${quantosPinnedMessages}` : ""}
                 </>
               ),
               testId: "aba-fixados",
@@ -150,8 +150,8 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
           {notice}
         </p>
       )}
-      {aba === "messages" && <Mensagens />}
-      {aba === "pinned" && <Fixados />}
+      {aba === "messages" && <Messages />}
+      {aba === "pinned" && <PinnedMessages />}
       {aba === "people" && codigoLido && <ListaDePessoas code={codigoLido} />}
       {aba === "messages" && deFora && (
         // Those who read from outside also write; it's just not on the voice call.

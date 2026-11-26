@@ -4,76 +4,76 @@ import { useTranslation } from "react-i18next";
 import { useChat } from "@/stores/chat";
 import { GavetaDoChat } from "./ChatDrawer";
 
-const NOME_DA_JANELA = "vertice-chat";
+const WINDOW_NAME = "vertice-chat";
 
 /**
  * Where the window appears: close to where the button was released, if known.
  */
-let ondeAbrir: { x: number; y: number } | null = null;
-export const openWindowAt = (ponto: { x: number; y: number } | null) => {
-  ondeAbrir = ponto;
+let openAt: { x: number; y: number } | null = null;
+export const openWindowAt = (point: { x: number; y: number } | null) => {
+  openAt = point;
 };
 
 /**
- * Chat in your own window. The window is a blank page opened by this
- * same, and the chat is designed in it by portal: same React, same state,
+ * Chat in its own window. The window is a blank page opened by the app
+ * itself, and the chat is drawn in it by portal: same React, same state,
  * same connection — no second session on the server. Closing the window returns
- * chat within the app.
+ * chat to the app.
  */
-export function JanelaDoChat() {
+export function ChatWindow() {
   const { t } = useTranslation();
-  const [alvo, setAlvo] = useState<HTMLElement | null>(null);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
   const appWindow = useRef<Window | null>(null);
-  const destacado = useChat((state) => state.detached);
+  const detached = useChat((state) => state.detached);
 
   // Collapse (via the "back" button or by leaving the room) closes the window here
-  // even, without depending on who assembled this component.
+  // even without depending on who assembled this component.
   useEffect(() => {
-    if (!destacado && appWindow.current && !appWindow.current.closed) appWindow.current.close();
-  }, [destacado]);
+    if (!detached && appWindow.current && !appWindow.current.closed) appWindow.current.close();
+  }, [detached]);
 
   useEffect(() => {
-    const { collapse: recolher, setNotice: definirAviso } = useChat.getState();
-    const largura = 420;
-    const altura = 640;
-    const posicao = ondeAbrir
-      ? `,left=${Math.round(ondeAbrir.x - largura / 2)},top=${Math.round(ondeAbrir.y - 40)}`
+    const { collapse, setNotice } = useChat.getState();
+    const width = 420;
+    const height = 640;
+    const position = openAt
+      ? `,left=${Math.round(openAt.x - width / 2)},top=${Math.round(openAt.y - 40)}`
       : "";
-    const filha = window.open("", NOME_DA_JANELA, `popup,width=${largura},height=${altura}${posicao}`);
-    if (!filha) {
-      recolher();
-      definirAviso(t("chat.drawer.blocked"));
+    const popup = window.open("", WINDOW_NAME, `popup,width=${width},height=${height}${position}`);
+    if (!popup) {
+      collapse();
+      setNotice(t("chat.drawer.blocked"));
       return;
     }
 
-    appWindow.current = filha;
-    const doc = filha.document;
+    appWindow.current = popup;
+    const doc = popup.document;
     doc.title = t("chat.drawer.windowTitle");
     // The app's styles go with it. `href` is already absolute, so the page in
     // white finds the same files.
     doc.head.replaceChildren(
       ...[...document.querySelectorAll('link[rel="stylesheet"], style')].map((original) => {
-        const copia = original.cloneNode(true) as HTMLElement;
-        if (original instanceof HTMLLinkElement) (copia as HTMLLinkElement).href = original.href;
-        return copia;
+        const copy = original.cloneNode(true) as HTMLElement;
+        if (original instanceof HTMLLinkElement) (copy as HTMLLinkElement).href = original.href;
+        return copy;
       }),
     );
     doc.body.className = "chat-janela";
-    const raiz = doc.createElement("div");
-    doc.body.replaceChildren(raiz);
-    setAlvo(raiz);
-    filha.focus();
+    const root = doc.createElement("div");
+    doc.body.replaceChildren(root);
+    setTarget(root);
+    popup.focus();
 
     // Closing the window (using the system's X) is the way to bring the chat back.
-    const aoFechar = () => useChat.getState().collapse();
-    filha.addEventListener("pagehide", aoFechar);
+    const onClose = () => useChat.getState().collapse();
+    popup.addEventListener("pagehide", onClose);
     return () => {
-      filha.removeEventListener("pagehide", aoFechar);
-      setAlvo(null);
+      popup.removeEventListener("pagehide", onClose);
+      setTarget(null);
       appWindow.current = null;
-      if (!filha.closed) filha.close();
+      if (!popup.closed) popup.close();
     };
   }, []);
 
-  return alvo ? createPortal(<GavetaDoChat destacada />, alvo) : null;
+  return target ? createPortal(<GavetaDoChat destacada />, target) : null;
 }

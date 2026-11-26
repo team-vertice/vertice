@@ -1,64 +1,64 @@
-import { useRef, useState, type PointerEvent as EventoDePonteiro } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ChatSide } from "@/stores/chat";
 
 // Anything less is a touch with a shaking hand, not a drag.
-const LIMIAR_DE_ARRASTO = 5;
+const DRAG_THRESHOLD = 5;
 
-type Soltura =
+type Drop =
   | {
-      fora: false;
-      lado: ChatSide;
+      outside: false;
+      side: ChatSide;
       /**
  * Where, along that edge, in proportion to the window.
  */
-      posicao: number;
+      position: number;
     }
   /**
  * Dropped beyond the window: the point, in screen coordinates.
  */
-  | { fora: true; telaX: number; telaY: number };
+  | { outside: true; screenX: number; screenY: number };
 
 /**
  * The edge closest to the point where the button was released.
  */
-function bordaMaisProxima(x: number, y: number): Extract<Soltura, { fora: false }> {
-  const largura = window.innerWidth;
-  const altura = window.innerHeight;
-  const distancias: [ChatSide, number][] = [
+function nearestEdge(x: number, y: number): Extract<Drop, { outside: false }> {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const distances: [ChatSide, number][] = [
     ["esquerda", x],
-    ["direita", largura - x],
+    ["direita", width - x],
     ["topo", y],
-    ["baixo", altura - y],
+    ["baixo", height - y],
   ];
-  const [lado] = distancias.reduce((perto, atual) => (atual[1] < perto[1] ? atual : perto));
-  const nasLaterais = lado === "esquerda" || lado === "direita";
-  return { fora: false, lado, posicao: nasLaterais ? y / altura : x / largura };
+  const [side] = distances.reduce((closest, current) => (current[1] < closest[1] ? current : closest));
+  const onSides = side === "esquerda" || side === "direita";
+  return { outside: false, side, position: onSides ? y / height : x / width };
 }
 
 /**
  * Drag a floating button across the screen. While dragging, it follows the
- * pointer; when released, he goes to the nearest ledge — any of the four.
+ * pointer; when released, it goes to the nearest edge — any of the four.
  * Released beyond the window (the captured pointer continues to be followed outside),
- * the release says this, for callers to highlight the chat.
+ * the drop says so, for callers to detach the chat.
  * The click that the browser triggers after a drag is swallowed — releasing the
  * button cannot open the drawer.
  */
-export function useButtonDrag(aoSoltar: (soltura: Soltura) => void) {
+export function useButtonDrag(onDrop: (drop: Drop) => void) {
   const start = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
-  const engolirClique = useRef(false);
-  const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(null);
+  const swallowClick = useRef(false);
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
 
-  function aoPressionar(event: EventoDePonteiro<HTMLElement>) {
+  function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (event.button !== 0) return;
-    const caixa = event.currentTarget.getBoundingClientRect();
+    const box = event.currentTarget.getBoundingClientRect();
     start.current = {
       x: event.clientX,
       y: event.clientY,
-      dx: event.clientX - caixa.left,
-      dy: event.clientY - caixa.top,
+      dx: event.clientX - box.left,
+      dy: event.clientY - box.top,
     };
-    // Capturing keeps the drag alive even if the pointer escapes the button. THE
-    // Chromium launches if the pointer is not already active; without capture, it still works.
+    // Capturing keeps the drag alive even if the pointer escapes the button. Chromium
+    // throws if the pointer is not already active; without capture, it still works.
     try {
       event.currentTarget.setPointerCapture?.(event.pointerId);
     } catch {
@@ -68,48 +68,48 @@ export function useButtonDrag(aoSoltar: (soltura: Soltura) => void) {
     }
   }
 
-  function aoMover(event: EventoDePonteiro<HTMLElement>) {
-    const comeco = start.current;
-    if (!comeco) return;
-    const andou = Math.hypot(event.clientX - comeco.x, event.clientY - comeco.y);
-    if (!posicao && andou < LIMIAR_DE_ARRASTO) return;
-    setPosicao({ left: event.clientX - comeco.dx, top: event.clientY - comeco.dy });
+  function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    const startPoint = start.current;
+    if (!startPoint) return;
+    const moved = Math.hypot(event.clientX - startPoint.x, event.clientY - startPoint.y);
+    if (!position && moved < DRAG_THRESHOLD) return;
+    setPosition({ left: event.clientX - startPoint.dx, top: event.clientY - startPoint.dy });
   }
 
-  function aoLevantar(event: EventoDePonteiro<HTMLElement>) {
-    const arrastou = posicao !== null;
+  function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
+    const dragged = position !== null;
     start.current = null;
-    setPosicao(null);
-    if (!arrastou) return;
-    engolirClique.current = true;
+    setPosition(null);
+    if (!dragged) return;
+    swallowClick.current = true;
     const { clientX: x, clientY: y } = event;
-    const fora = x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight;
-    aoSoltar(fora ? { fora: true, telaX: event.screenX, telaY: event.screenY } : bordaMaisProxima(x, y));
+    const outside = x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight;
+    onDrop(outside ? { outside: true, screenX: event.screenX, screenY: event.screenY } : nearestEdge(x, y));
   }
 
   /**
  * For onClick: true if this click is the end of a drag.
  */
-  function foiArrasto(): boolean {
-    const era = engolirClique.current;
-    engolirClique.current = false;
-    return era;
+  function wasDrag(): boolean {
+    const previous = swallowClick.current;
+    swallowClick.current = false;
+    return previous;
   }
 
   return {
-    arrastando: posicao !== null,
+    dragging: position !== null,
     /**
  * Only during dragging: where the button is now.
  */
-    posicao,
-    foiArrasto,
-    manipuladores: {
-      onPointerDown: aoPressionar,
-      onPointerMove: aoMover,
-      onPointerUp: aoLevantar,
+    position,
+    wasDrag,
+    handlers: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp,
       onPointerCancel: () => {
         start.current = null;
-        setPosicao(null);
+        setPosition(null);
       },
     },
   };

@@ -7,7 +7,7 @@ import { closeTextRoom } from "@/lib/chat/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
-import { Fixados, Mensagens } from "./ChatList";
+import { PinnedMessages, Messages } from "./ChatList";
 import { VisualizadorDeImagem } from "./ImageViewer";
 import { useFileDrag } from "./useFileDrag";
 
@@ -22,7 +22,7 @@ export function SalaDeTexto() {
   const { t } = useTranslation();
   const room = useCall((state) => state.textRoom);
   const aba = useChat((state) => state.tab);
-  const quantosFixados = useChat((state) => state.pinned.length);
+  const quantosPinnedMessages = useChat((state) => state.pinned.length);
   const notice = useChat((state) => state.notice);
   const { selectTab: escolherAba, setNotice: definirAviso } = useChat.getState();
   const { arrastando, props } = useFileDrag();
@@ -86,7 +86,7 @@ export function SalaDeTexto() {
                 label: (
                   <>
                     {t("chat.textRoom.pinned")}
-                    {quantosFixados ? ` · ${quantosFixados}` : ""}
+                    {quantosPinnedMessages ? ` · ${quantosPinnedMessages}` : ""}
                   </>
                 ),
                 testId: "aba-fixados",
@@ -103,7 +103,7 @@ export function SalaDeTexto() {
           </p>
         )}
 
-        {abaDaSala === "messages" ? <Mensagens /> : <Fixados />}
+        {abaDaSala === "messages" ? <Messages /> : <PinnedMessages />}
         {abaDaSala === "messages" && <Compositor />}
 
         {arrastando && (

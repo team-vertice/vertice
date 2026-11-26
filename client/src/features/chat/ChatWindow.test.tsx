@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useChat } from "@/stores/chat";
-import { JanelaDoChat } from "./ChatWindow";
+import { ChatWindow } from "./ChatWindow";
 
 vi.mock("@/lib/chat/client", () => ({
   pin: vi.fn(),
@@ -44,7 +44,7 @@ describe("chat window highlighted", () => {
   it("opens its own window and draws the chat in it, using the app's styles", () => {
     const style = document.head.appendChild(document.createElement("style"));
     style.textContent = ".x{}";
-    render(<JanelaDoChat />);
+    render(<ChatWindow />);
     expect(window.open).toHaveBeenCalledWith("", "vertice-chat", expect.any(String));
     expect(filha.document.querySelector('[data-testid="gaveta-do-chat"]')).toBeTruthy();
     expect(filha.document.head.querySelector("style")?.textContent).toBe(".x{}");
@@ -52,20 +52,20 @@ describe("chat window highlighted", () => {
   });
 
   it("closing the window returns the chat to the app", () => {
-    render(<JanelaDoChat />);
+    render(<ChatWindow />);
     act(() => filha.disparar("pagehide"));
     expect(useChat.getState().detached).toBe(false);
   });
 
   it("collect via the app closes the window", () => {
-    render(<JanelaDoChat />);
+    render(<ChatWindow />);
     act(() => useChat.getState().collapse());
     expect(filha.close).toHaveBeenCalled();
   });
 
   it("window blocked: the chat remains in the app and a notice explains", () => {
     vi.spyOn(window, "open").mockReturnValue(null);
-    render(<JanelaDoChat />);
+    render(<ChatWindow />);
     expect(useChat.getState().detached).toBe(false);
     expect(useChat.getState().notice).toMatch(/janela/);
   });

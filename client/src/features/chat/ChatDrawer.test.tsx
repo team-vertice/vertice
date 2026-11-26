@@ -4,7 +4,7 @@ import { useChat } from "@/stores/chat";
 import { useCall } from "@/stores/call";
 import { usePeople } from "@/stores/people";
 import type { ChatMessage } from "@/types/chat";
-import { BotaoDoChat } from "./ChatButton";
+import { ChatButton } from "./ChatButton";
 import { GavetaDoChat } from "./ChatDrawer";
 
 const client = vi.hoisted(() => ({
@@ -371,7 +371,7 @@ describe("chat button", () => {
     chat.joinRoom("PATIO");
     chat.closeChat();
     chat.receive(item("m1"), { fromOtherPerson: true });
-    render(<BotaoDoChat />);
+    render(<ChatButton />);
     expect(screen.getByTestId("nao-lidas")).toHaveTextContent("1");
     fireEvent.click(screen.getByTestId("botao-chat"));
     expect(useChat.getState().open).toBe(true);
@@ -404,7 +404,7 @@ describe("drag the chat button", () => {
     { ate: { x: 250, y: 40 }, lado: "topo", posicao: 0.25 },
     { ate: { x: 750, y: 770 }, lado: "baixo", posicao: 0.75 },
   ])("sticks to the closest edge ($side) and does not open the drawer", ({ ate, lado, posicao }) => {
-    render(<BotaoDoChat />);
+    render(<ChatButton />);
     const botao = screen.getByTestId("botao-chat");
     drag(botao, ate);
     expect(useChat.getState()).toMatchObject({ lado, posicao, open: false });
@@ -412,13 +412,13 @@ describe("drag the chat button", () => {
   });
 
   it("dropped outside the window, highlights the chat instead of switching sides", () => {
-    render(<BotaoDoChat />);
+    render(<ChatButton />);
     drag(screen.getByTestId("botao-chat"), { x: 1100, y: 300 });
     expect(useChat.getState()).toMatchObject({ detached: true, lado: "direita" });
   });
 
   it("um toque parado continua abrindo", () => {
-    render(<BotaoDoChat />);
+    render(<ChatButton />);
     const botao = screen.getByTestId("botao-chat");
     fireEvent.pointerDown(botao, { button: 0, clientX: 950, clientY: 600, pointerId: 1 });
     fireEvent.pointerMove(botao, { clientX: 952, clientY: 601, pointerId: 1 });
