@@ -36,7 +36,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
 
 const send = (message) => humano.send(JSON.stringify(message));
 const permissao = (code, alvo, key, value) =>
-  send({ type: "sala:permissao", code, alvo, chave: key, valor: value });
+  send({ type: "room:permission", code, alvo, chave: key, valor: value });
 
 const doPainel = (path, opcoes = {}) =>
   fetch(`http://127.0.0.1:${server.painel.port}${path}`, {
@@ -86,7 +86,7 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  send({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocolo: 1, versao: "teste" });
   await esperar(doHumano, (m) => m.type === "session");
   send({ type: "register", username: "maicon", password: "senha-boa-123" });
   await esperar(doHumano, (m) => m.type === "auth");
@@ -111,8 +111,8 @@ before(async () => {
   await new Promise((r) => setTimeout(r, 400));
 
   // Create room changes the human socket room: back to the text channel.
-  send({ type: "sala:abrir", code: "RADIO" });
-  await esperar(doHumano, (m) => m.type === "sala-aberta" && m.code === "RADIO");
+  send({ type: "room:open", code: "RADIO" });
+  await esperar(doHumano, (m) => m.type === "room:opened" && m.code === "RADIO");
 
   const connection = await conectarBot(criado);
   gateway = connection.socket;
@@ -184,8 +184,8 @@ describe("the token is what limits it (the panel list)", () => {
 
   it("another bot, without the room in its list, neither hears nor joins", async () => {
     await criarSala("PAPO", "Papo", "texto");
-    send({ type: "sala:abrir", code: "RADIO" });
-    await esperar(doHumano, (m) => m.type === "sala-aberta" && m.code === "RADIO");
+    send({ type: "room:open", code: "RADIO" });
+    await esperar(doHumano, (m) => m.type === "room:opened" && m.code === "RADIO");
 
     const criado = await criarBot("Radio Fechado", {
       canaisTexto: [{ code: "PAPO", prefixo: "!" }],

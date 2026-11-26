@@ -88,7 +88,7 @@ describe("WebSocket messages", () => {
   });
 
   it("moving is identity-gated; the handler decides self versus others", () => {
-    const message = { type: "mover-membro", para: "alvo", sala: "VOZ" };
+    const message = { type: "move:member", para: "alvo", sala: "VOZ" };
     assert.equal(authorizeMessage({}, message).negado, true);
     // Even without `mover_membros`, the message reaches the handler: moving yourself
     // is allowed, moving someone else is refused there.

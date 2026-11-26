@@ -43,7 +43,7 @@ async function client() {
         .join(",")}`,
     );
   };
-  send({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocolo: 1, versao: "teste" });
   await expect((message) => message.type === "auth-config");
   return { ws, send, expect, received };
 }
@@ -102,23 +102,23 @@ describe("move member", () => {
     assert.ok(targetId);
 
     // Owner.
-    owner.send({ type: "mover-membro", para: targetId, sala: "DESTINO" });
+    owner.send({ type: "move:member", to: targetId, room: "DESTINO" });
     const movedJoin = await target.expect(
       (message) =>
         message.type === "room-joined" && message.room.code === "DESTINO",
     );
-    assert.equal(movedJoin.movido, true);
+    assert.equal(movedJoin.moved, true);
     const confirmation = await owner.expect(
-      (message) => message.type === "membro-movido" && message.id === targetId,
+      (message) => message.type === "member:moved" && message.id === targetId,
     );
-    assert.equal(confirmation.sala, "DESTINO");
+    assert.equal(confirmation.room, "DESTINO");
     await enter(target, "ORIGEM");
 
     // Member without permission.
-    marina.send({ type: "mover-membro", para: targetId, sala: "DESTINO" });
+    marina.send({ type: "move:member", to: targetId, room: "DESTINO" });
     const denied = await marina.expect(
       (message) =>
-        message.type === "sala:erro" || message.type === "error",
+        message.type === "room:error" || message.type === "error",
     );
     assert.match(denied.message, /permiss/i);
 
@@ -126,12 +126,12 @@ describe("move member", () => {
     const marinaId = marina.received.find(
       (message) => message.type === "session",
     )?.id;
-    marina.send({ type: "mover-membro", para: marinaId, sala: "DESTINO" });
+    marina.send({ type: "move:member", to: marinaId, room: "DESTINO" });
     const selfJoin = await marina.expect(
       (message) =>
         message.type === "room-joined" && message.room.code === "DESTINO",
     );
-    assert.equal(selfJoin.movido, true);
+    assert.equal(selfJoin.moved, true);
 
     // Explicit role permission.
     owner.send({
@@ -151,7 +151,7 @@ describe("move member", () => {
     await owner.expect((message) => message.type === "membro:atualizado");
     await wait(500);
 
-    marina.send({ type: "mover-membro", para: targetId, sala: "DESTINO" });
+    marina.send({ type: "move:member", to: targetId, room: "DESTINO" });
     await target.expect(
       (message) =>
         message.type === "room-joined" && message.room.code === "DESTINO",

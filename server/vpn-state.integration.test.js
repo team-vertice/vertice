@@ -54,7 +54,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -68,7 +68,7 @@ async function registrar(name) {
 }
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
-const estados = (c) => c.recebidas.filter((m) => m.type === "sala:rede:estado");
+const estados = (c) => c.recebidas.filter((m) => m.type === "room:network:state");
 const listas = (c) => c.recebidas.filter((m) => m.type === "rooms");
 
 describe("room VPN state reports", () => {
@@ -80,14 +80,14 @@ describe("room VPN state reports", () => {
     await owner.esperar((m) => m.type === "room-created" && m.code === ROOM);
     await owner.esperar((m) => m.type === "room-joined" && m.room.code === ROOM);
     owner.falar({
-      type: "sala:rede:definir",
+      type: "room:network:set",
       code: ROOM,
-      ativo: true,
-      capacidade: 8,
+      enabled: true,
+      capacity: 8,
     });
     await owner.esperar(
       (m) =>
-        m.type === "sala:rede:estado" && m.code === ROOM && m.ativo === true,
+        m.type === "room:network:state" && m.code === ROOM && m.enabled === true,
     );
   });
 
@@ -95,9 +95,9 @@ describe("room VPN state reports", () => {
     owner.recebidas.length = 0;
     for (let i = 0; i < 10; i += 1)
       owner.falar({
-        type: "sala:rede:conexao",
+        type: "room:network:status",
         code: ROOM,
-        conectado: false,
+        connected: false,
       });
     await pausa(400);
     assert.equal(
@@ -115,22 +115,22 @@ describe("room VPN state reports", () => {
   it("broadcasts once when the connection actually changes", async () => {
     owner.recebidas.length = 0;
     owner.falar({
-      type: "sala:rede:conexao",
+      type: "room:network:status",
       code: ROOM,
-      conectado: true,
+      connected: true,
       ip: "10.240.5.9",
     });
     const estado = await owner.esperar(
-      (m) => m.type === "sala:rede:estado" && m.code === ROOM,
+      (m) => m.type === "room:network:state" && m.code === ROOM,
     );
-    assert.equal(estado.conectados, 1);
+    assert.equal(estado.connected, 1);
 
     owner.recebidas.length = 0;
     for (let i = 0; i < 10; i += 1)
       owner.falar({
-        type: "sala:rede:conexao",
+        type: "room:network:status",
         code: ROOM,
-        conectado: true,
+        connected: true,
         ip: "10.240.5.9",
       });
     await pausa(400);

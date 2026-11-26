@@ -55,7 +55,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }

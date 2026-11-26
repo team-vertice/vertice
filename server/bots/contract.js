@@ -240,13 +240,16 @@ export function cleanCommands(raw) {
   const seen = new Set();
   const commands = [];
   for (const item of Array.isArray(raw) ? raw : []) {
-    const name = String(item?.nome ?? "")
+    const name = String(item?.nome ?? item?.commandName ?? "")
       .trim()
       .toLowerCase()
       .replace(/^[!/]/, "");
     if (!/^[a-z0-9_-]{1,24}$/.test(name) || seen.has(name)) continue;
     seen.add(name);
-    const description = cleanText(item?.descricao ?? "", MAX_DESCRIPTION);
+    const description = cleanText(
+      item?.descricao ?? item?.description ?? "",
+      MAX_DESCRIPTION,
+    );
     commands.push(description ? { nome: name, descricao: description } : { nome: name });
     if (commands.length >= MAX_COMMANDS) break;
   }

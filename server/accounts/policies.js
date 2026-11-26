@@ -92,7 +92,7 @@ export const MESSAGES = {
   "leave-room": { acesso: "autenticado" },
   // Moving between voice rooms: moving yourself is always allowed; moving someone else
   // requires `mover_membros`, checked on the server with the target and destination.
-  "mover-membro": { acesso: "autenticado" },
+  "move:member": { acesso: "autenticado" },
   // The concrete action decides which permission (ban/mute/deafen); the server checks it
   // after resolving the target and the hierarchy.
   "moderacao:usuario": { acesso: "autenticado" },
@@ -100,35 +100,35 @@ export const MESSAGES = {
   status: { acesso: "autenticado" },
   // Click on a button on a bot's card: the room and button are checked in the server, which is
   // the one who knows the room and the status of the bot.
-  "bot:acao": { acesso: "autenticado" },
+  "bot:action": { acesso: "autenticado" },
   // Channel bot commands: only those who see the room ask (checked on the server).
-  "sala:comandos": { acesso: "autenticado" },
+  "room:commands": { acesso: "autenticado" },
   signal: { acesso: "autenticado" },
   shake: { acesso: "autenticado" },
 
   // Permissions per room. The matrix only requires identity: who can change a room depends on
   // the room (Owner, Administrator, `gerenciar_salas` or creator), and this check is on the
   // server, which knows the room map.
-  "sala:permissoes": { acesso: "autenticado" },
-  "sala:permissao": { acesso: "autenticado" },
-  "sala:herdar": { acesso: "autenticado" },
+  "room:permissions": { acesso: "autenticado" },
+  "room:permission": { acesso: "autenticado" },
+  "room:inherit": { acesso: "autenticado" },
   // Virtual LAN: identity is enough here; the server checks room management or
   // the `gerenciar_rede`/`usar_rede` exceptions.
-  "sala:rede:definir": { acesso: "autenticado" },
-  "sala:rede:entrar": { acesso: "autenticado" },
-  "sala:rede:conexao": { acesso: "autenticado" },
+  "room:network:set": { acesso: "autenticado" },
+  "room:network:join": { acesso: "autenticado" },
+  "room:network:status": { acesso: "autenticado" },
   // Group permissions: Owner/Administrator only, checked on the server.
-  "sala:grupo:permissoes": { acesso: "autenticado" },
-  "sala:grupo:permissao": { acesso: "autenticado" },
-  "sala:apagar": { acesso: "autenticado" },
-  "sala:abrir": { acesso: "autenticado" },
+  "room:group:permissions": { acesso: "autenticado" },
+  "room:group:permission": { acesso: "autenticado" },
+  "room:delete": { acesso: "autenticado" },
+  "room:open": { acesso: "autenticado" },
   // Sidebar groups: reading for those who are logged in; writing depends profile
   // (Owner/Administrator), checked on the server.
-  "sala:grupos": { acesso: "autenticado" },
-  "sala:grupos:salvar": { acesso: "autenticado" },
+  "room:groups": { acesso: "autenticado" },
+  "room:groups:save": { acesso: "autenticado" },
   // Who sees the channel: the access check is on the server, which knows the room exceptions.
-  "sala:pessoas": { acesso: "autenticado" },
-  "pessoas:servidor": { acesso: "autenticado" },
+  "room:people": { acesso: "autenticado" },
+  "server:people": { acesso: "autenticado" },
 
   // Chat.
   "chat:history": { acesso: "autenticado" },

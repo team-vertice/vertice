@@ -55,7 +55,7 @@ async function client(name) {
         .join(",")}`,
     );
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocolo: 1, versao: "teste" });
   const config = await expect((message) => message.type === "auth-config");
   speak({ type: "guest", name });
   await expect((message) => message.type === "authenticated");
@@ -79,11 +79,11 @@ describe("room LAN in local mode", () => {
     const created = await owner.expect(
       (message) => message.type === "room-created",
     );
-    assert.equal(created.vpn.ativo, false);
-    assert.equal(created.vpn.conectados, 0);
+    assert.equal(created.vpn.enabled, false);
+    assert.equal(created.vpn.connected, 0);
 
     owner.speak({
-      type: "sala:rede:definir",
+      type: "room:network:set",
       code: created.code,
       ativo: true,
       capacidade: 4,

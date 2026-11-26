@@ -74,7 +74,7 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   await ligar(humano, doHumano);
   // Handshake first and foremost: without it, the server won't even send `session`.
-  humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+  humano.send(JSON.stringify({ type: "client", protocolo: 1, versao: "teste" }));
   const session = await esperar(doHumano, (m) => m.type === "session");
   // Without a name, the server refuses to enter the room: here he is a visitor.
   humano.send(JSON.stringify({ type: "guest", name: "Convidado" }));
@@ -112,7 +112,7 @@ describe("bot voice", () => {
   it("anyone who was already in the room sees the bot enter marked as a bot", async () => {
     const notice = await esperar(
       doHumano,
-      (m) => m.type === "peer-joined" && m.peer?.name === "Locutor",
+      (m) => m.type === "peer-joined" && m.peer?.displayName === "Locutor",
     );
     assert.equal(notice.peer.bot, true);
     assert.equal(notice.peer.id, `bot:${bot.id}`);
@@ -166,12 +166,12 @@ describe("bot voice", () => {
   });
 
   it("the bot appears in the list of people in the room, with the badge", async () => {
-    humano.send(JSON.stringify({ type: "sala:pessoas", code: "PATIO" }));
+    humano.send(JSON.stringify({ type: "room:people", code: "PATIO" }));
     const list = await esperar(
       doHumano,
-      (m) => m.type === "sala:pessoas" && m.code === "PATIO",
+      (m) => m.type === "room:people" && m.code === "PATIO",
     );
-    const locutor = list.pessoas.find((p) => p.usuario === "locutor");
+    const locutor = list.people.find((p) => p.userName === "locutor");
     assert.ok(locutor, "o bot precisa aparecer na lista");
     assert.equal(locutor.bot, true);
     assert.equal(locutor.online, true);
@@ -189,7 +189,7 @@ describe("bot voice", () => {
     const doDono = [];
     const dono = new WebSocket(`ws://127.0.0.1:${server.port}`);
     await ligar(dono, doDono);
-    dono.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+    dono.send(JSON.stringify({ type: "client", protocolo: 1, versao: "teste" }));
     await esperar(doDono, (m) => m.type === "session");
     dono.send(
       JSON.stringify({
@@ -204,9 +204,9 @@ describe("bot voice", () => {
 
     dono.send(
       JSON.stringify({
-        type: "mover-membro",
-        para: `bot:${bot.id}`,
-        sala: "SALA2",
+        type: "move:member",
+        to: `bot:${bot.id}`,
+        room: "SALA2",
       }),
     );
     const joined = await esperar(
@@ -216,16 +216,16 @@ describe("bot voice", () => {
     assert.equal(joined.d.self, `bot:${bot.id}`);
     const confirmation = await esperar(
       doDono,
-      (m) => m.type === "membro-movido" && m.id === `bot:${bot.id}`,
+      (m) => m.type === "member:moved" && m.id === `bot:${bot.id}`,
     );
-    assert.equal(confirmation.sala, "SALA2");
+    assert.equal(confirmation.room, "SALA2");
 
     // Put it back so the next test can leave PATIO.
     dono.send(
       JSON.stringify({
-        type: "mover-membro",
-        para: `bot:${bot.id}`,
-        sala: "PATIO",
+        type: "move:member",
+        to: `bot:${bot.id}`,
+        room: "PATIO",
       }),
     );
     await esperar(

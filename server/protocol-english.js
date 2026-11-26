@@ -2,7 +2,7 @@
 // ambiguous cases apart: guestName, roomName, userName, messageText.
 const TYPE = {
   resume: "retomar",
-  client: "cliente",
+  client: "client",
   echo: "eco",
   renew: "renovar",
   authenticate: "autenticar",
@@ -22,30 +22,30 @@ const TYPE = {
   "member:roles": "membro:cargos",
   "member:assign": "membro:atribuir",
   "member:remove": "membro:retirar",
-  "room:permissions": "sala:permissoes",
-  "room:permission": "sala:permissao",
-  "room:group:permissions": "sala:grupo:permissoes",
-  "room:group:permission": "sala:grupo:permissao",
-  "room:groups": "sala:grupos",
-  "room:groups:save": "sala:grupos:salvar",
-  "room:delete": "sala:apagar",
-  "room:open": "sala:abrir",
-  "room:opened": "sala-aberta",
-  "room:people": "sala:pessoas",
-  "server:people": "pessoas:servidor",
-  "room:commands": "sala:comandos",
-  "room:inherit": "sala:herdar",
-  "room:network:set": "sala:rede:definir",
-  "room:network:join": "sala:rede:entrar",
-  "room:network:status": "sala:rede:conexao",
-  "room:network:state": "sala:rede:estado",
-  "room:network:credentials": "sala:rede:credenciais",
-  "move:member": "mover-membro",
-  "member:moved": "membro-movido",
+  "room:permissions": "room:permissions",
+  "room:permission": "room:permission",
+  "room:group:permissions": "room:group:permissions",
+  "room:group:permission": "room:group:permission",
+  "room:groups": "room:groups",
+  "room:groups:save": "room:groups:save",
+  "room:delete": "room:delete",
+  "room:open": "room:open",
+  "room:opened": "room:opened",
+  "room:people": "room:people",
+  "server:people": "server:people",
+  "room:commands": "room:commands",
+  "room:inherit": "room:inherit",
+  "room:network:set": "room:network:set",
+  "room:network:join": "room:network:join",
+  "room:network:status": "room:network:status",
+  "room:network:state": "room:network:state",
+  "room:network:credentials": "room:network:credentials",
+  "move:member": "move:member",
+  "member:moved": "member:moved",
   "moderation:user": "moderacao:usuario",
   "moderation:state": "moderacao:estado",
   "moderation:result": "moderacao:resultado",
-  "bot:action": "bot:acao",
+  "bot:action": "bot:action",
 };
 
 const BASE = {
@@ -161,12 +161,37 @@ export function fromEnglish(message) {
   const type = String(message.type ?? "");
   // WebRTC signaling is opaque; do not translate `description`/`candidate`.
   if (type === "signal") return { ...message };
-  // Chat and effects already speak the English contract natively.
-  if (type.startsWith("chat:") || type.startsWith("effect:")) return message;
+  // These domains already speak the English contract natively.
+  if (
+    type.startsWith("chat:") ||
+    type.startsWith("effect:") ||
+    type === "rooms" ||
+    type === "room-created" ||
+    type === "room:opened" ||
+    type === "room:joined" ||
+    type === "password-required" ||
+    type === "access-denied" ||
+    type === "access-removed" ||
+    type === "room-deleted" ||
+    type.startsWith("room:") ||
+    type === "server:people" ||
+    type === "join-room" ||
+    type === "create-room" ||
+    type === "leave-room" ||
+    type === "move:member" ||
+    type === "member:moved" ||
+    type === "bot:action" ||
+    type === "bot:action:result" ||
+    type === "status" ||
+    type === "presence" ||
+    type === "shake" ||
+    type === "signal"
+  )
+    return message;
   const out = base(message);
   if (TYPE[type]) out.type = TYPE[type];
 
-  if ((type === "cliente" || type === "client") && message.protocol !== undefined) {
+  if ((type === "client" || type === "client") && message.protocol !== undefined) {
     out.protocolo = message.protocol;
     out.versao = message.version;
     delete out.protocol;
@@ -337,17 +362,27 @@ function roleEn(value) {
 }
 
 const ENGLISH_TYPES = new Set([
-  "vertice", "rooms", "auth-config", "authenticated", "auth", "room-created",
-  "room-joined", "retomado", "sala:comandos", "sala:pessoas", "cargo:lista", "membro:lista",
-  "cargo:criado", "cargo:atualizado", "cargo:removido", "membro:atualizado",
-  "efeito:lista", "sala-aberta",
-  "efeito:lista", "peer-joined", "peer-updated", "incompativel", "sessao-expirada",
-  "senha-necessaria", "acesso-negado", "acesso-removido", "sala-apagada", "error",
-  "auth-error", "sala:erro", "bot:acao:resultado", "retomada-falhou", "deslogado",
-  "membro-movido", "moderacao:estado", "moderacao:resultado",
-  "google:desafio", "conta:perfil", "conta:erro", "signal", "ping", "shake",
-  "sala:rede:estado", "sala:rede:credenciais", "sala:grupos",
-  "sala:permissoes", "sala:grupo:permissoes", "eco",
+  // Domains that still keep Portuguese names inside the server.
+  "vertice",
+  "auth-config",
+  "authenticated",
+  "auth",
+  "cargo:lista",
+  "cargo:criado",
+  "cargo:atualizado",
+  "cargo:removido",
+  "membro:lista",
+  "membro:atualizado",
+  "incompativel",
+  "sessao-expirada",
+  "moderacao:estado",
+  "moderacao:resultado",
+  "google:desafio",
+  "conta:perfil",
+  "conta:erro",
+  "deslogado",
+  "retomada-falhou",
+  "eco",
 ]);
 
 export function toEnglish(message) {
@@ -379,7 +414,7 @@ export function toEnglish(message) {
   if (type === "room-created") {
     return roomEn({ ...message, type });
   }
-  if (type === "sala-aberta") {
+  if (type === "room:opened") {
     const out = { ...baseEn(message), type: "room:opened", roomName: message.name };
     delete out.name;
     return out;
@@ -392,7 +427,7 @@ export function toEnglish(message) {
       peers: (message.peers ?? []).map(personEn),
     };
   }
-  if (type === "retomado") {
+  if (type === "resumed") {
     const out = {
       ...baseEn(message),
       type: "resumed",
@@ -404,7 +439,7 @@ export function toEnglish(message) {
     delete out.name;
     return out;
   }
-  if (type === "sala:comandos") {
+  if (type === "room:commands") {
     return {
       ...baseEn(message),
       type: "room:commands",
@@ -418,7 +453,7 @@ export function toEnglish(message) {
       }),
     };
   }
-  if (type === "sala:pessoas") {
+  if (type === "room:people") {
     return {
       ...baseEn(message),
       type: "room:people",
@@ -447,13 +482,13 @@ export function toEnglish(message) {
     return { ...baseEn(message), type: "incompatible", message: message.message, protocol: message.protocolo, version: message.versao };
   if (type === "sessao-expirada")
     return { ...baseEn(message), type: "session-expired", reason: message.motivo };
-  if (type === "senha-necessaria")
+  if (type === "password-required")
     return { ...baseEn(message), type: "password-required", wrongAttempt: message.tentativaErrada, text: message.texto };
-  if (type === "acesso-negado" || type === "acesso-removido")
-    return { ...baseEn(message), type: type === "acesso-negado" ? "access-denied" : "access-removed", message: message.message };
-  if (type === "sala-apagada")
+  if (type === "access-denied" || type === "access-removed")
+    return { ...baseEn(message), type: type === "access-denied" ? "access-denied" : "access-removed", message: message.message };
+  if (type === "room-deleted")
     return { ...baseEn(message), type: "room-deleted", message: message.message };
-  if (type === "bot:acao:resultado")
+  if (type === "bot:action:result")
     return { ...baseEn(message), type: "bot:action:result", room: message.sala, error: message.erro };
   if (type === "retomada-falhou") return { type: "resume-failed" };
   if (type === "deslogado") return { type: "logged-out" };
@@ -461,7 +496,7 @@ export function toEnglish(message) {
   if (type === "conta:perfil") return { type: "account:profile", profile: personEn(message.perfil ?? {}) };
   if (type === "conta:erro")
     return { type: "account:error", message: message.message, errorCode: message.codigo, origin: message.origem };
-  if (type === "sala:grupos") {
+  if (type === "room:groups") {
     const layout = message.layout;
     const out = {
       ...baseEn(message),
@@ -484,7 +519,7 @@ export function toEnglish(message) {
     delete out.podeEditar;
     return out;
   }
-  if (type === "sala:permissoes") {
+  if (type === "room:permissions") {
     const out = {
       ...baseEn(message),
       type: "room:permissions",
@@ -511,7 +546,7 @@ export function toEnglish(message) {
     delete out.herdaGrupo;
     return out;
   }
-  if (type === "sala:grupo:permissoes") {
+  if (type === "room:group:permissions") {
     const out = {
       ...baseEn(message),
       type: "room:group:permissions",
@@ -531,12 +566,12 @@ export function toEnglish(message) {
     delete out.nome;
     return out;
   }
-  if (type === "membro-movido") {
+  if (type === "member:moved") {
     const out = { ...baseEn(message), type: "member:moved", name: message.nome };
     delete out.nome;
     return out;
   }
-  if (type === "sala:erro") {
+  if (type === "room:error") {
     const out = {
       ...baseEn(message),
       type: "room:error",
@@ -567,11 +602,11 @@ export function toEnglish(message) {
       ...(message.efeitos !== undefined ? { effects: message.efeitos } : {}),
     };
   }
-  if (type === "sala:rede:estado")
+  if (type === "room:network:state")
     return { ...baseEn(message), type: "room:network:state" };
-  if (type === "sala:rede:credenciais")
+  if (type === "room:network:credentials")
     return { ...baseEn(message), type: "room:network:credentials" };
-  if (type === "error" || type === "auth-error" || type === "sala:erro")
+  if (type === "error" || type === "auth-error" || type === "room:error")
     return { ...baseEn(message), type };
   return baseEn(message);
 }

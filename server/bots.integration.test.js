@@ -694,8 +694,8 @@ describe("commands in autocomplete", () => {
 
   const pedir = async (canal) => {
     const before = doHumano.length;
-    humano.send(JSON.stringify({ type: "sala:comandos", code: canal }));
-    return esperar((m, indice) => doHumano.indexOf(m) >= before && m.type === "sala:comandos");
+    humano.send(JSON.stringify({ type: "room:commands", code: canal }));
+    return esperar((m, indice) => doHumano.indexOf(m) >= before && m.type === "room:commands");
   };
 
   before(async () => {
@@ -729,7 +729,7 @@ describe("commands in autocomplete", () => {
           sessao: session,
           intents: ["MESSAGES"],
           comandos: [
-            { nome: "ping", descricao: "responde pong" },
+            { commandName: "ping", description: "responde pong" },
             { nome: "!ECO" },
             { nome: "com espaço" },
           ],
@@ -742,7 +742,7 @@ describe("commands in autocomplete", () => {
     humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
-    humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+    humano.send(JSON.stringify({ type: "client", protocolo: 1, versao: "teste" }));
     await esperar((m) => m.type === "session");
     humano.send(JSON.stringify({ type: "guest", name: "Convidado" }));
     await esperar((m) => m.type === "authenticated");
@@ -760,13 +760,13 @@ describe("commands in autocomplete", () => {
     assert.equal(resposta.code, "PATIO");
     assert.equal(resposta.bots.length, 1, "only the bot that writes in the channel");
     const [entry] = resposta.bots;
-    assert.equal(entry.usuario, "painel");
+    assert.equal(entry.userName, "painel");
     assert.equal(entry.prefix, "!");
-    assert.equal(entry.prefixo, "!");
+    assert.equal(entry.prefix, "!");
     // Standardized name; the invalid leaves; guess from the name.
-    assert.deepEqual(entry.comandos, [
-      { nome: "ping", descricao: "responde pong" },
-      { nome: "eco" },
+    assert.deepEqual(entry.commands, [
+      { commandName: "ping", description: "responde pong" },
+      { commandName: "eco" },
     ]);
   });
 
@@ -784,8 +784,8 @@ describe("commands in autocomplete", () => {
     );
     await new Promise((r) => setTimeout(r, 100));
     const resposta = await pedir("PATIO");
-    assert.deepEqual(resposta.bots[0].comandos, [
-      { nome: "novo", descricao: "acabou de chegar" },
+    assert.deepEqual(resposta.bots[0].commands, [
+      { commandName: "novo", description: "acabou de chegar" },
     ]);
   });
 
@@ -818,10 +818,10 @@ describe("all channels (wildcard)", () => {
  * Creates a text room and returns the code; Whoever created it already writes on it.
  */
   const criarSalaDeTexto = async (name) => {
-    humano.send(JSON.stringify({ type: "create-room", name: name, kind: "texto" }));
+    humano.send(JSON.stringify({ type: "create-room", roomName: name, kind: "text" }));
     const criada = await esperar(
       doHumano,
-      (m) => m.type === "room-created" && m.name === name,
+      (m) => m.type === "room-created" && m.roomName === name,
     );
     return criada.code;
   };
@@ -840,7 +840,7 @@ describe("all channels (wildcard)", () => {
     humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
-    humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+    humano.send(JSON.stringify({ type: "client", protocolo: 1, versao: "teste" }));
     await esperar(doHumano, (m) => m.type === "session");
     // Text room is only created per account (guest cannot delete later).
     humano.send(
@@ -863,7 +863,7 @@ describe("all channels (wildcard)", () => {
     ws.send(
       JSON.stringify({
         op: 2,
-        d: { session: session, intents: ["MESSAGES"], comandos: [{ nome: "ping" }] },
+        d: { session: session, intents: ["MESSAGES"], comandos: [{ commandName: "ping" }] },
       }),
     );
     await esperar(doBot, (m) => m.t === "ready");
@@ -939,18 +939,18 @@ describe("all channels (wildcard)", () => {
 
   it("commands appear in the autocomplete of any text channel", async () => {
     const before = doHumano.length;
-    humano.send(JSON.stringify({ type: "sala:comandos", code: "OFICINA" }));
+    humano.send(JSON.stringify({ type: "room:commands", code: "OFICINA" }));
     const resposta = await esperar(
       doHumano,
       (m, _i) =>
         doHumano.indexOf(m) >= before &&
-        m.type === "sala:comandos" &&
+        m.type === "room:commands" &&
         m.code === "OFICINA",
     );
     assert.equal(resposta.bots.length, 1);
     assert.equal(resposta.bots[0].prefix, "!");
-    assert.equal(resposta.bots[0].prefixo, "!");
-    assert.deepEqual(resposta.bots[0].comandos, [{ nome: "ping" }]);
+    assert.equal(resposta.bots[0].prefix, "!");
+    assert.deepEqual(resposta.bots[0].commands, [{ commandName: "ping" }]);
   });
 });
 
@@ -1013,7 +1013,7 @@ describe("where the author is in the voice", () => {
     humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
-    humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+    humano.send(JSON.stringify({ type: "client", protocolo: 1, versao: "teste" }));
     await esperar(doHumano, (m) => m.type === "session");
     humano.send(
       JSON.stringify({ type: "register", username: "bussola", password: "senha-boa-123" }),
@@ -1147,7 +1147,7 @@ describe("wildcard listens to the chat of voice rooms too", () => {
     humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", () => {});
     await new Promise((r) => humano.once("open", r));
-    humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+    humano.send(JSON.stringify({ type: "client", protocolo: 1, versao: "teste" }));
     humano.send(JSON.stringify({ type: "guest", name: "Convidado" }));
     await new Promise((r) => setTimeout(r, 100));
     humano.send(JSON.stringify({ type: "join-room", code: "PATIO" }));

@@ -1110,49 +1110,50 @@ function roomList(socket = null) {
       const { code, name, description, icon, members, senha: password, tipo: kind } = room;
       return {
         code,
-        name,
+        roomName: name,
         description,
         icon,
-        tipo: kind === "texto" ? "texto" : "voz",
+        kind: kind === "texto" ? "text" : "voice",
         count: members.size,
         vpn: publicNetwork(room),
         // Only the fact that there is a password is public; the password itself never leaves the server.
-        protegida: Boolean(password),
+        protected: Boolean(password),
         // The chat composer and the permissions button are drawn with this.
-        podeConversar: canInRoomFor(socket, "conversar", code),
-        podeAnexar: canInRoomFor(socket, "anexar_arquivos", code),
-        podeLer: canInRoomFor(socket, "ler_historico", code),
-        podeFalar: canInRoomFor(socket, "falar", code),
-        podeCamera: canInRoomFor(socket, "ligar_camera", code),
-        podeTela: canInRoomFor(socket, "compartilhar_tela", code),
-        podeEfeitos: canInRoomFor(socket, "usar_efeitos", code),
-        podeApagar: canDeleteMessages(socket, code),
-        podeFixar: canPinMessages(socket, code),
-        gerenciar: canManageRoom(socket, room),
-        podeGerenciarRede:
+        canChat: canInRoomFor(socket, "conversar", code),
+        canAttach: canInRoomFor(socket, "anexar_arquivos", code),
+        canReadHistory: canInRoomFor(socket, "ler_historico", code),
+        canSpeak: canInRoomFor(socket, "falar", code),
+        canCamera: canInRoomFor(socket, "ligar_camera", code),
+        canShareScreen: canInRoomFor(socket, "compartilhar_tela", code),
+        canUseEffects: canInRoomFor(socket, "usar_efeitos", code),
+        canDeleteMessages: canDeleteMessages(socket, code),
+        canPin: canPinMessages(socket, code),
+        manage: canManageRoom(socket, room),
+        canManageNetwork:
           canManageRoom(socket, room) ||
           canInRoomFor(socket, "gerenciar_rede", room.code),
         // Who is in the room, for the sidebar — except in password-protected rooms:
         // there only the count is public, as it always was.
-        participantes: password
+        participants: password
           ? []
           : [...members.values()].map((member) => {
               const { id, name, account, muted, screenSharing, deafened, camera, contaId: accountId, socket } = member;
               return {
                 id,
-                name: name || socket?.conta?.usuario || socket?.name || "",
+                userName: socket?.conta?.usuario ?? socket?.name ?? "",
+                displayName: name || socket?.conta?.usuario || socket?.name || "",
                 account: Boolean(account),
                 muted: Boolean(muted),
                 screenSharing: Boolean(screenSharing),
                 deafened: Boolean(deafened),
                 camera: Boolean(camera),
-                cargo: accounts?.mainRoleOf(accountId) ?? null,
-                cargos: accounts?.rolesOf?.(accountId) ?? [],
+                role: wireRole(accounts?.mainRoleOf(accountId)) ?? null,
+                roles: (accounts?.rolesOf?.(accountId) ?? []).map(wireRole).filter(Boolean),
+                owner: Boolean((accounts?.mainRoleOf(accountId))?.dono),
                 avatar: avatarOf(socket),
                 avatarMime: avatarMimeOf(socket),
-                status: socket?.status ?? "disponivel",
-                contaId: accountId,
-                usuario: socket?.conta?.usuario ?? socket?.name ?? "",
+                status: wireStatus(socket?.status),
+                accountId,
                 serverMuted: Boolean(socket?.serverMuted),
                 serverDeafened: Boolean(socket?.serverDeafened),
                 vpn: Boolean(member.onVpn),
@@ -1175,7 +1176,7 @@ function closeSession(token) {
   broadcast(room, { type: "peer-left", id: session.id });
   if (room.network?.enabled)
     broadcast(room, {
-      type: "sala:rede:estado",
+      type: "room:network:state",
       code: room.code,
       ...publicNetwork(room),
     });
@@ -1207,7 +1208,7 @@ function leaveRoom(socket, { announce = true } = {}) {
   broadcast(room, { type: "peer-left", id: socket.id });
   if (room.network?.enabled)
     broadcast(room, {
-      type: "sala:rede:estado",
+      type: "room:network:state",
       code: room.code,
       ...publicNetwork(room),
     });
@@ -1221,27 +1222,66 @@ function broadcast(room, message, exceptId = null) {
     if (member.id !== exceptId) send(member.socket, message);
 }
 
+const wireRole = (role) =>
+  role && {
+    id: role.id,
+    name: role.nome,
+    color: role.cor,
+    position: role.position ?? role.posicao ?? 0,
+    permissions: role.permissoes ?? role.permissions ?? [],
+    system: Boolean(role.sistema ?? role.system),
+    ...(role.dono || role.owner ? { owner: true } : {}),
+  };
+
+const wireMember = (member) => ({
+  accountId: member.contaId,
+  userName: member.usuario,
+  displayName: member.exibicao ?? member.usuario,
+  email: member.email ?? null,
+  owner: Boolean(member.dono),
+  avatar: member.avatar ?? null,
+  avatarMime: member.avatarMime ?? null,
+  roles: (member.cargos ?? []).map(wireRole).filter(Boolean),
+});
+
+const wireCatalog = ROOM_PERMISSIONS.map((item) => ({
+  key: item.chave,
+  label: item.rotulo,
+  description: item.descricao,
+  category: item.categoria,
+}));
+
+const WIRE_STATUS = {
+  disponivel: "online",
+  ausente: "away",
+  ocupado: "busy",
+  invisivel: "invisible",
+};
+const wireStatus = (status) => WIRE_STATUS[status] ?? status ?? "online";
+
 /** One member as the stage and the room list see it. */
 function peerPublic(member) {
   const socket = member?.socket;
   const contaId = member?.contaId ?? socket?.conta?.id ?? null;
+  const role = accounts?.mainRoleOf(contaId) ?? null;
   return {
     id: member.id,
-    name: member.name || socket?.conta?.usuario || socket?.name || "",
+    userName: socket?.conta?.usuario ?? socket?.name ?? "",
+    displayName: member.name || socket?.conta?.usuario || socket?.name || "",
+    accountId: contaId,
     account: Boolean(member.account),
     muted: Boolean(member.muted),
     screenSharing: Boolean(member.screenSharing),
     deafened: Boolean(member.deafened),
     camera: Boolean(member.camera),
-    cargo: accounts?.mainRoleOf(contaId) ?? null,
-    cargos: accounts?.rolesOf?.(contaId) ?? [],
+    owner: Boolean(role?.dono),
+    role: wireRole(role) ?? null,
+    roles: (accounts?.rolesOf?.(contaId) ?? []).map(wireRole).filter(Boolean),
     avatar: avatarOf(socket),
     avatarMime: avatarMimeOf(socket),
-    status: socket?.status ?? "disponivel",
+    status: wireStatus(socket?.status),
     bot: Boolean(socket?.bot),
-    botoes: buttonsOf(socket),
-    contaId,
-    usuario: socket?.conta?.usuario ?? socket?.name ?? "",
+    buttons: buttonsOf(socket),
     serverMuted: Boolean(socket?.serverMuted),
     serverDeafened: Boolean(socket?.serverDeafened),
     vpn: Boolean(member?.onVpn),
@@ -1262,13 +1302,13 @@ function sendNetworkCredentials(socket, room) {
   if (!canInRoomFor(socket, "usar_rede", room.code)) return;
   const credentials = networkCredentials(room);
   if (credentials)
-    send(socket, { type: "sala:rede:credenciais", ...credentials });
+    send(socket, { type: "room:network:credentials", ...credentials });
 }
 
 function broadcastRoomNetwork(room) {
   if (!room?.network) return;
   broadcast(room, {
-    type: "sala:rede:estado",
+    type: "room:network:state",
     code: room.code,
     ...publicNetwork(room),
   });
@@ -1282,35 +1322,35 @@ function setRoomNetwork(socket, message) {
     });
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
-    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+    return send(socket, { type: "room:error", message: "Sala não encontrada." });
   if (
     !canManageRoom(socket, room) &&
     !canInRoomFor(socket, "gerenciar_rede", room.code)
   )
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Você não pode gerenciar a LAN virtual desta sala.",
     });
   if (room.tipo === "texto")
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Só salas de voz podem ter LAN virtual.",
     });
 
-  const enabled = Boolean(message.ativo);
+  const enabled = Boolean(message.enabled);
   const capacity = normalizeCapacity(
-    message.capacidade,
+    message.capacity,
     room.network?.capacity ?? VPN_DEFAULT_CAPACITY,
   );
   if (enabled) {
     const connected = countConnected(room);
     if (capacity < connected)
       return send(socket, {
-        type: "sala:erro",
+        type: "room:error",
         code: room.code,
-        rede: true,
+        network: true,
         message: `O limite não pode ser menor que as ${connected} pessoas conectadas à VPN.`,
       });
   }
@@ -1358,23 +1398,23 @@ function joinRoomNetwork(socket, message) {
   if (!room) return;
   if (message.code && text(message.code, 8).toUpperCase() !== room.code) return;
   if (!room.network?.enabled) {
-    send(socket, { type: "sala:rede:estado", code: room.code, ...publicNetwork(room) });
+    send(socket, { type: "room:network:state", code: room.code, ...publicNetwork(room) });
     return;
   }
   if (!canInRoomFor(socket, "usar_rede", room.code))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
-      rede: true,
+      network: true,
       message: "Você não pode usar a LAN virtual desta sala.",
     });
   const member = room.members.get(socket.id);
   if (!member) return;
   if (!hasVpnSpace(room, member))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
-      rede: true,
+      network: true,
       message: `A VPN desta sala está cheia (${countConnected(room)}/${room.network.capacity}).`,
     });
   sendNetworkCredentials(socket, room);
@@ -1385,7 +1425,7 @@ function updateNetworkConnection(socket, message) {
   const room = rooms.get(socket.roomCode);
   const member = room?.members.get(socket.id);
   if (!member) return;
-  const connected = Boolean(message.conectado ?? message.conectados);
+  const connected = Boolean(message.connected);
 
   // Two people may race for the last slot: the report is the authoritative
   // point, even though the credentials were handed out after a capacity check.
@@ -1395,9 +1435,9 @@ function updateNetworkConnection(socket, message) {
     member.vpnIp = null;
     socket.onVpn = false;
     send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
-      rede: true,
+      network: true,
       message: `A VPN desta sala está cheia (${countConnected(room)}/${room.network.capacity}).`,
     });
     if (had) {
@@ -1426,7 +1466,7 @@ function updateNetworkConnection(socket, message) {
 }
 
 function createRoom(socket, chatMessage = {}) {
-  const name = cleanRoomName(chatMessage.name) || "Nova sala";
+  const name = cleanRoomName(chatMessage.roomName ?? chatMessage.name) || "Nova sala";
   const typedCode = roomCode(chatMessage.code);
   const providedCode = Boolean(typedCode);
 
@@ -1459,9 +1499,9 @@ function createRoom(socket, chatMessage = {}) {
   // A local (desktop) server has no accounts: there is nobody to enforce the
   // room limit, so VPN requests are ignored instead of becoming a half-working
   // tunnel. Deployed servers report `vpn: true` and the client shows the option.
-  const wantsVpn = Boolean(accounts) && kind === "voz" && Boolean(chatMessage.vpn?.ativo);
+  const wantsVpn = Boolean(accounts) && kind === "voz" && Boolean(chatMessage.vpn?.enabled);
   const vpnCapacity = normalizeCapacity(
-    chatMessage.vpn?.capacidade,
+    chatMessage.vpn?.capacity,
     VPN_DEFAULT_CAPACITY,
   );
   // A text room is a channel: nobody "joins" it, so there is no temporary room.
@@ -1523,10 +1563,10 @@ function createRoom(socket, chatMessage = {}) {
   send(socket, {
     type: "room-created",
     code,
-    name: name,
-    tipo: kind,
-    protegida: Boolean(cleanValue),
-    temporaria: temporary,
+    roomName: name,
+    kind: kind === "texto" ? "text" : "voice",
+    protected: Boolean(cleanValue),
+    temporary,
     vpn: publicNetwork(room),
   });
   // The creator already has the room at hand: for voice, they join it; for text,
@@ -1564,9 +1604,9 @@ function joinRoom(socket, code, password, moved = false) {
     const wrong = password !== undefined && password !== null && password !== "";
     if (wrong) log.warning("sala", `wrong password in room ${room.code}: ${socket.name}`, { sala: room.code, ip: socket.ip });
     return send(socket, {
-      type: "senha-necessaria",
+      type: "password-required",
       code: room.code,
-      tentativaErrada: wrong,
+      wrongAttempt: wrong,
     });
   }
   // An @all/role/account exception can close the room — including for a guest,
@@ -1577,14 +1617,14 @@ function joinRoom(socket, code, password, moved = false) {
       ip: socket.ip,
     });
     return send(socket, {
-      type: "acesso-negado",
+      type: "access-denied",
       code: room.code,
       message: "Você não tem acesso a esta sala.",
     });
   }
   if (!canInRoomFor(socket, "conectar", room.code))
     return send(socket, {
-      type: "acesso-negado",
+      type: "access-denied",
       code: room.code,
       message: "Você não pode entrar nesta chamada.",
     });
@@ -1632,26 +1672,26 @@ function joinRoom(socket, code, password, moved = false) {
   });
   send(socket, {
     type: "room-joined",
-    ...(moved ? { movido: true } : {}),
+    ...(moved ? { moved: true } : {}),
     room: {
       code: room.code,
-      name: room.name,
+      roomName: room.name,
       description: room.description,
       icon: room.icon,
-      tipo: room.tipo === "texto" ? "texto" : "voz",
-      protegida: Boolean(room.senha),
+      kind: room.tipo === "texto" ? "text" : "voice",
+      protected: Boolean(room.senha),
       vpn: publicNetwork(room),
-      podeConversar: canInRoomFor(socket, "conversar", room.code),
-      podeAnexar: canInRoomFor(socket, "anexar_arquivos", room.code),
-      podeLer: canInRoomFor(socket, "ler_historico", room.code),
-      podeFalar: canInRoomFor(socket, "falar", room.code),
-      podeCamera: canInRoomFor(socket, "ligar_camera", room.code),
-      podeTela: canInRoomFor(socket, "compartilhar_tela", room.code),
-      podeEfeitos: canInRoomFor(socket, "usar_efeitos", room.code),
-      podeApagar: canDeleteMessages(socket, room.code),
-      podeFixar: canPinMessages(socket, room.code),
-      gerenciar: canManageRoom(socket, room),
-      podeGerenciarRede:
+      canChat: canInRoomFor(socket, "conversar", room.code),
+      canAttach: canInRoomFor(socket, "anexar_arquivos", room.code),
+      canReadHistory: canInRoomFor(socket, "ler_historico", room.code),
+      canSpeak: canInRoomFor(socket, "falar", room.code),
+      canCamera: canInRoomFor(socket, "ligar_camera", room.code),
+      canShareScreen: canInRoomFor(socket, "compartilhar_tela", room.code),
+      canUseEffects: canInRoomFor(socket, "usar_efeitos", room.code),
+      canDeleteMessages: canDeleteMessages(socket, room.code),
+      canPin: canPinMessages(socket, room.code),
+      manage: canManageRoom(socket, room),
+      canManageNetwork:
         canManageRoom(socket, room) ||
         canInRoomFor(socket, "gerenciar_rede", room.code),
     },
@@ -1677,26 +1717,7 @@ function updateMember(socket, values) {
     room,
     {
       type: "peer-updated",
-      peer: {
-        id: member.id,
-        name: member.name || member.socket?.name || member.contaId || "",
-        account: member.account,
-        muted: member.muted,
-        screenSharing: member.screenSharing,
-        deafened: member.deafened,
-        camera: Boolean(member.camera),
-        cargo: accounts?.mainRoleOf(member.socket?.conta?.id) ?? null,
-        cargos: accounts?.rolesOf?.(member.socket?.conta?.id) ?? [],
-        avatar: avatarOf(member.socket),
-        avatarMime: avatarMimeOf(member.socket),
-        status: member.socket?.status ?? "disponivel",
-        bot: Boolean(member.socket?.bot),
-        botoes: buttonsOf(member.socket),
-        contaId: member.contaId ?? null,
-        usuario: member.socket?.conta?.usuario ?? member.name ?? "",
-        serverMuted: Boolean(member.socket?.serverMuted),
-        serverDeafened: Boolean(member.socket?.serverDeafened),
-      },
+      peer: peerPublic(member),
     },
     socket.id,
   );
@@ -1729,11 +1750,11 @@ async function roomPeople(room) {
   for (const client of sockets.values()) {
     if (client.conta?.id) {
       online.add(client.conta.id);
-      statusByAccount.set(client.conta.id, client.status ?? "disponivel");
+      statusByAccount.set(client.conta.id, wireStatus(client.status));
     }
     if (client.user?.id) {
       online.add(client.user.id);
-      statusByAccount.set(client.user.id, client.status ?? "disponivel");
+      statusByAccount.set(client.user.id, wireStatus(client.status));
     }
   }
   const note = (person) => {
@@ -1773,7 +1794,7 @@ async function roomPeople(room) {
         avatarMime: avatarMimeOf(view),
         online: online.has(accountId),
         status: online.has(accountId)
-          ? (statusByAccount.get(accountId) ?? "disponivel")
+          ? (statusByAccount.get(accountId) ?? "online")
           : null,
         serverMuted: Boolean(view?.serverMuted),
         serverDeafened: Boolean(view?.serverDeafened),
@@ -1786,7 +1807,7 @@ async function roomPeople(room) {
         usuario: client.name,
         visitante: true,
         online: true,
-        status: client.status ?? "disponivel",
+        status: wireStatus(client.status),
         serverMuted: Boolean(client.serverMuted),
         serverDeafened: Boolean(client.serverDeafened),
         avatar: avatarOf(client),
@@ -1804,7 +1825,7 @@ async function roomPeople(room) {
         exibicao: user.exibicao ?? user.username,
         online: online.has(user.id),
         status: online.has(user.id)
-          ? (statusByAccount.get(user.id) ?? "disponivel")
+          ? (statusByAccount.get(user.id) ?? "online")
           : null,
         serverMuted: Boolean(view?.serverMuted),
         serverDeafened: Boolean(view?.serverDeafened),
@@ -1818,7 +1839,7 @@ async function roomPeople(room) {
         usuario: client.name,
         visitante: true,
         online: true,
-        status: client.status ?? "disponivel",
+        status: wireStatus(client.status),
         serverMuted: Boolean(client.serverMuted),
         serverDeafened: Boolean(client.serverDeafened),
         avatar: avatarOf(client),
@@ -1830,13 +1851,15 @@ async function roomPeople(room) {
   // Online people first: the list is for seeing who you can talk to.
   // Invisible is still connected, but appears in the offline group.
   const visibleOnline = (person) =>
-    person.online && person.status !== "invisivel";
+    person.online && wireStatus(person.status) !== "invisible";
   const visibleName = (person) => person.exibicao ?? person.usuario;
-  return people.sort(
-    (a, b) =>
-      Number(visibleOnline(b)) - Number(visibleOnline(a)) ||
-      visibleName(a).localeCompare(visibleName(b), "pt-BR"),
-  );
+  return people
+    .sort(
+      (a, b) =>
+        Number(visibleOnline(b)) - Number(visibleOnline(a)) ||
+        visibleName(a).localeCompare(visibleName(b), "pt-BR"),
+    )
+    .map(publicPerson);
 }
 
 /**
@@ -1850,11 +1873,11 @@ async function serverPeople() {
   for (const client of sockets.values()) {
     if (client.conta?.id) {
       online.add(client.conta.id);
-      statusByAccount.set(client.conta.id, client.status ?? "disponivel");
+      statusByAccount.set(client.conta.id, wireStatus(client.status));
     }
     if (client.user?.id) {
       online.add(client.user.id);
-      statusByAccount.set(client.user.id, client.status ?? "disponivel");
+      statusByAccount.set(client.user.id, wireStatus(client.status));
     }
   }
 
@@ -1890,7 +1913,7 @@ async function serverPeople() {
         avatarMime: avatarMimeOf(view),
         online: online.has(contaId),
         status: online.has(contaId)
-          ? (statusByAccount.get(contaId) ?? "disponivel")
+          ? (statusByAccount.get(contaId) ?? "online")
           : null,
         serverMuted: Boolean(view?.serverMuted),
         serverDeafened: Boolean(view?.serverDeafened),
@@ -1905,7 +1928,7 @@ async function serverPeople() {
         exibicao: user.exibicao ?? user.username,
         online: online.has(user.id),
         status: online.has(user.id)
-          ? (statusByAccount.get(user.id) ?? "disponivel")
+          ? (statusByAccount.get(user.id) ?? "online")
           : null,
         serverMuted: Boolean(view?.serverMuted),
         serverDeafened: Boolean(view?.serverDeafened),
@@ -1921,7 +1944,7 @@ async function serverPeople() {
       usuario: client.name,
       visitante: true,
       online: true,
-      status: client.status ?? "disponivel",
+      status: wireStatus(client.status),
       serverMuted: Boolean(client.serverMuted),
       serverDeafened: Boolean(client.serverDeafened),
       avatar: avatarOf(client),
@@ -1930,7 +1953,7 @@ async function serverPeople() {
   }
 
   const visibleOnline = (person) =>
-    person.online && person.status !== "invisivel";
+    person.online && wireStatus(person.status) !== "invisible";
   const visibleName = (person) => person.exibicao ?? person.usuario;
   return people.sort(
     (a, b) =>
@@ -1939,21 +1962,41 @@ async function serverPeople() {
   );
 }
 
+/** Domain person → the canonical English person the client sees. */
+function publicPerson(person) {
+  return {
+    accountId: person.contaId ?? null,
+    userName: person.usuario ?? "",
+    displayName: person.exibicao ?? person.usuario ?? "",
+    owner: Boolean(person.dono),
+    role: wireRole(person.cargo),
+    roles: (person.cargos ?? []).map(wireRole).filter(Boolean),
+    guest: Boolean(person.visitante),
+    bot: Boolean(person.bot),
+    online: Boolean(person.online),
+    status: person.status ? wireStatus(person.status) : null,
+    avatar: person.avatar ?? null,
+    avatarMime: person.avatarMime ?? null,
+    serverMuted: Boolean(person.serverMuted),
+    serverDeafened: Boolean(person.serverDeafened),
+  };
+}
+
 async function sendServerPeople(socket) {
   socket.receivesServerPeople = true;
   try {
     send(socket, {
-      type: "sala:pessoas",
+      type: "room:people",
       code: "",
-      pessoas: await serverPeople(),
+      people: await serverPeople(),
     });
   } catch (cause) {
     console.error("[room] server people:", cause);
     send(socket, {
-      type: "sala:pessoas",
+      type: "room:people",
       code: "",
-      pessoas: [],
-      erro: "Não consegui listar as pessoas do servidor.",
+      people: [],
+      error: "Não consegui listar as pessoas do servidor.",
     });
   }
 }
@@ -1968,26 +2011,26 @@ async function sendPeople(socket, message) {
   const room = rooms.get(code);
   if (!room || !canInRoomFor(socket, "acessar", room.code))
     return send(socket, {
-      type: "sala:pessoas",
+      type: "room:people",
       code,
-      pessoas: [],
-      erro: "Você não enxerga esta sala.",
+      people: [],
+      error: "Você não enxerga esta sala.",
     });
   socket.peopleRooms ??= new Set();
   socket.peopleRooms.add(room.code);
   try {
     send(socket, {
-      type: "sala:pessoas",
+      type: "room:people",
       code: room.code,
-      pessoas: await roomPeople(room),
+      people: await roomPeople(room),
     });
   } catch (cause) {
     console.error("[room] people:", cause);
     send(socket, {
-      type: "sala:pessoas",
+      type: "room:people",
       code: room.code,
-      pessoas: [],
-      erro: "Não consegui listar quem vê esta sala.",
+      people: [],
+      error: "Não consegui listar quem vê esta sala.",
     });
   }
 }
@@ -2025,7 +2068,7 @@ async function announcePeople() {
     }
     if (version !== peopleAnnouncement) return;
     for (const client of clientList)
-      send(client, { type: "sala:pessoas", code: roomCode, pessoas: people });
+      send(client, { type: "room:people", code: roomCode, people });
   }
 
   const serverClients = [...sockets.values()].filter(
@@ -2041,7 +2084,7 @@ async function announcePeople() {
     }
     if (version !== peopleAnnouncement) return;
     for (const client of serverClients)
-      send(client, { type: "sala:pessoas", code: "", pessoas: people });
+      send(client, { type: "room:people", code: "", people });
   }
 }
 
@@ -2384,33 +2427,33 @@ function canEditGroups(socket) {
  * `room-joined` and dismantles the old WebRTC peers itself.
  */
 async function moveMember(socket, message) {
-  const targetId = text(message.para, 64);
+  const targetId = text(message.to, 64);
   // Bots live as virtual sockets (member id `bot:<id>`), outside the real socket map.
   let target = sockets.get(targetId) ?? null;
   if (!target) target = bots?.socketOf?.(targetId) ?? null;
   if (!target || !target.roomCode)
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       message: "Participante não está em uma chamada.",
     });
   // Everyone can move themselves; moving another person needs the role permission.
   if (target !== socket && !canMoveMembers(socket))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       message: "Você não tem permissão para mover membros.",
     });
   const bot = Boolean(target.bot || target.conta?.bot);
-  const code = text(message.sala, 8).toUpperCase();
+  const code = text(message.room, 8).toUpperCase();
   const destination = rooms.get(code);
   if (!destination || destination.tipo === "texto")
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       message: "Sala de voz de destino não encontrada.",
     });
   if (target.roomCode === code) return;
   if (destination.senha && !bot)
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       message: "A sala de destino tem senha; não é possível mover para ela.",
     });
   if (
@@ -2418,7 +2461,7 @@ async function moveMember(socket, message) {
     !canInRoomFor(target, "conectar", code)
   )
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       message: "A pessoa não pode entrar na sala de destino.",
     });
   const name = target.name;
@@ -2427,17 +2470,17 @@ async function moveMember(socket, message) {
     const result = await bots?.moveVoice?.(target.id, code);
     if (!result?.ok)
       return send(socket, {
-        type: "sala:erro",
+        type: "room:error",
         message: result?.erro || "Não consegui mover o bot.",
       });
   } else {
     joinRoom(target, code, undefined, true);
   }
   send(socket, {
-    type: "membro-movido",
+    type: "member:moved",
     id: target.id,
-    sala: code,
-    nome: name,
+    room: code,
+    name,
   });
   log.info("sala", `${socket.name} moved ${name} to ${code}`, {
     from: socket.roomCode,
@@ -2732,6 +2775,32 @@ async function moderateUser(socket, message) {
   );
 }
 
+function wireLayout(layout) {
+  if (!layout) return null;
+  return {
+    groups: (layout.grupos ?? []).map((group) => ({
+      id: group.id,
+      groupName: group.nome,
+      rooms: group.salas ?? [],
+      ...(group.permissoes ? { permissions: group.permissoes } : {}),
+    })),
+    loose: layout.soltas ?? [],
+  };
+}
+
+function internalLayout(layout) {
+  if (!layout) return null;
+  return {
+    grupos: (layout.groups ?? []).map((group) => ({
+      id: group.id,
+      nome: group.groupName,
+      salas: group.rooms ?? [],
+      ...(group.permissions ? { permissoes: group.permissions } : {}),
+    })),
+    soltas: layout.loose ?? [],
+  };
+}
+
 function sendGroups(socket) {
   if (!socket?.name) return;
   const canEdit = canEditGroups(socket);
@@ -2744,7 +2813,7 @@ function sendGroups(socket) {
           soltas: roomGroups.soltas,
         }
       : roomGroups;
-  send(socket, { type: "sala:grupos", layout, podeEditar: canEdit });
+  send(socket, { type: "room:groups", layout: wireLayout(layout), canEdit });
 }
 
 /** New layout for everyone — each with their own `podeEditar`. */
@@ -2759,12 +2828,12 @@ function announceGroups() {
 function setGroups(socket, message) {
   if (!canEditGroups(socket))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       message: "Só o Dono ou um Administrador organiza os grupos de salas.",
     });
   // Each group's permissions come along; if an older client does not send them,
   // the ones already stored remain valid.
-  roomGroups = cleanLayout(message.layout, roomGroups?.grupos);
+  roomGroups = cleanLayout(internalLayout(message.layout), roomGroups?.grupos);
   saveLayoutToDatabase();
   log.info("sala", `${socket.name} organized the room groups`);
   announceGroups();
@@ -2800,30 +2869,30 @@ function withPermissions(group, permissions) {
 async function sendGroupPermissions(socket, message) {
   if (!canEditGroups(socket))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       message: "Só o Dono ou um Administrador mexe nas permissões dos grupos.",
     });
-  const group = findGroup(message?.grupoId);
+  const group = findGroup(message?.groupId);
   if (!group)
-    return send(socket, { type: "sala:erro", message: "Grupo não encontrado." });
+    return send(socket, { type: "room:error", message: "Grupo não encontrado." });
   try {
     const [roleList, memberList] = await Promise.all([
       accounts?.publicRoles?.() ?? [],
       accounts?.publicMembers?.() ?? [],
     ]);
     send(socket, {
-      type: "sala:grupo:permissoes",
-      grupoId: group.id,
-      nome: group.nome,
-      permissoes: group.permissoes ?? {},
-      catalogo: ROOM_PERMISSIONS,
-      cargos: roleList,
-      membros: memberList,
+      type: "room:group:permissions",
+      groupId: group.id,
+      name: group.nome,
+      permissions: group.permissoes ?? {},
+      catalog: wireCatalog,
+      roles: roleList.map(wireRole).filter(Boolean),
+      members: memberList.map(wireMember),
     });
   } catch (cause) {
     console.error("[room] group permissions:", cause);
     send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       message: "Não consegui ler as permissões deste grupo.",
     });
   }
@@ -2837,21 +2906,21 @@ async function sendGroupPermissions(socket, message) {
 function setGroupPermission(socket, message) {
   if (!canEditGroups(socket))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       message: "Só o Dono ou um Administrador mexe nas permissões dos grupos.",
     });
-  const group = findGroup(message?.grupoId);
+  const group = findGroup(message?.groupId);
   if (!group)
-    return send(socket, { type: "sala:erro", message: "Grupo não encontrado." });
+    return send(socket, { type: "room:error", message: "Grupo não encontrado." });
 
-  const key = String(message.chave ?? "");
+  const key = String(message.key ?? "");
   if (!ROOM_KEYS.includes(key))
-    return send(socket, { type: "sala:erro", message: "Permissão desconhecida." });
-  const target = String(message.alvo ?? "");
+    return send(socket, { type: "room:error", message: "Permissão desconhecida." });
+  const target = String(message.target ?? "");
   if (!validTarget(target))
-    return send(socket, { type: "sala:erro", message: "Alvo desconhecido." });
+    return send(socket, { type: "room:error", message: "Alvo desconhecido." });
 
-  const value = readValue(message.valor);
+  const value = readValue(message.value);
   const nextList = { ...(group.permissoes ?? {}) };
   const ofTarget = { ...(nextList[target] ?? {}) };
   if (value) ofTarget[key] = value;
@@ -2875,7 +2944,7 @@ function setGroupPermission(socket, message) {
   removeLostAccess();
   announceGroups();
   announceRooms();
-  void sendGroupPermissions(socket, { grupoId: group.id });
+  void sendGroupPermissions(socket, { groupId: group.id });
 }
 
 /**
@@ -2885,18 +2954,18 @@ function setGroupPermission(socket, message) {
 function setRoomInheritance(socket, message) {
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
-    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+    return send(socket, { type: "room:error", message: "Sala não encontrada." });
   if (!canManagePermissions(socket, room))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Você não pode mudar as permissões desta sala.",
     });
 
-  const inherit = Boolean(message.herdar);
+  const inherit = Boolean(message.inherit);
   if (inherit && !groupOfRoom(roomGroups, room.code))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Esta sala não está em nenhum grupo para herdar.",
     });
@@ -2934,7 +3003,7 @@ function removeLostAccess(code = null) {
     if (code && client.roomCode !== code) continue;
     if (canInRoomFor(client, "acessar", client.roomCode)) continue;
     send(client, {
-      type: "acesso-removido",
+      type: "access-removed",
       code: client.roomCode,
       message: "Seu acesso a esta sala foi removido.",
     });
@@ -2951,10 +3020,10 @@ function removeLostAccess(code = null) {
 async function sendRoomPermissions(socket, code) {
   const room = rooms.get(text(code, 8).toUpperCase());
   if (!room)
-    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+    return send(socket, { type: "room:error", message: "Sala não encontrada." });
   if (!canManagePermissions(socket, room))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Você não pode gerenciar as permissões desta sala.",
     });
@@ -2965,21 +3034,27 @@ async function sendRoomPermissions(socket, code) {
     ]);
     const group = groupOfRoom(roomGroups, room.code);
     send(socket, {
-      type: "sala:permissoes",
+      type: "room:permissions",
       code: room.code,
-      permanente: Boolean(room.permanente),
+      permanent: Boolean(room.permanente),
       // The room's own exceptions — inheritance is a layer on top, not a copy.
-      permissoes: room.permissoes ?? {},
-      herdaGrupo: Boolean(room.herdaGrupo),
-      grupo: group ? { id: group.id, nome: group.nome, permissoes: group.permissoes ?? {} } : null,
-      catalogo: ROOM_PERMISSIONS,
-      cargos: roleList,
-      membros: memberList,
+      permissions: room.permissoes ?? {},
+      inheritsGroup: Boolean(room.herdaGrupo),
+      group: group
+        ? {
+            id: group.id,
+            name: group.nome,
+            permissions: group.permissoes ?? {},
+          }
+        : null,
+      catalog: wireCatalog,
+      roles: roleList.map(wireRole).filter(Boolean),
+      members: memberList.map(wireMember),
     });
   } catch (cause) {
     console.error("[room] permissions:", cause);
     send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Não consegui ler as permissões desta sala.",
     });
@@ -2994,29 +3069,29 @@ async function sendRoomPermissions(socket, code) {
 function setRoomPermission(socket, message) {
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
-    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+    return send(socket, { type: "room:error", message: "Sala não encontrada." });
   if (!canManagePermissions(socket, room))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Você não pode gerenciar as permissões desta sala.",
     });
-  const key = String(message.chave ?? "");
+  const key = String(message.key ?? "");
   if (!ROOM_KEYS.includes(key))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Permissão desconhecida.",
     });
-  const target = String(message.alvo ?? "");
+  const target = String(message.target ?? "");
   if (!validTarget(target))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Alvo desconhecido.",
     });
 
-  const value = readValue(message.valor);
+  const value = readValue(message.value);
   const nextList = { ...(room.permissoes ?? {}) };
   const ofTarget = { ...(nextList[target] ?? {}) };
   if (value) ofTarget[key] = value;
@@ -3053,17 +3128,17 @@ function setRoomPermission(socket, message) {
 async function openTextRoom(socket, message, { passwordChecked = false } = {}) {
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
-    return send(socket, { type: "sala:erro", texto: true, message: "Sala não encontrada." });
+    return send(socket, { type: "room:error", text: true, message: "Sala não encontrada." });
   if (room.tipo !== "texto")
     return send(socket, {
-      type: "sala:erro",
-      texto: true,
+      type: "room:error",
+      text: true,
       code: room.code,
       message: "Essa sala é de voz: entre por ela.",
     });
   if (!canInRoomFor(socket, "acessar", room.code))
     return send(socket, {
-      type: "acesso-negado",
+      type: "access-denied",
       code: room.code,
       message: "Você não tem acesso a esta sala.",
     });
@@ -3076,16 +3151,16 @@ async function openTextRoom(socket, message, { passwordChecked = false } = {}) {
         ip: socket.ip,
       });
     return send(socket, {
-      type: "senha-necessaria",
+      type: "password-required",
       code: room.code,
-      tentativaErrada: wrong,
-      texto: true,
+      wrongAttempt: wrong,
+      text: true,
     });
   }
   if (!chat)
     return send(socket, {
-      type: "sala:erro",
-      texto: true,
+      type: "room:error",
+      text: true,
       code: room.code,
       message: "O chat não está disponível neste servidor.",
     });
@@ -3094,8 +3169,8 @@ async function openTextRoom(socket, message, { passwordChecked = false } = {}) {
   } catch (cause) {
     console.error("[room] open text room:", cause);
     return send(socket, {
-      type: "sala:erro",
-      texto: true,
+      type: "room:error",
+      text: true,
       code: room.code,
       message: "Não consegui abrir o chat desta sala.",
     });
@@ -3105,22 +3180,22 @@ async function openTextRoom(socket, message, { passwordChecked = false } = {}) {
     id: socket.id,
   });
   send(socket, {
-    type: "sala-aberta",
+    type: "room:opened",
     code: room.code,
-    name: room.name,
+    roomName: room.name,
     description: room.description,
     icon: room.icon,
-    tipo: "texto",
-    podeConversar: canInRoomFor(socket, "conversar", room.code),
-    podeAnexar: canInRoomFor(socket, "anexar_arquivos", room.code),
-    podeLer: canInRoomFor(socket, "ler_historico", room.code),
-    podeFalar: canInRoomFor(socket, "falar", room.code),
-    podeCamera: canInRoomFor(socket, "ligar_camera", room.code),
-    podeTela: canInRoomFor(socket, "compartilhar_tela", room.code),
-    podeEfeitos: canInRoomFor(socket, "usar_efeitos", room.code),
-    podeApagar: canDeleteMessages(socket, room.code),
-    podeFixar: canPinMessages(socket, room.code),
-    gerenciar: canManageRoom(socket, room),
+    kind: "text",
+    canChat: canInRoomFor(socket, "conversar", room.code),
+    canAttach: canInRoomFor(socket, "anexar_arquivos", room.code),
+    canReadHistory: canInRoomFor(socket, "ler_historico", room.code),
+    canSpeak: canInRoomFor(socket, "falar", room.code),
+    canCamera: canInRoomFor(socket, "ligar_camera", room.code),
+    canShareScreen: canInRoomFor(socket, "compartilhar_tela", room.code),
+    canUseEffects: canInRoomFor(socket, "usar_efeitos", room.code),
+    canDeleteMessages: canDeleteMessages(socket, room.code),
+    canPin: canPinMessages(socket, room.code),
+    manage: canManageRoom(socket, room),
   });
 }
 
@@ -3131,16 +3206,16 @@ async function openTextRoom(socket, message, { passwordChecked = false } = {}) {
 function deleteRoom(socket, message) {
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
-    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+    return send(socket, { type: "room:error", message: "Sala não encontrada." });
   if (!canManageRoom(socket, room))
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "Você não pode apagar esta sala.",
     });
   if (room.permanente)
     return send(socket, {
-      type: "sala:erro",
+      type: "room:error",
       code: room.code,
       message: "As salas padrão não podem ser apagadas.",
     });
@@ -3148,7 +3223,7 @@ function deleteRoom(socket, message) {
   for (const client of [...sockets.values()]) {
     if (client.roomCode !== room.code) continue;
     send(client, {
-      type: "sala-apagada",
+      type: "room-deleted",
       code: room.code,
       message: "Esta sala foi apagada.",
     });
@@ -3158,7 +3233,7 @@ function deleteRoom(socket, message) {
   // Whoever deletes a text room is not inside it (it is a channel): the confirmation
   // notice goes straight to the requester.
   if (socket.roomCode !== room.code)
-    send(socket, { type: "sala-apagada", code: room.code, message: "Esta sala foi apagada." });
+    send(socket, { type: "room-deleted", code: room.code, message: "Esta sala foi apagada." });
 
   removeRoom(room);
   log.info("sala", `${socket.name} deleted ${room.code}`, { sala: room.code });
@@ -3768,7 +3843,7 @@ async function handleConnection(socket, request) {
     deafened: false,
     camera: false,
   };
-  socket.status = "disponivel";
+  socket.status = "online";
   sockets.set(socket.id, socket);
   socket.on("error", (error) =>
     console.error("Socket error:", error.message),
@@ -3808,7 +3883,7 @@ async function handleConnection(socket, request) {
         if (await rejectBannedTag(socket, text(message.name, 20))) return;
       }
       if (!socket.presented) {
-        if (message.type !== "cliente")
+        if (message.type !== "client")
           return reject(
             socket,
             "Este servidor precisa de um cliente Vértice atualizado.",
@@ -3955,7 +4030,7 @@ async function handleClientMessage(socket, message) {
       socket.name = session.name;
       socket.user = session.user;
       socket.presence = session.presence;
-      socket.status = session.status ?? "disponivel";
+      socket.status = wireStatus(session.status);
       socket.avatar = session.avatar ?? null;
       socket.avatarMime = session.avatarMime ?? null;
       socket.roomCode = session.roomCode;
@@ -3974,29 +4049,29 @@ async function handleClientMessage(socket, message) {
       await accounts?.onResume(socket);
       const sessionProfile = sessionProfileOf(socket);
       send(socket, {
-        type: "retomado",
+        type: "resumed",
         id: socket.id,
         token: socket.token,
-        name: socket.name,
+        userName: socket.name,
         account: Boolean(socket.user),
-        ...(sessionProfile ? { perfil: sessionProfile } : {}),
+        ...(sessionProfile ? { profile: sessionProfile } : {}),
         room: {
           code: room.code,
-          name: room.name,
+          roomName: room.name,
           description: room.description,
           icon: room.icon,
-          tipo: room.tipo === "texto" ? "texto" : "voz",
-          protegida: Boolean(room.senha),
-          podeConversar: canInRoomFor(socket, "conversar", room.code),
-          podeAnexar: canInRoomFor(socket, "anexar_arquivos", room.code),
-          podeLer: canInRoomFor(socket, "ler_historico", room.code),
-          podeFalar: canInRoomFor(socket, "falar", room.code),
-          podeCamera: canInRoomFor(socket, "ligar_camera", room.code),
-          podeTela: canInRoomFor(socket, "compartilhar_tela", room.code),
-          podeEfeitos: canInRoomFor(socket, "usar_efeitos", room.code),
-          podeApagar: canDeleteMessages(socket, room.code),
-          podeFixar: canPinMessages(socket, room.code),
-          gerenciar: canManageRoom(socket, room),
+          kind: room.tipo === "texto" ? "text" : "voice",
+          protected: Boolean(room.senha),
+          canChat: canInRoomFor(socket, "conversar", room.code),
+          canAttach: canInRoomFor(socket, "anexar_arquivos", room.code),
+          canReadHistory: canInRoomFor(socket, "ler_historico", room.code),
+          canSpeak: canInRoomFor(socket, "falar", room.code),
+          canCamera: canInRoomFor(socket, "ligar_camera", room.code),
+          canShareScreen: canInRoomFor(socket, "compartilhar_tela", room.code),
+          canUseEffects: canInRoomFor(socket, "usar_efeitos", room.code),
+          canDeleteMessages: canDeleteMessages(socket, room.code),
+          canPin: canPinMessages(socket, room.code),
+          manage: canManageRoom(socket, room),
         },
         peers: roomSnapshot(room, socket),
       });
@@ -4263,51 +4338,64 @@ async function handleClientMessage(socket, message) {
     if (message.type === "create-room") return createRoom(socket, message);
     if (message.type === "join-room")
       return joinRoom(socket, message.code, message.password);
-    if (message.type === "sala:permissoes")
+    if (message.type === "room:permissions")
       return sendRoomPermissions(socket, message.code);
-    if (message.type === "sala:permissao")
+    if (message.type === "room:permission")
       return setRoomPermission(socket, message);
-    if (message.type === "sala:herdar") return setRoomInheritance(socket, message);
-    if (message.type === "sala:grupo:permissoes")
+    if (message.type === "room:inherit") return setRoomInheritance(socket, message);
+    if (message.type === "room:group:permissions")
       return sendGroupPermissions(socket, message);
-    if (message.type === "sala:grupo:permissao")
+    if (message.type === "room:group:permission")
       return setGroupPermission(socket, message);
-    if (message.type === "sala:apagar") return deleteRoom(socket, message);
-    if (message.type === "sala:rede:definir")
+    if (message.type === "room:delete") return deleteRoom(socket, message);
+    if (message.type === "room:network:set")
       return setRoomNetwork(socket, message);
-    if (message.type === "sala:rede:entrar")
+    if (message.type === "room:network:join")
       return joinRoomNetwork(socket, message);
-    if (message.type === "sala:rede:conexao")
+    if (message.type === "room:network:status")
       return updateNetworkConnection(socket, message);
-    if (message.type === "sala:abrir") return openTextRoom(socket, message);
-    if (message.type === "sala:grupos") return sendGroups(socket);
-    if (message.type === "sala:grupos:salvar") return setGroups(socket, message);
-    if (message.type === "sala:pessoas") return sendPeople(socket, message);
-    if (message.type === "pessoas:servidor") return sendServerPeople(socket);
+    if (message.type === "room:open") return openTextRoom(socket, message);
+    if (message.type === "room:groups") return sendGroups(socket);
+    if (message.type === "room:groups:save") return setGroups(socket, message);
+    if (message.type === "room:people") return sendPeople(socket, message);
+    if (message.type === "server:people") return sendServerPeople(socket);
     // Commands from bots that write to the channel — composer autocomplete. This is not
     // a permission check: anyone who can see the room can see its commands.
-    if (message.type === "sala:comandos") {
+    if (message.type === "room:commands") {
       const code = text(message.code, 8).toUpperCase();
       const room = rooms.get(code);
       if (!room || !canInRoomFor(socket, "acessar", room.code))
-        return send(socket, { type: "sala:comandos", code, bots: [] });
+        return send(socket, { type: "room:commands", code, bots: [] });
       const list = (await bots?.roomCommands?.(code)) ?? [];
-      return send(socket, { type: "sala:comandos", code, bots: list });
+      return send(socket, {
+        type: "room:commands",
+        code,
+        bots: list.map((bot) => ({
+          id: bot.id,
+          userName: bot.usuario,
+          displayName: bot.exibicao,
+          prefix: bot.prefixo ?? bot.prefix ?? null,
+          commands: (bot.comandos ?? []).map((command) => ({
+            commandName: command.nome,
+            ...(command.descricao ? { description: command.descricao } : {}),
+          })),
+        })),
+      });
     }
     // Clicking a button on a bot card becomes the `interaction.created` event in its
     // program. Only room members can click, and only a button the bot announced.
-    if (message.type === "bot:acao") {
-      const code = text(message.sala, 8).toUpperCase();
+    if (message.type === "bot:action") {
+      const code = text(message.room, 8).toUpperCase();
       const target = String(message.bot ?? "").replace(/^bot:/, "");
       const action = String(message.action ?? "");
       const respond = (ok, error) =>
         send(socket, {
-          type: "bot:acao:resultado",
+          type: "bot:action:result",
           bot: target,
-          sala: code,
-          action: action,
+          room: code,
+          action,
           ok,
-          ...(error ? { erro: error } : {}),
+          ...(error ? { error } : {}),
         });
       const room = rooms.get(code);
       if (!socket.name) return respond(false, "Entre com um nome antes.");
@@ -4360,7 +4448,7 @@ async function handleClientMessage(socket, message) {
       };
       if (code && !canInRoomFor(socket, "falar", code) && !asked.muted)
         send(socket, {
-          type: "sala:erro",
+          type: "room:error",
           code,
           message: "Você não pode falar nesta sala.",
         });
@@ -4373,12 +4461,13 @@ async function handleClientMessage(socket, message) {
       return;
     }
     if (message.type === "status") {
-      const list = ["disponivel", "ausente", "ocupado", "invisivel"];
+      const list = ["online", "away", "busy", "invisible"];
       socket.status = list.includes(message.status)
         ? message.status
-        : "disponivel";
+        : "online";
       if (socket.roomCode) updateMember(socket, { status: socket.status });
       announceRooms();
+      void announcePeople();
       return;
     }
     if (message.type === "signal") {
@@ -4398,7 +4487,7 @@ async function handleClientMessage(socket, message) {
       return;
     }
     if (message.type === "shake") return getAttention(socket, message);
-    if (message.type === "mover-membro") return moveMember(socket, message);
+    if (message.type === "move:member") return moveMember(socket, message);
     if (message.type === "moderacao:usuario")
       return void moderateUser(socket, message);
     if (message.type === "leave-room") return leaveRoom(socket);

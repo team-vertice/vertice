@@ -157,13 +157,13 @@ export function countConnected(room) {
 export function publicNetwork(room) {
   const network = room?.network;
   return {
-    ativo: Boolean(network?.enabled),
-    capacidade: network?.capacity ?? 0,
+    enabled: Boolean(network?.enabled),
+    capacity: network?.capacity ?? 0,
     provider: network?.provider ?? VPN_PROVIDER,
     // Same id the credentials carry. An already-connected client compares it
     // and reconnects when the server key (and therefore the relay room) changes.
     networkId: network?.networkId,
-    conectados: countConnected(room),
+    connected: countConnected(room),
   };
 }
 
@@ -188,7 +188,7 @@ export function networkCredentials(room) {
     code: room.code,
     provider: p.id,
     networkId: network.networkId,
-    capacidade: network.capacity,
+    capacity: network.capacity,
     secretMode,
     ...(p.server ? { server: p.server } : {}),
     ...(p.serverUdp ? { serverUdp: p.serverUdp } : {}),

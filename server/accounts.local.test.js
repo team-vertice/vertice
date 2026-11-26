@@ -47,7 +47,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocolo: 1, versao: "teste" });
   return { falar: speak, esperar, recebidas: received };
 }
 
@@ -92,11 +92,11 @@ describe("forced local mode", () => {
     const error = await c.esperar((m) => m.type === "conta:erro");
     assert.match(error.message, /Entre com uma conta/i);
 
-    c.falar({ type: "create-room", code: "TROCA", name: "Troca" });
+    c.falar({ type: "create-room", code: "TROCA", roomName: "Troca" });
     const created = await c.esperar(
       (m) => m.type === "room-created" && m.code === "TROCA",
     );
-    assert.equal(created.temporaria, true);
+    assert.equal(created.temporary, true);
   });
 });
 
@@ -156,9 +156,9 @@ describe("local avatars", () => {
         m.rooms.some(
           (room) =>
             room.code === "PATIO" &&
-            room.participantes?.some(
+            room.participants?.some(
               (person) =>
-                person.name === "com-foto" &&
+                person.displayName === "com-foto" &&
                 person.avatar === perfil.avatar,
             ),
         ),

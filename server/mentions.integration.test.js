@@ -79,7 +79,7 @@ async function client() {
     await new Promise((r) => setTimeout(r, ms));
     return !received.slice(start).some(teste);
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
   return {
     ws,
@@ -109,7 +109,7 @@ describe("a mention notifies wherever the person is", () => {
     bia = await registrar("bia");
     // Bia text room: only it opens. Ana stays out of it.
     bia.falar({ type: "create-room", code: MURAL, name: "Mural", kind: "texto" });
-    await bia.esperar((m) => m.type === "sala-aberta" && m.code === MURAL);
+    await bia.esperar((m) => m.type === "room:opened" && m.code === MURAL);
 
     // Ana enters another room (voice ESTUDIO), to prove that there is no need
     // being in the same room — not even the same type of room.
@@ -146,13 +146,13 @@ describe("a mention notifies wherever the person is", () => {
   it("whoever cannot see the room is not notified", async () => {
     // Ana's account is explicitly blocked from this room.
     bia.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: MURAL,
-      alvo: `conta:${ana.perfil.id}`,
-      chave: "acessar",
-      valor: "negar",
+      target: `conta:${ana.perfil.id}`,
+      key: "acessar",
+      value: "negar",
     });
-    await bia.esperar((m) => m.type === "sala:permissoes");
+    await bia.esperar((m) => m.type === "room:permissions");
 
     const start = ana.marco();
     bia.falar({ type: "chat:send", messageText: "@ana continua aí?" });
@@ -166,13 +166,13 @@ describe("a mention notifies wherever the person is", () => {
   it("whoever was blocked is notified again when access returns", async () => {
     const start = ana.marco();
     bia.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: MURAL,
-      alvo: `conta:${ana.perfil.id}`,
-      chave: "acessar",
-      valor: "permitir",
+      target: `conta:${ana.perfil.id}`,
+      key: "acessar",
+      value: "permitir",
     });
-    await bia.esperar((m) => m.type === "sala:permissoes");
+    await bia.esperar((m) => m.type === "room:permissions");
 
     bia.falar({ type: "chat:send", messageText: "@ana voltou" });
     await ana.esperarDepois((m) => m.type === "chat:mention", start);

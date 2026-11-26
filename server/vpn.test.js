@@ -137,11 +137,11 @@ describe("room virtual LAN", () => {
       { id: "b", socket: { id: "b" } },
     ]);
     assert.deepEqual(publicNetwork(room), {
-      ativo: true,
-      capacidade: 2,
+      enabled: true,
+      capacity: 2,
       provider: "nuvia",
       networkId: room.network.networkId,
-      conectados: 1,
+      connected: 1,
     });
     const row = networkForDatabase(room);
     assert.equal(row.roomCode, "PATIO");

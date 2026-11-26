@@ -53,7 +53,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -119,46 +119,46 @@ describe("permissions per room", () => {
 
   it("the creator sees the room and can manage permissions", async () => {
     const list = await owner.esperar(
-      (m) => m.type === "rooms" && m.rooms.some((s) => s.code === ROOM && s.gerenciar),
+      (m) => m.type === "rooms" && m.rooms.some((s) => s.code === ROOM && s.manage),
     );
     const room = list.rooms.find((s) => s.code === ROOM);
-    assert.equal(room.podeConversar, true);
+    assert.equal(room.canChat, true);
 
-    owner.falar({ type: "sala:permissoes", code: ROOM });
+    owner.falar({ type: "room:permissions", code: ROOM });
     const resposta = await owner.esperar(
-      (m) => m.type === "sala:permissoes" && m.code === ROOM,
+      (m) => m.type === "room:permissions" && m.code === ROOM,
     );
-    assert.deepEqual(resposta.permissoes, {});
-    assert.ok(resposta.cargos.some((role) => role.id === "membro"));
-    assert.ok(resposta.membros.some((member) => member.usuario === "marina"));
+    assert.deepEqual(resposta.permissions, {});
+    assert.ok(resposta.roles.some((role) => role.id === "membro"));
+    assert.ok(resposta.members.some((member) => member.userName === "marina"));
   });
 
   it("whoever does not manage the room cannot even read the exception map", async () => {
-    marina.falar({ type: "sala:permissoes", code: ROOM });
-    const error = await marina.esperar((m) => m.type === "sala:erro" && m.code === ROOM);
+    marina.falar({ type: "room:permissions", code: ROOM });
+    const error = await marina.esperar((m) => m.type === "room:error" && m.code === ROOM);
     assert.match(error.message, /não pode gerenciar/i);
   });
 
   it("@all deny locks the room for a member without an exception and for a guest", async () => {
     owner.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: ROOM,
-      alvo: "@all",
-      chave: "acessar",
-      valor: "negar",
+      target: "@all",
+      key: "acessar",
+      value: "negar",
     });
     await owner.esperar(
-      (m) => m.type === "sala:permissoes" && m.permissoes?.["@all"]?.acessar === "negar",
+      (m) => m.type === "room:permissions" && m.permissions?.["@all"]?.acessar === "negar",
     );
 
     marina.falar({ type: "join-room", code: ROOM });
     const negado = await marina.esperar(
-      (m) => m.type === "acesso-negado" && m.code === ROOM,
+      (m) => m.type === "access-denied" && m.code === ROOM,
     );
     assert.match(negado.message, /não tem acesso/i);
 
     visita.falar({ type: "join-room", code: ROOM });
-    await visita.esperar((m) => m.type === "acesso-negado" && m.code === ROOM);
+    await visita.esperar((m) => m.type === "access-denied" && m.code === ROOM);
     assert.ok(await marina.esperar((m) => foraDaLista(m, ROOM)));
     assert.ok(await visita.esperar((m) => foraDaLista(m, ROOM)));
 
@@ -170,16 +170,16 @@ describe("permissions per room", () => {
 
   it("an allowed role beats the closed @all, but does not reach the guest", async () => {
     owner.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: ROOM,
-      alvo: "cargo:membro",
-      chave: "acessar",
-      valor: "permitir",
+      target: "cargo:membro",
+      key: "acessar",
+      value: "permitir",
     });
     await owner.esperar(
       (m) =>
-        m.type === "sala:permissoes" &&
-        m.permissoes?.["cargo:membro"]?.acessar === "permitir",
+        m.type === "room:permissions" &&
+        m.permissions?.["cargo:membro"]?.acessar === "permitir",
     );
     // The list of those who hold the role returns to the room.
     assert.ok(await marina.esperar((m) => naLista(m, ROOM)));
@@ -188,23 +188,23 @@ describe("permissions per room", () => {
     await marina.esperar((m) => m.type === "room-joined" && m.room.code === ROOM);
 
     visita.falar({ type: "join-room", code: ROOM });
-    await visita.esperar((m) => m.type === "acesso-negado" && m.code === ROOM);
+    await visita.esperar((m) => m.type === "access-denied" && m.code === ROOM);
   });
 
   it("restricted chat blocks the message and the sidebar reflects it", async () => {
     owner.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: ROOM,
-      alvo: "@all",
-      chave: "conversar",
-      valor: "negar",
+      target: "@all",
+      key: "conversar",
+      value: "negar",
     });
     const daMarina = await marina.esperar(
       (m) =>
         m.type === "rooms" &&
-        m.rooms.some((s) => s.code === ROOM && s.podeConversar === false),
+        m.rooms.some((s) => s.code === ROOM && s.canChat === false),
     );
-    assert.equal(daMarina.rooms.find((s) => s.code === ROOM).podeConversar, false);
+    assert.equal(daMarina.rooms.find((s) => s.code === ROOM).canChat, false);
 
     marina.falar({ type: "chat:send", messageText: "oi", idLocal: "1" });
     await marina.esperar(
@@ -221,14 +221,14 @@ describe("permissions per room", () => {
 
   it("chat uploads are also blocked by the role permission", async () => {
     owner.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: ROOM,
-      alvo: "cargo:membro",
-      chave: "conversar",
-      valor: "negar",
+      target: "cargo:membro",
+      key: "conversar",
+      value: "negar",
     });
     await owner.esperar(
-      (m) => m.type === "sala:permissoes" && m.permissoes?.["cargo:membro"]?.conversar === "negar",
+      (m) => m.type === "room:permissions" && m.permissions?.["cargo:membro"]?.conversar === "negar",
     );
 
     const resposta = await fetch(`http://localhost:${server.port}/chat/arquivos`, {
@@ -258,14 +258,14 @@ describe("permissions per room", () => {
 
   it("removing access from someone inside removes them from the room", async () => {
     owner.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: ROOM,
-      alvo: "cargo:membro",
-      chave: "acessar",
-      valor: "negar",
+      target: "cargo:membro",
+      key: "acessar",
+      value: "negar",
     });
     const removido = await marina.esperar(
-      (m) => m.type === "acesso-removido" && m.code === ROOM,
+      (m) => m.type === "access-removed" && m.code === ROOM,
     );
     assert.match(removido.message, /acesso .* removido/i);
     assert.ok(await marina.esperar((m) => foraDaLista(m, ROOM)));
@@ -274,7 +274,7 @@ describe("permissions per room", () => {
         (m) =>
           m.type === "rooms" &&
           m.rooms.some(
-            (s) => s.code === ROOM && s.participantes?.every((p) => p.name !== "marina"),
+            (s) => s.code === ROOM && s.participants?.every((p) => p.displayName !== "marina"),
           ),
       ),
     );
@@ -318,19 +318,19 @@ describe("permissions per room", () => {
     await marina.esperar((m) => m.type === "room-joined" && m.room.code === room);
     assert.ok(
       await marina.esperar(
-        (m) => m.type === "rooms" && m.rooms.some((s) => s.code === room && s.gerenciar),
+        (m) => m.type === "rooms" && m.rooms.some((s) => s.code === room && s.manage),
       ),
     );
 
     marina.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: room,
-      alvo: "@all",
-      chave: "acessar",
-      valor: "negar",
+      target: "@all",
+      key: "acessar",
+      value: "negar",
     });
     await marina.esperar(
-      (m) => m.type === "sala:permissoes" && m.code === room && m.permissoes?.["@all"]?.acessar === "negar",
+      (m) => m.type === "room:permissions" && m.code === room && m.permissions?.["@all"]?.acessar === "negar",
     );
     // The creator continues to see the room itself...
     assert.ok(
@@ -338,7 +338,7 @@ describe("permissions per room", () => {
     );
     // ...and the guest doesn't enter.
     visita.falar({ type: "join-room", code: room });
-    await visita.esperar((m) => m.type === "acesso-negado" && m.code === room);
+    await visita.esperar((m) => m.type === "access-denied" && m.code === room);
   });
 });
 
@@ -383,17 +383,17 @@ describe("rooms in the database", () => {
   });
 
   it("creates with a name, shows it in the list and saves it to the database", async () => {
-    owner.falar({ type: "create-room", name: "Sala do Cesar" });
+    owner.falar({ type: "create-room", roomName: "Sala do Cesar" });
     const criada = await owner.esperar(
-      (m) => m.type === "room-created" && m.name === "Sala do Cesar",
+      (m) => m.type === "room-created" && m.roomName === "Sala do Cesar",
     );
     assert.equal(criada.code, "SALADOCE");
-    assert.equal(criada.temporaria, false);
+    assert.equal(criada.temporary, false);
 
     const list = await visita.esperar(
       (m) => m.type === "rooms" && m.rooms.some((s) => s.code === "SALADOCE"),
     );
-    assert.equal(list.rooms.find((s) => s.code === "SALADOCE").name, "Sala do Cesar");
+    assert.equal(list.rooms.find((s) => s.code === "SALADOCE").roomName, "Sala do Cesar");
 
     const linha = await esperarNoBanco((bd) => bd.linha("SALADOCE"));
     assert.equal(linha.name, "Sala do Cesar");
@@ -401,15 +401,15 @@ describe("rooms in the database", () => {
   });
 
   it("text room: channel on creation, in the list and in the database, without joining the call", async () => {
-    owner.falar({ type: "create-room", code: "MURAL", name: "Mural", kind: "texto" });
+    owner.falar({ type: "create-room", code: "MURAL", roomName: "Mural", kind: "text" });
     const criada = await owner.esperar(
       (m) => m.type === "room-created" && m.code === "MURAL",
     );
-    assert.equal(criada.tipo, "texto");
-    assert.equal(criada.name, "Mural");
-    assert.equal(criada.temporaria, false);
+    assert.equal(criada.kind, "text");
+    assert.equal(criada.roomName, "Mural");
+    assert.equal(criada.temporary, false);
     // Whoever creates already has the channel open; it doesn't "enter" it like a call.
-    await owner.esperar((m) => m.type === "sala-aberta" && m.code === "MURAL");
+    await owner.esperar((m) => m.type === "room:opened" && m.code === "MURAL");
     assert.equal(
       owner.recebidas.some((m) => m.type === "room-joined" && m.room.code === "MURAL"),
       false,
@@ -418,9 +418,9 @@ describe("rooms in the database", () => {
     const list = await visita.esperar(
       (m) =>
         m.type === "rooms" &&
-        m.rooms.some((s) => s.code === "MURAL" && s.tipo === "texto"),
+        m.rooms.some((s) => s.code === "MURAL" && s.kind === "text"),
     );
-    assert.equal(list.rooms.find((s) => s.code === "MURAL").name, "Mural");
+    assert.equal(list.rooms.find((s) => s.code === "MURAL").roomName, "Mural");
     assert.equal(list.rooms.find((s) => s.code === "MURAL").count, 0);
 
     const linha = await esperarNoBanco((bd) => bd.linha("MURAL"));
@@ -430,8 +430,8 @@ describe("rooms in the database", () => {
   it("text room: opens for reading and writing without being a member, and join-room is refused", async () => {
     // A new guest, who is not on any call.
     const leitora = await guest("leitora");
-    leitora.falar({ type: "sala:abrir", code: "MURAL" });
-    await leitora.esperar((m) => m.type === "sala-aberta" && m.code === "MURAL");
+    leitora.falar({ type: "room:open", code: "MURAL" });
+    await leitora.esperar((m) => m.type === "room:opened" && m.code === "MURAL");
     await leitora.esperar((m) => m.type === "chat:history" && m.room === "MURAL");
 
     leitora.falar({ type: "chat:send", messageText: "oi do convidado", idLocal: "g1" });
@@ -455,29 +455,29 @@ describe("rooms in the database", () => {
     owner.falar({
       type: "create-room",
       code: "DIARIO",
-      name: "Diário",
-      kind: "texto",
+      roomName: "Diário",
+      kind: "text",
       password: "1234",
     });
-    await owner.esperar((m) => m.type === "sala-aberta" && m.code === "DIARIO");
+    await owner.esperar((m) => m.type === "room:opened" && m.code === "DIARIO");
 
     const bento = await registrar("bento");
-    bento.falar({ type: "sala:abrir", code: "DIARIO" });
+    bento.falar({ type: "room:open", code: "DIARIO" });
     const semSenha = await bento.esperar(
-      (m) => m.type === "senha-necessaria" && m.code === "DIARIO",
+      (m) => m.type === "password-required" && m.code === "DIARIO",
     );
-    assert.equal(semSenha.texto, true);
-    assert.equal(semSenha.tentativaErrada, false);
+    assert.equal(semSenha.text, true);
+    assert.equal(semSenha.wrongAttempt, false);
 
-    bento.falar({ type: "sala:abrir", code: "DIARIO", password: "errada" });
+    bento.falar({ type: "room:open", code: "DIARIO", password: "errada" });
     assert.ok(
       await bento.esperar(
-        (m) => m.type === "senha-necessaria" && m.code === "DIARIO" && m.tentativaErrada === true,
+        (m) => m.type === "password-required" && m.code === "DIARIO" && m.wrongAttempt === true,
       ),
     );
 
-    bento.falar({ type: "sala:abrir", code: "DIARIO", password: "1234" });
-    await bento.esperar((m) => m.type === "sala-aberta" && m.code === "DIARIO");
+    bento.falar({ type: "room:open", code: "DIARIO", password: "1234" });
+    await bento.esperar((m) => m.type === "room:opened" && m.code === "DIARIO");
   });
 
   it("a guest cannot create a text room: there would be no way to delete it", async () => {
@@ -491,7 +491,7 @@ describe("rooms in the database", () => {
   });
 
   it("a persistent room stays in the list after it empties", async () => {
-    owner.falar({ type: "create-room", code: "FIXA", name: "Fixa" });
+    owner.falar({ type: "create-room", code: "FIXA", roomName: "Fixa" });
     await owner.esperar((m) => m.type === "room-created" && m.code === "FIXA");
     await owner.esperar((m) => m.type === "room-joined" && m.room.code === "FIXA");
     owner.falar({ type: "leave-room" });
@@ -499,7 +499,7 @@ describe("rooms in the database", () => {
     const list = await visita.esperar(
       (m) => m.type === "rooms" && m.rooms.some((s) => s.code === "FIXA"),
     );
-    assert.equal(list.rooms.find((s) => s.code === "FIXA").name, "Fixa");
+    assert.equal(list.rooms.find((s) => s.code === "FIXA").roomName, "Fixa");
 
     visita.falar({ type: "join-room", code: "FIXA" });
     await visita.esperar((m) => m.type === "room-joined" && m.room.code === "FIXA");
@@ -507,12 +507,12 @@ describe("rooms in the database", () => {
   });
 
   it("a temporary room disappears when the last person leaves (and leaves the database)", async () => {
-    owner.falar({ type: "create-room", code: "RAPIDA", name: "Rápida", temporary: true });
+    owner.falar({ type: "create-room", code: "RAPIDA", roomName: "Rápida", temporary: true });
     const criada = await owner.esperar(
       (m) => m.type === "room-created" && m.code === "RAPIDA",
     );
-    assert.equal(criada.name, "Rápida");
-    assert.equal(criada.temporaria, true);
+    assert.equal(criada.roomName, "Rápida");
+    assert.equal(criada.temporary, true);
     await visita.esperar(
       (m) => m.type === "rooms" && m.rooms.some((s) => s.code === "RAPIDA"),
     );
@@ -529,20 +529,20 @@ describe("rooms in the database", () => {
   });
 
   it("room permissions go to the database", async () => {
-    owner.falar({ type: "create-room", code: "PERM", name: "Perm" });
+    owner.falar({ type: "create-room", code: "PERM", roomName: "Perm" });
     await owner.esperar((m) => m.type === "room-created" && m.code === "PERM");
     owner.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: "PERM",
-      alvo: "@all",
-      chave: "conversar",
-      valor: "negar",
+      target: "@all",
+      key: "conversar",
+      value: "negar",
     });
     await owner.esperar(
       (m) =>
-        m.type === "sala:permissoes" &&
+        m.type === "room:permissions" &&
         m.code === "PERM" &&
-        m.permissoes?.["@all"]?.conversar === "negar",
+        m.permissions?.["@all"]?.conversar === "negar",
     );
 
     const linha = await esperarNoBanco((bd) => {
@@ -556,14 +556,14 @@ describe("rooms in the database", () => {
   });
 
   it("whoever manages deletes the room and those inside leave", async () => {
-    owner.falar({ type: "create-room", code: "LIXO", name: "Lixo" });
+    owner.falar({ type: "create-room", code: "LIXO", roomName: "Lixo" });
     await owner.esperar((m) => m.type === "room-created" && m.code === "LIXO");
     visita.falar({ type: "join-room", code: "LIXO" });
     await visita.esperar((m) => m.type === "room-joined" && m.room.code === "LIXO");
 
-    owner.falar({ type: "sala:apagar", code: "LIXO" });
+    owner.falar({ type: "room:delete", code: "LIXO" });
     const apagada = await visita.esperar(
-      (m) => m.type === "sala-apagada" && m.code === "LIXO",
+      (m) => m.type === "room-deleted" && m.code === "LIXO",
     );
     assert.match(apagada.message, /apagada/i);
     assert.ok(
@@ -576,8 +576,8 @@ describe("rooms in the database", () => {
   });
 
   it("a default room cannot be deleted", async () => {
-    owner.falar({ type: "sala:apagar", code: "PATIO" });
-    const error = await owner.esperar((m) => m.type === "sala:erro" && m.code === "PATIO");
+    owner.falar({ type: "room:delete", code: "PATIO" });
+    const error = await owner.esperar((m) => m.type === "room:error" && m.code === "PATIO");
     assert.match(error.message, /padrão/i);
   });
 });
@@ -601,12 +601,12 @@ describe("catalog of text and voice permissions", () => {
   });
 
   const definir = async (chave, valor, target = "@all") => {
-    owner.falar({ type: "sala:permissao", code: SALA, alvo: target, chave, valor });
+    owner.falar({ type: "room:permission", code: SALA, target, key: chave, value: valor });
     await owner.esperar(
       (m) =>
-        m.type === "sala:permissoes" &&
+        m.type === "room:permissions" &&
         m.code === SALA &&
-        (m.permissoes?.[target]?.[chave] ?? null) === valor,
+        (m.permissions?.[target]?.[chave] ?? null) === valor,
     );
   };
 
@@ -617,7 +617,7 @@ describe("catalog of text and voice permissions", () => {
     await definir("conectar", "negar");
     visita.falar({ type: "join-room", code: SALA });
     const negado = await visita.esperar(
-      (m) => m.type === "acesso-negado" && m.code === SALA,
+      (m) => m.type === "access-denied" && m.code === SALA,
     );
     assert.match(negado.message, /entrar nesta chamada/i);
     await definir("conectar", "permitir");
@@ -628,11 +628,11 @@ describe("catalog of text and voice permissions", () => {
       (m) =>
         m.type === "room-joined" &&
         m.room.code === SALA &&
-        m.room.podeFalar === false,
+        m.room.canSpeak === false,
     );
-    assert.ok(entrada.room.podeFalar === false);
+    assert.ok(entrada.room.canSpeak === false);
     visita.falar({ type: "presence", muted: false, screenSharing: false, deafened: false, camera: false });
-    const aviso = await visita.esperar((m) => m.type === "sala:erro" && m.code === SALA);
+    const aviso = await visita.esperar((m) => m.type === "room:error" && m.code === SALA);
     assert.match(aviso.message, /não pode falar/i);
     await owner.esperar(
       (m) =>

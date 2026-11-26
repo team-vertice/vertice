@@ -55,7 +55,7 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  send({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocolo: 1, versao: "teste" });
   await esperar(doHumano, (m) => m.type === "session");
   send({ type: "register", username: "maicon", password: "senha-boa-123" });
   const auth = await esperar(doHumano, (m) => m.type === "auth");
@@ -84,16 +84,16 @@ before(async () => {
 
   // Both rooms inside one group.
   send({
-    type: "sala:grupos:salvar",
+    type: "room:groups:save",
     layout: {
       grupos: [{ id: GRUPO, nome: "Privadas", salas: ["RADIO", "EQUIPE"] }],
       soltas: [],
     },
   });
-  await esperar(doHumano, (m) => m.type === "sala:grupos");
+  await esperar(doHumano, (m) => m.type === "room:groups");
 
   const grupoPerm = (alvo, key, value) =>
-    send({ type: "sala:grupo:permissao", grupoId: GRUPO, alvo, chave: key, valor: value });
+    send({ type: "room:group:permission", grupoId: GRUPO, alvo, chave: key, valor: value });
   grupoPerm("@all", "acessar", "negar");
   grupoPerm("@all", "conversar", "negar");
   grupoPerm(`conta:${auth.perfil.id}`, "acessar", "permitir");
@@ -101,7 +101,7 @@ before(async () => {
   // No exception for the bot on purpose: it doesn't need any. The room inherits (without this,
   // the group's permissions do not apply to it).
   for (const code of ["RADIO", "EQUIPE"])
-    send({ type: "sala:herdar", code, herdar: true });
+    send({ type: "room:inherit", code, herdar: true });
   await new Promise((r) => setTimeout(r, 500));
 
   const session = (
@@ -149,7 +149,7 @@ describe("room that inherits group permissions", () => {
     assert.equal(joined.d.code, "EQUIPE");
     await esperar(
       doHumano,
-      (m) => m.type === "peer-joined" && /grupo/i.test(m.peer?.name ?? ""),
+      (m) => m.type === "peer-joined" && /grupo/i.test(m.peer?.displayName ?? ""),
       5000,
       "o dono ver o bot entrar",
     );
@@ -157,8 +157,8 @@ describe("room that inherits group permissions", () => {
 
   it("with the group closed (@all deny), the bot keeps playing", async () => {
     // The room inherits: closing @all in the group closes the text and voice for people.
-    send({ type: "sala:grupo:permissao", grupoId: "privadas", alvo: "@all", chave: "acessar", valor: "negar" });
-    send({ type: "sala:grupo:permissao", grupoId: "privadas", alvo: "@all", chave: "conversar", valor: "negar" });
+    send({ type: "room:group:permission", grupoId: "privadas", alvo: "@all", chave: "acessar", valor: "negar" });
+    send({ type: "room:group:permission", grupoId: "privadas", alvo: "@all", chave: "conversar", valor: "negar" });
     await new Promise((r) => setTimeout(r, 500));
 
     assert.equal(
@@ -180,7 +180,7 @@ describe("room that inherits group permissions", () => {
   });
 
   it("disabling inheritance also changes nothing for the bot", async () => {
-    for (const code of ["RADIO", "EQUIPE"]) send({ type: "sala:herdar", code, herdar: false });
+    for (const code of ["RADIO", "EQUIPE"]) send({ type: "room:inherit", code, herdar: false });
     await new Promise((r) => setTimeout(r, 400));
 
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));

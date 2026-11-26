@@ -129,7 +129,7 @@ describe("room VPN over the wire", () => {
     owner.send({
       type: "room:network:status",
       code,
-      conectado: true,
+      connected: true,
       ip: "10.240.1.2",
     });
     await owner.expect(
@@ -139,7 +139,7 @@ describe("room VPN over the wire", () => {
     second.send({
       type: "room:network:status",
       code,
-      conectado: true,
+      connected: true,
       ip: "10.240.1.3",
     });
     await owner.expect(

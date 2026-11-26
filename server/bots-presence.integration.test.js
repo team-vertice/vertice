@@ -51,7 +51,7 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  send({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocolo: 1, versao: "teste" });
   await esperar(doHumano, (m) => m.type === "session");
   send({ type: "register", username: "maicon", password: "senha-boa-123" });
   await esperar(doHumano, (m) => m.type === "authenticated");
@@ -138,7 +138,7 @@ describe("voice.presence (video streaming)", () => {
       "rooms",
     );
     const room = (list.rooms ?? []).find((item) => item.code === "CINEMA");
-    const bot = (room?.participantes ?? []).find((p) => p.id === `bot:${idDoBot}`);
+    const bot = (room?.participants ?? []).find((p) => p.id === `bot:${idDoBot}`);
     assert.ok(bot, "o bot aparece na sala");
     assert.equal(bot.screenSharing, true);
   });
