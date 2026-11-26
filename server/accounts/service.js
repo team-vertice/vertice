@@ -1028,7 +1028,7 @@ export function createAccountService({
       .sort((a, b) => a.usuario.localeCompare(b.usuario, "pt-BR"));
   }
 
-  // ---- painel administrativo ---------------------------------------------
+  // ---- admin panel ---------------------------------------------
 
   /** Public shape for the admin panel: never includes salt/hash. */
   function adminShape(account, roles = []) {

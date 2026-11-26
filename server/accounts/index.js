@@ -349,7 +349,7 @@ export async function createAccounts({
   }
 
 
-  // ---- mensagens ----------------------------------------------------------
+  // ---- messages ----------------------------------------------------------
   async function onMessage(socket, message) {
     const kind = String(message?.type ?? "");
     if (!ACCOUNT_TYPES.has(kind)) return false;
@@ -587,7 +587,7 @@ export async function createAccounts({
     return Boolean(profile.dono || canPermission(profile.permissoes, key));
   }
 
-  // ---- painel administrativo ---------------------------------------------
+  // ---- admin panel ---------------------------------------------
 
   async function adminUpdate(accountId, changes = {}) {
     if (changes.exibicao !== undefined) {

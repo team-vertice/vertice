@@ -1821,7 +1821,7 @@ export const PAGE = `<!doctype html>
 
   load().then(connectLive);
 
-  // ---- rede: IP bans and timeouts
+  // ---- network: IP bans and timeouts
   const banNotice = $("ban-notice");
   const banMessage = (text, className = "") => {
     banNotice.textContent = text || "";
