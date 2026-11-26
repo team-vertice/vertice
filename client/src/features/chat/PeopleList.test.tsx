@@ -28,12 +28,12 @@ describe("who can see the channel", () => {
 
     expect(screen.getByRole("region", { name: "Online" })).toHaveTextContent("Online · 3");
     expect(screen.getByRole("region", { name: "Offline" })).toHaveTextContent("Offline · 1");
-    expect(screen.getByTestId("pessoa-MURAL-ana")).toHaveAttribute("data-online", "true");
-    expect(screen.getByTestId("pessoa-MURAL-ana")).toHaveTextContent("DJ");
-    expect(screen.getByTestId("pessoa-MURAL-dono")).toHaveTextContent("Dono");
-    expect(screen.getByTestId("pessoa-MURAL-visita")).toHaveTextContent("visitante");
-    expect(screen.getByTestId("pessoa-MURAL-zeca")).toHaveAttribute("data-online", "false");
-    expect(screen.getByTestId("pessoa-MURAL-zeca")).toHaveTextContent("Offline");
+    expect(screen.getByTestId("person-MURAL-ana")).toHaveAttribute("data-online", "true");
+    expect(screen.getByTestId("person-MURAL-ana")).toHaveTextContent("DJ");
+    expect(screen.getByTestId("person-MURAL-dono")).toHaveTextContent("Dono");
+    expect(screen.getByTestId("person-MURAL-visita")).toHaveTextContent("visitante");
+    expect(screen.getByTestId("person-MURAL-zeca")).toHaveAttribute("data-online", "false");
+    expect(screen.getByTestId("person-MURAL-zeca")).toHaveTextContent("Offline");
   });
 
   it("only invisible goes to offline; away and busy stay online", () => {
@@ -51,31 +51,31 @@ describe("who can see the channel", () => {
     expect(screen.getByRole("region", { name: "Offline" })).toHaveTextContent(
       "Offline · 2",
     );
-    expect(screen.getByTestId("pessoa-MURAL-ana")).toHaveAttribute(
+    expect(screen.getByTestId("person-MURAL-ana")).toHaveAttribute(
       "data-online",
       "true",
     );
-    expect(screen.getByTestId("pessoa-MURAL-bia")).toHaveAttribute(
+    expect(screen.getByTestId("person-MURAL-bia")).toHaveAttribute(
       "data-online",
       "true",
     );
-    expect(screen.getByTestId("pessoa-MURAL-carla")).toHaveAttribute(
+    expect(screen.getByTestId("person-MURAL-carla")).toHaveAttribute(
       "data-online",
       "false",
     );
-    expect(screen.getByTestId("pessoa-MURAL-carla")).toHaveAttribute(
+    expect(screen.getByTestId("person-MURAL-carla")).toHaveAttribute(
       "data-status",
       "invisivel",
     );
-    expect(screen.getByTestId("pessoa-MURAL-carla")).toHaveTextContent(
+    expect(screen.getByTestId("person-MURAL-carla")).toHaveTextContent(
       "Offline",
     );
-    expect(screen.getByTestId("pessoa-MURAL-bia")).toHaveTextContent(
+    expect(screen.getByTestId("person-MURAL-bia")).toHaveTextContent(
       "Ocupado",
     );
     expect(
       screen
-        .getByTestId("pessoa-MURAL-ana")
+        .getByTestId("person-MURAL-ana")
         .querySelector(".people-state"),
     ).toHaveAttribute("data-status", "ausente");
   });
@@ -87,12 +87,12 @@ describe("who can see the channel", () => {
     ]);
     render(<PeopleList code="MURAL" />);
 
-    const comNick = screen.getByTestId("pessoa-MURAL-marina");
+    const comNick = screen.getByTestId("person-MURAL-marina");
     expect(comNick).toHaveTextContent("Marina Costa");
     expect(comNick).toHaveTextContent("@marina");
 
     // Nickname the same as login: repeating it wouldn't help anyone.
-    expect(screen.getByTestId("pessoa-MURAL-zeca")).not.toHaveTextContent("@zeca");
+    expect(screen.getByTestId("person-MURAL-zeca")).not.toHaveTextContent("@zeca");
   });
 
   it("only the section with people appears", () => {
@@ -111,7 +111,7 @@ describe("who can see the channel", () => {
   it("shows the server error instead of the list", () => {
     montar(undefined, { error: "Não consegui listar quem vê esta sala." });
     render(<PeopleList code="MURAL" />);
-    const panel = screen.getByTestId("pessoas-MURAL");
+    const panel = screen.getByTestId("people-MURAL");
     expect(panel).toHaveTextContent(/não consegui listar/i);
     expect(panel).not.toHaveTextContent(/online ·/i);
   });

@@ -14,14 +14,14 @@ describe("remote video", () => {
       <RemoteVideo peerId="p1" name="ana" onOpenVolume={() => {}} />,
     );
     const video = screen
-      .getByTestId("transmissao-p1")
+      .getByTestId("stream-p1")
       .querySelector("video");
     expect(video?.muted).toBe(true);
   });
 
   it("shows who the stream is from", () => {
     render(<RemoteVideo peerId="p1" name="ana" onOpenVolume={() => {}} />);
-    expect(screen.getByTestId("transmissao-p1")).toHaveTextContent(
+    expect(screen.getByTestId("stream-p1")).toHaveTextContent(
       "ana está compartilhando",
     );
   });

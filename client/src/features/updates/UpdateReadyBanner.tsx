@@ -19,7 +19,7 @@ export function UpdateReadyBanner() {
     <div
       className="update-ready-banner"
       role="status"
-      data-testid="atualizacao-pronta"
+      data-testid="update-ready"
     >
       <span>
         <strong>{t("updates.readyShort", { versao: version })}</strong>{" "}

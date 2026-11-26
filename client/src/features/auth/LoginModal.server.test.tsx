@@ -64,10 +64,10 @@ describe("DentroModal on the published server", () => {
     render(
       <LoginModal open onClose={() => {}} onOpenRoles={onOpenRoles} />,
     );
-    expect(screen.getByTestId("conta-resumo")).toBeInTheDocument();
+    expect(screen.getByTestId("account-summary")).toBeInTheDocument();
     expect(screen.getByText("marina@exemplo.com")).toBeInTheDocument();
     expect(screen.getAllByText("DJ").length).toBeGreaterThan(0);
-    await userEvent.click(screen.getByTestId("abrir-cargos"));
+    await userEvent.click(screen.getByTestId("open-roles"));
     expect(onOpenRoles).toHaveBeenCalled();
   });
 
@@ -79,7 +79,7 @@ describe("DentroModal on the published server", () => {
   it("with guests, the tab is gone after signing in to an account", () => {
     useCall.setState({ guests: true });
     render(<LoginModal open onClose={() => {}} />);
-    expect(screen.queryByTestId("aba-convidado")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("tab-guest")).not.toBeInTheDocument();
   });
 
   it("guest does not get the identity editor", () => {
@@ -95,8 +95,8 @@ describe("DentroModal on the published server", () => {
     });
     render(<LoginModal open onClose={() => {}} />);
 
-    expect(screen.queryByTestId("conta-identidade")).toBeNull();
-    expect(screen.getByTestId("entrada-usuario")).toBeInTheDocument();
+    expect(screen.queryByTestId("account-identity")).toBeNull();
+    expect(screen.getByTestId("username-input")).toBeInTheDocument();
     expect(screen.getByText("Você é convidado.")).toBeInTheDocument();
   });
 
@@ -107,7 +107,7 @@ describe("DentroModal on the published server", () => {
       sessionExpired: "Sua sessão expirou. Entre de novo.",
     });
     render(<LoginModal />);
-    expect(screen.getByTestId("sessao-expirada")).toHaveTextContent(
+    expect(screen.getByTestId("session-expired")).toHaveTextContent(
       "Sua sessão expirou",
     );
   });
@@ -115,27 +115,27 @@ describe("DentroModal on the published server", () => {
   it("the tab account requires the minimum server password", async () => {
     useCall.setState({ authenticated: false, profile: null });
     render(<LoginModal open onClose={() => {}} />);
-    await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
-    await userEvent.type(screen.getByTestId("entrada-senha"), "123");
-    await userEvent.click(screen.getByTestId("botao-entrar"));
-    expect(screen.getByTestId("erro-local")).toHaveTextContent("8 caracteres");
+    await userEvent.type(screen.getByTestId("username-input"), "marina");
+    await userEvent.type(screen.getByTestId("password-input"), "123");
+    await userEvent.click(screen.getByTestId("login-button"));
+    expect(screen.getByTestId("local-error")).toHaveTextContent("8 caracteres");
   });
 
   it("shows nickname and saves display name", async () => {
     useCall.setState({ profile: { ...perfil, displayName: "Marina Costa" } });
     render(<LoginModal open onClose={() => {}} />);
 
-    expect(screen.getByTestId("conta-resumo")).toHaveTextContent("Marina Costa");
-    expect(screen.getByTestId("conta-resumo")).toHaveTextContent("@marina");
+    expect(screen.getByTestId("account-summary")).toHaveTextContent("Marina Costa");
+    expect(screen.getByTestId("account-summary")).toHaveTextContent("@marina");
 
-    const campo = screen.getByTestId("entrada-exibicao");
+    const campo = screen.getByTestId("display-name-input");
     expect(campo).toHaveValue("Marina Costa");
     // Nothing has changed: the button starts off.
-    expect(screen.getByTestId("salvar-exibicao")).toBeDisabled();
+    expect(screen.getByTestId("save-display-name")).toBeDisabled();
 
     await userEvent.clear(campo);
     await userEvent.type(campo, "Marina do Pátio");
-    await userEvent.click(screen.getByTestId("salvar-exibicao"));
+    await userEvent.click(screen.getByTestId("save-display-name"));
 
     expect(identidade.setDisplayName).toHaveBeenCalledWith("Marina do Pátio");
   });
@@ -150,16 +150,16 @@ describe("DentroModal on the published server", () => {
     });
     render(<LoginModal open onClose={() => {}} />);
 
-    expect(screen.getByTestId("prazo-do-usuario")).toHaveTextContent(
+    expect(screen.getByTestId("username-deadline")).toHaveTextContent(
       "a cada 30 dias",
     );
-    const login = screen.getByTestId("entrada-novo-usuario");
+    const login = screen.getByTestId("new-username-input");
     expect(login).not.toBeDisabled();
 
     await userEvent.clear(login);
     await userEvent.type(login, "marina-nova");
-    await userEvent.type(screen.getByTestId("entrada-senha-troca"), "senha-boa-123");
-    await userEvent.click(screen.getByTestId("salvar-usuario"));
+    await userEvent.type(screen.getByTestId("change-password-input"), "senha-boa-123");
+    await userEvent.click(screen.getByTestId("save-username"));
 
     expect(identidade.changeUsername).toHaveBeenCalledWith(
       "marina-nova",
@@ -174,13 +174,13 @@ describe("DentroModal on the published server", () => {
     });
     render(<LoginModal open onClose={() => {}} />);
 
-    expect(screen.getByTestId("entrada-novo-usuario")).toBeDisabled();
-    expect(screen.getByTestId("salvar-usuario")).toBeDisabled();
-    expect(screen.getByTestId("prazo-do-usuario")).toHaveTextContent(
+    expect(screen.getByTestId("new-username-input")).toBeDisabled();
+    expect(screen.getByTestId("save-username")).toBeDisabled();
+    expect(screen.getByTestId("username-deadline")).toHaveTextContent(
       new Date(proximaEm).toLocaleDateString("pt-BR"),
     );
     // Without being able to change it, the password is not even asked for.
-    expect(screen.queryByTestId("entrada-senha-troca")).toBeNull();
+    expect(screen.queryByTestId("change-password-input")).toBeNull();
   });
 
   it("account without password (Google only) changes login without asking for password", () => {
@@ -192,14 +192,14 @@ describe("DentroModal on the published server", () => {
       },
     });
     render(<LoginModal open onClose={() => {}} />);
-    expect(screen.queryByTestId("entrada-senha-troca")).toBeNull();
-    expect(screen.getByTestId("entrada-novo-usuario")).not.toBeDisabled();
+    expect(screen.queryByTestId("change-password-input")).toBeNull();
+    expect(screen.getByTestId("new-username-input")).not.toBeDisabled();
   });
 
   it("the identity error appears in the account tab", () => {
     useIdentity.setState({ error: "Já existe alguém com esse nome de exibição." });
     render(<LoginModal open onClose={() => {}} />);
-    expect(screen.getByTestId("erro-identidade")).toHaveTextContent(
+    expect(screen.getByTestId("identity-error")).toHaveTextContent(
       "Já existe alguém",
     );
   });

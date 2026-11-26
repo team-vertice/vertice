@@ -13,7 +13,7 @@ export function LinkPreviewCard({ preview }: { preview: LinkPreview }) {
       href={preview.url}
       target="_blank"
       rel="noreferrer noopener"
-      data-testid="previa-de-link"
+      data-testid="link-preview"
     >
       {!imageOnly && (
         <span className="chat-preview-text">

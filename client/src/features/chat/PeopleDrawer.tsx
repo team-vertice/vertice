@@ -49,7 +49,7 @@ export function PeopleDrawer({
       className={`chat-drawer side-right people-drawer${open ? " is-open" : ""}`}
       aria-label={t("chat.people.drawerAria")}
       aria-hidden={!open}
-      data-testid="pessoas-do-canal"
+      data-testid="channel-people"
       data-aberta={open}
     >
       <header className="chat-header">
@@ -58,17 +58,17 @@ export function PeopleDrawer({
             {
               id: "all" as const,
               label: `${t("chat.people.todosTab")} · ${people.length}`,
-              testId: "aba-todos",
+              testId: "tab-all",
             },
             {
               id: "users" as const,
               label: `${t("chat.people.usersTab")} · ${users}`,
-              testId: "aba-usuarios",
+              testId: "tab-users",
             },
             {
               id: "bots" as const,
               label: `${t("chat.people.botsTab")} · ${bots}`,
-              testId: "aba-bots",
+              testId: "tab-bots",
             },
           ]}
           value={tab}
@@ -80,7 +80,7 @@ export function PeopleDrawer({
             className="chat-icon-button"
             title={t("chat.people.closeTitle")}
             aria-label={t("chat.people.closeAria")}
-            data-testid="fechar-pessoas-do-canal"
+            data-testid="close-channel-people"
             onClick={onClose}
           >
             <Icon name="close" size={18} />

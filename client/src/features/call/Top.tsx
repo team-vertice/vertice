@@ -83,7 +83,7 @@ export function TopBar({
           aria-expanded={menuOpen}
           aria-controls="menu-lateral"
           title={t(menuOpen ? "app.closeMenu" : "app.openMenu")}
-          data-testid="abrir-menu"
+          data-testid="open-menu"
           onClick={onToggleMenu}
         >
           <span className="brand-mark" aria-hidden="true">
@@ -97,7 +97,7 @@ export function TopBar({
         </div>
         <div className="room-heading-copy">
           <div className="room-heading-top">
-            <h1 data-testid="titulo-da-sala">
+            <h1 data-testid="room-title">
               {shown?.name ?? t("call.top.noRoom")}
             </h1>
             {!isText && !peeked && <VpnRoomButton />}
@@ -125,7 +125,7 @@ export function TopBar({
                 className="code-button"
                 title={t("call.top.copyCode")}
                 disabled={!room}
-                data-testid="codigo-da-sala"
+                data-testid="room-code"
                 onClick={() =>
                   room && void copy(room.code, t("call.top.codeCopied"))
                 }
@@ -159,7 +159,7 @@ export function TopBar({
             aria-label={t("chat.people.serverTitle")}
             aria-pressed={peopleOpen}
             title={t("chat.people.serverTitle")}
-            data-testid="acao-mobile-pessoas"
+            data-testid="mobile-people-action"
             onClick={onTogglePeople}
           >
             <Icon name="people" size={22} />
@@ -176,7 +176,7 @@ export function TopBar({
             aria-label={chatOpen ? t("chat.fab.close") : t("chat.fab.open")}
             aria-pressed={chatOpen}
             title={t("chat.fab.hint")}
-            data-testid="acao-mobile-chat"
+            data-testid="mobile-chat-action"
             onClick={toggleConversation}
           >
             <Icon name="chat" size={22} />

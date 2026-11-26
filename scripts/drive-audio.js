@@ -2,21 +2,21 @@
 // screen with system audio enabled and measures the captured level.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  ui.definir("entrada-nome", "teste");
-  ui.clicar("botao-visitante");
+  ui.definir("name-input", "teste");
+  ui.clicar("guest-button");
   for (let i = 0; i < 40 && !state.authenticated; i += 1) await wait(250);
-  for (let i = 0; i < 40 && !ui.elemento("sala-PATIO"); i += 1)
+  for (let i = 0; i < 40 && !ui.elemento("room-PATIO"); i += 1)
     await wait(250);
-  ui.clicar("sala-PATIO");
+  ui.clicar("room-PATIO");
   for (let i = 0; i < 40 && !state.room; i += 1) await wait(250);
-  ui.clicar("botao-tela");
+  ui.clicar("screen-button");
   await wait(2500);
   const first = document.querySelector(".share-source");
   if (!first) return { erro: "no source listed" };
   first.click();
   await wait(300);
-  ui.marcar("com-audio", true);
-  ui.clicar("confirmar-compartilhamento");
+  ui.marcar("with-audio", true);
+  ui.clicar("confirm-sharing");
   for (let i = 0; i < 60 && !state.screenSharing; i += 1) await wait(250);
   await wait(500);
 

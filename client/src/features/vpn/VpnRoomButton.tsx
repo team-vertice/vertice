@@ -68,7 +68,7 @@ export function VpnRoomButton() {
       className={`vpn-button${connected ? " is-on" : ""}${
         connecting ? " is-connecting" : ""
       }${hasError ? " is-error" : ""}`}
-      data-testid="botao-vpn-sala"
+      data-testid="room-vpn-button"
       title={description}
       aria-label={description}
       aria-pressed={connected}

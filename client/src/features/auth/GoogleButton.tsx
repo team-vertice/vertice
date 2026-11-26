@@ -101,7 +101,7 @@ export function GoogleButton({ clientId, remember }: Props) {
     <div className="google-login">
       <div ref={target} data-testid="google-button" />
       {failure && (
-        <p className="modal-hint" role="alert" data-testid="google-erro">
+        <p className="modal-hint" role="alert" data-testid="google-error">
           {t(
             failure === "noCredential"
               ? "google.noCredential"

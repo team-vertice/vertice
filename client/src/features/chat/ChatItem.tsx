@@ -42,7 +42,7 @@ function Attachment({ attachment, messageId }: { attachment: ChatAttachment; mes
         type="button"
         className="chat-image"
         aria-label={t("chat.item.openImage", { nome: attachment.nome })}
-        data-testid={`abrir-imagem-${messageId}`}
+        data-testid={`open-image-${messageId}`}
         onClick={() => showImage(messageId)}
       >
         <img src={url} alt={attachment.nome} loading="lazy" />

@@ -28,19 +28,19 @@ describe("desktop title bar", () => {
 
   it("does not appear in the browser", () => {
     render(<TitleBar />);
-    expect(screen.queryByTestId("barra-de-titulo")).toBeNull();
+    expect(screen.queryByTestId("title-bar")).toBeNull();
     expect(document.body.classList.contains("with-titlebar")).toBe(false);
   });
 
   it("shows the app and, within a room, its name", () => {
     ponteFalsa();
     render(<TitleBar />);
-    const barra = screen.getByTestId("barra-de-titulo");
+    const barra = screen.getByTestId("title-bar");
     expect(barra).toHaveTextContent("Vértice");
-    expect(screen.getByTestId("titulo-versao")).toHaveTextContent(`v${version}`);
-    expect(screen.queryByTestId("titulo-da-janela-sala")).toBeNull();
+    expect(screen.getByTestId("version-title")).toHaveTextContent(`v${version}`);
+    expect(screen.queryByTestId("room-window-title")).toBeNull();
     act(() => useCall.setState({ room: room }));
-    expect(screen.getByTestId("titulo-da-janela-sala")).toHaveTextContent("Pátio");
+    expect(screen.getByTestId("room-window-title")).toHaveTextContent("Pátio");
     // Reserve space: the rest of the app drops down to avoid being under the bar.
     expect(document.body.classList.contains("with-titlebar")).toBe(true);
   });
@@ -51,7 +51,7 @@ describe("desktop title bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
     fireEvent.click(screen.getByRole("button", { name: "Maximizar" }));
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
-    fireEvent.doubleClick(screen.getByTestId("barra-de-titulo-arraste"));
+    fireEvent.doubleClick(screen.getByTestId("title-bar-drag"));
     expect(window.minimizar).toHaveBeenCalledTimes(1);
     expect(window.alternarMaximizar).toHaveBeenCalledTimes(2);
     expect(window.fechar).toHaveBeenCalledTimes(1);

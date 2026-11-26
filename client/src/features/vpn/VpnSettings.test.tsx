@@ -183,7 +183,7 @@ describe("VPN settings tab", () => {
     useCall.setState({ mode: "local" });
     render(<VpnSettings />);
     await vi.waitFor(() =>
-      expect(screen.getByTestId("vpn-local-endereco")).toHaveValue(
+      expect(screen.getByTestId("vpn-local-address")).toHaveValue(
         "a1b2c3d4e5f60708-41237.nuuvia.vpn",
       ),
     );
@@ -195,12 +195,12 @@ describe("VPN settings tab", () => {
     expect(screen.getByTestId("vpn-desktop-only")).toHaveTextContent(
       /aplicativo desktop|desktop app|aplicación de escritorio/i,
     );
-    expect(screen.queryByTestId("configuracao-da-vpn")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("vpn-settings")).not.toBeInTheDocument();
   });
 
   it("applies a preset globally", async () => {
     render(<VpnSettings />);
-    await userEvent.click(screen.getByTestId("vpn-modo-games"));
+    await userEvent.click(screen.getByTestId("vpn-mode-games"));
     await userEvent.click(screen.getByTestId("vpn-aplicar"));
     expect(useVpn.getState().firewall).toBe("games");
     expect(localStorage.getItem(STORAGE.vpnFirewall)).toBe("games");
@@ -209,12 +209,12 @@ describe("VPN settings tab", () => {
   it("builds a custom rule with TCP+UDP", async () => {
     useVpn.setState({ firewall: "custom:" });
     render(<VpnSettings />);
-    await userEvent.click(screen.getByTestId("vpn-adicionar-regra"));
-    await userEvent.type(screen.getByTestId("vpn-regra-0-inicio"), "25565");
+    await userEvent.click(screen.getByTestId("vpn-add-rule"));
+    await userEvent.type(screen.getByTestId("vpn-rule-0-start"), "25565");
     await userEvent.click(screen.getByTestId("vpn-aplicar"));
     expect(useVpn.getState().firewall).toBe("custom:tcp:25565,udp:25565");
     // The TCP+UDP row is not split into two by the store round-trip.
-    expect(screen.queryByTestId("vpn-regra-1-inicio")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("vpn-rule-1-start")).not.toBeInTheDocument();
   });
 
   it("imports and removes the ports of a running app", async () => {
@@ -241,12 +241,12 @@ describe("VPN settings tab", () => {
       await userEvent.click(screen.getByTestId("vpn-apps"));
       const botao = await screen.findByTestId("vpn-app-0");
       await userEvent.click(botao);
-      expect(screen.getByTestId("vpn-regra-0-inicio")).toHaveValue("25565");
+      expect(screen.getByTestId("vpn-rule-0-start")).toHaveValue("25565");
       expect(screen.getByTestId("vpn-app-0")).toHaveTextContent(
         /Remover|Remove|Quitar/,
       );
       await userEvent.click(screen.getByTestId("vpn-app-0"));
-      expect(screen.queryByTestId("vpn-regra-0-inicio")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("vpn-rule-0-start")).not.toBeInTheDocument();
     } finally {
       (window as unknown as { vertice?: unknown }).vertice = anterior;
     }
@@ -255,17 +255,17 @@ describe("VPN settings tab", () => {
   it("adds a manual port row at the top of the table", async () => {
     useVpn.setState({ firewall: "custom:tcp:25565" });
     render(<VpnSettings />);
-    expect(screen.getByTestId("vpn-regra-0-inicio")).toHaveValue("25565");
-    await userEvent.click(screen.getByTestId("vpn-adicionar-regra"));
-    expect(screen.getByTestId("vpn-regra-0-inicio")).toHaveValue("");
-    expect(screen.getByTestId("vpn-regra-1-inicio")).toHaveValue("25565");
+    expect(screen.getByTestId("vpn-rule-0-start")).toHaveValue("25565");
+    await userEvent.click(screen.getByTestId("vpn-add-rule"));
+    expect(screen.getByTestId("vpn-rule-0-start")).toHaveValue("");
+    expect(screen.getByTestId("vpn-rule-1-start")).toHaveValue("25565");
   });
 
   it("keeps apply disabled for an invalid port", async () => {
     useVpn.setState({ firewall: "custom:" });
     render(<VpnSettings />);
-    await userEvent.click(screen.getByTestId("vpn-adicionar-regra"));
-    await userEvent.type(screen.getByTestId("vpn-regra-0-inicio"), "70000");
+    await userEvent.click(screen.getByTestId("vpn-add-rule"));
+    await userEvent.type(screen.getByTestId("vpn-rule-0-start"), "70000");
     expect(screen.getByTestId("vpn-aplicar")).toBeDisabled();
   });
 });

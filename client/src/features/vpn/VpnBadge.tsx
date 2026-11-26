@@ -126,7 +126,7 @@ export function VpnBadge({ ip }: Props) {
                         copied ? t("vpn.badge.copied") : t("vpn.badge.copyIp")
                       }
                       aria-label={t("vpn.badge.copyIp")}
-                      data-testid="vpn-badge-copiar"
+                      data-testid="vpn-badge-copy"
                       onClick={() => void copy()}
                     >
                       {copied ? "✓" : <Icon name="copy" size={12} />}

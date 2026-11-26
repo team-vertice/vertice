@@ -11,7 +11,7 @@ export function NotificationSettings() {
   const { setNotifications, setNotificationSound } = useAudio.getState();
 
   return (
-    <div className="hotkeys" data-testid="configuracao-de-notificacoes">
+    <div className="hotkeys" data-testid="notification-settings">
       <h3 className="config-title">{t("notifications.title")}</h3>
       <label className="hotkey-row option-row">
         <span className="hotkey-label">
@@ -21,7 +21,7 @@ export function NotificationSettings() {
         <input
           type="checkbox"
           checked={notifications}
-          data-testid="notificacoes"
+          data-testid="notifications"
           onChange={(event) => setNotifications(event.target.checked)}
         />
       </label>
@@ -34,7 +34,7 @@ export function NotificationSettings() {
           type="checkbox"
           checked={notificationSound}
           disabled={!notifications}
-          data-testid="som-das-notificacoes"
+          data-testid="notification-sound"
           onChange={(event) => setNotificationSound(event.target.checked)}
         />
       </label>

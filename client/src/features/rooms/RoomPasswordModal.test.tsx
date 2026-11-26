@@ -26,22 +26,22 @@ describe("room password request", () => {
 
   it("stays out of the way while no room asks for a password", () => {
     render(<RoomPasswordModal />);
-    expect(screen.queryByTestId("modal-senha-da-sala")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("room-password-modal")).not.toBeInTheDocument();
   });
 
   it("appears with the name of the room when the server asks for it", () => {
     useCall.getState().requestRoomPassword("ENSAIO", false);
     render(<RoomPasswordModal />);
-    expect(screen.getByTestId("modal-senha-da-sala")).toBeInTheDocument();
+    expect(screen.getByTestId("room-password-modal")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: /Ensaio/ })).toBeInTheDocument();
-    expect(screen.queryByTestId("senha-incorreta")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("incorrect-password")).not.toBeInTheDocument();
   });
 
   it("enter the room with the password entered", async () => {
     useCall.getState().requestRoomPassword("ENSAIO", false);
     render(<RoomPasswordModal />);
-    await userEvent.type(screen.getByTestId("senha-para-entrar"), "segredo");
-    await userEvent.click(screen.getByTestId("confirmar-senha-da-sala"));
+    await userEvent.type(screen.getByTestId("join-password"), "segredo");
+    await userEvent.click(screen.getByTestId("confirm-room-password"));
     expect(runtime.joinRoom).toHaveBeenCalledWith("ENSAIO", "segredo");
   });
 
@@ -50,8 +50,8 @@ describe("room password request", () => {
       roomAskingPassword: { code: "ENSAIO", wrongAttempt: false, text: true },
     });
     render(<RoomPasswordModal />);
-    await userEvent.type(screen.getByTestId("senha-para-entrar"), "segredo");
-    await userEvent.click(screen.getByTestId("confirmar-senha-da-sala"));
+    await userEvent.type(screen.getByTestId("join-password"), "segredo");
+    await userEvent.click(screen.getByTestId("confirm-room-password"));
     expect(chat.openTextRoom).toHaveBeenCalledWith("ENSAIO", "segredo");
     expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
@@ -59,14 +59,14 @@ describe("room password request", () => {
   it("tells you when the password was wrong and clears the field", () => {
     useCall.getState().requestRoomPassword("ENSAIO", true);
     render(<RoomPasswordModal />);
-    expect(screen.getByTestId("senha-incorreta")).toBeInTheDocument();
-    expect(screen.getByTestId("senha-para-entrar")).toHaveValue("");
+    expect(screen.getByTestId("incorrect-password")).toBeInTheDocument();
+    expect(screen.getByTestId("join-password")).toHaveValue("");
   });
 
   it("disappears when input is accepted", () => {
     useCall.getState().requestRoomPassword("ENSAIO", false);
     render(<RoomPasswordModal />);
     act(() => useCall.getState().closePasswordPrompt());
-    expect(screen.queryByTestId("modal-senha-da-sala")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("room-password-modal")).not.toBeInTheDocument();
   });
 });

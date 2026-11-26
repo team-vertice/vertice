@@ -37,7 +37,7 @@ export function VolumePanel({ target, onClose }: Props) {
       aria-label={t("audio.volume.aria", { nome: target.name })}
       ref={panel}
       style={style}
-      data-testid="painel-de-volume"
+      data-testid="volume-panel"
       onPointerLeave={onClose}
     >
       <h3>{target.name}</h3>
@@ -52,7 +52,7 @@ export function VolumePanel({ target, onClose }: Props) {
           max={200}
           step={5}
           value={Math.round(settings.voz * 100)}
-          data-testid="volume-voz"
+          data-testid="voice-volume"
           onChange={(event) => change({ voz: Number(event.target.value) / 100 })}
         />
       </label>
@@ -68,7 +68,7 @@ export function VolumePanel({ target, onClose }: Props) {
             max={200}
             step={5}
             value={Math.round(settings.transmissao * 100)}
-            data-testid="volume-transmissao"
+            data-testid="stream-volume"
             onChange={(event) => change({ transmissao: Number(event.target.value) / 100 })}
           />
         </label>
@@ -77,7 +77,7 @@ export function VolumePanel({ target, onClose }: Props) {
         <input
           type="checkbox"
           checked={settings.silenciado}
-          data-testid="silenciar-participante"
+          data-testid="mute-participant"
           onChange={(event) => change({ silenciado: event.target.checked })}
         />
         <span>{t("audio.volume.mutePerson")}</span>

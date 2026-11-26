@@ -88,10 +88,10 @@ export function LocalAccountsModal({
       description={t("auth.account.localAccountsHint")}
       open={open}
       onClose={onClose}
-      testId="modal-contas-locais"
+      testId="local-accounts-modal"
       className="local-accounts-modal"
     >
-      <div className="local-accounts" data-testid="contas-locais">
+      <div className="local-accounts" data-testid="local-accounts">
       {loading && (
         <p className="modal-hint" role="status">
           {t("auth.account.localLoading")}
@@ -112,7 +112,7 @@ export function LocalAccountsModal({
           <li
             className="local-account"
             key={account.id}
-            data-testid={`conta-local-${account.id}`}
+            data-testid={`local-account-${account.id}`}
           >
             <div className="local-account__person">
               <UserAvatar
@@ -134,7 +134,7 @@ export function LocalAccountsModal({
               <button
                 type="button"
                 className="link-button"
-                data-testid={`alterar-senha-local-${account.id}`}
+                data-testid={`change-local-password-${account.id}`}
                 onClick={() => {
                   setConfirming(null);
                   setPasswordFor(passwordFor === account.id ? null : account.id);
@@ -147,7 +147,7 @@ export function LocalAccountsModal({
                 <button
                   type="button"
                   className="link-button danger"
-                  data-testid={`excluir-local-${account.id}`}
+                  data-testid={`delete-local-account-${account.id}`}
                   onClick={() => {
                     setPasswordFor(null);
                     setConfirming(account.id);
@@ -172,13 +172,13 @@ export function LocalAccountsModal({
                   autoComplete="new-password"
                   placeholder={t("auth.account.localNewPassword")}
                   value={password}
-                  data-testid={`senha-local-${account.id}`}
+                  data-testid={`local-password-${account.id}`}
                   onChange={(event) => setPassword(event.target.value)}
                 />
                 <button
                   type="submit"
                   className="secondary-button"
-                  data-testid={`salvar-senha-local-${account.id}`}
+                  data-testid={`save-local-password-${account.id}`}
                   disabled={saving || password.length < 4}
                 >
                   {t("common.save")}
@@ -202,7 +202,7 @@ export function LocalAccountsModal({
                 <button
                   type="button"
                   className="secondary-button danger"
-                  data-testid={`confirmar-excluir-local-${account.id}`}
+                  data-testid={`confirm-delete-local-account-${account.id}`}
                   disabled={saving}
                   onClick={() => void deleteAccount(account.id)}
                 >

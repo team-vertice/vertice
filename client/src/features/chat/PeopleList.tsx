@@ -31,7 +31,7 @@ function PersonRow({
       className="people-row"
       data-online={online}
       data-status={person.status ?? undefined}
-      data-testid={`pessoa-${code ?? "servidor"}-${person.usuario}`}
+      data-testid={`person-${code ?? "server"}-${person.usuario}`}
       data-moderacao=""
       data-alvo-conta={person.contaId ?? ""}
       data-alvo-nome={person.exibicao ?? person.usuario}
@@ -146,7 +146,7 @@ export function PeopleList({
   const offline = list.filter((person) => !isOnline(person));
 
   return (
-    <div className="people" data-testid={`pessoas-${code}`}>
+    <div className="people" data-testid={`people-${code}`}>
       {error && (
         <p className="chat-notice" role="status">
           {error}

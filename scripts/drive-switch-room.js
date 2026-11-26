@@ -6,20 +6,20 @@
     return false;
   };
   const r = {};
-  ui.definir("entrada-nome", "anfitriao");
-  ui.clicar("botao-visitante");
+  ui.definir("name-input", "anfitriao");
+  ui.clicar("guest-button");
   if (!(await waitFor(() => state.authenticated))) return { erro: "did not authenticate" };
-  await waitFor(() => ui.elemento("sala-PATIO"));
-  ui.clicar("sala-PATIO");
+  await waitFor(() => ui.elemento("room-PATIO"));
+  ui.clicar("room-PATIO");
   if (!(await waitFor(() => state.room))) return { erro: "did not join" };
 
-  ui.clicar("botao-tela");
+  ui.clicar("screen-button");
   if (!(await waitFor(() => document.querySelector(".share-source"), 120)))
     return { erro: "no sources" };
   document.querySelector(".share-source").click();
   await wait(300);
-  ui.marcar("com-audio", true);
-  ui.clicar("confirmar-compartilhamento");
+  ui.marcar("with-audio", true);
+  ui.clicar("confirm-sharing");
   if (!(await waitFor(() => state.screenSharing, 140)))
     return { erro: "did not share" };
 
@@ -29,7 +29,7 @@
   await wait(9000);
 
   // changes rooms while keeping sharing on
-  ui.clicar("sala-ESTUDIO");
+  ui.clicar("room-ESTUDIO");
   await waitFor(() => state.room?.code === "ESTUDIO");
   await wait(6000);
   r.salaDepois = state.room?.code;

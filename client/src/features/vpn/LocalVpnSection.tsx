@@ -128,7 +128,7 @@ export function LocalVpnSection() {
   if (local.mode === "host" || (local.mode === "join" && local.phase !== "off")) {
     const isHost = local.mode === "host";
     return (
-      <section className="vpn-local" data-testid="vpn-local-ativa">
+      <section className="vpn-local" data-testid="vpn-local-active">
         <Title />
         <p className="modal-hint">
           {isHost ? t("vpn.local.hostActiveHint") : t("vpn.local.joinActiveHint")}
@@ -211,7 +211,7 @@ export function LocalVpnSection() {
           <input
             value={address}
             readOnly
-            data-testid="vpn-local-endereco"
+            data-testid="vpn-local-address"
             placeholder={generating ? t("vpn.local.generating") : ""}
           />
           <button
@@ -229,7 +229,7 @@ export function LocalVpnSection() {
             type={showPassword ? "text" : "password"}
             value={password}
             autoComplete="new-password"
-            data-testid="vpn-local-senha"
+            data-testid="vpn-local-password"
             onChange={(event) => setPassword(event.target.value)}
             placeholder={t("vpn.local.passwordOptional")}
           />
@@ -255,7 +255,7 @@ export function LocalVpnSection() {
           type="button"
           className="vpn-local__action primary"
           disabled={!address || local.phase === "connecting"}
-          data-testid="vpn-local-criar"
+          data-testid="vpn-local-create"
           onClick={() => void createHost()}
         >
           {t("vpn.local.host")}
@@ -268,7 +268,7 @@ export function LocalVpnSection() {
           <span>{t("vpn.local.address")}</span>
           <input
             value={joinAddress}
-            data-testid="vpn-local-entrada"
+            data-testid="vpn-local-input"
             placeholder={t("vpn.local.addressPlaceholder")}
             onChange={(event) => setJoinAddress(event.target.value)}
           />
@@ -279,7 +279,7 @@ export function LocalVpnSection() {
             type="password"
             value={joinPassword}
             autoComplete="off"
-            data-testid="vpn-local-senha-entrada"
+            data-testid="vpn-local-password-input"
             placeholder={t("vpn.local.passwordOptional")}
             onChange={(event) => setJoinPassword(event.target.value)}
           />
@@ -288,7 +288,7 @@ export function LocalVpnSection() {
           type="button"
           className="vpn-local__action primary"
           disabled={!joinAddress || local.phase === "connecting"}
-          data-testid="vpn-local-entrar"
+          data-testid="vpn-local-join"
           onClick={() => void join()}
         >
           {local.phase === "connecting" && local.mode === "join"

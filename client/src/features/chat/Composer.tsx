@@ -222,7 +222,7 @@ export function Composer() {
 
   if (recording)
     return (
-      <div className="chat-composer is-recording" data-testid="gravando">
+      <div className="chat-composer is-recording" data-testid="recording">
         <span className="chat-rec-dot" aria-hidden="true" />
         <span className="chat-rec-time">
           {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
@@ -233,7 +233,7 @@ export function Composer() {
         <button
           type="button"
           className="chat-send"
-          data-testid="enviar-gravacao"
+          data-testid="send-recording"
           onClick={() => void finish(true)}
         >
           {t("chat.composer.sendVoice")}
@@ -249,7 +249,7 @@ export function Composer() {
         type="file"
         multiple
         hidden
-        data-testid="anexar-arquivo"
+        data-testid="attach-file"
         onChange={(event) => {
           for (const file of event.target.files ?? []) void uploadFile(file, file.name);
           event.target.value = "";
@@ -273,7 +273,7 @@ export function Composer() {
             className="chat-mentions"
             role="listbox"
             aria-label={t("chat.composer.mentionAria")}
-            data-testid="mencoes"
+            data-testid="mentions"
           >
             {suggestions.map((suggestion, currentIndex) => (
               <li
@@ -281,7 +281,7 @@ export function Composer() {
                 role="option"
                 aria-selected={currentIndex === selection}
                 className={`chat-mention${currentIndex === selection ? " is-active" : ""}`}
-                data-testid={`mencao-${suggestion.handle}`}
+                data-testid={`mention-${suggestion.handle}`}
                 // Without this, the click takes focus away from the field before the click
                 // happens, and the cursor is lost.
                 onMouseDown={(event) => event.preventDefault()}
@@ -306,7 +306,7 @@ export function Composer() {
             className="chat-mentions chat-mentions--commands"
             role="listbox"
             aria-label={t("chat.composer.commandsAria")}
-            data-testid="comandos"
+            data-testid="commands"
           >
             {commandSuggestions.map((suggestion, currentIndex) => (
               <li
@@ -314,7 +314,7 @@ export function Composer() {
                 role="option"
                 aria-selected={currentIndex === selection}
                 className={`chat-mention${currentIndex === selection ? " is-active" : ""}`}
-                data-testid={`comando-${suggestion.name}`}
+                data-testid={`command-${suggestion.name}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseCommand(suggestion)}
               >
@@ -365,7 +365,7 @@ export function Composer() {
         aria-autocomplete="list"
         aria-expanded={suggestions.length > 0}
         aria-controls={suggestions.length > 0 ? "mencoes-do-chat" : undefined}
-        data-testid="campo-do-chat"
+        data-testid="chat-field"
         onChange={(event) => {
           setText(event.target.value);
           setCaret(event.target.selectionStart ?? event.target.value.length);
@@ -423,7 +423,7 @@ export function Composer() {
           className="chat-icon-button is-primary"
           title={t("chat.composer.send")}
           aria-label={t("chat.composer.send")}
-          data-testid="enviar-mensagem"
+          data-testid="send-message"
           onClick={send}
         >
           <Icon name="send" size={18} />
@@ -434,7 +434,7 @@ export function Composer() {
           className="chat-icon-button"
           title={t("chat.composer.recordVoice")}
           aria-label={t("chat.composer.recordVoice")}
-          data-testid="gravar-voz"
+          data-testid="record-voice"
           onClick={() => void record()}
         >
           <Icon name="microphone" size={18} />

@@ -34,14 +34,14 @@ describe("room VPN button", () => {
     useCall.setState({ room: sala as never });
     render(<VpnRoomButton />);
 
-    await userEvent.click(screen.getByTestId("botao-vpn-sala"));
+    await userEvent.click(screen.getByTestId("room-vpn-button"));
     expect(runtime.joinRoomNetwork).toHaveBeenCalledWith("SALA");
-    expect(screen.getByTestId("botao-vpn-sala")).toHaveTextContent("0/4");
+    expect(screen.getByTestId("room-vpn-button")).toHaveTextContent("0/4");
   });
 
   it("does not appear in the browser (no agent)", () => {
     useCall.setState({ room: sala as never });
     render(<VpnRoomButton />);
-    expect(screen.queryByTestId("botao-vpn-sala")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("room-vpn-button")).not.toBeInTheDocument();
   });
 });

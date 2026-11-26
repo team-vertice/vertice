@@ -193,7 +193,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
       className={`audio-drawer${leaving ? " is-closing" : ""}`}
       role="dialog"
       aria-label={t("audio.panel.title")}
-      data-testid="painel-de-audio"
+      data-testid="audio-panel"
       style={
         dockCenter === null
           ? undefined
@@ -205,7 +205,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
         className="audio-drawer-pull is-drawer"
         aria-label={t("audio.panel.close")}
         title={t("audio.panel.close")}
-        data-testid="fechar-painel-de-audio"
+        data-testid="close-audio-panel"
         onClick={onClose}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -219,7 +219,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
           <p className="panel-note">{t("audio.panel.myMicNote")}</p>
           <DeviceSelector
             label={t("audio.panel.microphone")}
-            testId="dispositivo-microfone"
+            testId="microphone-device"
             value={audio.microphoneId}
             list={devices.microphones}
             onSelect={(id) => void changeMicrophone(id)}
@@ -227,7 +227,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
           <label className="panel-slider">
             <span>
               {t("audio.panel.gain")}{" "}
-              <b data-testid="valor-gain">
+              <b data-testid="gain-value">
                 {Math.round(audio.microphoneGain * 100)}%
               </b>
             </span>
@@ -237,7 +237,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
               max={200}
               step={5}
               value={Math.round(audio.microphoneGain * 100)}
-              data-testid="gain-do-microfone"
+              data-testid="microphone-gain"
               onChange={(event) =>
                 adjustMicrophoneGain(Number(event.target.value) / 100)
               }
@@ -246,7 +246,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
           <label className="panel-slider">
             <span>
               {t("audio.panel.sensitivity")}{" "}
-              <b data-testid="valor-sensibilidade">
+              <b data-testid="sensitivity-value">
                 {describeSensitivity(
                   audio.sensitivity,
                   t("audio.panel.alwaysOpen"),
@@ -259,7 +259,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
               max={30}
               step={1}
               value={Math.round(audio.sensitivity * 100)}
-              data-testid="sensibilidade"
+              data-testid="sensitivity"
               onChange={(event) =>
                 adjustSensitivity(Number(event.target.value) / 100)
               }
@@ -272,7 +272,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
                     : ""
                 }
                 style={{ width: `${Math.min(100, level * 140)}%` }}
-                data-testid="nivel-do-microfone"
+                data-testid="microphone-level"
               />
             </span>
           </label>
@@ -291,7 +291,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
                   role="radio"
                   aria-checked={audio.noiseSuppressionMode === mode}
                   className={`noise-mode${audio.noiseSuppressionMode === mode ? " is-active" : ""}`}
-                  data-testid={`supressao-${mode}`}
+                  data-testid={`suppression-${mode}`}
                   disabled={disabled}
                   title={
                     disabled
@@ -309,7 +309,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
             <input
               type="checkbox"
               checked={audio.microphonePreferences.echoCancellation}
-              data-testid="cancelamento-de-eco"
+              data-testid="echo-cancellation"
               onChange={(event) =>
                 void changeMicrophonePreferences({
                   echoCancellation: event.target.checked,
@@ -323,7 +323,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
               <input
                 type="checkbox"
                 checked={audio.microphonePreferences.autoGainControl}
-                data-testid="gain-automatico"
+                data-testid="automatic-gain"
                 onChange={(event) =>
                   void changeMicrophonePreferences({
                     autoGainControl: event.target.checked,
@@ -341,7 +341,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
             <input
               type="checkbox"
               checked={audio.extraProtection}
-              data-testid="protecao-de-retorno"
+              data-testid="return-protection"
               onChange={(event) =>
                 audio.setExtraProtection(event.target.checked)
               }
@@ -350,7 +350,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
           </label>
           <p className="panel-note">{t("audio.panel.cutSharedHint")}</p>
           {diagnostic && (
-            <p className="panel-note" data-testid="diagnostic-de-audio">
+            <p className="panel-note" data-testid="audio-diagnostics">
               {diagnostic}
             </p>
           )}
@@ -358,14 +358,14 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
    * When someone doesn't connect, this is where you find out why: without
    *             TURN, two restricted networks cannot reach each other.
    */}
-          <p className="panel-note" data-testid="situacao-do-turn">
+          <p className="panel-note" data-testid="turn-status">
             {turn ? t("audio.panel.turnOk") : t("audio.panel.sturn")}
           </p>
         </div>
 
         <div className="panel-group">
           <h3>{t("audio.panel.howAudioRuns")}</h3>
-          <p className="panel-note" data-testid="numbers-do-audio">
+          <p className="panel-note" data-testid="audio-numbers">
             {numbers?.context
               ? t("audio.panel.playbackAt", {
                   taxa: (numbers.context.sampleRate / 1000).toFixed(1),
@@ -387,7 +387,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
           {numbers?.context &&
             numbers.microphone?.sampleRate &&
             numbers.microphone.sampleRate !== numbers.context.sampleRate && (
-              <p className="panel-note" data-testid="alerta-de-taxa">
+              <p className="panel-note" data-testid="rate-alert">
                 {t("audio.panel.rateMismatch")}
               </p>
             )}
@@ -397,7 +397,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
           <h3>{t("audio.panel.whatIHear")}</h3>
           <DeviceSelector
             label={t("audio.panel.output")}
-            testId="dispositivo-saida"
+            testId="output-device"
             value={audio.outputId}
             list={devices.outputs}
             onSelect={(id) => void changeOutput(id)}
@@ -406,7 +406,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
             <input
               type="checkbox"
               checked={audio.soundNotices}
-              data-testid="avisos-sonoros"
+              data-testid="sound-notices"
               onChange={(event) =>
                 audio.setSoundNotices(event.target.checked)
               }
@@ -417,7 +417,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
             <input
               type="checkbox"
               checked={audio.receiveShake}
-              data-testid="receber-shake"
+              data-testid="receive-shake"
               onChange={(event) =>
                 audio.setReceiveShake(event.target.checked)
               }
@@ -428,7 +428,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
           <label className="panel-slider">
             <span>
               {t("audio.panel.masterVolume")}{" "}
-              <b data-testid="valor-volume-geral">
+              <b data-testid="master-volume-value">
                 {Math.round(audio.masterVolume * 100)}%
               </b>
             </span>
@@ -438,7 +438,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
               max={200}
               step={5}
               value={Math.round(audio.masterVolume * 100)}
-              data-testid="volume-geral"
+              data-testid="master-volume"
               onChange={(event) =>
                 adjustMasterVolume(Number(event.target.value) / 100)
               }

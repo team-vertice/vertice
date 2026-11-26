@@ -282,7 +282,7 @@ export type ServerMessage =
     }
   | { type: "authenticated"; name: string; account: boolean; perfil?: Profile }
   | { type: "auth-error"; message: string }
-  | { type: "sessao-expirada"; motivo: "expirada" | "revogada" | "reuso" }
+  | { type: "session-expired"; motivo: "expirada" | "revogada" | "reuso" }
   | { type: "google:desafio"; desafio: string }
   | { type: "deslogado" }
   | { type: "conta:perfil"; perfil: Profile }
@@ -304,7 +304,7 @@ export type ServerMessage =
   | { type: "senha-necessaria"; code: string; tentativaErrada: boolean; texto?: boolean }
   | { type: "acesso-negado"; code: string; message: string }
   | { type: "acesso-removido"; code: string; message: string }
-  | { type: "sala-apagada"; code: string; message: string }
+  | { type: "room-apagada"; code: string; message: string }
   | {
       type: "sala:permissoes";
       code: string;
@@ -409,7 +409,7 @@ export type ServerMessage =
     }
   | ({ type: "sala:rede:credenciais" } & VpnCredentials)
   | {
-      type: "sala-aberta";
+      type: "room-aberta";
       code: string;
       name: string;
       description?: string;
@@ -446,7 +446,7 @@ export type ServerMessage =
   | { type: "efeito:removido"; id: string }
   | { type: "efeito:tocou"; from: string; id: string; icone: string; texto: string }
   | { type: "signal"; from: string; signal: WebRTCSignal }
-  | { type: "membro-movido"; id: string; sala: string; nome: string }
+  | { type: "member-movido"; id: string; sala: string; nome: string }
   | { type: "moderacao:estado"; mudo: boolean; surdo: boolean }
   | {
       type: "moderacao:resultado";

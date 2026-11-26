@@ -49,7 +49,7 @@ export function ImageViewer({ targetDocument }: { targetDocument: Document }) {
       className="image-viewer"
       role="dialog"
       aria-label={t("chat.viewer.aria", { nome: current.arquivo.nome })}
-      data-testid="visualizador-de-imagem"
+      data-testid="image-viewer"
       onClick={(event) => {
         if (event.target === event.currentTarget) showImage(null);
       }}
@@ -77,7 +77,7 @@ export function ImageViewer({ targetDocument }: { targetDocument: Document }) {
           type="button"
           className="chat-icon-button"
           aria-label={t("chat.viewer.close")}
-          data-testid="fechar-imagem"
+          data-testid="close-image"
           onClick={() => showImage(null)}
         >
           <Icon name="close" size={18} />

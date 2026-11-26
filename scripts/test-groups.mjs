@@ -24,22 +24,22 @@ function roteiro({ nome: name, sala: room, papel }) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   try {
-    ui.definir("entrada-nome", ${JSON.stringify(name)});
-    ui.clicar("botao-visitante");
+    ui.definir("name-input", ${JSON.stringify(name)});
+    ui.clicar("guest-button");
     if (!(await esperar(() => state.authenticated))) return { nome: ${JSON.stringify(name)}, erro: "did not authenticate" };
-    await esperar(() => ui.elemento("sala-${room}"));
-    ui.clicar("sala-${room}");
+    await esperar(() => ui.elemento("room-${room}"));
+    ui.clicar("room-${room}");
     if (!(await esperar(() => state.room?.code === "${room}"))) return { nome: ${JSON.stringify(name)}, erro: "did not join the room" };
 
     ${
       papel === "compartilha"
-        ? `ui.clicar("botao-tela");
+        ? `ui.clicar("screen-button");
     if (!(await esperar(() => document.querySelector(".share-source"), 120)))
       return { nome: ${JSON.stringify(name)}, erro: "picker did not list sources" };
     document.querySelector(".share-source").click();
     await wait(300);
-    ui.marcar("com-audio", true);
-    ui.clicar("confirmar-compartilhamento");
+    ui.marcar("with-audio", true);
+    ui.clicar("confirm-sharing");
     if (!(await esperar(() => state.screenSharing, 120)))
       return { nome: ${JSON.stringify(name)}, erro: "did not start sharing" };`
         : `await acoes.falarTom(660, 0.3);`

@@ -121,7 +121,7 @@ describe("list of who views the channel", () => {
       code: "MURAL",
       pessoas: [{ usuario: "ana", online: true }],
     });
-    channel.deliver({ type: "sala-apagada", code: "MURAL", message: "apagada" });
+    channel.deliver({ type: "room-apagada", code: "MURAL", message: "apagada" });
     expect(usePeople.getState().lists.MURAL).toBeUndefined();
     expect(usePeople.getState().error.MURAL).toBeUndefined();
   });

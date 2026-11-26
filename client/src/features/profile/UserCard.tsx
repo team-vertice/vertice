@@ -193,7 +193,7 @@ export function UserCard() {
       className="user-card"
       role="dialog"
       aria-label={t("profile.cardAria", { nome: openProfile.name })}
-      data-testid="cartao-de-usuario"
+      data-testid="user-card"
       style={{ left, top, width }}
       onPointerDown={(event) => event.stopPropagation()}
     >
@@ -226,7 +226,7 @@ export function UserCard() {
                     className="user-card__remove"
                     title={t("profile.removeRole", { nome: role.name })}
                     aria-label={t("profile.removeRole", { nome: role.name })}
-                    data-testid={`remover-cargo-${role.id}`}
+                    data-testid={`remove-role-${role.id}`}
                     onClick={() =>
                       removeRoleFrom(openProfile.accountId, role.id as string)
                     }
@@ -248,7 +248,7 @@ export function UserCard() {
               title={t("profile.addRole")}
               aria-label={t("profile.addRole")}
               aria-expanded={rolesMenu}
-              data-testid="adicionar-cargo"
+              data-testid="add-role"
               onClick={() => {
                 if (!rolesMenu) {
                   useRoles.getState().setError(null);

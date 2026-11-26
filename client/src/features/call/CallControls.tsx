@@ -74,8 +74,8 @@ export function CallControls({
           <i />
         </span>
         <div>
-          <strong data-testid="situacao">{t(situations[connection])}</strong>
-          <span data-testid="detalhe-da-situacao">
+          <strong data-testid="status">{t(situations[connection])}</strong>
+          <span data-testid="status-detail">
             {deafened
               ? t("call.controls.allMuted")
               : muted
@@ -94,7 +94,7 @@ export function CallControls({
           title={t("call.controls.audioSettings")}
           aria-label={t("call.controls.audioSettings")}
           aria-expanded={settingsOpen}
-          data-testid="abrir-ajustes-de-audio"
+          data-testid="open-audio-settings"
           onClick={(event) =>
             onToggleSettings(event.currentTarget.getBoundingClientRect())
           }
@@ -123,7 +123,7 @@ export function CallControls({
             }
             aria-pressed={muted}
             disabled={!canSpeak || serverMuted}
-            data-testid="botao-microfone"
+            data-testid="microphone-button"
             onClick={() => void toggleMicrophone()}
           >
             <span className="control-icon">
@@ -149,7 +149,7 @@ export function CallControls({
             }
             aria-pressed={deafened}
             disabled={serverDeafened}
-            data-testid="botao-surdez"
+            data-testid="deafen-button"
             onClick={() => void toggleDeafened()}
           >
             <span className="control-icon">
@@ -168,7 +168,7 @@ export function CallControls({
           }
           aria-pressed={camera}
           disabled={!room || !canUseCamera}
-          data-testid="botao-camera"
+          data-testid="camera-button"
           onClick={() => void toggleCamera()}
         >
           <span className="control-icon">
@@ -191,7 +191,7 @@ export function CallControls({
             }
             aria-pressed={sharing}
             disabled={!room || settingsOpen || !canShareScreen}
-            data-testid="botao-tela"
+            data-testid="screen-button"
             onClick={() => void toggleScreen()}
           >
             <span className="control-icon">
@@ -207,7 +207,7 @@ export function CallControls({
             aria-label={t("call.controls.soundEffects")}
             aria-expanded={effectsOpen}
             disabled={settingsOpen || !canUseEffects}
-            data-testid="botao-efeitos"
+            data-testid="effects-button"
             onClick={(event) =>
               onToggleEffects(event.currentTarget.getBoundingClientRect())
             }
@@ -221,7 +221,7 @@ export function CallControls({
           title={t("call.controls.leave")}
           aria-label={t("call.controls.leave")}
           disabled={!room}
-          data-testid="botao-sair"
+          data-testid="leave-button"
           onClick={leaveRoom}
         >
           <span className="control-icon">

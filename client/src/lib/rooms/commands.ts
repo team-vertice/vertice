@@ -21,7 +21,7 @@ export function connectCommands({ channel }: { channel: CommandsChannel }): () =
       case "sala:comandos":
         commands().apply(message.code, message.bots ?? []);
         return;
-      case "sala-apagada":
+      case "room-apagada":
         commands().forget(message.code);
         return;
     }

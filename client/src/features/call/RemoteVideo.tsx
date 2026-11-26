@@ -47,7 +47,7 @@ export function RemoteVideo({ peerId, name, onOpenVolume }: Props) {
       ref={card}
       className="remote-media-card"
       data-media-peer={peerId}
-      data-testid={`transmissao-${peerId}`}
+      data-testid={`stream-${peerId}`}
     >
       {/*
  * No sound, always. Remote streaming brings the audio tracks along with the
@@ -85,7 +85,7 @@ export function RemoteVideo({ peerId, name, onOpenVolume }: Props) {
             className="media-button"
             title={t("call.video.fullscreen")}
             aria-label={t("call.video.fullscreen")}
-            data-testid={`tela-cheia-${peerId}`}
+            data-testid={`fullscreen-${peerId}`}
             onClick={() => void toggleFullscreen()}
           >
             ⛶

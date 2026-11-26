@@ -79,7 +79,7 @@ export function ChatDrawer({ detached = false }: { detached?: boolean }) {
       className={`chat-drawer ${detached ? "is-detached" : `side-${CHAT_SIDE_CLASS[side]}`}${open ? " is-open" : ""}${dragging ? " is-dropping" : ""}`}
       aria-label={t("chat.drawer.aria")}
       aria-hidden={!open}
-      data-testid="gaveta-do-chat"
+      data-testid="chat-drawer"
       {...dragHandlers}
     >
       <header className="chat-header">
@@ -88,7 +88,7 @@ export function ChatDrawer({ detached = false }: { detached?: boolean }) {
             {
               id: "messages" as const,
               label: t("chat.drawer.messages"),
-              testId: "aba-mensagens",
+              testId: "tab-messages",
             },
             {
               id: "pinned" as const,
@@ -98,12 +98,12 @@ export function ChatDrawer({ detached = false }: { detached?: boolean }) {
                   {pinnedCount ? ` · ${pinnedCount}` : ""}
                 </>
               ),
-              testId: "aba-fixados",
+              testId: "tab-pinned",
             },
             {
               id: "people" as const,
               label: t("chat.drawer.users"),
-              testId: "aba-pessoas",
+              testId: "tab-people",
             },
           ]}
           value={tab}
@@ -155,7 +155,7 @@ export function ChatDrawer({ detached = false }: { detached?: boolean }) {
       {tab === "people" && readCode && <PeopleList code={readCode} />}
       {tab === "messages" && outside && (
         // Those who read from outside also write; it's just not on the voice call.
-        <div className="chat-outside" data-testid="chat-fora-da-chamada">
+        <div className="chat-outside" data-testid="chat-outside-call">
           <span>
             <Trans
               i18nKey="chat.drawer.outside"

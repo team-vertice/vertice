@@ -31,7 +31,7 @@ describe("BotButtons", () => {
   it("draws the icon button and triggers the action on click", () => {
     triggerBotButton.mockClear();
     const { container } = setup([icon()]);
-    const button = screen.getByTestId("botao-tocar");
+    const button = screen.getByTestId("button-tocar");
     expect(button.querySelector("svg")).not.toBeNull();
     expect(button.textContent).toBe(""); // just icon, no text
     expect(button).toHaveAttribute("aria-label", "Tocar — Radio");
@@ -44,52 +44,52 @@ describe("BotButtons", () => {
   it("text item shows the text on the card, without triggering anything", () => {
     triggerBotButton.mockClear();
     setup([withText()]);
-    const row = screen.getByTestId("botao-texto-0");
+    const row = screen.getByTestId("text-button-0");
     expect(row.textContent).toContain("texto exemplo que vai dentro");
     // On the card, the badge appears through the action label (it is the popup clue).
     expect(row.textContent).toContain("Pedir");
 
     fireEvent.click(row);
     expect(triggerBotButton).not.toHaveBeenCalled();
-    expect(screen.getByTestId("botoes-do-bot")).toBeTruthy();
+    expect(screen.getByTestId("bot-buttons")).toBeTruthy();
   });
 
   it("the popup repeats the text with the marks exchanged by the buttons", () => {
     setup([withText()]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
+    fireEvent.click(screen.getByTestId("text-button-0"));
 
-    const popup = screen.getByTestId("botoes-do-bot");
+    const popup = screen.getByTestId("bot-buttons");
     expect(popup.textContent).toContain("texto exemplo que vai dentro");
     expect(popup.textContent).toContain("de um pop");
     expect(popup.textContent).not.toContain("[a1]");
-    expect(screen.getByTestId("botao-pedir")).toBeTruthy();
-    expect(screen.getByTestId("botao-fechar")).toBeTruthy();
-    expect(screen.getByTestId("botao-abrir")).toBeTruthy();
+    expect(screen.getByTestId("button-pedir")).toBeTruthy();
+    expect(screen.getByTestId("button-fechar")).toBeTruthy();
+    expect(screen.getByTestId("button-abrir")).toBeTruthy();
   });
 
   it("each popup button triggers its key action and closes", () => {
     triggerBotButton.mockClear();
     setup([withText()]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
+    fireEvent.click(screen.getByTestId("text-button-0"));
 
-    fireEvent.click(screen.getByTestId("botao-fechar"));
+    fireEvent.click(screen.getByTestId("button-fechar"));
     expect(triggerBotButton).toHaveBeenCalledWith("abc", "fechar");
-    expect(screen.queryByTestId("botoes-do-bot")).toBeNull();
+    expect(screen.queryByTestId("bot-buttons")).toBeNull();
   });
 
   it("Esc closes the popup", () => {
     setup([withText()]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
-    expect(screen.getByTestId("botoes-do-bot")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("text-button-0"));
+    expect(screen.getByTestId("bot-buttons")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByTestId("botoes-do-bot")).toBeNull();
+    expect(screen.queryByTestId("bot-buttons")).toBeNull();
   });
 
   it("icon and/or label change the display of the text on the card", () => {
     const actions = { a1: { action: "pedir", actionText: "Pedir" } };
     const { rerender } = setup([{ texto: "[a1] oi", actions: actions, Icone: SVG }]);
     // Icon only: round button, no visible text.
-    let button = screen.getByTestId("botao-texto-0");
+    let button = screen.getByTestId("text-button-0");
     expect(button.className).toContain("participant-button");
     expect(button.className).not.toContain("participant-button-text");
     expect(button.querySelector("svg")).not.toBeNull();
@@ -103,7 +103,7 @@ describe("BotButtons", () => {
         buttons={[{ texto: "[a1] oi", actions: actions, Icone: SVG, label: "Pedir música" }]}
       />,
     );
-    button = screen.getByTestId("botao-texto-0");
+    button = screen.getByTestId("text-button-0");
     expect(button.className).toContain("participant-button-label");
     expect(button.textContent).toBe("Pedir música");
     expect(button.querySelector("svg")).not.toBeNull();
@@ -116,13 +116,13 @@ describe("BotButtons", () => {
         buttons={[{ texto: "[a1] oi", actions: actions, label: "Só rótulo" }]}
       />,
     );
-    button = screen.getByTestId("botao-texto-0");
+    button = screen.getByTestId("text-button-0");
     expect(button.textContent).toBe("Só rótulo");
     expect(button.querySelector("svg")).toBeNull();
 
     // No icon and no label: returns to the text line.
     rerender(<BotButtons botId="abc" name="Radio" buttons={[{ texto: "[a1] oi", actions: actions }]} />);
-    expect(screen.getByTestId("botao-texto-0").className).toContain("participant-button-text");
+    expect(screen.getByTestId("text-button-0").className).toContain("participant-button-text");
   });
 
   it("the icon/label button also opens the popup", () => {
@@ -134,9 +134,9 @@ describe("BotButtons", () => {
         label: "Pedir música",
       },
     ]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
-    expect(screen.getByTestId("botoes-do-bot")).toBeTruthy();
-    expect(screen.getByTestId("botao-pedir")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("text-button-0"));
+    expect(screen.getByTestId("bot-buttons")).toBeTruthy();
+    expect(screen.getByTestId("button-pedir")).toBeTruthy();
   });
 
   it("long text is not cut off in the popup", () => {
@@ -147,8 +147,8 @@ describe("BotButtons", () => {
         actions: { a1: { action: "pedir", actionText: "Pedir" } },
       },
     ]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
-    const popup = screen.getByTestId("botoes-do-bot");
+    fireEvent.click(screen.getByTestId("text-button-0"));
+    const popup = screen.getByTestId("bot-buttons");
     expect(popup.textContent).toContain("fim");
     expect(popup.textContent?.length).toBeGreaterThan(4000);
   });
@@ -160,10 +160,10 @@ describe("BotButtons", () => {
         actions: { a1: { action: "um", actionText: "Um" } },
       },
     ]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
-    const popup = screen.getByTestId("botoes-do-bot");
+    fireEvent.click(screen.getByTestId("text-button-0"));
+    const popup = screen.getByTestId("bot-buttons");
     expect(popup.textContent).toContain("[sumiu]");
-    expect(screen.getByTestId("botao-um")).toBeTruthy();
+    expect(screen.getByTestId("button-um")).toBeTruthy();
   });
 
   it("the bot's SVG is sanitized before drawing", () => {
@@ -171,13 +171,13 @@ describe("BotButtons", () => {
       icon({ Icone: '<svg onload="alert(1)"><script>alert(2)</script><path d="M0 0h1"/></svg>' }),
     ]);
     expect(container.querySelector("script")).toBeNull();
-    expect(screen.getByTestId("botao-tocar").innerHTML).not.toContain("onload");
+    expect(screen.getByTestId("button-tocar").innerHTML).not.toContain("onload");
     expect(container.querySelector("path")).not.toBeNull();
   });
 
   it("applies the allowed styles and ignores the rest", () => {
     setup([icon({ styles: "background:#1f2937;position:fixed" })]);
-    const button = screen.getByTestId("botao-tocar") as HTMLElement;
+    const button = screen.getByTestId("button-tocar") as HTMLElement;
     expect(button.style.background).toContain("31, 41, 55");
     expect(button.style.position).toBe("");
   });

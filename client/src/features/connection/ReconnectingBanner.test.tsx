@@ -19,7 +19,7 @@ describe("ReconnectingBanner", () => {
   it("warns while the signaling channel is being re-established", () => {
     useCall.setState({ connection: "reconectando" });
     render(<ReconnectingBanner />);
-    expect(screen.getByTestId("aviso-de-reconexao")).toHaveTextContent(
+    expect(screen.getByTestId("reconnect-notice")).toHaveTextContent(
       "Sem conexão com o servidor. Reconectando…",
     );
   });
@@ -34,7 +34,7 @@ describe("ReconnectingBanner", () => {
   it("stays out of the way when connected", () => {
     render(<ReconnectingBanner />);
     expect(
-      screen.queryByTestId("aviso-de-reconexao"),
+      screen.queryByTestId("reconnect-notice"),
     ).not.toBeInTheDocument();
   });
 });

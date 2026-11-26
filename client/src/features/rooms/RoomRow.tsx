@@ -94,7 +94,7 @@ function RoomMember({
   return (
     <li
       className="room-member"
-      data-testid={`participante-${code}-${person.id}`}
+      data-testid={`participant-${code}-${person.id}`}
       data-estado={state}
       data-moderacao=""
       data-alvo-id={person.id}
@@ -265,7 +265,7 @@ export function RoomRow({
             className="room-grip"
             title={t("rooms.room.dragTitle")}
             aria-label={t("rooms.room.reorder", { nome: item.name })}
-            data-testid={`alca-${item.code}`}
+            data-testid={`handle-${item.code}`}
             onPointerDown={(event) => drag.start(event, item.code)}
             onKeyDown={(event) => drag.onKey(event, item.code)}
           >
@@ -277,7 +277,7 @@ export function RoomRow({
           type="button"
           className="room-button"
           title={item.description}
-          data-testid={`sala-${item.code}`}
+          data-testid={`room-${item.code}`}
           onClick={() => {
             // Click is the gesture that the browser accepts to ask for warning permission.
             void requestNotificationPermission();
@@ -301,7 +301,7 @@ export function RoomRow({
                 className="room-lock"
                 title={t("rooms.room.passwordTitle")}
                 aria-label={t("rooms.room.passwordAria")}
-                data-testid={`cadeado-${item.code}`}
+                data-testid={`lock-${item.code}`}
               >
                 🔒
               </i>
@@ -337,7 +337,7 @@ export function RoomRow({
               className="room-chat"
               title={t("rooms.room.permissions", { nome: item.name })}
               aria-label={t("rooms.room.permissions", { nome: item.name })}
-              data-testid={`permissoes-da-sala-${item.code}`}
+              data-testid={`room-permissions-${item.code}`}
               onClick={() => onManage(item.code)}
             >
               <IoSettingsOutline />
@@ -357,7 +357,7 @@ export function RoomRow({
                   : t("rooms.room.readChatTitle", { nome: item.name })
               }
               aria-label={t("rooms.room.readChatTitle", { nome: item.name })}
-              data-testid={`chat-da-sala-${item.code}`}
+              data-testid={`room-chat-${item.code}`}
               onClick={() => peekChat(item.code)}
             >
               <Icon name="chat" size={15} />
@@ -379,7 +379,7 @@ export function RoomRow({
                   ? t("rooms.room.showParticipantsTitle")
                   : t("rooms.room.hideParticipantsTitle")
               }
-              data-testid={`recolher-participantes-${item.code}`}
+              data-testid={`collapse-participants-${item.code}`}
               onClick={() => onToggleParticipants(item.code)}
             >
               {collapsed ? "▸" : "▾"}
@@ -389,7 +389,7 @@ export function RoomRow({
       </div>
 
       {!!item.participantes?.length && !collapsed && (
-        <ul className="room-members" data-testid={`participantes-${item.code}`}>
+        <ul className="room-members" data-testid={`participants-${item.code}`}>
           {item.participantes.map((person, index) => (
             <RoomMember
               key={person.id}

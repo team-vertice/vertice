@@ -46,7 +46,7 @@ describe("moderation menu", () => {
     render(<ModerationMenu />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
 
-    expect(screen.getByTestId("menu-moderacao")).toBeInTheDocument();
+    expect(screen.getByTestId("moderation-menu")).toBeInTheDocument();
     expect(screen.getByTestId("moderacao-banir-ip")).toBeInTheDocument();
     expect(screen.getByTestId("moderacao-banir-tag")).toBeInTheDocument();
     expect(screen.getByTestId("moderacao-mutar")).toHaveTextContent(
@@ -70,7 +70,7 @@ describe("moderation menu", () => {
       undefined,
       undefined,
     );
-    expect(screen.queryByTestId("menu-moderacao")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("moderation-menu")).not.toBeInTheDocument();
   });
 
   it("keeps the tag ban enabled for an offline account", () => {
@@ -101,6 +101,6 @@ describe("moderation menu", () => {
   it("does not open without a moderation permission", () => {
     render(<ModerationMenu />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
-    expect(screen.queryByTestId("menu-moderacao")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("moderation-menu")).not.toBeInTheDocument();
   });
 });

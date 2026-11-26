@@ -277,12 +277,12 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
       }
       open={open}
       onClose={onClose}
-      testId="modal-permissoes-da-sala"
+      testId="room-permissions-modal"
       className="room-permissions-modal"
       footer={
         code && !editingGroup ? (
           permanent ? (
-            <span className="room-permissions__footer-note" data-testid="sala-permanente">
+            <span className="room-permissions__footer-note" data-testid="permanent-room">
               {t("rooms.permissions.permanent")}
             </span>
           ) : confirmingDelete ? (
@@ -293,7 +293,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               <button
                 type="button"
                 className="secondary-button danger"
-                data-testid="sala-deleteMessage-confirmar"
+                data-testid="room-delete-message-confirm"
                 onClick={() => deleteRoom(code)}
               >
                 {t("rooms.permissions.deleteForever")}
@@ -310,7 +310,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
             <button
               type="button"
               className="secondary-button danger"
-              data-testid="sala-deleteMessage"
+              data-testid="room-delete-message"
               onClick={() => setConfirmingDelete(true)}
             >
               {t("rooms.permissions.delete")}
@@ -320,7 +320,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
       }
     >
       {error && (
-        <p className="roles__error" role="alert" data-testid="erro-permissoes-sala">
+        <p className="roles__error" role="alert" data-testid="room-permissions-error">
           {error}
         </p>
       )}
@@ -340,7 +340,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                   grupo: roomGroup.name,
                 })}
                 className={`room-permissions__switch${inheritsGroup ? " is-ligado" : ""}`}
-                data-testid="sala-herdar-group"
+                data-testid="room-inherit-group"
                 disabled={saving}
                 onClick={() => code && setRoomInheritance(code, !inheritsGroup)}
               >
@@ -362,7 +362,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               </span>
               <span
                 className={`room-permissions__inheritance-badge${inheritsGroup ? " is-active" : ""}`}
-                data-testid="estado-heranca"
+                data-testid="inheritance-state"
               >
                 {inheritsGroup
                   ? t("rooms.permissions.inheriting")
@@ -372,7 +372,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
           ) : (
             <p
               className="room-permissions__inheritance-empty"
-              data-testid="sem-group-para-herdar"
+              data-testid="no-group-to-inherit"
             >
               {t("rooms.permissions.noGroup")}
             </p>
@@ -386,7 +386,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
         Boolean(window.vertice?.vpn) &&
         !isMobileDevice() &&
         (roomItem?.podeGerenciarRede || roomItem?.gerenciar) && (
-          <section className="room-permissions__network" data-testid="sala-rede">
+          <section className="room-permissions__network" data-testid="room-network">
             <div className="room-permissions__network-header">
               <div>
                 <strong>{t("rooms.permissions.vpnTitle")}</strong>
@@ -406,7 +406,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               <input
                 type="checkbox"
                 checked={vpnActive}
-                data-testid="sala-rede-ativa"
+                data-testid="room-network-active"
                 onChange={(event) => setVpnActive(event.target.checked)}
               />
               <span>
@@ -422,7 +422,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               <select
                 id="limite-rede-sala"
                 className="modal-select"
-                data-testid="sala-rede-limite"
+                data-testid="room-network-limit"
                 value={vpnCapacity}
                 onChange={(event) =>
                   setVpnCapacity(Number(event.target.value))
@@ -437,7 +437,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               <button
                 type="button"
                 className="primary-button"
-                data-testid="salvar-rede-sala"
+                data-testid="save-room-network"
                 disabled={saving}
                 onClick={() =>
                   code &&
@@ -469,14 +469,14 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
         </div>
       ) : (
         <div className="room-permissions">
-          <aside className="room-permissions__targets" data-testid="alvos-permissoes-sala">
+          <aside className="room-permissions__targets" data-testid="room-permissions-targets">
             <input
               type="search"
               className="room-permissions__search"
               placeholder={t("rooms.permissions.search")}
               aria-label={t("rooms.permissions.search")}
               value={busca}
-              data-testid="busca-permissoes-sala"
+              data-testid="room-permissions-search"
               onChange={(event) => setBusca(event.target.value)}
             />
             <div
@@ -581,7 +581,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                     : selected.detail}
                 </small>
               </span>
-              <span className="room-permissions__count" data-testid="excecoes-do-alvo">
+              <span className="room-permissions__count" data-testid="target-exceptions">
                 {exceptionCount === 0
                   ? t("rooms.permissions.noException")
                   : t("rooms.permissions.exceptions", {
@@ -611,7 +611,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                     {!atual && herdado && (
                       <small
                         className="room-permissions__inherited"
-                        data-testid={`sala-permissao-${item.key}-do-group`}
+                        data-testid={`room-permission-${item.key}-do-group`}
                       >
                         {t("rooms.permissions.fromGroup", {
                           valor:
@@ -638,7 +638,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                           className={atual === value ? "is-active" : ""}
                           aria-pressed={atual === value}
                           disabled={saving}
-                          data-testid={`sala-permissao-${alvo}-${item.key}-${testKey}`}
+                          data-testid={`room-permission-${alvo}-${item.key}-${testKey}`}
                           onClick={() => applyPermission(item.key as RoomPermission, value)}
                         >
                           <span aria-hidden="true">{appearance.icon}</span>

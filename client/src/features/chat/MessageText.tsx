@@ -40,7 +40,7 @@ function TextWithMentions({
       <span
         key={i}
         className={`chat-mention-highlight${piece.mention === "mine" ? " is-minha" : ""}`}
-        data-testid={`mencao-no-texto-${piece.mention}`}
+        data-testid={`mention-in-text-${piece.mention}`}
       >
         {piece.text}
       </span>

@@ -50,7 +50,7 @@ export function connectChat(newConnection: ChatConnection): () => void {
         requestHistory();
         return;
       case "room-created":
-        // Text room created: the server already opens the channel (`sala-aberta`), but
+        // Text room created: the server already opens the channel (`room-aberta`), but
         // the history arrives first — the local selection needs to be ready.
         if (message.tipo === "texto") {
           chat().peekRoom(message.code);
@@ -149,7 +149,7 @@ export function leaveChat(): void {
 
 /**
  * Open a text room in the center: read and write without joining the call. The
- * server checks access/password and responds `sala-aberta`.
+ * server checks access/password and responds `room-aberta`.
  */
 export function openTextRoom(code: string, password?: string): void {
   const room = useCall.getState().rooms.find((item) => item.code === code);

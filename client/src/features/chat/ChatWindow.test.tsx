@@ -46,7 +46,7 @@ describe("chat window highlighted", () => {
     style.textContent = ".x{}";
     render(<ChatWindow />);
     expect(window.open).toHaveBeenCalledWith("", "vertice-chat", expect.any(String));
-    expect(filha.document.querySelector('[data-testid="gaveta-do-chat"]')).toBeTruthy();
+    expect(filha.document.querySelector('[data-testid="chat-drawer"]')).toBeTruthy();
     expect(filha.document.head.querySelector("style")?.textContent).toBe(".x{}");
     style.remove();
   });

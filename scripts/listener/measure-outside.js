@@ -5,18 +5,18 @@
   const q = (id) => document.querySelector(`[data-testid="${id}"]`);
   const r = {};
   try {
-    ui.definir("entrada-nome", "ouvinte"); ui.clicar("botao-visitante");
+    ui.definir("name-input", "ouvinte"); ui.clicar("guest-button");
     await waitFor(() => state.authenticated);
-    await waitFor(() => q("participantes-PATIO"));
+    await waitFor(() => q("participants-PATIO"));
     const colors = {};
-    for (const c of ["PATIO", "ESTUDIO", "VARANDA"]) colors[c] = getComputedStyle(q(`sala-${c}`).querySelector(".room-glyph")).color;
+    for (const c of ["PATIO", "ESTUDIO", "VARANDA"]) colors[c] = getComputedStyle(q(`room-${c}`).querySelector(".room-glyph")).color;
     r.coresDosIcones = colors;
-    q("chat-da-sala-PATIO").click();
-    await waitFor(() => q("campo-do-chat"), 40);
-    r.temCampoDeEscrever = Boolean(q("campo-do-chat"));
-    r.aviso = q("chat-fora-da-chamada")?.innerText.replace(/\s+/g, " ");
-    ui.definir("campo-do-chat", "oi, escrevendo de fora");
-    q("campo-do-chat").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    q("room-chat-PATIO").click();
+    await waitFor(() => q("chat-field"), 40);
+    r.temCampoDeEscrever = Boolean(q("chat-field"));
+    r.aviso = q("chat-outside-call")?.innerText.replace(/\s+/g, " ");
+    ui.definir("chat-field", "oi, escrevendo de fora");
+    q("chat-field").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     r.apareceParaMim = await waitFor(() => [...document.querySelectorAll(".chat-item .chat-text")].some((t) => /escrevendo de fora/.test(t.innerText)), 40);
     r.continuaForaDaSala = !state.room;
     await wait(800);

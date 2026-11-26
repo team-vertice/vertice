@@ -2,12 +2,12 @@
 // including the capture bridge (which is released only for the server origin).
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  ui.definir("entrada-nome", "remoto");
-  ui.clicar("botao-visitante");
+  ui.definir("name-input", "remoto");
+  ui.clicar("guest-button");
   for (let i = 0; i < 40 && !state.authenticated; i += 1) await wait(250);
-  for (let i = 0; i < 40 && !ui.elemento("sala-PATIO"); i += 1)
+  for (let i = 0; i < 40 && !ui.elemento("room-PATIO"); i += 1)
     await wait(250);
-  ui.clicar("sala-PATIO");
+  ui.clicar("room-PATIO");
   for (let i = 0; i < 40 && !state.room; i += 1) await wait(250);
   const fontes = await window.vertice?.listSources();
   return {

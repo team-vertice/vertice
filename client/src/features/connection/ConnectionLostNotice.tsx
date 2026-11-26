@@ -107,7 +107,7 @@ export function ConnectionLostNotice() {
   return (
     <div
       className="modal-backdrop connection-lost"
-      data-testid="aviso-de-servidor-fora"
+      data-testid="server-offline-notice"
     >
       <section
         className="modal connection-lost__panel"
@@ -117,10 +117,10 @@ export function ConnectionLostNotice() {
       >
         <span className="eyebrow">{t("connection.eyebrow")}</span>
         <h2>{t("connection.offlineTitle")}</h2>
-        <p className="modal-hint" data-testid="motivo-da-queda">
+        <p className="modal-hint" data-testid="disconnect-reason">
           {t("connection.offlineDescription", { address: shown })}
         </p>
-        <p className="connection-lost__status" data-testid="situacao-da-conexao">
+        <p className="connection-lost__status" data-testid="connection-status">
           {t("connection.trying")}
         </p>
 
@@ -134,7 +134,7 @@ export function ConnectionLostNotice() {
           <button
             type="button"
             className="primary-button"
-            data-testid="reconectar-agora"
+            data-testid="reconnect-now"
             onClick={retry}
             autoFocus
           >
@@ -144,7 +144,7 @@ export function ConnectionLostNotice() {
             <button
               type="button"
               className="secondary-button"
-              data-testid="iniciar-servidor-local"
+              data-testid="start-local-server"
               onClick={() => void startLocal()}
               disabled={starting}
             >
@@ -166,7 +166,7 @@ export function ConnectionLostNotice() {
             <button
               type="button"
               className="link-button"
-              data-testid="trocar-servidor"
+              data-testid="switch-server"
               onClick={() => {
                 forgetServer();
                 window.location.reload();
@@ -182,7 +182,7 @@ export function ConnectionLostNotice() {
             <button
               type="button"
               className="link-button"
-              data-testid="abrir-troca-de-servidor"
+              data-testid="open-server-switch"
               aria-expanded={changingServer}
               onClick={() => setChangingServer((open) => !open)}
             >
@@ -199,13 +199,13 @@ export function ConnectionLostNotice() {
                   autoComplete="off"
                   placeholder={t("connection.serverPlaceholder")}
                   value={address}
-                  data-testid="endereco-do-servidor"
+                  data-testid="server-address"
                   onChange={(event) => setAddress(event.target.value)}
                 />
                 <button
                   type="submit"
                   className="primary-button"
-                  data-testid="salvar-servidor"
+                  data-testid="save-server-address"
                   disabled={!address.trim()}
                 >
                   {t("connection.saveServer")}

@@ -38,33 +38,33 @@ describe("preview of the share itself", () => {
   it("does not appear when you are not sharing", () => {
     useStreaming.setState({ sharing: false });
     render(<PreviaLocal />);
-    expect(screen.queryByTestId("previa-local")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("local-preview")).not.toBeInTheDocument();
   });
 
   it("shows an image of what is being shared", () => {
     render(<PreviaLocal />);
-    const video = screen.getByTestId("previa-local").querySelector("video");
+    const video = screen.getByTestId("local-preview").querySelector("video");
     expect(video?.srcObject).toBe(fluxo);
     expect(play).toHaveBeenCalled();
   });
 
   it("never reproduces the sound itself, which is already being sent", () => {
     render(<PreviaLocal />);
-    expect(screen.getByTestId("previa-local").querySelector("video")?.muted).toBe(true);
+    expect(screen.getByTestId("local-preview").querySelector("video")?.muted).toBe(true);
   });
 
   it("pauses the image when the window loses focus", () => {
     render(<PreviaLocal />);
     desfocar();
     expect(pause).toHaveBeenCalled();
-    expect(screen.getByTestId("previa-pausada")).toBeInTheDocument();
+    expect(screen.getByTestId("paused-preview")).toBeInTheDocument();
   });
 
   it("losing focus doesn't stop sharing", () => {
     render(<PreviaLocal />);
     desfocar();
     expect(useStreaming.getState().sharing).toBe(true);
-    expect(screen.getByTestId("previa-pausada")).toHaveTextContent(
+    expect(screen.getByTestId("paused-preview")).toHaveTextContent(
       "você continua compartilhando",
     );
   });
@@ -75,13 +75,13 @@ describe("preview of the share itself", () => {
     play.mockClear();
     focar();
     expect(play).toHaveBeenCalled();
-    expect(screen.queryByTestId("previa-pausada")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("paused-preview")).not.toBeInTheDocument();
   });
 
   it("starts paused if the app opens in the background", () => {
     temFoco = false;
     render(<PreviaLocal />);
-    expect(screen.getByTestId("previa-pausada")).toBeInTheDocument();
+    expect(screen.getByTestId("paused-preview")).toBeInTheDocument();
     expect(play).not.toHaveBeenCalled();
   });
 });

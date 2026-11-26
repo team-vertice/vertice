@@ -166,7 +166,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
   const hasImage = icon.startsWith("data:image/");
 
   return (
-    <div className="effects-new" data-testid="efeitos-novo">
+    <div className="effects-new" data-testid="new-effects">
       <div className="effects-field">
         <span className="effects-label">{t("effects.newEffect.icon")}</span>
         <div className="effects-row">
@@ -196,7 +196,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
             <button
               type="button"
               className="effects-button"
-              data-testid="efeito-icone-imagem"
+              data-testid="effect-icon-image"
               onClick={() => setIcon("🔊")}
             >
               {t("effects.newEffect.removeImage")}
@@ -206,7 +206,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
               className="effects-text-field"
               aria-label={t("effects.newEffect.otherEmoji")}
               placeholder={t("effects.newEffect.otherEmojiPlaceholder")}
-              data-testid="efeito-icone"
+              data-testid="effect-icon"
               value={icon}
               maxLength={8}
               onChange={(e) => setIcon(e.target.value)}
@@ -218,7 +218,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif"
               hidden
-              data-testid="efeito-icone-arquivo"
+              data-testid="effect-icon-file"
               onChange={(e) => {
                 void chooseImage(e.target.files?.[0]);
                 e.target.value = "";
@@ -233,7 +233,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
         <input
           className="effects-text-field"
           placeholder={t("effects.newEffect.namePlaceholder")}
-          data-testid="efeito-texto"
+          data-testid="effect-text"
           value={text}
           maxLength={40}
           onChange={(e) => setText(e.target.value)}
@@ -249,7 +249,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
             <button
               type="button"
               className="effects-button recording"
-              data-testid="efeito-parar"
+              data-testid="effect-stop"
               onClick={() => void finish(recording)}
             >
               {t("effects.newEffect.stop", { segundos: remaining })}
@@ -258,7 +258,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
             <button
               type="button"
               className="effects-button"
-              data-testid="efeito-gravar"
+              data-testid="effect-record"
               onClick={() => void record()}
             >
               {t("effects.newEffect.record")}
@@ -270,7 +270,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
               type="file"
               accept="audio/*"
               hidden
-              data-testid="efeito-arquivo"
+              data-testid="effect-file"
               onChange={(e) => {
                 void chooseFile(e.target.files?.[0]);
                 e.target.value = "";
@@ -302,7 +302,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
               <button
                 type="button"
                 className="effects-button"
-                data-testid="efeito-listen"
+                data-testid="effect-listen"
                 onClick={listen}
               >
                 {listening
@@ -312,7 +312,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
               <button
                 type="button"
                 className="effects-button"
-                data-testid="efeito-resetar"
+                data-testid="effect-reset"
                 onClick={forgetAudio}
               >
                 {t("effects.newEffect.chooseOther")}
@@ -332,7 +332,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
         type="button"
         className="effects-button principal effects-save"
         disabled={!ready}
-        data-testid="efeito-salvar"
+        data-testid="effect-save"
         onClick={() => void save()}
       >
         {busy
@@ -384,14 +384,14 @@ export function EffectsPanel({ anchor, onClose }: Props) {
       role="dialog"
       aria-label={t("effects.panelAria")}
       style={style}
-      data-testid="painel-de-efeitos"
+      data-testid="effects-panel"
     >
       <div className="effects-top">
         {creating ? (
           <button
             type="button"
             className="effects-button"
-            data-testid="efeito-voltar"
+            data-testid="effect-back"
             onClick={() => setCreating(false)}
           >
             {t("effects.back")}
@@ -405,13 +405,13 @@ export function EffectsPanel({ anchor, onClose }: Props) {
           <button
             type="button"
             className="effects-button"
-            data-testid="efeito-novo"
+            data-testid="new-effect"
             onClick={() => setCreating(true)}
           >
             {t("effects.new")}
           </button>
         ) : (
-          <span className="effects-no-permission" data-testid="efeito-sem-permissao">
+          <span className="effects-no-permission" data-testid="effect-no-permission">
             {t("effects.noPermission")}
           </span>
         )}
@@ -427,7 +427,7 @@ export function EffectsPanel({ anchor, onClose }: Props) {
         </p>
       ) : (
         <>
-          <div className="effects-grid" data-testid="efeitos-grade">
+          <div className="effects-grid" data-testid="effects-grid">
             {effects.map((effect) => (
               <div key={effect.id} className="effect">
                 <button
@@ -438,7 +438,7 @@ export function EffectsPanel({ anchor, onClose }: Props) {
                     autor: effect.autor,
                   })}
                   disabled={!room || deafened}
-                  data-testid={`efeito-${effect.id}`}
+                  data-testid={`effect-${effect.id}`}
                   onClick={() => playEffect(effect.id)}
                 >
                   <EffectIcon
@@ -454,7 +454,7 @@ export function EffectsPanel({ anchor, onClose }: Props) {
                   aria-label={t("effects.removeTitle", {
                     nome: effect.texto,
                   })}
-                  data-testid={`remover-efeito-${effect.id}`}
+                  data-testid={`remove-effect-${effect.id}`}
                   onClick={() => {
                     if (
                       window.confirm(
@@ -470,7 +470,7 @@ export function EffectsPanel({ anchor, onClose }: Props) {
             ))}
           </div>
           {deafened ? (
-            <p className="panel-note" data-testid="efeitos-surdo">
+            <p className="panel-note" data-testid="effects-deafened">
               {t("effects.deaf")}
             </p>
           ) : (
@@ -484,7 +484,7 @@ export function EffectsPanel({ anchor, onClose }: Props) {
       <label className="panel-slider effects-volume">
         <span>
           {t("effects.volume")}{" "}
-          <b data-testid="valor-volume-efeitos">{Math.round(volume * 100)}%</b>
+          <b data-testid="effects-volume-value">{Math.round(volume * 100)}%</b>
         </span>
         <input
           type="range"
@@ -493,7 +493,7 @@ export function EffectsPanel({ anchor, onClose }: Props) {
           step={5}
           value={Math.round(volume * 100)}
           aria-label={t("effects.volumeAria")}
-          data-testid="volume-efeitos"
+          data-testid="effects-volume"
           onChange={(e) => setVolume(Number(e.target.value) / 100)}
         />
         <small className="panel-note">{t("effects.volumeHint")}</small>

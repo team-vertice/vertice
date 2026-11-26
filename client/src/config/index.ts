@@ -132,7 +132,7 @@ export const STORAGE = {
   view: "vertice-visualizacao",
   returnProtection: "vertice-protecao-retorno",
   soundNotices: "vertice-avisos-sonoros",
-  receiveShake: "vertice-receber-shake",
+  receiveShake: "vertice-receive-shake",
   notifications: "vertice-notificacoes",
   notificationSound: "vertice-som-das-notificacoes",
   effectsVolume: "vertice-volume-dos-efeitos",

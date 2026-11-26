@@ -4,11 +4,11 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   try {
-    ui.definir("entrada-nome", "celular");
-    ui.clicar("botao-visitante");
+    ui.definir("name-input", "celular");
+    ui.clicar("guest-button");
     await waitFor(() => state.authenticated);
-    await waitFor(() => ui.elemento("sala-PATIO"));
-    ui.clicar("sala-PATIO");
+    await waitFor(() => ui.elemento("room-PATIO"));
+    ui.clicar("room-PATIO");
     await waitFor(() => state.room);
     await wait(800);
 
@@ -28,34 +28,34 @@
 
     const measurements = {};
     const targets = {
-      menu: ui.elemento("abrir-menu"),
-      microphone: ui.elemento("botao-microfone"),
-      deafen: ui.elemento("botao-surdez"),
-      audioSettings: ui.elemento("abrir-ajustes-de-audio"),
-      camera: ui.elemento("botao-camera"),
-      leave: ui.elemento("botao-sair"),
-      participants: ui.elemento("grade-de-participantes"),
-      roomTitle: ui.elemento("titulo-da-sala"),
+      menu: ui.elemento("open-menu"),
+      microphone: ui.elemento("microphone-button"),
+      deafen: ui.elemento("deafen-button"),
+      audioSettings: ui.elemento("open-audio-settings"),
+      camera: ui.elemento("camera-button"),
+      leave: ui.elemento("leave-button"),
+      participants: ui.elemento("participants-grid"),
+      roomTitle: ui.elemento("room-title"),
       mobileAction: document.querySelector(".mobile-action"),
     };
     for (const [name, element] of Object.entries(targets)) measurements[name] = fits(element);
 
     // Floating panels need to fit the phone screen.
-    ui.clicar("abrir-ajustes-de-audio");
+    ui.clicar("open-audio-settings");
     await wait(600);
-    measurements.audioPanel = fits(ui.elemento("painel-de-audio"));
-    ui.clicar("fechar-painel-de-audio");
+    measurements.audioPanel = fits(ui.elemento("audio-panel"));
+    ui.clicar("close-audio-panel");
     await wait(300);
 
     // Rooms, account and creation live in the drawer now.
-    ui.clicar("abrir-menu");
+    ui.clicar("open-menu");
     await waitFor(() =>
       document.querySelector(".sidebar")?.classList.contains("is-mobile-open"),
     );
     await wait(300);
     const inDrawer = {
-      account: ui.elemento("abrir-conta"),
-      createRoom: ui.elemento("criar-sala"),
+      account: ui.elemento("open-account"),
+      createRoom: ui.elemento("create-room"),
       brand: document.querySelector(".brand-lockup"),
       roomList: document.querySelector(".room-list"),
       sidebar: document.querySelector(".sidebar"),
@@ -65,7 +65,7 @@
       measurements[name] = fits(element);
 
     return {
-      screenHidden: !ui.elemento("botao-tela"),
+      screenHidden: !ui.elemento("screen-button"),
       viewport: [window.innerWidth, window.innerHeight],
       horizontalScroll:
         document.documentElement.scrollWidth > window.innerWidth + 1,

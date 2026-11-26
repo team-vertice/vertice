@@ -16,13 +16,13 @@
   const passos = [];
 
   try {
-    ui.definir("entrada-nome", "ouvinte");
-    ui.clicar("botao-visitante");
+    ui.definir("name-input", "ouvinte");
+    ui.clicar("guest-button");
     if (!(await waitFor(() => state.authenticated))) return { passos, erro: "did not authenticate" };
     passos.push("autenticou");
 
-    await waitFor(() => ui.elemento("sala-PATIO"));
-    ui.clicar("sala-PATIO");
+    await waitFor(() => ui.elemento("room-PATIO"));
+    ui.clicar("room-PATIO");
     if (!(await waitFor(() => state.room))) return { passos, erro: "did not join the room" };
     passos.push("joined the room");
 
@@ -134,11 +134,11 @@
 
     // Viewing modes, measured by the space each one gives to the video.
     out.modos = {};
-    for (const modo of ["grade", "destaque", "transmissao"]) {
-      ui.clicar(`modo-${modo}`);
+    for (const modo of ["grid", "spotlight", "stream"]) {
+      ui.clicar(`mode-${modo}`);
       await wait(500);
       const cartao = document.querySelector(".remote-media-card");
-      const grade = ui.elemento("grade-de-participantes");
+      const grade = ui.elemento("participants-grid");
       out.modos[modo] = {
         ativo: state.modo === modo,
         alturaDoVideo: cartao ? Math.round(cartao.getBoundingClientRect().height) : 0,
@@ -155,13 +155,13 @@
 
     const transmitindo = state.transmissoes[0] || null;
     out.temTransmissao = state.transmissoes.length > 0;
-    out.botaoTelaCheia = transmitindo ? ui.existe(`tela-cheia-${transmitindo}`) : false;
+    out.botaoTelaCheia = transmitindo ? ui.existe(`fullscreen-${transmitindo}`) : false;
     out.botaoVolumeDaTransmissao = transmitindo
       ? ui.existe(`volume-${transmitindo}`)
       : false;
 
     // Leave it highlighted for the screenshot.
-    ui.clicar("modo-destaque");
+    ui.clicar("mode-spotlight");
     await wait(400);
 
     if (window.VERTICE_HOLD_MS) await wait(Number(window.VERTICE_HOLD_MS));

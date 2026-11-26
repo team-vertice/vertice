@@ -178,7 +178,7 @@ export function ModerationMenu() {
       className="moderation-menu"
       role="menu"
       aria-label={t("moderation.menu", { nome: target.name })}
-      data-testid="menu-moderacao"
+      data-testid="moderation-menu"
       style={{ left, top, width }}
       onPointerDown={(event) => event.stopPropagation()}
     >

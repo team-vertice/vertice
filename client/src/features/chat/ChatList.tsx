@@ -25,7 +25,7 @@ export function PendingMessages() {
   return (
     <>
       {pending.map((item) => (
-        <div className="chat-pending" key={item.idLocal} data-testid="envio-pendente">
+        <div className="chat-pending" key={item.idLocal} data-testid="pending-send">
           <span className="chat-file-name">{item.label}</span>
           {item.error ? (
             <>
@@ -64,7 +64,7 @@ export function Messages() {
     <div
       ref={list}
       className="chat-list"
-      data-testid="lista-do-chat"
+      data-testid="chat-list"
       onScroll={(event) => {
         const box = event.currentTarget;
         atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
@@ -91,7 +91,7 @@ export function PinnedMessages() {
   const pinned = useChat((state) => state.pinned);
   useChatDirectory();
   return (
-    <div className="chat-list" data-testid="lista-de-fixados">
+    <div className="chat-list" data-testid="pinned-list">
       {!pinned.length && (
         <p className="chat-empty">{t("chat.list.pinnedEmpty")}</p>
       )}

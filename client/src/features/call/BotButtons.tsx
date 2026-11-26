@@ -147,7 +147,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
       <div
         ref={row}
         className={`participant-buttons${edges.start ? " has-previous" : ""}${edges.end ? " has-next" : ""}`}
-        data-testid={`botoes-${botId}`}
+        data-testid={`buttons-${botId}`}
       >
       {buttons.map((button, index) => {
         if (isTextButton(button)) {
@@ -176,7 +176,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
                   cardLabel ?? t("call.bot.openActions", { nome: name })
                 }
                 aria-haspopup="dialog"
-                data-testid={`botao-texto-${index}`}
+                data-testid={`text-button-${index}`}
                 onClick={openPopup}
               >
                 {cardSvg ? (
@@ -196,7 +196,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
               title={title}
               aria-label={t("call.bot.openActions", { nome: name })}
               aria-haspopup="dialog"
-              data-testid={`botao-texto-${index}`}
+              data-testid={`text-button-${index}`}
               onClick={openPopup}
             >
               {textParts(button.texto, button.actions).map((part, index) =>
@@ -221,7 +221,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
             className="participant-button"
             title={`${label} — ${name}`}
             aria-label={`${label} — ${name}`}
-            data-testid={`botao-${button.action}`}
+            data-testid={`button-${button.action}`}
             disabled={sending === button.action}
             style={safeStyles(button.styles)}
             onClick={() => trigger(button.action)}
@@ -297,7 +297,7 @@ function TextButtonPopover({
       aria-label={t("call.bot.actions", { nome: name })}
       ref={panel}
       style={style}
-      data-testid="botoes-do-bot"
+      data-testid="bot-buttons"
     >
       <p className="participant-buttons-text">
         {textParts(text.texto, text.actions).map((part, index) => {
@@ -313,7 +313,7 @@ function TextButtonPopover({
               className="participant-button-action"
               title={label}
               aria-label={label}
-              data-testid={`botao-${part.action.action}`}
+              data-testid={`button-${part.action.action}`}
               disabled={sending === part.action.action}
               style={safeStyles(part.action.styles)}
               onClick={() => {

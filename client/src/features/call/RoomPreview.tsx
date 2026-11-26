@@ -23,7 +23,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
     <section
       className="voice-stage preview"
       aria-labelledby="previewTitle"
-      data-testid="previa-da-sala"
+      data-testid="room-preview"
     >
       <div className="section-heading">
         <div>
@@ -31,7 +31,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
             {t("call.preview.readingWithoutJoining")}
           </span>
           <h3 id="previewTitle">
-            <span data-testid="previa-contagem">{room.count}</span>{" "}
+            <span data-testid="preview-count">{room.count}</span>{" "}
             {room.count === 1
               ? t("call.preview.onePerson")
               : t("call.preview.manyPeople")}
@@ -42,7 +42,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
         </span>
       </div>
 
-      <p className="preview-notice" data-testid="previa-aviso">
+      <p className="preview-notice" data-testid="notice-preview">
         {current
           ? t("call.preview.continuesInVoice", {
               sala: current.name,
@@ -57,7 +57,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
             <article
               className="participant"
               key={person.id}
-              data-testid={`previa-${person.id}`}
+              data-testid={`preview-${person.id}`}
             >
               <UserAvatar
                 name={person.name}
@@ -107,7 +107,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
           ))}
         </div>
       ) : (
-        <p className="preview-empty" data-testid="previa-vazia">
+        <p className="preview-empty" data-testid="empty-preview">
           {t("call.preview.empty")}
         </p>
       )}

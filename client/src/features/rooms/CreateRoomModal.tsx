@@ -83,7 +83,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
           autoComplete="off"
           placeholder={t("rooms.create.namePlaceholder")}
           value={name}
-          data-testid="nome-da-nova-sala"
+          data-testid="new-room-name"
           onChange={(event) => setName(event.target.value)}
         />
 
@@ -98,7 +98,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
             role="radio"
             aria-checked={type === "voz"}
             className={type === "voz" ? "is-active" : ""}
-            data-testid="sala-tipo-voz"
+            data-testid="room-type-voice"
             onClick={() => setType("voz")}
           >
             <span aria-hidden="true">🎙</span>
@@ -114,7 +114,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
             title={
               canUseText ? undefined : t("rooms.create.textRequiresAccount")
             }
-            data-testid="sala-tipo-texto"
+            data-testid="room-type-text"
             onClick={() => canUseText && setType("texto")}
           >
             <span aria-hidden="true">💬</span>
@@ -136,7 +136,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
               <input
                 type="checkbox"
                 checked={vpnActive}
-                data-testid="sala-vpn"
+                data-testid="room-vpn"
                 onChange={(event) => setVpnActive(event.target.checked)}
               />
               <span>
@@ -153,7 +153,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
                 <select
                   id="limiteDaVpn"
                   className="modal-select"
-                  data-testid="limite-da-vpn"
+                  data-testid="vpn-limit"
                   value={vpnCapacity}
                   onChange={(event) =>
                     setVpnCapacity(Number(event.target.value))
@@ -178,7 +178,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
           autoComplete="off"
           placeholder={t("rooms.create.codePlaceholder")}
           value={code}
-          data-testid="codigo-da-nova-sala"
+          data-testid="new-room-code"
           onChange={(event) => setCode(event.target.value)}
         />
         <p className="modal-hint">{t("rooms.create.codeHint")}</p>
@@ -192,7 +192,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
             type="checkbox"
             checked={effectiveTemporary}
             disabled={type === "texto" || alwaysTemporary}
-            data-testid="sala-temporaria"
+            data-testid="temporary-room"
             onChange={(event) => setTemporary(event.target.checked)}
           />
           <span>
@@ -213,7 +213,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
           <input
             type="checkbox"
             checked={withPassword}
-            data-testid="sala-com-senha"
+            data-testid="room-with-password"
             onChange={(event) => setWithPassword(event.target.checked)}
           />
           <span>
@@ -234,7 +234,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
                 min: MIN_PASSWORD_LENGTH,
               })}
               value={password}
-              data-testid="senha-da-nova-sala"
+              data-testid="new-room-password"
               onChange={(event) => setPassword(event.target.value)}
             />
           </>
@@ -248,13 +248,13 @@ export function CreateRoomModal({ open, onClose }: Props) {
             type="submit"
             className="primary-button"
             disabled={withPassword && password.length < MIN_PASSWORD_LENGTH}
-            data-testid="confirmar-nova-sala"
+            data-testid="confirm-new-room"
           >
             {t("rooms.create.create")}
           </button>
         </div>
         {tooShort && (
-          <p className="modal-hint" role="alert" data-testid="senha-curta">
+          <p className="modal-hint" role="alert" data-testid="short-password">
             {t("rooms.create.passwordShort", { min: MIN_PASSWORD_LENGTH })}
           </p>
         )}

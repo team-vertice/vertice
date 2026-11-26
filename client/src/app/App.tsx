@@ -427,7 +427,7 @@ export function App() {
             type="button"
             className="mobile-menu-backdrop"
             aria-label={t("app.closeMenu")}
-            data-testid="fundo-menu"
+            data-testid="menu-background"
             onClick={closeMenu}
           />
         )}
@@ -457,7 +457,7 @@ export function App() {
                 aria-label={t("chat.people.serverTitle")}
                 aria-pressed={peopleOnHome}
                 title={t("chat.people.serverTitle")}
-                data-testid="botao-pessoas-home"
+                data-testid="people-home-button"
                 onClick={() => setPeopleOnHome((open) => !open)}
               >
                 <Icon name="people" size={22} />
@@ -510,7 +510,7 @@ export function App() {
                       stageDetached ? (
                         <section
                           className="room-notes palco-destacado"
-                          data-testid="palco-em-janela-separada"
+                          data-testid="stage-in-separate-window"
                         >
                           <div className="note-icon">◌</div>
                           <div>
@@ -531,7 +531,7 @@ export function App() {
                         <VoiceStage onOpenVolume={openVolume} />
                       )
                     ) : (
-                      <section className="room-notes" data-testid="sem-sala">
+                      <section className="room-notes" data-testid="no-room">
                         <div className="note-icon">◌</div>
                         <div>
                           <strong>{t("app.chooseRoomTitle")}</strong>

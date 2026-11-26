@@ -2,14 +2,14 @@
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
-  ui.definir("entrada-nome", "ouvinte");
-  ui.clicar("botao-visitante");
+  ui.definir("name-input", "ouvinte");
+  ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
-  await waitFor(() => ui.elemento("sala-PATIO"));
-  ui.clicar("sala-PATIO");
+  await waitFor(() => ui.elemento("room-PATIO"));
+  ui.clicar("room-PATIO");
   await waitFor(() => state.room);
-  await waitFor(() => Number(ui.texto("nao-lidas")) >= 2);
-  ui.clicar("botao-chat");
+  await waitFor(() => Number(ui.texto("unread")) >= 2);
+  ui.clicar("chat-button");
   await waitFor(() => document.querySelectorAll(".chat-item").length >= 2);
   await wait(500);
   const itens = [...document.querySelectorAll(".chat-item")];

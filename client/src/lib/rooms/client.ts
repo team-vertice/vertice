@@ -48,7 +48,7 @@ export function connectRoomPermissions({ channel }: { channel: RoomsChannel }): 
         // the room badge through the regular room list.
         permissions().setSaving(false);
         return;
-      case "sala-apagada": {
+      case "room-apagada": {
         // The deleted room no longer has permissions to show.
         const aberto = permissions().target;
         if (aberto?.type === "room" && aberto.id === message.code) permissions().close();
@@ -141,7 +141,7 @@ export function setRoomInheritance(code: string, herdar: boolean): void {
 }
 
 /**
- * Erase the room once and for all. Whoever is inside receives `sala-apagada` from the server.
+ * Erase the room once and for all. Whoever is inside receives `room-apagada` from the server.
  */
 export function deleteRoom(code: string): void {
   connection?.send({ type: "sala:deleteMessage", code });

@@ -56,16 +56,16 @@ const TYPE_TO_WIRE: Record<string, string> = {
   "sala:rede:estado": "room:network:state",
   "sala:rede:credenciais": "room:network:credentials",
   "mover-membro": "move:member",
-  "membro-movido": "member:moved",
+  "member-movido": "member:moved",
   "moderacao:usuario": "moderation:user",
   "moderacao:estado": "moderation:state",
   "moderacao:resultado": "moderation:result",
-  "sala-aberta": "room:opened",
-  "sala-apagada": "room-deleted",
+  "room-aberta": "room:opened",
+  "room-apagada": "room-deleted",
   "senha-necessaria": "password-required",
   "acesso-negado": "access-denied",
   "acesso-removido": "access-removed",
-  "sessao-expirada": "session-expired",
+  "session-expired": "session-expired",
   "retomada-falhou": "resume-failed",
   retomado: "resumed",
   incompativel: "incompatible",
@@ -388,7 +388,7 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
   if (type === "rooms" && Array.isArray(value.rooms)) {
     out.rooms = value.rooms.map((item) => room(item as Record<string, unknown>, direction));
   }
-  if (type === "room-created" || type === "sala-aberta" || type === "room-open" || type === "room:opened") {
+  if (type === "room-created" || type === "room-aberta" || type === "room-open" || type === "room:opened") {
     const name = direction === "wire" ? value.name : value.roomName;
     if (name !== undefined) {
       out[direction === "wire" ? "roomName" : "name"] = name;

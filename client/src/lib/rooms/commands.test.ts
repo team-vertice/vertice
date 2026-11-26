@@ -79,7 +79,7 @@ describe("channel bot commands", () => {
 
   it("a deleted room takes the commands with it", () => {
     channel.deliver({ type: "sala:comandos", code: "MURAL", bots: BOTS });
-    channel.deliver({ type: "sala-apagada", code: "MURAL", message: "" });
+    channel.deliver({ type: "room-apagada", code: "MURAL", message: "" });
     expect(useCommands.getState().lists.MURAL).toBeUndefined();
   });
 

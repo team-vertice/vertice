@@ -39,7 +39,7 @@ export function connectIdentity({ channel }: { channel: IdentityChannel }): () =
           translateServerMessage(message.message),
         );
         return;
-      case "sessao-expirada":
+      case "session-expired":
       case "deslogado":
         identity().clear();
         return;

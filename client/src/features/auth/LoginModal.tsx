@@ -244,14 +244,14 @@ export function LoginModal({
 
   return (
     <>
-      <div className="modal-backdrop" data-testid="modal-entrada">
+      <div className="modal-backdrop" data-testid="login-modal">
         <form className="modal" onSubmit={send}>
           {canClose && (
             <button
               type="button"
               className="modal-close"
               aria-label={t("auth.close")}
-              data-testid="fechar-entrada"
+              data-testid="close-login"
               onClick={onClose}
             >
               ×
@@ -278,7 +278,7 @@ export function LoginModal({
             <p
               className="modal-hint"
               role="alert"
-              data-testid="sessao-expirada"
+              data-testid="session-expired"
             >
               {sessionExpired}
             </p>
@@ -291,13 +291,13 @@ export function LoginModal({
               label: item.label,
               testId:
                 item.id === "config"
-                  ? "aba-configuracao"
+                  ? "tab-settings"
                   : item.id === "vpn"
-                    ? "aba-vpn"
+                    ? "tab-vpn"
                     : item.id === "account"
-                      ? "aba-conta"
+                      ? "tab-account"
                       : item.id === "guest"
-                        ? "aba-convidado"
+                        ? "tab-guest"
                         : undefined,
             }))}
             value={currentTab}
@@ -323,7 +323,7 @@ export function LoginModal({
                   <button
                     type="button"
                     className="link-button"
-                    data-testid="esquecer-nome"
+                    data-testid="forget-name"
                     onClick={() => {
                       forgetName();
                       setRemembered(null);
@@ -341,7 +341,7 @@ export function LoginModal({
               {!server && authenticated && !ownAccount && (
                 <div
                   className="account-summary"
-                  data-testid="conta-resumo-convidado"
+                  data-testid="account-summary-guest"
                 >
                   <p className="modal-hint account-summary__avatar-hint">
                     {t("auth.account.avatarHint")}
@@ -350,7 +350,7 @@ export function LoginModal({
                     <button
                       type="button"
                       className="account-summary__avatar"
-                      data-testid="botao-avatar"
+                      data-testid="avatar-button"
                       aria-label={t("auth.account.avatarUpload")}
                       disabled={saving}
                       onClick={() => avatarInput.current?.click()}
@@ -376,7 +376,7 @@ export function LoginModal({
                     accept="image/png,image/jpeg,image/gif,image/webp"
                     hidden
                     disabled={saving}
-                    data-testid="entrada-avatar"
+                    data-testid="avatar-input"
                     onChange={(event) => {
                       const file = event.target.files?.[0];
                       if (file) void uploadAvatar(file).catch(() => undefined);
@@ -388,7 +388,7 @@ export function LoginModal({
                     <p
                       className="modal-hint account-identity__error"
                       role="alert"
-                      data-testid="erro-identidade"
+                      data-testid="identity-error"
                     >
                       {identityError}
                     </p>
@@ -404,13 +404,13 @@ export function LoginModal({
                 autoComplete="off"
                 placeholder={t("auth.guest.namePlaceholder")}
                 value={name}
-                data-testid="entrada-nome"
+                data-testid="name-input"
                 onChange={(event) => setNome(event.target.value)}
               />
               <button
                 className="primary-button"
                 type="submit"
-                data-testid="botao-visitante"
+                data-testid="guest-button"
               >
                 {authenticated
                   ? t("auth.guest.saveName")
@@ -423,7 +423,7 @@ export function LoginModal({
                 <button
                   type="button"
                   className="secondary-button"
-                  data-testid="abrir-contas-locais"
+                  data-testid="open-local-accounts"
                   onClick={() => setLocalAccountsOpen(true)}
                   style={{ width: "100%" }}
                 >
@@ -432,12 +432,12 @@ export function LoginModal({
               )}
             </div>
           ) : ownAccount && profile ? (
-            <div className="account-summary" data-testid="conta-resumo">
+            <div className="account-summary" data-testid="account-summary">
               <div className="account-summary__person">
                 <button
                   type="button"
                   className="account-summary__avatar"
-                  data-testid="botao-avatar"
+                  data-testid="avatar-button"
                   aria-label={t("auth.account.avatarUpload")}
                   disabled={saving}
                   onClick={() => avatarInput.current?.click()}
@@ -472,7 +472,7 @@ export function LoginModal({
                 accept="image/png,image/jpeg,image/gif,image/webp"
                 hidden
                 disabled={saving}
-                data-testid="entrada-avatar"
+                data-testid="avatar-input"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) void uploadAvatar(file).catch(() => undefined);
@@ -483,7 +483,7 @@ export function LoginModal({
                 {t("auth.account.avatarHint")}
               </p>
 
-              <div className="account-identity" data-testid="conta-identidade">
+              <div className="account-identity" data-testid="account-identity">
                 <label htmlFor="displayNameInput">
                   {t("auth.account.displayName")}
                 </label>
@@ -494,7 +494,7 @@ export function LoginModal({
                     autoComplete="nickname"
                     placeholder={t("auth.account.displayNamePlaceholder")}
                     value={displayName}
-                    data-testid="entrada-exibicao"
+                    data-testid="display-name-input"
                     onChange={(event) => setDisplayNameValue(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter") return;
@@ -505,7 +505,7 @@ export function LoginModal({
                   <button
                     type="button"
                     className="secondary-button"
-                    data-testid="salvar-exibicao"
+                    data-testid="save-display-name"
                     disabled={
                       saving || !displayName.trim() || displayName === currentDisplayName
                     }
@@ -530,7 +530,7 @@ export function LoginModal({
                     maxLength={20}
                     autoComplete="username"
                     value={newUsername}
-                    data-testid="entrada-novo-usuario"
+                    data-testid="new-username-input"
                     disabled={!canChangeUsername}
                     onChange={(event) => setNewUsername(event.target.value)}
                     onKeyDown={(event) => {
@@ -542,7 +542,7 @@ export function LoginModal({
                   <button
                     type="button"
                     className="secondary-button"
-                    data-testid="salvar-usuario"
+                    data-testid="save-username"
                     disabled={
                       !canChangeUsername ||
                       saving ||
@@ -564,7 +564,7 @@ export function LoginModal({
                       type="password"
                       autoComplete="current-password"
                       value={changePassword}
-                      data-testid="entrada-senha-troca"
+                      data-testid="change-password-input"
                       onChange={(event) => setChangePassword(event.target.value)}
                       onKeyDown={(event) => {
                         if (event.key !== "Enter") return;
@@ -574,14 +574,14 @@ export function LoginModal({
                     />
                   </>
                 )}
-                <p className="modal-hint" data-testid="prazo-do-usuario">
+                <p className="modal-hint" data-testid="username-deadline">
                   {usernameDeadline}
                 </p>
                 {identityError && (
                   <p
                     className="modal-hint account-identity__error"
                     role="alert"
-                    data-testid="erro-identidade"
+                    data-testid="identity-error"
                   >
                     {identityError}
                   </p>
@@ -593,7 +593,7 @@ export function LoginModal({
                   <button
                     type="button"
                     className="secondary-button"
-                    data-testid="abrir-contas-locais"
+                    data-testid="open-local-accounts"
                     onClick={() => setLocalAccountsOpen(true)}
                   >
                     {t("auth.account.localAccounts")}
@@ -603,7 +603,7 @@ export function LoginModal({
                   <button
                     type="button"
                     className="secondary-button"
-                    data-testid="abrir-cargos"
+                    data-testid="open-roles"
                     onClick={onOpenRoles}
                   >
                     {t("auth.account.manageRoles")}
@@ -612,7 +612,7 @@ export function LoginModal({
                 <button
                   type="button"
                   className="primary-button"
-                  data-testid="sair-da-conta"
+                  data-testid="leave-account"
                   onClick={() => signOut()}
                 >
                   {t("auth.account.logout")}
@@ -628,7 +628,7 @@ export function LoginModal({
                 autoComplete="username"
                 placeholder={t("auth.login.usernamePlaceholder")}
                 value={username}
-                data-testid="entrada-usuario"
+                data-testid="username-input"
                 onChange={(event) => setUsername(event.target.value)}
               />
               <label htmlFor="passwordInput">{t("auth.login.password")}</label>
@@ -641,7 +641,7 @@ export function LoginModal({
                   min: minimumPasswordLength,
                 })}
                 value={password}
-                data-testid="entrada-senha"
+                data-testid="password-input"
                 onChange={(event) => setPassword(event.target.value)}
               />
               {/*
@@ -656,7 +656,7 @@ export function LoginModal({
                 type="password"
                 autoComplete="new-password"
                 value={confirmation}
-                data-testid="entrada-senha-confirmacao"
+                data-testid="password-confirmation-input"
                 onChange={(event) => setConfirmation(event.target.value)}
               />
               {server && (
@@ -665,7 +665,7 @@ export function LoginModal({
                     <input
                       type="checkbox"
                       checked={remember}
-                      data-testid="manter-conectado"
+                      data-testid="keep-connected"
                       onChange={(event) => setRemember(event.target.checked)}
                     />
                     <span>{t("auth.login.keepConnected")}</span>
@@ -676,7 +676,7 @@ export function LoginModal({
                 <button
                   className="secondary-button"
                   type="button"
-                  data-testid="botao-registrar"
+                  data-testid="register-button"
                   onClick={() => withAccount("register")}
                 >
                   {t("auth.login.createAccount")}
@@ -684,7 +684,7 @@ export function LoginModal({
                 <button
                   className="primary-button"
                   type="button"
-                  data-testid="botao-entrar"
+                  data-testid="login-button"
                   onClick={() => withAccount("login")}
                 >
                   {t("auth.login.signIn")}
@@ -695,14 +695,14 @@ export function LoginModal({
               )}
 
               {localError && (
-                <p className="modal-hint" data-testid="erro-local" role="alert">
+                <p className="modal-hint" data-testid="local-error" role="alert">
                   {localError}
                 </p>
               )}
               {error && (
                 <p
                   className="modal-hint"
-                  data-testid="erro-autenticacao"
+                  data-testid="authentication-error"
                   role="alert"
                 >
                   {error}

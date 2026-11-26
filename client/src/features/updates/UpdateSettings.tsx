@@ -81,10 +81,10 @@ export function UpdateSettings() {
   return (
     <div
       className="server-settings update-settings"
-      data-testid="config-atualizacoes"
+      data-testid="update-settings"
     >
       <h3>{t("updates.title")}</h3>
-      <p className="modal-hint" data-testid="estado-da-atualizacao">
+      <p className="modal-hint" data-testid="update-status">
         {text}
       </p>
       {status?.estado === "baixando" && (
@@ -99,7 +99,7 @@ export function UpdateSettings() {
         <button
           type="button"
           className="secondary-button"
-          data-testid="verificar-atualizacao"
+          data-testid="check-update"
           disabled={
             busy ||
             unsupported ||
@@ -117,7 +117,7 @@ export function UpdateSettings() {
           <button
             type="button"
             className="primary-button"
-            data-testid="instalar-atualizacao"
+            data-testid="install-update"
             onClick={() => void install()}
           >
             {status.motivo === "deb"

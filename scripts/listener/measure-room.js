@@ -4,10 +4,10 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const out = { transicoes: [] };
   try {
-    ui.definir("entrada-nome", "ouvinte");
-    ui.clicar("botao-visitante");
+    ui.definir("name-input", "ouvinte");
+    ui.clicar("guest-button");
     await wait(1200);
-    ui.clicar("sala-PATIO");
+    ui.clicar("room-PATIO");
     await wait(1200);
 
     let visivelAntes = false;

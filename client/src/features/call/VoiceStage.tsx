@@ -125,7 +125,7 @@ function FeaturedStage({
   return (
     <article
       className={`stage-featured ${camera ? "is-camera" : "is-person"}`}
-      data-testid="destaque-do-palco"
+      data-testid="stage-highlight"
       data-featured-id={id}
     >
       {vpn && (
@@ -200,7 +200,7 @@ function EffectOnCard({ effect }: { effect?: EffectOnCardType }) {
       key={effect.tap}
       className="participant-effect"
       title={effect.text}
-      data-testid="efeito-no-card"
+      data-testid="effect-in-card"
     >
       <EffectIcon icon={effect.icon} />
     </span>
@@ -581,7 +581,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
         <div>
           <span className="eyebrow">{t("call.stage.liveNow")}</span>
           <h3 id="voiceStageTitle">
-            <span data-testid="contagem">{totalPeople}</span>{" "}
+            <span data-testid="count">{totalPeople}</span>{" "}
             <span>
               {totalPeople === 1
                 ? t("call.stage.onePerson")
@@ -613,7 +613,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
                 className={`view-button ${mode === item.value ? "active" : ""}`}
                 title={t(item.labelKey)}
                 aria-label={t(item.labelKey)}
-                data-testid={`modo-${item.value}`}
+                data-testid={`mode-${item.value}`}
                 onClick={() => setMode(item.value)}
               >
                 {item.icon}
@@ -625,7 +625,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
             className="shake-all"
             title={t("call.stage.callEveryone")}
             aria-label={t("call.stage.callEveryone")}
-            data-testid="chamar-atencao-todos"
+            data-testid="call-attention-all"
             disabled={participants.length === 0}
             onClick={() => callAttention()}
           >
@@ -641,7 +641,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
         <div
           ref={featuredRef}
           className="stage-featured-area"
-          data-testid="area-destaque"
+          data-testid="highlight-area"
           style={
             featuredSize
               ? ({
@@ -658,7 +658,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
       <div
         ref={gridRef}
         className="participant-grid"
-        data-testid="grade-de-participantes"
+        data-testid="participants-grid"
         style={
           fillGrid
             ? ({
@@ -677,7 +677,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
           className={`participant ${ownCamera ? "is-camera" : ""} ${
             speaking.has(SELF) ? "is-speaking" : ""
           }`}
-          data-testid="participante-local"
+          data-testid="participant-local"
           data-local=""
           data-camera={ownCamera || undefined}
           data-speaking={speaking.has(SELF) || undefined}
@@ -695,7 +695,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
                 <strong className="participant-name">{myName}</strong>
                 <span
                   className="participant-state participant-camera-state"
-                  data-testid="estado-camera-local"
+                  data-testid="local-camera-state"
                 >
                   <span
                     className={`control-icon ${muted || deafened ? "is-off" : "is-on"}`}
@@ -765,7 +765,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
               } ${remoteCamera ? "is-camera" : ""} ${
                 !remoteCamera && person.buttons?.length ? "has-buttons" : ""
               }`}
-              data-testid={`participante-${person.id}`}
+              data-testid={`participant-${person.id}`}
               data-participante={person.id}
               data-moderacao=""
               data-target-id={person.id}
@@ -793,7 +793,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
                     </strong>
                     <span
                       className="participant-state participant-camera-state"
-                      data-testid={`estado-camera-${person.id}`}
+                      data-testid={`camera-state-${person.id}`}
                     >
                       <span
                         className={`control-icon ${
@@ -829,7 +829,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
                     aria-label={t("call.stage.volumeOf", {
                       nome: person.name,
                     })}
-                    data-testid={`abrir-volume-${person.id}`}
+                    data-testid={`open-volume-${person.id}`}
                     onClick={(event) =>
                       onOpenVolume(
                         person.id,
@@ -847,7 +847,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
                     aria-label={t("call.stage.callAttention", {
                       nome: person.name,
                     })}
-                    data-testid={`chamar-atencao-${person.id}`}
+                    data-testid={`call-attention-${person.id}`}
                     onClick={() => callAttention(person.id)}
                   >
                     <PiVibrate size="14px" />
@@ -896,7 +896,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
         {fillGrid && sharing && (
           <div
             className="participant grid-media"
-            data-testid="midia-na-grade-local"
+            data-testid="local-grid-media"
           >
             <PreviaLocal />
           </div>
@@ -906,7 +906,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
             <div
               className="participant grid-media"
               key={`midia-${peerId}`}
-              data-testid={`midia-na-grade-${peerId}`}
+              data-testid={`grid-media-${peerId}`}
             >
               <RemoteVideo
                 peerId={peerId}
@@ -924,7 +924,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
         <div
           className="remote-media-grid"
           aria-live="polite"
-          data-testid="grade-de-transmissoes"
+          data-testid="streams-grid"
         >
           <PreviaLocal />
           {streams.map((peerId) => (
@@ -960,7 +960,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
               className="stage-action"
               title={t("call.stage.detach")}
               aria-label={t("call.stage.detach")}
-              data-testid="destacar-palco"
+              data-testid="feature-stage"
               onClick={() => useStreaming.getState().detachStage()}
             >
               <Icon name="pop-out" size={15} />
@@ -979,7 +979,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
                 ? t("call.stage.exitFullscreen")
                 : t("call.stage.fullscreen")
             }
-            data-testid="tela-cheia-do-palco"
+            data-testid="stage-fullscreen"
             onClick={() => void toggleFullscreen()}
           >
             <Icon name={fullscreen ? "collapse" : "expand"} size={15} />

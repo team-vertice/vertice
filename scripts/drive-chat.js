@@ -3,18 +3,18 @@
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
-  ui.definir("entrada-nome", "anfitriao");
-  ui.clicar("botao-visitante");
+  ui.definir("name-input", "anfitriao");
+  ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
-  await waitFor(() => ui.elemento("sala-PATIO"));
-  ui.clicar("sala-PATIO");
+  await waitFor(() => ui.elemento("room-PATIO"));
+  ui.clicar("room-PATIO");
   await waitFor(() => state.room);
   if (!(await waitFor(() => state.peers.size > 0, 240))) return { error: "nobody joined" };
   await wait(1500);
 
-  ui.clicar("botao-chat");
-  ui.definir("campo-do-chat", "olá do anfitrião");
-  ui.elemento("campo-do-chat").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  ui.clicar("chat-button");
+  ui.definir("chat-field", "olá do anfitrião");
+  ui.elemento("chat-field").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   await waitFor(() => document.querySelectorAll(".chat-item").length >= 1);
 
   // A real image, drawn here, goes in through the file picker.
@@ -23,7 +23,7 @@
   brush.fillStyle = "#c7f277";
   brush.fillRect(0, 0, 64, 48);
   const png = await new Promise((r) => screen.toBlob(r, "image/png"));
-  const input = ui.elemento("anexar-arquivo");
+  const input = ui.elemento("attach-file");
   const list = new DataTransfer();
   list.items.add(new File([png], "quadro.png", { type: "image/png" }));
   input.files = list.files;

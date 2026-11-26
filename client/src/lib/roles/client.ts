@@ -40,7 +40,7 @@ export function connectRoles({ channel }: { channel: RolesChannel }): () => void
         roles().setError(translateServerMessage(message.message));
         roles().setSaving(false);
         return;
-      case "sessao-expirada":
+      case "session-expired":
       case "deslogado":
         roles().clear();
         return;

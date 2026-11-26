@@ -88,7 +88,7 @@ function RoleEditor({
         {isNew ? t("roles.newTitle") : (role?.name ?? t("roles.defaultTitle"))}
       </h3>
       {!canEdit && (
-        <p className="panel-note" data-testid="cargo-sem-permissao">
+        <p className="panel-note" data-testid="role-no-permission">
           {t("roles.cannotEdit")}
         </p>
       )}
@@ -99,7 +99,7 @@ function RoleEditor({
         maxLength={32}
         value={name}
         disabled={!canEdit}
-        data-testid="cargo-nome"
+        data-testid="role-name"
         onChange={(event) => setName(event.target.value)}
       />
 
@@ -118,7 +118,7 @@ function RoleEditor({
             aria-label={t("roles.colorOption", { color: option })}
             aria-pressed={color === option}
             disabled={!canEdit}
-            data-testid={`cargo-cor-${option}`}
+            data-testid={`role-color-${option}`}
             onClick={() => setColor(option)}
           />
         ))}
@@ -140,7 +140,7 @@ function RoleEditor({
               type="checkbox"
               checked={permissions.includes(item.key)}
               disabled={!canEdit || !allowedForMe(item.key)}
-              data-testid={`permissao-${item.key}`}
+              data-testid={`permission-${item.key}`}
               onChange={(event) =>
                 togglePermission(item.key, event.target.checked)
               }
@@ -160,7 +160,7 @@ function RoleEditor({
           type="button"
           className="primary-button"
           disabled={!canEdit || missingName || saving}
-          data-testid="cargo-salvar"
+          data-testid="save-role"
           onClick={() => onSave({ name: name.trim(), color: color, permissions: permissions })}
         >
           {saving
@@ -175,7 +175,7 @@ function RoleEditor({
               <button
                 type="button"
                 className="secondary-button danger"
-                data-testid="cargo-deleteMessage-confirmar"
+                data-testid="role-delete-message-confirm"
                 onClick={onDelete}
               >
                 {t("roles.deleteForever")}
@@ -192,7 +192,7 @@ function RoleEditor({
             <button
               type="button"
               className="secondary-button danger"
-              data-testid="cargo-deleteMessage"
+              data-testid="role-delete-message"
               onClick={() => setConfirming(true)}
             >
               {t("roles.delete")}
@@ -243,7 +243,7 @@ function RoleList({
           <button
             type="button"
             className="link-button"
-            data-testid="cargo-novo"
+            data-testid="new-role"
             onClick={onNew}
           >
             {t("roles.new")}
@@ -271,7 +271,7 @@ function RoleList({
             <li
               key={role.id}
               className={`cargo${role.id === selectedId ? " is-selecionado" : ""}`}
-              data-testid={`cargo-${role.id}`}
+              data-testid={`role-${role.id}`}
             >
               <button
                 type="button"
@@ -297,7 +297,7 @@ function RoleList({
                   className="role__move"
                   aria-label={t("roles.moveUp", { name: roleDisplayName(role, t) })}
                   disabled={!canCreate || !canMoveUp}
-                  data-testid={`cargo-subir-${role.id}`}
+                  data-testid={`role-up-${role.id}`}
                   onClick={() => onMove(role.id, -1)}
                 >
                   ↑
@@ -307,7 +307,7 @@ function RoleList({
                   className="role__move"
                   aria-label={t("roles.moveDown", { name: roleDisplayName(role, t) })}
                   disabled={!canCreate || !canMoveDown}
-                  data-testid={`cargo-descer-${role.id}`}
+                  data-testid={`role-down-${role.id}`}
                   onClick={() => onMove(role.id, 1)}
                 >
                   ↓
@@ -374,7 +374,7 @@ function ServerMembers({
         placeholder={t("roles.searchPlaceholder")}
         aria-label={t("roles.searchAria")}
         value={search}
-        data-testid="membro-busca"
+        data-testid="member-search"
         onChange={(event) => setSearch(event.target.value)}
       />
 
@@ -394,7 +394,7 @@ function ServerMembers({
               <li
                 key={member.accountId}
                 className="member"
-                data-testid={`membro-${member.accountId}`}
+                data-testid={`member-${member.accountId}`}
               >
                 <button
                   type="button"
@@ -446,7 +446,7 @@ function ServerMembers({
                               type="checkbox"
                               checked={hasRole}
                               disabled={!canAssign || !manageableRole || saving}
-                              data-testid={`membro-${member.accountId}-${role.id}`}
+                              data-testid={`member-${member.accountId}-${role.id}`}
                               onChange={(event) =>
                                 event.target.checked
                                   ? assignRole(member.accountId, role.id)
@@ -559,7 +559,7 @@ export function RoleManager({ open, onClose }: Props) {
       description={t("roles.description")}
       open
       onClose={onClose}
-      testId="modal-cargos"
+      testId="roles-modal"
       className="modal--roles"
     >
       <div className="roles">
@@ -573,7 +573,7 @@ export function RoleManager({ open, onClose }: Props) {
             role="tab"
             aria-selected={tab === "roles"}
             className={tab === "roles" ? "is-active" : ""}
-            data-testid="aba-cargos"
+            data-testid="tab-roles"
             onClick={() => setTab("roles")}
           >
             {t("roles.tabRoles")}
@@ -584,7 +584,7 @@ export function RoleManager({ open, onClose }: Props) {
             aria-selected={tab === "members"}
             className={tab === "members" ? "is-active" : ""}
             disabled={!managesMembers && !managesRoles}
-            data-testid="aba-membros"
+            data-testid="tab-members"
             onClick={() => {
               setTab("members");
               listMembers();
@@ -595,13 +595,13 @@ export function RoleManager({ open, onClose }: Props) {
         </div>
 
         {error && (
-          <p className="roles__error" role="alert" data-testid="cargos-erro">
+          <p className="roles__error" role="alert" data-testid="roles-error">
             {error}
           </p>
         )}
 
         {loading && roles.length === 0 ? (
-          <p className="panel-note" data-testid="cargos-carregando">
+          <p className="panel-note" data-testid="roles-loading">
             {t("roles.loading")}
           </p>
         ) : tab === "roles" ? (

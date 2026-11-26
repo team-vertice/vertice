@@ -185,7 +185,7 @@ describe("list of rooms with participants", () => {
   it("clicking the brand returns to the start", () => {
     const inicio = vi.fn();
     montar(() => {}, () => {}, inicio);
-    fireEvent.click(screen.getByTestId("ir-para-inicio"));
+    fireEvent.click(screen.getByTestId("go-home"));
     expect(inicio).toHaveBeenCalled();
   });
 
@@ -233,25 +233,25 @@ describe("list of rooms with participants", () => {
 
   it("each room lists who is in it, with the status of each one", () => {
     montar();
-    const list = screen.getByTestId("participantes-PATIO");
+    const list = screen.getByTestId("participants-PATIO");
     expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       expect.stringContaining("ana"),
       expect.stringContaining("bia"),
       expect.stringContaining("caio"),
     ]);
     expect(within(list).getByText("(você)")).toBeInTheDocument();
-    expect(screen.getByTestId("participante-PATIO-2")).toHaveAttribute("data-estado", "mudo");
-    expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute("data-estado", "surdo transmitindo camera");
-    const caio = screen.getByTestId("participante-PATIO-3");
+    expect(screen.getByTestId("participant-PATIO-2")).toHaveAttribute("data-estado", "mudo");
+    expect(screen.getByTestId("participant-PATIO-3")).toHaveAttribute("data-estado", "surdo transmitindo camera");
+    const caio = screen.getByTestId("participant-PATIO-3");
     expect(caio.querySelectorAll(".room-member-state svg")).toHaveLength(3);
-    expect(screen.getByTestId("participante-PATIO-1")).toHaveAttribute("data-estado", "");
-    expect(screen.queryByTestId("participantes-ESTUDIO")).toBeNull();
+    expect(screen.getByTestId("participant-PATIO-1")).toHaveAttribute("data-estado", "");
+    expect(screen.queryByTestId("participants-ESTUDIO")).toBeNull();
   });
 
   it("text room is channel: no participants and no icon to read from outside", () => {
     montar();
-    expect(screen.queryByTestId("participantes-MURAL")).toBeNull();
-    expect(screen.queryByTestId("chat-da-sala-MURAL")).toBeNull();
+    expect(screen.queryByTestId("participants-MURAL")).toBeNull();
+    expect(screen.queryByTestId("room-chat-MURAL")).toBeNull();
   });
 
   it("draws groups with the same kind of row, mixing voice and text", () => {
@@ -261,19 +261,19 @@ describe("list of rooms with participants", () => {
 
     const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
     const text = document.querySelector('[data-group="g-texto"]') as HTMLElement;
-    expect(within(voice).getByTestId("sala-PATIO")).toBeInTheDocument();
-    expect(within(voice).queryByTestId("sala-MURAL")).toBeNull();
-    expect(within(text).getByTestId("sala-MURAL")).toBeInTheDocument();
+    expect(within(voice).getByTestId("room-PATIO")).toBeInTheDocument();
+    expect(within(voice).queryByTestId("room-MURAL")).toBeNull();
+    expect(within(text).getByTestId("room-MURAL")).toBeInTheDocument();
 
     // Text channel: "#" dashed and uncounted; voice room: icon and pill.
-    const canal = screen.getByTestId("sala-MURAL");
+    const canal = screen.getByTestId("room-MURAL");
     expect(canal.querySelector(".room-glyph")).toHaveTextContent("#");
     expect(canal.querySelector(".room-glyph")).toHaveClass("is-text");
     expect(canal.querySelector(".room-count")).toBeNull();
 
-    expect(screen.getByTestId("sala-PATIO").querySelector(".room-glyph")).toHaveTextContent("⌁");
-    expect(screen.getByTestId("sala-PATIO").querySelector(".room-count")).toHaveClass("is-cheia");
-    expect(screen.getByTestId("sala-ESTUDIO").querySelector(".room-count")).not.toHaveClass(
+    expect(screen.getByTestId("room-PATIO").querySelector(".room-glyph")).toHaveTextContent("⌁");
+    expect(screen.getByTestId("room-PATIO").querySelector(".room-count")).toHaveClass("is-cheia");
+    expect(screen.getByTestId("room-ESTUDIO").querySelector(".room-count")).not.toHaveClass(
       "is-cheia",
     );
   });
@@ -288,7 +288,7 @@ describe("list of rooms with participants", () => {
     montar();
     const semGrupo = document.querySelector('[data-group="sem-grupo"]') as HTMLElement;
     expect(semGrupo).not.toBeNull();
-    expect(within(semGrupo).getByTestId("sala-NOVA")).toBeInTheDocument();
+    expect(within(semGrupo).getByTestId("room-NOVA")).toBeInTheDocument();
     expect(screen.getByText("Sem grupo")).toBeInTheDocument();
   });
 
@@ -305,7 +305,7 @@ describe("list of rooms with participants", () => {
       } as never,
     });
     montar();
-    const pessoa = screen.getByTestId("participante-PATIO-2");
+    const pessoa = screen.getByTestId("participant-PATIO-2");
     const destino = document.querySelector('[data-codigo="ESTUDIO"]') as HTMLElement;
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,
@@ -321,7 +321,7 @@ describe("list of rooms with participants", () => {
 
   it("anyone can drag themselves to another voice room", () => {
     montar();
-    const eu = screen.getByTestId("participante-PATIO-1");
+    const eu = screen.getByTestId("participant-PATIO-1");
     const destino = document.querySelector('[data-codigo="ESTUDIO"]') as HTMLElement;
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,
@@ -336,7 +336,7 @@ describe("list of rooms with participants", () => {
   it("dragging the handle puts the room in the other's place, within the group", () => {
     montar();
     simularAlturas();
-    const alca = screen.getByTestId("alca-ESTUDIO");
+    const alca = screen.getByTestId("handle-ESTUDIO");
     const patio = document.querySelector('[data-codigo="PATIO"]')!.getBoundingClientRect();
     fireEvent.pointerDown(alca, { button: 0, pointerId: 1, clientY: centro("ESTUDIO") });
     fireEvent.pointerMove(document.body, { pointerId: 1, clientY: patio.top + 4 });
@@ -354,7 +354,7 @@ describe("list of rooms with participants", () => {
   it("dragging to another group mixes voice and text", () => {
     montar();
     simularAlturas();
-    const alca = screen.getByTestId("alca-MURAL");
+    const alca = screen.getByTestId("handle-MURAL");
     const patio = document.querySelector('[data-codigo="PATIO"]')!.getBoundingClientRect();
     fireEvent.pointerDown(alca, { button: 0, pointerId: 1, clientY: centro("MURAL") });
     fireEvent.pointerMove(document.body, { pointerId: 1, clientY: patio.top + 4 });
@@ -364,12 +364,12 @@ describe("list of rooms with participants", () => {
     expect(layout.grupos[0]?.salas).toEqual(["MURAL", "PATIO", "ESTUDIO", "COFRE"]);
     expect(layout.grupos[1]?.salas).toEqual([]);
     const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
-    expect(within(voice).getByTestId("sala-MURAL")).toBeInTheDocument();
+    expect(within(voice).getByTestId("room-MURAL")).toBeInTheDocument();
   });
 
   it("the arrows on the handle move up and down the room; Ctrl changes group", () => {
     montar();
-    const alca = screen.getByTestId("alca-ESTUDIO");
+    const alca = screen.getByTestId("handle-ESTUDIO");
     fireEvent.keyDown(alca, { key: "ArrowUp" });
     expect(salasDoGrupo(0)).toEqual(["ESTUDIO", "PATIO", "COFRE"]);
 
@@ -399,13 +399,13 @@ describe("list of rooms with participants", () => {
   it("group gear opens group permissions", () => {
     const onManageGroup = vi.fn();
     montar(() => {}, onManageGroup);
-    fireEvent.click(screen.getByTestId("permissoes-do-grupo-g-voz"));
+    fireEvent.click(screen.getByTestId("group-permissions-g-voz"));
     expect(onManageGroup).toHaveBeenCalledWith({ id: "g-voz", nome: "Salas de voz" });
   });
 
   it("the arrows in the group handle move up and down the entire category", () => {
     montar();
-    const alca = screen.getByTestId("mover-grupo-g-texto");
+    const alca = screen.getByTestId("move-group-g-texto");
     fireEvent.keyDown(alca, { key: "ArrowUp" });
     expect(leituraDeLayout().grupos.map((group) => group.id)).toEqual([
       "g-texto",
@@ -425,7 +425,7 @@ describe("list of rooms with participants", () => {
   it("dragging the group handle changes the order of the groups, without touching the rooms", () => {
     montar();
     simularGrupos();
-    const alca = screen.getByTestId("mover-grupo-g-texto");
+    const alca = screen.getByTestId("move-group-g-texto");
     fireEvent.pointerDown(alca, { button: 0, clientY: 300 });
     // Pointer in the middle of the first group: the second enters before it.
     fireEvent.pointerMove(window, { clientY: 20 });
@@ -441,13 +441,13 @@ describe("list of rooms with participants", () => {
   it("the room whose chat is open stays highlighted, even when empty", () => {
     useChat.setState({ outside: true, room: "ESTUDIO" });
     montar();
-    expect(screen.getByTestId("sala-ESTUDIO").closest(".room-row")).toHaveClass("active");
-    expect(screen.getByTestId("chat-da-sala-ESTUDIO")).toHaveClass("is-lendo");
-    expect(screen.getByTestId("chat-da-sala-ESTUDIO")).toHaveAttribute(
+    expect(screen.getByTestId("room-ESTUDIO").closest(".room-row")).toHaveClass("active");
+    expect(screen.getByTestId("room-chat-ESTUDIO")).toHaveClass("is-lendo");
+    expect(screen.getByTestId("room-chat-ESTUDIO")).toHaveAttribute(
       "title",
       "Chat de Estúdio aberto na lateral",
     );
-    expect(screen.getByTestId("sala-PATIO").closest(".room-row")).not.toHaveClass("active");
+    expect(screen.getByTestId("room-PATIO").closest(".room-row")).not.toHaveClass("active");
   });
 
   it("the call room and the room being read are both highlighted", () => {
@@ -456,14 +456,14 @@ describe("list of rooms with participants", () => {
     });
     useChat.setState({ outside: true, room: "ESTUDIO" });
     montar();
-    expect(screen.getByTestId("sala-PATIO").closest(".room-row")).toHaveClass("active");
-    expect(screen.getByTestId("sala-ESTUDIO").closest(".room-row")).toHaveClass("active");
-    expect(screen.getByTestId("chat-da-sala-PATIO")).not.toHaveClass("is-lendo");
+    expect(screen.getByTestId("room-PATIO").closest(".room-row")).toHaveClass("active");
+    expect(screen.getByTestId("room-ESTUDIO").closest(".room-row")).toHaveClass("active");
+    expect(screen.getByTestId("room-chat-PATIO")).not.toHaveClass("is-lendo");
   });
 
   it("creates, renames and removes groups", () => {
     montar();
-    fireEvent.click(screen.getByTestId("novo-grupo"));
+    fireEvent.click(screen.getByTestId("new-group"));
     const campo = screen.getByLabelText("Nome do grupo") as HTMLInputElement;
     expect(campo.value).toBe("Novo grupo");
     fireEvent.change(campo, { target: { value: "Música" } });
@@ -487,32 +487,32 @@ describe("list of rooms with participants", () => {
     expect(screen.queryByText("Canais de texto")).toBeNull();
     // Without the group, the room does not disappear: it goes to "No group".
     const semGrupo = document.querySelector('[data-group="sem-grupo"]') as HTMLElement;
-    expect(within(semGrupo).getByTestId("sala-MURAL")).toBeInTheDocument();
+    expect(within(semGrupo).getByTestId("room-MURAL")).toBeInTheDocument();
   });
 
   it("collapsing the group hides the rooms without deleting anything", () => {
     montar();
     const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
     fireEvent.click(within(voice).getByRole("button", { name: "Recolher Salas de voz" }));
-    expect(screen.queryByTestId("sala-PATIO")).toBeNull();
+    expect(screen.queryByTestId("room-PATIO")).toBeNull();
     fireEvent.click(within(voice).getByRole("button", { name: "Abrir Salas de voz" }));
-    expect(screen.getByTestId("sala-PATIO")).toBeInTheDocument();
+    expect(screen.getByTestId("room-PATIO")).toBeInTheDocument();
   });
 
   it("whoever is not an Owner or Administrator only watches: without handle and without group controls", () => {
     useGroups.setState({ layout: LAYOUT, canEdit: false, received: true });
     montar();
-    expect(screen.queryByTestId("alca-PATIO")).toBeNull();
-    expect(screen.queryByTestId("novo-grupo")).toBeNull();
+    expect(screen.queryByTestId("handle-PATIO")).toBeNull();
+    expect(screen.queryByTestId("new-group")).toBeNull();
     expect(screen.queryByLabelText("Renomear Salas de voz")).toBeNull();
     expect(screen.queryByLabelText("Remover Canais de texto")).toBeNull();
-    expect(screen.queryByTestId("permissoes-do-grupo-g-voz")).toBeNull();
-    expect(screen.queryByTestId("mover-grupo-g-voz")).toBeNull();
+    expect(screen.queryByTestId("group-permissions-g-voz")).toBeNull();
+    expect(screen.queryByTestId("move-group-g-voz")).toBeNull();
     // The list is still there, and collecting the group is up to those who look.
-    expect(screen.getByTestId("sala-PATIO")).toBeInTheDocument();
+    expect(screen.getByTestId("room-PATIO")).toBeInTheDocument();
     const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
     fireEvent.click(within(voice).getByRole("button", { name: "Recolher Salas de voz" }));
-    expect(screen.queryByTestId("sala-PATIO")).toBeNull();
+    expect(screen.queryByTestId("room-PATIO")).toBeNull();
   });
 
   it("empty group shows a target for dragging", () => {
@@ -522,7 +522,7 @@ describe("list of rooms with participants", () => {
       received: true,
     });
     montar();
-    expect(screen.getByTestId("grupo-vazio-g-vazio")).toHaveTextContent(
+    expect(screen.getByTestId("empty-group-g-vazio")).toHaveTextContent(
       "Arraste uma sala para cá",
     );
   });
@@ -532,35 +532,35 @@ describe("list of rooms with participants", () => {
     useGroups.setState({ layout: LAYOUT, canEdit: false, received: false });
     useCall.setState({ mode: "local", account: false });
     montar();
-    expect(screen.queryByTestId("alca-PATIO")).toBeNull();
-    expect(screen.queryByTestId("novo-grupo")).toBeNull();
+    expect(screen.queryByTestId("handle-PATIO")).toBeNull();
+    expect(screen.queryByTestId("new-group")).toBeNull();
   });
 
   it("in local mode, the account created in the app can organize", () => {
     useGroups.setState({ layout: LAYOUT, canEdit: false, received: false });
     useCall.setState({ mode: "local", account: true });
     montar();
-    expect(screen.getByTestId("alca-PATIO")).toBeInTheDocument();
-    expect(screen.getByTestId("novo-grupo")).toBeInTheDocument();
+    expect(screen.getByTestId("handle-PATIO")).toBeInTheDocument();
+    expect(screen.getByTestId("new-group")).toBeInTheDocument();
   });
 
   it("clicking on the text room opens the channel, without entering the call", () => {
     montar();
-    fireEvent.click(screen.getByTestId("sala-MURAL"));
+    fireEvent.click(screen.getByTestId("room-MURAL"));
     expect(client.openTextRoom).toHaveBeenCalledWith("MURAL");
     expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
 
   it("room with password: just the count, without list and without chat icon", () => {
     montar();
-    expect(screen.getByTestId("sala-COFRE")).toHaveTextContent("2");
-    expect(screen.queryByTestId("participantes-COFRE")).toBeNull();
-    expect(screen.queryByTestId("chat-da-sala-COFRE")).toBeNull();
+    expect(screen.getByTestId("room-COFRE")).toHaveTextContent("2");
+    expect(screen.queryByTestId("participants-COFRE")).toBeNull();
+    expect(screen.queryByTestId("room-chat-COFRE")).toBeNull();
   });
 
   it("the icon opens the room chat without entering it", () => {
     montar();
-    fireEvent.click(screen.getByTestId("chat-da-sala-ESTUDIO"));
+    fireEvent.click(screen.getByTestId("room-chat-ESTUDIO"));
     expect(client.peekChat).toHaveBeenCalledWith("ESTUDIO");
     expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
@@ -568,49 +568,49 @@ describe("list of rooms with participants", () => {
   it("permissions gear only appears in manageable room", () => {
     const onManageRoom = vi.fn();
     montar(onManageRoom);
-    expect(screen.queryByTestId("permissoes-da-sala-ESTUDIO")).toBeNull();
-    fireEvent.click(screen.getByTestId("permissoes-da-sala-PATIO"));
+    expect(screen.queryByTestId("room-permissions-ESTUDIO")).toBeNull();
+    fireEvent.click(screen.getByTestId("room-permissions-PATIO"));
     expect(onManageRoom).toHaveBeenCalledWith("PATIO");
     expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
 
   it("clicking on the room keeps entering", () => {
     montar();
-    fireEvent.click(screen.getByTestId("sala-PATIO"));
+    fireEvent.click(screen.getByTestId("room-PATIO"));
     expect(runtime.joinRoom).toHaveBeenCalledWith("PATIO");
     expect(client.peekChat).not.toHaveBeenCalled();
   });
 
   it("the collapse button is on the room row, not inside the list", () => {
     montar();
-    const linha = screen.getByTestId("recolher-participantes-PATIO").closest(".room-row");
+    const linha = screen.getByTestId("collapse-participants-PATIO").closest(".room-row");
     expect(linha).not.toBeNull();
-    expect(linha).toContainElement(screen.getByTestId("sala-PATIO"));
-    expect(screen.getByTestId("participantes-PATIO").closest(".room-row")).toBeNull();
+    expect(linha).toContainElement(screen.getByTestId("room-PATIO"));
+    expect(screen.getByTestId("participants-PATIO").closest(".room-row")).toBeNull();
   });
 
   it("collapsing the list of participants only hides it, and the room remains clickable", () => {
     montar();
-    fireEvent.click(screen.getByTestId("recolher-participantes-PATIO"));
-    expect(screen.queryByTestId("participantes-PATIO")).toBeNull();
-    expect(screen.getByTestId("recolher-participantes-PATIO")).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(screen.getByTestId("sala-PATIO"));
+    fireEvent.click(screen.getByTestId("collapse-participants-PATIO"));
+    expect(screen.queryByTestId("participants-PATIO")).toBeNull();
+    expect(screen.getByTestId("collapse-participants-PATIO")).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByTestId("room-PATIO"));
     expect(runtime.joinRoom).toHaveBeenCalledWith("PATIO");
   });
 
   it("expanding again shows the list, and the status is saved in the browser", () => {
     montar();
-    fireEvent.click(screen.getByTestId("recolher-participantes-PATIO"));
-    fireEvent.click(screen.getByTestId("recolher-participantes-PATIO"));
-    expect(screen.getByTestId("participantes-PATIO")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("recolher-participantes-PATIO"));
+    fireEvent.click(screen.getByTestId("collapse-participants-PATIO"));
+    fireEvent.click(screen.getByTestId("collapse-participants-PATIO"));
+    expect(screen.getByTestId("participants-PATIO")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("collapse-participants-PATIO"));
     expect(JSON.parse(localStorage.getItem("vertice-participantes-recolhidos") ?? "[]")).toEqual(["PATIO"]);
   });
 
   it("the choice survives remounting the bar (reload the page)", () => {
     localStorage.setItem("vertice-participantes-recolhidos", JSON.stringify(["PATIO"]));
     montar();
-    expect(screen.queryByTestId("participantes-PATIO")).toBeNull();
+    expect(screen.queryByTestId("participants-PATIO")).toBeNull();
   });
 
   it("change interface texts without changing the data-state contract", async () => {
@@ -619,9 +619,9 @@ describe("list of rooms with participants", () => {
 
     expect(screen.getByText("Your rooms")).toBeInTheDocument();
     expect(screen.getByLabelText("Main navigation")).toBeInTheDocument();
-    expect(within(screen.getByTestId("participantes-PATIO")).getByText("(you)")).toBeInTheDocument();
+    expect(within(screen.getByTestId("participants-PATIO")).getByText("(you)")).toBeInTheDocument();
     // The CSS reads this attribute; it is not interface text and is stable.
-    expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute(
+    expect(screen.getByTestId("participant-PATIO-3")).toHaveAttribute(
       "data-estado",
       "surdo transmitindo camera",
     );
@@ -643,7 +643,7 @@ describe("list of rooms with participants", () => {
         onManageGroup={() => {}}
       />,
     );
-    fireEvent.click(screen.getByTestId("abrir-vpn"));
+    fireEvent.click(screen.getByTestId("open-vpn"));
     expect(abrir).toHaveBeenCalledOnce();
     delete (window as unknown as { vertice?: unknown }).vertice;
   });
@@ -661,7 +661,7 @@ describe("list of rooms with participants", () => {
       />,
     );
     expect(document.querySelector(".sidebar")).toHaveClass("is-mobile-open");
-    fireEvent.click(screen.getByTestId("fechar-menu"));
+    fireEvent.click(screen.getByTestId("close-menu"));
     expect(fechar).toHaveBeenCalledOnce();
   });
 });

@@ -5,15 +5,15 @@
   const q = (id) => document.querySelector(`[data-testid="${id}"]`);
   const r = {};
   try {
-    ui.definir("entrada-nome", "ouvinte"); ui.clicar("botao-visitante");
+    ui.definir("name-input", "ouvinte"); ui.clicar("guest-button");
     await waitFor(() => state.authenticated);
-    await waitFor(() => q("participantes-PATIO"));
-    r.participantesNaLista = [...q("participantes-PATIO").querySelectorAll("li")].map((li) => li.innerText.replace(/\s+/g, " ").trim());
-    r.cadeadoEmSalaComSenha = Boolean(q("cadeado-PATIO"));
-    q("chat-da-sala-PATIO").click();
+    await waitFor(() => q("participants-PATIO"));
+    r.participantesNaLista = [...q("participants-PATIO").querySelectorAll("li")].map((li) => li.innerText.replace(/\s+/g, " ").trim());
+    r.cadeadoEmSalaComSenha = Boolean(q("lock-PATIO"));
+    q("room-chat-PATIO").click();
     r.leu = await waitFor(() => document.querySelectorAll(".chat-item").length >= 2, 60);
     r.mensagens = [...document.querySelectorAll(".chat-item .chat-text")].map((t) => t.innerText.trim());
-    r.semCampoDeEscrever = !q("campo-do-chat");
+    r.semCampoDeEscrever = !q("chat-field");
     r.avisoDeLeitura = q("chat-somente-leitura")?.innerText.replace(/\s+/g, " ");
     r.semFixarNemApagar = !document.querySelector('[data-testid^="fixar-"], [data-testid^="apagar-"]');
     r.naoEntrouNaSala = !state.room;

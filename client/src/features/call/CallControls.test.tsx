@@ -32,13 +32,13 @@ describe("CallControls", () => {
 
   it("the microphone button tells what will happen when clicked", async () => {
     render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
-    const botao = screen.getByTestId("botao-microfone");
+    const botao = screen.getByTestId("microphone-button");
     expect(botao).toHaveAccessibleName("Ligar microfone");
     await userEvent.click(botao);
     expect(runtime.toggleMicrophone).toHaveBeenCalledOnce();
 
     act(() => useAudio.setState({ muted: false }));
-    expect(screen.getByTestId("botao-microfone")).toHaveAccessibleName("Desligar microfone");
+    expect(screen.getByTestId("microphone-button")).toHaveAccessibleName("Desligar microfone");
   });
 
   it("the gear is gone and a slim pull above the dock opens the drawer", async () => {
@@ -46,8 +46,8 @@ describe("CallControls", () => {
     render(
       <CallControls settingsOpen={false} onToggleSettings={alternar} />,
     );
-    expect(screen.queryByTestId("botao-ajustes-de-audio")).toBeNull();
-    const puxador = screen.getByTestId("abrir-ajustes-de-audio");
+    expect(screen.queryByTestId("button-ajustes-de-audio")).toBeNull();
+    const puxador = screen.getByTestId("open-audio-settings");
     expect(puxador).toHaveAccessibleName("Ajustes de áudio");
     expect(puxador).toHaveClass("audio-drawer-pull");
     expect(puxador.querySelector("svg")).not.toBeNull();
@@ -63,37 +63,37 @@ describe("CallControls", () => {
     const { rerender } = render(
       <CallControls settingsOpen={false} {...props} />,
     );
-    expect(screen.getByTestId("botao-tela")).toBeEnabled();
-    expect(screen.getByTestId("botao-efeitos")).toBeEnabled();
+    expect(screen.getByTestId("screen-button")).toBeEnabled();
+    expect(screen.getByTestId("effects-button")).toBeEnabled();
 
     rerender(<CallControls settingsOpen {...props} />);
-    expect(screen.getByTestId("botao-tela")).toBeDisabled();
-    expect(screen.getByTestId("botao-efeitos")).toBeDisabled();
+    expect(screen.getByTestId("screen-button")).toBeDisabled();
+    expect(screen.getByTestId("effects-button")).toBeDisabled();
   });
 
   it("shows the connection status in words", () => {
     useCall.setState({ connection: "reconectando" });
     render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
-    expect(screen.getByTestId("situacao")).toHaveTextContent("Reconectando...");
-    expect(screen.getByTestId("detalhe-da-situacao")).toHaveTextContent("microfone desligado");
+    expect(screen.getByTestId("status")).toHaveTextContent("Reconectando...");
+    expect(screen.getByTestId("status-detail")).toHaveTextContent("microfone desligado");
   });
 
   it("without a room there is nothing to share and nowhere to leave", () => {
     useCall.setState({ room: null });
     render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
-    expect(screen.getByTestId("botao-tela")).toBeDisabled();
-    expect(screen.getByTestId("botao-sair")).toBeDisabled();
+    expect(screen.getByTestId("screen-button")).toBeDisabled();
+    expect(screen.getByTestId("leave-button")).toBeDisabled();
   });
 
   it("camera button toggles the local camera", async () => {
     render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
-    const camera = screen.getByTestId("botao-camera");
+    const camera = screen.getByTestId("camera-button");
     expect(camera).toHaveAccessibleName("Ligar câmera");
     await userEvent.click(camera);
     expect(runtime.toggleCamera).toHaveBeenCalledOnce();
 
     act(() => useCamera.setState({ enabled: true }));
-    expect(screen.getByTestId("botao-camera")).toHaveAccessibleName("Desligar câmera");
+    expect(screen.getByTestId("camera-button")).toHaveAccessibleName("Desligar câmera");
   });
 
   it("on mobile the screen sharing button is hidden", () => {
@@ -104,8 +104,8 @@ describe("CallControls", () => {
     });
     try {
       render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
-      expect(screen.queryByTestId("botao-tela")).toBeNull();
-      expect(screen.getByTestId("botao-camera")).toBeInTheDocument();
+      expect(screen.queryByTestId("screen-button")).toBeNull();
+      expect(screen.getByTestId("camera-button")).toBeInTheDocument();
     } finally {
       Object.defineProperty(navigator, "userAgent", {
         configurable: true,
@@ -129,7 +129,7 @@ describe("CallControls", () => {
       render(
         <CallControls settingsOpen={false} onToggleSettings={() => {}} />,
       );
-      expect(screen.getByTestId("botao-tela")).toBeInTheDocument();
+      expect(screen.getByTestId("screen-button")).toBeInTheDocument();
     } finally {
       vi.unstubAllGlobals();
       Object.defineProperty(navigator, "userAgent", {
@@ -142,14 +142,14 @@ describe("CallControls", () => {
   it("sharing, the same button ends the stream", async () => {
     useStreaming.setState({ sharing: true });
     render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
-    await userEvent.click(screen.getByTestId("botao-tela"));
+    await userEvent.click(screen.getByTestId("screen-button"));
     expect(runtime.stopStreaming).toHaveBeenCalledOnce();
     expect(runtime.openScreenSelector).not.toHaveBeenCalled();
   });
 
   it("in the browser the selector is the native one, and the stream starts directly", async () => {
     render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
-    await userEvent.click(screen.getByTestId("botao-tela"));
+    await userEvent.click(screen.getByTestId("screen-button"));
     expect(runtime.openScreenSelector).toHaveBeenCalledOnce();
     expect(runtime.startStreaming).toHaveBeenCalledOnce();
   });

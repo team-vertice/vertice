@@ -19,7 +19,7 @@ export function connectPeople({ channel }: { channel: PeopleChannel }): () => vo
       case "sala:pessoas":
         people().apply(message.code, message.pessoas ?? [], message.erro ?? null);
         return;
-      case "sala-apagada":
+      case "room-apagada":
         people().forget(message.code);
         return;
       // A new socket starts without subscriptions: the server only remembers

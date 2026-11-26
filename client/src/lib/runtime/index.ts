@@ -429,7 +429,7 @@ function handleMessage(message: ServerMessage): void {
       rejoinRoomSePreciso();
       sendStatus();
       return;
-    case "sessao-expirada":
+    case "session-expired":
       endSession(
         i18n.t(
           message.motivo === "reuso"
@@ -679,7 +679,7 @@ function handleMessage(message: ServerMessage): void {
         );
       return;
     }
-    case "membro-movido":
+    case "member-movido":
       notify(
         i18n.t("runtime.memberMoved", {
           nome: message.nome,
@@ -724,7 +724,7 @@ function handleMessage(message: ServerMessage): void {
     case "signal":
       void peers.handleSignal(message.from, message.signal);
       return;
-    case "sala-aberta":
+    case "room-aberta":
       // The server checked the access/password and sent the history; here only if
       // opens the central panel (the voice room, if there is one, remains standing).
       call.setTextRoom({
@@ -795,7 +795,7 @@ function handleMessage(message: ServerMessage): void {
       void cameraActions.stopCamera();
       notify(translateServerMessage(message.message));
       return;
-    case "sala-apagada":
+    case "room-apagada":
       // Same output as "access removed", with its own reason.
       useVpn.getState().clear();
       teardownPeers();

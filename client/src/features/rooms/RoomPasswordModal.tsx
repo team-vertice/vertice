@@ -35,7 +35,7 @@ export function RoomPasswordModal() {
       description={t("rooms.password.description")}
       open
       onClose={closePrompt}
-      testId="modal-senha-da-sala"
+      testId="room-password-modal"
     >
       <form onSubmit={join}>
         <label htmlFor="joinPassword">{t("rooms.password.label")}</label>
@@ -45,11 +45,11 @@ export function RoomPasswordModal() {
           autoFocus
           autoComplete="off"
           value={password}
-          data-testid="senha-para-entrar"
+          data-testid="join-password"
           onChange={(event) => setPassword(event.target.value)}
         />
         {request.wrongAttempt && (
-          <p className="modal-hint" role="alert" data-testid="senha-incorreta">
+          <p className="modal-hint" role="alert" data-testid="incorrect-password">
             {t("rooms.password.wrong")}
           </p>
         )}
@@ -61,7 +61,7 @@ export function RoomPasswordModal() {
             type="submit"
             className="primary-button"
             disabled={!password}
-            data-testid="confirmar-senha-da-sala"
+            data-testid="confirm-room-password"
           >
             {request.text
               ? t("rooms.password.open")

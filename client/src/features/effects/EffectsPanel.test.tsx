@@ -31,21 +31,21 @@ describe("effects panel", () => {
 
   it("closed, does not render anything", () => {
     render(<EffectsPanel anchor={null} onClose={() => {}} />);
-    expect(screen.queryByTestId("painel-de-efeitos")).toBeNull();
+    expect(screen.queryByTestId("effects-panel")).toBeNull();
   });
 
   it("shows the list and plays the clicked effect", () => {
     useEffects.setState({ list: [efeito("a", "Aplausos"), efeito("b", "Buzina")] });
     render(<EffectsPanel anchor={ancora} onClose={() => {}} />);
     expect(screen.getByText("Aplausos")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("efeito-b"));
+    fireEvent.click(screen.getByTestId("effect-b"));
     expect(client.playEffect).toHaveBeenCalledWith("b");
   });
 
   it("grid has maximum height with scrolling", () => {
     useEffects.setState({ list: [efeito("a", "Aplausos")] });
     render(<EffectsPanel anchor={ancora} onClose={() => {}} />);
-    expect(screen.getByTestId("efeitos-grade").className).toContain("effects-grid");
+    expect(screen.getByTestId("effects-grid").className).toContain("effects-grid");
   });
 
   it("remove only after confirming", () => {
@@ -53,10 +53,10 @@ describe("effects panel", () => {
     const confirm = vi.spyOn(window, "confirm");
     render(<EffectsPanel anchor={ancora} onClose={() => {}} />);
     confirm.mockReturnValueOnce(false);
-    fireEvent.click(screen.getByTestId("remover-efeito-a"));
+    fireEvent.click(screen.getByTestId("remove-effect-a"));
     expect(client.removeEffect).not.toHaveBeenCalled();
     confirm.mockReturnValueOnce(true);
-    fireEvent.click(screen.getByTestId("remover-efeito-a"));
+    fireEvent.click(screen.getByTestId("remove-effect-a"));
     expect(client.removeEffect).toHaveBeenCalledWith("a");
   });
 
@@ -64,29 +64,29 @@ describe("effects panel", () => {
     useCall.setState({ room: null });
     useEffects.setState({ list: [efeito("a", "Aplausos")] });
     render(<EffectsPanel anchor={ancora} onClose={() => {}} />);
-    expect((screen.getByTestId("efeito-a") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId("effect-a") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("'+ New' opens form and save requires text and audio", () => {
     render(<EffectsPanel anchor={ancora} onClose={() => {}} />);
-    fireEvent.click(screen.getByTestId("efeito-novo"));
-    expect(screen.getByTestId("efeitos-novo")).toBeTruthy();
-    expect((screen.getByTestId("efeito-salvar") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("new-effect"));
+    expect(screen.getByTestId("new-effects")).toBeTruthy();
+    expect((screen.getByTestId("effect-save") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("volume control adjusts and stores the local volume of effects", () => {
     render(<EffectsPanel anchor={ancora} onClose={() => {}} />);
-    fireEvent.change(screen.getByTestId("volume-efeitos"), { target: { value: "40" } });
+    fireEvent.change(screen.getByTestId("effects-volume"), { target: { value: "40" } });
     expect(useAudio.getState().effectsVolume).toBeCloseTo(0.4);
-    expect(screen.getByTestId("valor-volume-efeitos").textContent).toBe("40%");
+    expect(screen.getByTestId("effects-volume-value").textContent).toBe("40%");
   });
 
   it("deafened user does not use the effects", () => {
     useAudio.setState({ deafened: true });
     useEffects.setState({ list: [efeito("a", "Aplausos")] });
     render(<EffectsPanel anchor={ancora} onClose={() => {}} />);
-    expect((screen.getByTestId("efeito-a") as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId("efeitos-surdo")).toBeTruthy();
+    expect((screen.getByTestId("effect-a") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("effects-deafened")).toBeTruthy();
     useAudio.setState({ deafened: false });
   });
 });

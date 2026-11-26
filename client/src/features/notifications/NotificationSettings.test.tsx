@@ -11,7 +11,7 @@ describe("notification configuration", () => {
 
   it("turn notifications on and off", () => {
     render(<NotificationSettings />);
-    const caixa = screen.getByTestId("notificacoes");
+    const caixa = screen.getByTestId("notifications");
     expect(caixa).toBeChecked();
     fireEvent.click(caixa);
     expect(useAudio.getState().notifications).toBe(false);
@@ -21,7 +21,7 @@ describe("notification configuration", () => {
 
   it("only turn off the sound of notifications", () => {
     render(<NotificationSettings />);
-    fireEvent.click(screen.getByTestId("som-das-notificacoes"));
+    fireEvent.click(screen.getByTestId("notification-sound"));
     expect(useAudio.getState().notificationSound).toBe(false);
     expect(useAudio.getState().notifications).toBe(true);
   });
@@ -29,13 +29,13 @@ describe("notification configuration", () => {
   it("without notifications, the sound option is disabled", () => {
     useAudio.setState({ notifications: false } as never);
     render(<NotificationSettings />);
-    expect(screen.getByTestId("som-das-notificacoes")).toBeDisabled();
+    expect(screen.getByTestId("notification-sound")).toBeDisabled();
   });
 
   it("the choice is saved for next time", () => {
     render(<NotificationSettings />);
-    fireEvent.click(screen.getByTestId("notificacoes"));
-    fireEvent.click(screen.getByTestId("som-das-notificacoes"));
+    fireEvent.click(screen.getByTestId("notifications"));
+    fireEvent.click(screen.getByTestId("notification-sound"));
     expect(localStorage.getItem("vertice-notificacoes")).toBe("0");
     expect(localStorage.getItem("vertice-som-das-notificacoes")).toBe("0");
   });

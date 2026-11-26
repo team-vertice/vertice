@@ -47,7 +47,7 @@ export function TextRoom() {
       ref={area}
       className="text-room-area"
       aria-label={t("chat.textRoom.aria", { nome: room.name })}
-      data-testid="sala-de-texto"
+      data-testid="text-room"
       {...handlers}
     >
       <div className="text-room">
@@ -66,7 +66,7 @@ export function TextRoom() {
             className="chat-icon-button"
             title={t("chat.textRoom.close")}
             aria-label={t("chat.textRoom.close")}
-            data-testid="fechar-sala-de-texto"
+            data-testid="close-text-room"
             onClick={() => closeTextRoom()}
           >
             <Icon name="close" size={18} />
@@ -79,7 +79,7 @@ export function TextRoom() {
               {
                 id: "messages" as const,
                 label: t("chat.textRoom.messages"),
-                testId: "aba-mensagens",
+                testId: "tab-messages",
               },
               {
                 id: "pinned" as const,
@@ -89,7 +89,7 @@ export function TextRoom() {
                     {pinnedCount ? ` · ${pinnedCount}` : ""}
                   </>
                 ),
-                testId: "aba-fixados",
+                testId: "tab-pinned",
               },
             ]}
             value={roomTab}

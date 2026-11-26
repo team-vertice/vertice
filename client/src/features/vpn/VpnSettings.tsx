@@ -158,7 +158,7 @@ export function VpnSettings() {
     );
 
   return (
-    <div className="vpn-config" data-testid="configuracao-da-vpn">
+    <div className="vpn-config" data-testid="vpn-settings">
       <LocalVpnSection />
       <h3 className="config-title">{t("vpn.settings.title")}</h3>
       <p className="modal-hint">{t("vpn.settings.hint")}</p>
@@ -173,7 +173,7 @@ export function VpnSettings() {
             key={item}
             type="button"
             className={`vpn-config__mode${mode === item ? " is-active" : ""}`}
-            data-testid={`vpn-modo-${item}`}
+            data-testid={`vpn-mode-${item}`}
             aria-pressed={mode === item}
             onClick={() => changeMode(item)}
           >
@@ -206,7 +206,7 @@ export function VpnSettings() {
               <button
                 type="button"
                 className="vpn-config__add"
-                data-testid="vpn-adicionar-regra"
+                data-testid="vpn-add-rule"
                 title={t("vpn.settings.add")}
                 aria-label={t("vpn.settings.add")}
                 onClick={() => {
@@ -227,7 +227,7 @@ export function VpnSettings() {
             <div className="vpn-config__row" key={index}>
               <select
                 value={rule.protocol}
-                data-testid={`vpn-regra-${index}-protocolo`}
+                data-testid={`vpn-rule-${index}-protocol`}
                 aria-label={t("vpn.settings.protocol")}
                 onChange={(event) =>
                   changeRule(index, {
@@ -242,7 +242,7 @@ export function VpnSettings() {
               <input
                 inputMode="numeric"
                 placeholder={t("vpn.settings.port")}
-                data-testid={`vpn-regra-${index}-inicio`}
+                data-testid={`vpn-rule-${index}-start`}
                 aria-label={t("vpn.settings.port")}
                 value={rule.start}
                 onChange={(event) =>
@@ -253,7 +253,7 @@ export function VpnSettings() {
               <input
                 inputMode="numeric"
                 placeholder={t("vpn.settings.end")}
-                data-testid={`vpn-regra-${index}-fim`}
+                data-testid={`vpn-rule-${index}-end`}
                 aria-label={t("vpn.settings.end")}
                 value={rule.end}
                 onChange={(event) =>
@@ -263,7 +263,7 @@ export function VpnSettings() {
               <button
                 type="button"
                 className="vpn-config__remove"
-                data-testid={`vpn-regra-${index}-remover`}
+                data-testid={`vpn-rule-${index}-remove`}
                 title={t("vpn.settings.remove")}
                 aria-label={t("vpn.settings.remove")}
                 onClick={() => {
@@ -344,14 +344,14 @@ export function VpnSettings() {
                 type="search"
                 placeholder={t("vpn.settings.appsFilter")}
                 aria-label={t("vpn.settings.appsFilter")}
-                data-testid="vpn-apps-filtro"
+                data-testid="vpn-apps-filter"
                 value={appFilter}
                 onChange={(event) => setAppFilter(event.target.value)}
               />
               <button
                 type="button"
                 className="vpn-apps__refresh"
-                data-testid="vpn-apps-atualizar"
+                data-testid="vpn-apps-refresh"
                 disabled={appsLoading}
                 onClick={() => void loadApps()}
               >

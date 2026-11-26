@@ -75,12 +75,12 @@ describe("RoleManager", () => {
 
   it("shows the Owner and creates a new role", async () => {
     render(<RoleManager open onClose={() => {}} />);
-    expect(screen.getByTestId("modal-cargos")).toBeInTheDocument();
+    expect(screen.getByTestId("roles-modal")).toBeInTheDocument();
     expect(screen.getByText("Dono")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByTestId("cargo-novo"));
-    await userEvent.type(screen.getByTestId("cargo-nome"), "DJ");
-    await userEvent.click(screen.getByTestId("cargo-salvar"));
+    await userEvent.click(screen.getByTestId("new-role"));
+    await userEvent.type(screen.getByTestId("role-name"), "DJ");
+    await userEvent.click(screen.getByTestId("save-role"));
     expect(runtime.createRole).toHaveBeenCalledWith(
       "DJ",
       "#c7f277",
@@ -91,7 +91,7 @@ describe("RoleManager", () => {
   it("those who don't manage roles don't open the screen", () => {
     useCall.setState({ profile: perfilMembro });
     render(<RoleManager open onClose={() => {}} />);
-    expect(screen.queryByTestId("modal-cargos")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("roles-modal")).not.toBeInTheDocument();
   });
 
   it("scrolling on the level appears locked for editing", async () => {
@@ -100,13 +100,13 @@ describe("RoleManager", () => {
     });
     useRoles.setState({ myMaxRole: 80 });
     render(<RoleManager open onClose={() => {}} />);
-    expect(screen.getByTestId("cargo-sem-permissao")).toBeInTheDocument();
-    expect(screen.getByTestId("cargo-nome")).toBeDisabled();
+    expect(screen.getByTestId("role-no-permission")).toBeInTheDocument();
+    expect(screen.getByTestId("role-name")).toBeDisabled();
   });
 
   it("the Members tab asks for the list when opening", async () => {
     render(<RoleManager open onClose={() => {}} />);
-    await userEvent.click(screen.getByTestId("aba-membros"));
+    await userEvent.click(screen.getByTestId("tab-members"));
     expect(runtime.listMembers).toHaveBeenCalled();
   });
 

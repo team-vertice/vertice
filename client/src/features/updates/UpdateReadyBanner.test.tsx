@@ -27,7 +27,7 @@ describe("UpdateReadyBanner", () => {
     (window as unknown as Record<string, unknown>).vertice = ponte;
     render(<UpdateReadyBanner />);
 
-    expect(await screen.findByTestId("atualizacao-pronta")).toHaveTextContent(
+    expect(await screen.findByTestId("update-ready")).toHaveTextContent(
       "Atualização 2.4.0 pronta.",
     );
     await userEvent.click(
@@ -45,7 +45,7 @@ describe("UpdateReadyBanner", () => {
     render(<UpdateReadyBanner />);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(
-      screen.queryByTestId("atualizacao-pronta"),
+      screen.queryByTestId("update-ready"),
     ).not.toBeInTheDocument();
   });
 });

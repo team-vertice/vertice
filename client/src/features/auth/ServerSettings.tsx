@@ -49,7 +49,7 @@ export function ServerSettings() {
     : "";
 
   return (
-    <div className="server-settings" data-testid="config-servidor">
+    <div className="server-settings" data-testid="server-config">
       <h3>{t("serverSettings.title")}</h3>
       <label htmlFor="serverInput">{t("serverSettings.address")}</label>
       <input
@@ -58,14 +58,14 @@ export function ServerSettings() {
         autoComplete="off"
         placeholder={t("serverSettings.placeholder")}
         value={address}
-        data-testid="entrada-servidor"
+        data-testid="server-input"
         onChange={(event) => setAddress(event.target.value)}
       />
       <div className="auth-actions">
         <button
           className="secondary-button"
           type="button"
-          data-testid="servidor-local"
+          data-testid="local-server"
           onClick={() => void save(null)}
         >
           {t("serverSettings.useThisMachine")}
@@ -73,7 +73,7 @@ export function ServerSettings() {
         <button
           className="primary-button"
           type="button"
-          data-testid="servidor-salvar"
+          data-testid="save-server"
           onClick={() => void save(address.trim() || null)}
         >
           {t("serverSettings.saveAndRestart")}

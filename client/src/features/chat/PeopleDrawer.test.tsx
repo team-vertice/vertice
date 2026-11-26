@@ -23,19 +23,19 @@ describe("people drawer", () => {
   it("opens on All with users and bots, then filters Users and Bots", () => {
     render(<PeopleDrawer code="MURAL" open onClose={() => {}} />);
 
-    expect(screen.getByTestId("aba-todos")).toHaveTextContent("Todos · 4");
-    expect(screen.getByTestId("aba-usuarios")).toHaveTextContent("Usuários · 2");
-    expect(screen.getByTestId("aba-bots")).toHaveTextContent("Bots · 2");
+    expect(screen.getByTestId("tab-all")).toHaveTextContent("Todos · 4");
+    expect(screen.getByTestId("tab-users")).toHaveTextContent("Usuários · 2");
+    expect(screen.getByTestId("tab-bots")).toHaveTextContent("Bots · 2");
     // Todos is the main tab: both humans and bots are listed.
-    expect(screen.getByTestId("pessoa-MURAL-ana")).toBeInTheDocument();
-    expect(screen.getByTestId("pessoa-MURAL-bot-um")).toBeInTheDocument();
+    expect(screen.getByTestId("person-MURAL-ana")).toBeInTheDocument();
+    expect(screen.getByTestId("person-MURAL-bot-um")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("aba-usuarios"));
-    expect(screen.getByTestId("pessoa-MURAL-ana")).toBeInTheDocument();
-    expect(screen.queryByTestId("pessoa-MURAL-bot-um")).toBeNull();
+    fireEvent.click(screen.getByTestId("tab-users"));
+    expect(screen.getByTestId("person-MURAL-ana")).toBeInTheDocument();
+    expect(screen.queryByTestId("person-MURAL-bot-um")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("aba-bots"));
-    expect(screen.queryByTestId("pessoa-MURAL-ana")).toBeNull();
-    expect(screen.getByTestId("pessoa-MURAL-bot-um")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("tab-bots"));
+    expect(screen.queryByTestId("person-MURAL-ana")).toBeNull();
+    expect(screen.getByTestId("person-MURAL-bot-um")).toBeInTheDocument();
   });
 });

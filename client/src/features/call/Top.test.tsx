@@ -47,38 +47,38 @@ describe("room header", () => {
 
   it("no room, invites you to choose one", () => {
     montar();
-    expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Nenhuma sala");
+    expect(screen.getByTestId("room-title")).toHaveTextContent("Nenhuma sala");
     expect(screen.getByText(/escolha uma sala na barra lateral/i)).toBeInTheDocument();
   });
 
   it("spy voice room appears with name and invitation code hidden", () => {
     useChat.setState({ outside: true, room: "ESTUDIO" });
     montar();
-    expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Estúdio");
+    expect(screen.getByTestId("room-title")).toHaveTextContent("Estúdio");
     expect(screen.getByText("sala de voz · lendo sem entrar")).toBeInTheDocument();
-    expect(screen.queryByTestId("codigo-da-sala")).toBeNull();
+    expect(screen.queryByTestId("room-code")).toBeNull();
   });
 
   it("reading another room from within a call, shows both", () => {
     useCall.setState({ room: NA_CHAMADA });
     useChat.setState({ outside: true, room: "ESTUDIO" });
     montar();
-    expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Estúdio");
+    expect(screen.getByTestId("room-title")).toHaveTextContent("Estúdio");
     expect(screen.getByText("sala de voz · na voz em Pátio")).toBeInTheDocument();
   });
 
   it("on the welcome screen the people action replaces the chat one, even with an active call", () => {
     useCall.setState({ room: NA_CHAMADA });
     render(<TopBar onNotify={() => {}} home />);
-    expect(screen.getByTestId("acao-mobile-pessoas")).toBeInTheDocument();
+    expect(screen.getByTestId("mobile-people-action")).toBeInTheDocument();
   });
 
   it("in the call itself, it shows the code to invite", () => {
     useCall.setState({ room: NA_CHAMADA });
     montar();
-    expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Pátio");
+    expect(screen.getByTestId("room-title")).toHaveTextContent("Pátio");
     expect(screen.getByText("sala de voz ativa")).toBeInTheDocument();
-    expect(screen.getByTestId("codigo-da-sala")).toHaveTextContent("PATIO");
+    expect(screen.getByTestId("room-code")).toHaveTextContent("PATIO");
   });
 
   it("mobile: the brand opens the rooms drawer and people is the action outside the call", () => {
@@ -95,25 +95,25 @@ describe("room header", () => {
       />,
     );
 
-    const menu = screen.getByTestId("abrir-menu");
+    const menu = screen.getByTestId("open-menu");
     expect(menu).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(menu);
     expect(alternarMenu).toHaveBeenCalledOnce();
 
-    const pessoas = screen.getByTestId("acao-mobile-pessoas");
+    const pessoas = screen.getByTestId("mobile-people-action");
     expect(pessoas).toHaveAttribute("aria-pressed", "true");
     expect(pessoas).toHaveTextContent("7");
     fireEvent.click(pessoas);
     expect(alternarPessoas).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId("acao-mobile-chat")).toBeNull();
+    expect(screen.queryByTestId("mobile-chat-action")).toBeNull();
   });
 
   it("mobile: inside the voice room the action becomes chat", () => {
     useCall.setState({ room: NA_CHAMADA });
     render(<TopBar onNotify={() => {}} />);
 
-    expect(screen.queryByTestId("acao-mobile-pessoas")).toBeNull();
-    const chat = screen.getByTestId("acao-mobile-chat");
+    expect(screen.queryByTestId("mobile-people-action")).toBeNull();
+    const chat = screen.getByTestId("mobile-chat-action");
     fireEvent.click(chat);
     expect(useChat.getState().open).toBe(true);
 

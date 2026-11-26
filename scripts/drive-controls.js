@@ -9,28 +9,28 @@
     }
     return false;
   };
-  ui.definir("entrada-nome", "anfitriao");
-  ui.clicar("botao-visitante");
+  ui.definir("name-input", "anfitriao");
+  ui.clicar("guest-button");
   if (!(await waitFor(() => state.authenticated)))
     return { erro: "did not authenticate" };
-  if (!(await waitFor(() => ui.elemento("sala-PATIO"))))
+  if (!(await waitFor(() => ui.elemento("room-PATIO"))))
     return { erro: "room did not appear" };
-  ui.clicar("sala-PATIO");
+  ui.clicar("room-PATIO");
   if (!(await waitFor(() => state.room))) return { erro: "did not join the room" };
 
   // shares screen + PC sound, so the stream track exists
-  ui.clicar("botao-tela");
+  ui.clicar("screen-button");
   for (let i = 0; i < 60 && !document.querySelector(".share-source"); i += 1)
     await wait(250);
   if (!document.querySelector(".share-source"))
     return { ...r, erro: "picker did not list sources" };
   document.querySelector(".share-source").click();
   await wait(300);
-  ui.marcar("com-audio", true);
+  ui.marcar("with-audio", true);
   // quality chosen before sharing
-  ui.definir("resolucao", 720);
-  ui.definir("taxa-de-quadros", 15);
-  ui.clicar("confirmar-compartilhamento");
+  ui.definir("resolution", 720);
+  ui.definir("frame-rate", 15);
+  ui.clicar("confirm-sharing");
   if (!(await waitFor(() => state.screenSharing, 140)))
     return { ...r, erro: "did not start sharing" };
   // The dimensions only show up once the first frames go out.
@@ -78,16 +78,16 @@
   r.canaisDeAudio = [...playback.saidas.keys()].map((k) => k.split(":")[1]).sort();
 
   // ---- my microphone (separate config) ----
-  ui.clicar("abrir-ajustes-de-audio");
+  ui.clicar("open-audio-settings");
   await wait(200);
-  r.painelDeAudioAbriu = ui.existe("painel-de-audio");
-  ui.clicar("botao-microfone");
+  r.painelDeAudioAbriu = ui.existe("audio-panel");
+  ui.clicar("microphone-button");
   for (let i = 0; i < 40 && state.muted; i += 1) await wait(100);
   r.microfoneLigado = !state.muted;
-  ui.definir("ganho-do-microfone", 150);
+  ui.definir("microphone-gain", 150);
   await wait(200);
   r.ganhoDoMicrofone = state.microfone.gain;
-  ui.clicar("supressao-off");
+  ui.clicar("suppression-off");
   // The change may require recapturing the microphone, which takes much longer
   // than a fixed time; waits for the track to reflect the choice.
   await waitFor(
@@ -102,37 +102,37 @@
 
   // Echo and automatic gain follow the same path: what matters is what the
   // browser applied to the capture, not what the interface checked.
-  ui.marcar("cancelamento-de-eco", false);
+  ui.marcar("echo-cancellation", false);
   await waitFor(() => naTrack().echoCancellation === false, 40);
   r.cancelamentoDeEco = state.micPrefs.echoCancellation;
   r.ecoNaTrack = naTrack().echoCancellation;
 
-  ui.marcar("ganho-automatico", false);
+  ui.marcar("automatic-gain", false);
   await waitFor(() => naTrack().autoGainControl === false, 40);
   r.ganhoAutomatico = state.micPrefs.autoGainControl;
   r.automaticoNaTrack = naTrack().autoGainControl;
 
   // And they take effect again when turned back on.
-  ui.marcar("cancelamento-de-eco", true);
+  ui.marcar("echo-cancellation", true);
   await waitFor(() => naTrack().echoCancellation === true, 40);
   r.ecoReligado = naTrack().echoCancellation;
 
   // ---- volume geral ----
-  ui.definir("volume-geral", 50);
+  ui.definir("master-volume", 50);
   await wait(150);
   r.volumeGeral = playback.master?.gain.value ?? null;
 
   // ---- headphones: mutes the voices and closes the microphone ----
   // The master volume stays up on purpose: the app's own notifications still
   // need to be heard (that is how the person knows they went deaf).
-  ui.clicar("botao-surdez");
+  ui.clicar("deafen-button");
   await wait(700);
   r.surdo = {
     ganhoDasVozes: playback.vozes?.gain.value,
     ganhoGeral: playback.master?.gain.value,
     microfoneMudo: state.muted,
   };
-  ui.clicar("botao-surdez");
+  ui.clicar("deafen-button");
   await wait(900);
   r.voltouDaSurdez = {
     ganhoDasVozes: playback.vozes?.gain.value,
@@ -145,40 +145,40 @@
     linhaDoTempo: window.__linhaDoTempo,
     cartoes: document.querySelectorAll(".participant").length,
   };
-  r.botaoDeVolumeExiste = ui.existe(`abrir-volume-${peer.id}`);
-  ui.clicar(`abrir-volume-${peer.id}`);
+  r.botaoDeVolumeExiste = ui.existe(`open-volume-${peer.id}`);
+  ui.clicar(`open-volume-${peer.id}`);
   await wait(300);
-  r.painelDeVolumeAbriu = ui.existe("painel-de-volume");
-  r.sliderDeTransmissaoVisivel = ui.existe("volume-transmissao");
-  ui.definir("volume-voz", 0);
-  ui.definir("volume-transmissao", 150);
+  r.painelDeVolumeAbriu = ui.existe("volume-panel");
+  r.sliderDeTransmissaoVisivel = ui.existe("stream-volume");
+  ui.definir("voice-volume", 0);
+  ui.definir("stream-volume", 150);
   await wait(300);
   r.ganhoDaVoz = playback.saidas.get(`${peer.id}:voice`)?.gain?.gain.value ?? null;
   r.ganhoDaTransmissao =
     playback.saidas.get(`${peer.id}:stream`)?.gain?.gain.value ?? null;
-  ui.marcar("silenciar-participante", true);
+  ui.marcar("mute-participant", true);
   await wait(200);
   r.silenciado = {
     voz: playback.saidas.get(`${peer.id}:voice`)?.gain?.gain.value,
     persistido: JSON.parse(localStorage.getItem("vertice-volumes"))[peer.name]
       ?.silenciado,
   };
-  ui.marcar("silenciar-participante", false);
-  ui.definir("volume-voz", 100);
+  ui.marcar("mute-participant", false);
+  ui.definir("voice-volume", 100);
   await wait(200);
 
   // ---- view modes ----
   r.temTransmissao = state.transmissoes.length > 0;
   const modos = {};
-  for (const modo of ["grade", "destaque", "transmissao"]) {
-    ui.clicar(`modo-${modo}`);
+  for (const modo of ["grid", "spotlight", "stream"]) {
+    ui.clicar(`mode-${modo}`);
     await wait(400);
     const card = document.querySelector(".remote-media-card");
     modos[modo] = {
       ativo: state.modo === modo,
       alturaDoVideo: card ? Math.round(card.getBoundingClientRect().height) : 0,
       participantesVisiveis:
-        (ui.elemento("grade-de-participantes")?.getBoundingClientRect().height ??
+        (ui.elemento("participants-grid")?.getBoundingClientRect().height ??
           0) > 0,
     };
   }
@@ -187,10 +187,10 @@
   // ---- preview of the user's own sharing ----
   // The test window has no system focus, so the preview should start
   // paused; the focus event covers the other side of the behavior.
-  r.previa = { existe: ui.existe("previa-local"), pausadaSemFoco: ui.existe("previa-pausada") };
+  r.previa = { existe: ui.existe("local-preview"), pausadaSemFoco: ui.existe("paused-preview") };
   window.dispatchEvent(new Event("focus"));
-  await waitFor(() => !ui.existe("previa-pausada"), 20);
-  const videoDaPrevia = ui.elemento("previa-local")?.querySelector("video");
+  await waitFor(() => !ui.existe("paused-preview"), 20);
+  const videoDaPrevia = ui.elemento("local-preview")?.querySelector("video");
   for (let i = 0; i < 20 && !(videoDaPrevia?.videoWidth > 0); i += 1) await wait(250);
   r.previa.comFoco = {
     temImagem: (videoDaPrevia?.videoWidth ?? 0) > 0,
@@ -199,7 +199,7 @@
   };
 
   // leaves it in focus mode with the panel open for the screenshot
-  ui.clicar("modo-destaque");
+  ui.clicar("mode-spotlight");
   await wait(300);
   ui.clicar(`volume-${peer.id}`);
   await wait(400);

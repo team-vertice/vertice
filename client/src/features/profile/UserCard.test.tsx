@@ -65,9 +65,9 @@ describe("user card", () => {
     render(<UserCard />);
     fireEvent.click(pessoa());
 
-    const card = screen.getByTestId("cartao-de-usuario");
+    const card = screen.getByTestId("user-card");
     expect(card).toHaveTextContent("Marina");
-    expect(screen.getByTestId("adicionar-cargo")).toBeInTheDocument();
+    expect(screen.getByTestId("add-role")).toBeInTheDocument();
     expect(card).not.toHaveTextContent("DJ");
   });
 
@@ -81,9 +81,9 @@ describe("user card", () => {
       }),
     );
 
-    const card = screen.getByTestId("cartao-de-usuario");
+    const card = screen.getByTestId("user-card");
     expect(card).toHaveTextContent("Moderador");
-    expect(screen.getByTestId("adicionar-cargo")).toBeInTheDocument();
+    expect(screen.getByTestId("add-role")).toBeInTheDocument();
   });
 
   it("removes a badge through the x on its left", () => {
@@ -94,14 +94,14 @@ describe("user card", () => {
       }),
     );
 
-    fireEvent.click(screen.getByTestId("remover-cargo-dj"));
+    fireEvent.click(screen.getByTestId("remove-role-dj"));
     expect(rolesClient.removeRoleFrom).toHaveBeenCalledWith("conta-1", "dj");
   });
 
   it("adds a role from the + menu", () => {
     render(<UserCard />);
     fireEvent.click(pessoa());
-    fireEvent.click(screen.getByTestId("adicionar-cargo"));
+    fireEvent.click(screen.getByTestId("add-role"));
 
     expect(rolesClient.listMembers).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("menuitem", { name: /DJ/ }));
@@ -111,10 +111,10 @@ describe("user card", () => {
   it("closes on an outside click", () => {
     render(<UserCard />);
     fireEvent.click(pessoa());
-    expect(screen.getByTestId("cartao-de-usuario")).toBeInTheDocument();
+    expect(screen.getByTestId("user-card")).toBeInTheDocument();
 
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByTestId("cartao-de-usuario")).toBeNull();
+    expect(screen.queryByTestId("user-card")).toBeNull();
   });
 
   it("does not open from a button inside the row", () => {
@@ -123,6 +123,6 @@ describe("user card", () => {
     const button = document.createElement("button");
     row.append(button);
     fireEvent.click(button);
-    expect(screen.queryByTestId("cartao-de-usuario")).toBeNull();
+    expect(screen.queryByTestId("user-card")).toBeNull();
   });
 });

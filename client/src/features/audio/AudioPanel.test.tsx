@@ -29,7 +29,7 @@ describe("audio panel: connection status", () => {
   it("and confirms when TURN is configured", () => {
     turn.tem = true;
     render(<AudioPanel anchor={ancora()} onClose={() => {}} />);
-    expect(screen.getByTestId("situacao-do-turn")).toHaveTextContent(
+    expect(screen.getByTestId("turn-status")).toHaveTextContent(
       "TURN configurado",
     );
   });
@@ -75,27 +75,27 @@ describe("audio panel: devices", () => {
 
   it("list microphones and outputs, with system default first", async () => {
     await open();
-    expect(opcoes("dispositivo-microfone")).toEqual([
+    expect(opcoes("microphone-device")).toEqual([
       "Padrão do sistema",
       "Microfone USB",
       "Microfone 2",
     ]);
-    expect(opcoes("dispositivo-saida")).toEqual(["Padrão do sistema", "Fone"]);
+    expect(opcoes("output-device")).toEqual(["Padrão do sistema", "Fone"]);
   });
 
   it("switches noise suppression between browser and off", async () => {
     useAudio.setState({ noiseSuppressionMode: "web" });
     await open();
-    fireEvent.click(screen.getByTestId("supressao-off"));
+    fireEvent.click(screen.getByTestId("suppression-off"));
     expect(trocas.modo).toHaveBeenCalledWith("off");
   });
 
   it("choosing a device really changes", async () => {
     await open();
-    fireEvent.change(screen.getByTestId("dispositivo-microfone"), {
+    fireEvent.change(screen.getByTestId("microphone-device"), {
       target: { value: "mic-usb" },
     });
-    fireEvent.change(screen.getByTestId("dispositivo-saida"), {
+    fireEvent.change(screen.getByTestId("output-device"), {
       target: { value: "fone" },
     });
     expect(trocas.microfone).toHaveBeenCalledWith("mic-usb");
@@ -105,14 +105,14 @@ describe("audio panel: devices", () => {
   it("saved device that disappeared appears as the default", async () => {
     useAudio.setState({ microphoneId: "mic-desplugado" });
     await open();
-    expect(screen.getByTestId<HTMLSelectElement>("dispositivo-microfone").value).toBe("");
+    expect(screen.getByTestId<HTMLSelectElement>("microphone-device").value).toBe("");
   });
 
   it("comes with devices plugged in with the panel open", async () => {
     await open();
     aparelhos.push({ kind: "audiooutput", deviceId: "hdmi", label: "HDMI" });
     await act(async () => aoMudar?.());
-    expect(opcoes("dispositivo-saida")).toContain("HDMI");
+    expect(opcoes("output-device")).toContain("HDMI");
   });
 });
 
@@ -125,11 +125,11 @@ describe("audio drawer", () => {
       <AudioPanel
         anchor={ancora()}
         onClose={fechar}
-        controls={<button data-testid="controles-no-topo">controles</button>}
+        controls={<button data-testid="top-controls">controles</button>}
       />,
     );
-    expect(screen.getByTestId("controles-no-topo")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("fechar-painel-de-audio"));
+    expect(screen.getByTestId("top-controls")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("close-audio-panel"));
     expect(fechar).toHaveBeenCalledOnce();
   });
 
@@ -139,10 +139,10 @@ describe("audio drawer", () => {
       <AudioPanel anchor={ancora()} onClose={() => {}} />,
     );
     rerender(<AudioPanel anchor={null} onClose={() => {}} />);
-    expect(screen.getByTestId("painel-de-audio")).toHaveClass("is-closing");
+    expect(screen.getByTestId("audio-panel")).toHaveClass("is-closing");
 
     act(() => vi.advanceTimersByTime(250));
-    expect(screen.queryByTestId("painel-de-audio")).toBeNull();
+    expect(screen.queryByTestId("audio-panel")).toBeNull();
   });
 
   it("closes with Escape", () => {

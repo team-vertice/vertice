@@ -452,7 +452,7 @@ export function Sidebar({
    * Group without rooms: a visible target for anyone who is going to drag one here.
    */
   const emptyGroup = (groupId: string) => (
-    <p className="room-group-vazio" data-testid={`grupo-vazio-${groupId}`}>
+    <p className="room-group-vazio" data-testid={`empty-group-${groupId}`}>
       {canEdit ? t("rooms.group.emptyCanDrag") : t("rooms.group.empty")}
     </p>
   );
@@ -472,7 +472,7 @@ export function Sidebar({
           className="room-grip room-grip--group"
           title={t("rooms.group.dragTitle")}
           aria-label={t("rooms.group.move", { nome: groupName })}
-          data-testid={`mover-grupo-${groupId}`}
+          data-testid={`move-group-${groupId}`}
           onPointerDown={(event) => startGroupDrag(event, groupId)}
           onKeyDown={(event) => onGroupKey(event, groupId)}
         >
@@ -486,7 +486,7 @@ export function Sidebar({
           maxLength={30}
           autoFocus
           aria-label={t("rooms.group.nameLabel")}
-          data-testid={`nome-do-grupo-${groupId}`}
+          data-testid={`group-name-${groupId}`}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => setEditingName(event.target.value)}
           onBlur={() => saveGroupName(groupId)}
@@ -509,7 +509,7 @@ export function Sidebar({
               ? t("rooms.group.open", { nome: groupName })
               : t("rooms.group.close", { nome: groupName })
           }
-          data-testid={`grupo-${groupId}`}
+          data-testid={`group-${groupId}`}
           onClick={() => toggleGroup(groupId)}
         >
           <span className="room-group-caret" aria-hidden="true">
@@ -526,7 +526,7 @@ export function Sidebar({
             className="room-group-acao"
             title={t("rooms.group.permissionsTitle", { nome: groupName })}
             aria-label={t("rooms.group.permissions", { nome: groupName })}
-            data-testid={`permissoes-do-grupo-${groupId}`}
+            data-testid={`group-permissions-${groupId}`}
             onClick={() => onManageGroup({ id: groupId, nome: groupName })}
           >
             <IoSettingsOutline />
@@ -536,7 +536,7 @@ export function Sidebar({
             className="room-group-acao"
             title={t("rooms.group.rename", { nome: groupName })}
             aria-label={t("rooms.group.rename", { nome: groupName })}
-            data-testid={`renomear-${groupId}`}
+            data-testid={`rename-group-${groupId}`}
             onClick={() => {
               setEditing(groupId);
               setEditingName(groupName);
@@ -549,7 +549,7 @@ export function Sidebar({
             className="room-group-acao"
             title={t("rooms.group.removeTitle", { nome: groupName })}
             aria-label={t("rooms.group.remove", { nome: groupName })}
-            data-testid={`remover-${groupId}`}
+            data-testid={`remove-group-${groupId}`}
             onClick={() => change((current) => removeGroup(current, groupId))}
           >
             ✕
@@ -571,7 +571,7 @@ export function Sidebar({
           className="sidebar-close-mobile"
           aria-label={t("app.closeMenu")}
           title={t("app.closeMenu")}
-          data-testid="fechar-menu"
+          data-testid="close-menu"
           onClick={onCloseMenu}
         >
           ✕
@@ -580,7 +580,7 @@ export function Sidebar({
       <button
         type="button"
         className="brand-lockup"
-        data-testid="ir-para-inicio"
+        data-testid="go-home"
         onClick={onHome}
       >
         <span className="brand-mark" aria-hidden="true">
@@ -623,7 +623,7 @@ export function Sidebar({
           className="icon-button small"
           title={t("rooms.sidebar.createRoom")}
           aria-label={t("rooms.sidebar.createRoom")}
-          data-testid="criar-sala"
+          data-testid="create-room"
           onClick={onCreateRoom}
         >
           +
@@ -637,7 +637,7 @@ export function Sidebar({
           placeholder={t("rooms.sidebar.codePlaceholder")}
           aria-label={t("rooms.sidebar.codeLabel")}
           value={roomCode}
-          data-testid="entrada-codigo"
+          data-testid="code-input"
           onChange={(event) => setRoomCode(event.target.value)}
         />
         <button
@@ -652,7 +652,7 @@ export function Sidebar({
       <nav
         className={`room-list${dragging ? " arrastando" : ""}`}
         aria-label={t("rooms.sidebar.available")}
-        data-testid="lista-de-salas"
+        data-testid="room-list"
       >
         {rooms.length === 0 && (
           <p className="room-empty">{t("rooms.sidebar.empty")}</p>
@@ -691,7 +691,7 @@ export function Sidebar({
             type="button"
             className="room-group-new"
             title={t("rooms.sidebar.newGroupTitle")}
-            data-testid="novo-grupo"
+            data-testid="new-group"
             onClick={newGroup}
           >
             {t("rooms.sidebar.newGroup")}
@@ -709,7 +709,7 @@ export function Sidebar({
           />
           <div className="profile-details">
             <div className="profile-name-row">
-              <strong data-testid="meu-nome">
+              <strong data-testid="my-name">
                 {name || t("rooms.sidebar.guest")}
               </strong>
               <RoleBadge
@@ -728,7 +728,7 @@ export function Sidebar({
               className="icon-button"
               title={t("rooms.sidebar.vpn")}
               aria-label={t("rooms.sidebar.vpn")}
-              data-testid="abrir-vpn"
+              data-testid="open-vpn"
               onClick={onOpenVpn}
             >
               <IoShieldCheckmarkOutline />
@@ -738,7 +738,7 @@ export function Sidebar({
             className="icon-button"
             title={t("rooms.sidebar.nameAndServer")}
             aria-label={t("rooms.sidebar.nameAndServer")}
-            data-testid="abrir-conta"
+            data-testid="open-account"
             onClick={onOpenAccount}
           >
             <IoSettingsOutline />

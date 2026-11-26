@@ -77,23 +77,23 @@ describe("text room", () => {
   it("shows the chat in the center, with the name of the room and the composer", () => {
     open();
     render(<TextRoom />);
-    expect(screen.getByTestId("sala-de-texto")).toBeInTheDocument();
+    expect(screen.getByTestId("text-room")).toBeInTheDocument();
     expect(screen.getByText("Mural")).toBeInTheDocument();
     expect(screen.getByText("primeira")).toBeInTheDocument();
-    expect(screen.getByTestId("campo-do-chat")).toBeInTheDocument();
+    expect(screen.getByTestId("chat-field")).toBeInTheDocument();
   });
 
   it("respects permission to chat", () => {
     open({ sala: { podeConversar: false } });
     render(<TextRoom />);
     expect(screen.getByTestId("chat-bloqueado")).toBeInTheDocument();
-    expect(screen.queryByTestId("campo-do-chat")).toBeNull();
+    expect(screen.queryByTestId("chat-field")).toBeNull();
   });
 
   it("close the text room using the top button, without leaving the call", async () => {
     open();
     render(<TextRoom />);
-    await userEvent.click(screen.getByTestId("fechar-sala-de-texto"));
+    await userEvent.click(screen.getByTestId("close-text-room"));
     expect(chat.closeTextRoom).toHaveBeenCalled();
   });
 
@@ -102,7 +102,7 @@ describe("text room", () => {
       chat: { pinned: [message({ id: "f1", texto: "fixada", fixadaEm: 2, fixadaPor: "marina" })] },
     });
     render(<TextRoom />);
-    await userEvent.click(screen.getByTestId("aba-fixados"));
+    await userEvent.click(screen.getByTestId("tab-pinned"));
     expect(screen.getByText("fixada")).toBeInTheDocument();
   });
 

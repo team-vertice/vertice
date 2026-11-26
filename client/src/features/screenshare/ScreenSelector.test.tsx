@@ -28,16 +28,16 @@ describe("ScreenSelector", () => {
 
   it("only shares after choosing a source", async () => {
     render(<ScreenSelector />);
-    expect(screen.getByTestId("confirmar-compartilhamento")).toBeDisabled();
-    await userEvent.click(screen.getByTestId("fonte-tela:0"));
-    await userEvent.click(screen.getByTestId("confirmar-compartilhamento"));
+    expect(screen.getByTestId("confirm-sharing")).toBeDisabled();
+    await userEvent.click(screen.getByTestId("source-tela:0"));
+    await userEvent.click(screen.getByTestId("confirm-sharing"));
     expect(runtime.startStreaming).toHaveBeenCalledOnce();
   });
 
   it("the chosen source survives closing the selector", async () => {
     render(<ScreenSelector />);
-    await userEvent.click(screen.getByTestId("fonte-tela:0"));
-    await userEvent.click(screen.getByTestId("confirmar-compartilhamento"));
+    await userEvent.click(screen.getByTestId("source-tela:0"));
+    await userEvent.click(screen.getByTestId("confirm-sharing"));
     // The transmission starts with the selector already off the screen and still needs
     // to know which source was chosen.
     expect(useStreaming.getState().selectorOpen).toBe(false);
@@ -46,22 +46,22 @@ describe("ScreenSelector", () => {
 
   it("tabs separate screens from windows", async () => {
     render(<ScreenSelector />);
-    expect(screen.queryByTestId("fonte-janela:7")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByTestId("aba-window"));
-    expect(screen.getByTestId("fonte-janela:7")).toBeInTheDocument();
-    expect(screen.queryByTestId("fonte-tela:0")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("source-janela:7")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("tab-window"));
+    expect(screen.getByTestId("source-janela:7")).toBeInTheDocument();
+    expect(screen.queryByTestId("source-tela:0")).not.toBeInTheDocument();
   });
 
   it("changing tabs discards the source that is no longer visible", async () => {
     render(<ScreenSelector />);
-    await userEvent.click(screen.getByTestId("fonte-tela:0"));
-    await userEvent.click(screen.getByTestId("aba-window"));
-    expect(screen.getByTestId("confirmar-compartilhamento")).toBeDisabled();
+    await userEvent.click(screen.getByTestId("source-tela:0"));
+    await userEvent.click(screen.getByTestId("tab-window"));
+    expect(screen.getByTestId("confirm-sharing")).toBeDisabled();
   });
 
   it("the chosen quality is saved for the next stream", async () => {
     render(<ScreenSelector />);
-    await userEvent.selectOptions(screen.getByTestId("resolucao"), "720");
+    await userEvent.selectOptions(screen.getByTestId("resolution"), "720");
     expect(useStreaming.getState().quality.altura).toBe(720);
     expect(JSON.parse(localStorage.getItem("vertice-qualidade") ?? "{}").altura).toBe(720);
   });
@@ -69,6 +69,6 @@ describe("ScreenSelector", () => {
   it("without system audio there is no output to choose from", () => {
     useStreaming.setState({ withAudio: false });
     render(<ScreenSelector />);
-    expect(screen.queryByTestId("saida-de-audio")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("audio-output")).not.toBeInTheDocument();
   });
 });

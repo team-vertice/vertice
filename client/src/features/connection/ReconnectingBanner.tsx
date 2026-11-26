@@ -18,7 +18,7 @@ export function ReconnectingBanner() {
     <div
       className="reconnecting-banner"
       role="status"
-      data-testid="aviso-de-reconexao"
+      data-testid="reconnect-notice"
     >
       <i aria-hidden="true" />
       <span>{t("connection.reconnectingBanner")}</span>

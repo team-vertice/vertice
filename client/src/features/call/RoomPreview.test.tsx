@@ -38,20 +38,20 @@ describe("spy voice room", () => {
 
   it("shows who is in the room, without stage controls", () => {
     render(<RoomPreview room={ROOM} />);
-    expect(screen.getByTestId("previa-contagem")).toHaveTextContent("2");
-    expect(screen.getByTestId("previa-p1")).toHaveTextContent("ana");
-    expect(screen.getByTestId("previa-p1")).toHaveTextContent("DJ");
-    expect(screen.getByTestId("previa-p2")).toHaveTextContent("zeca");
+    expect(screen.getByTestId("preview-count")).toHaveTextContent("2");
+    expect(screen.getByTestId("preview-p1")).toHaveTextContent("ana");
+    expect(screen.getByTestId("preview-p1")).toHaveTextContent("DJ");
+    expect(screen.getByTestId("preview-p2")).toHaveTextContent("zeca");
     // No volume, "drawing attention" or entering: those who read from the outside do not act on it.
     expect(screen.queryByTestId(/^abrir-volume-/)).toBeNull();
     expect(screen.queryByTestId(/^chamar-atencao-/)).toBeNull();
-    expect(screen.getByTestId("previa-aviso")).toHaveTextContent(/lendo Pátio sem entrar/i);
+    expect(screen.getByTestId("notice-preview")).toHaveTextContent(/lendo Pátio sem entrar/i);
   });
 
   it("an empty room stays highlighted", () => {
     render(<RoomPreview room={{ ...ROOM, count: 0, participantes: [] }} />);
-    expect(screen.getByTestId("previa-contagem")).toHaveTextContent("0");
-    expect(screen.getByTestId("previa-vazia")).toHaveTextContent(/sala vazia/i);
+    expect(screen.getByTestId("preview-count")).toHaveTextContent("0");
+    expect(screen.getByTestId("empty-preview")).toHaveTextContent(/sala vazia/i);
   });
 
   it("remembers which call the person continues on", () => {
@@ -59,7 +59,7 @@ describe("spy voice room", () => {
       room: { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◒", tipo: "voz" },
     });
     render(<RoomPreview room={ROOM} />);
-    expect(screen.getByTestId("previa-aviso")).toHaveTextContent(/continua na voz em Estúdio/i);
+    expect(screen.getByTestId("notice-preview")).toHaveTextContent(/continua na voz em Estúdio/i);
   });
 });
 
@@ -94,7 +94,7 @@ describe("bot in the room", () => {
         }}
       />,
     );
-    expect(screen.getByTestId("previa-b1")).toHaveTextContent("BOT");
-    expect(screen.getByTestId("previa-p1")).not.toHaveTextContent("BOT");
+    expect(screen.getByTestId("preview-b1")).toHaveTextContent("BOT");
+    expect(screen.getByTestId("preview-p1")).not.toHaveTextContent("BOT");
   });
 });

@@ -42,7 +42,7 @@ export function ChatButton() {
       aria-label={open ? t("chat.fab.close") : t("chat.fab.open")}
       aria-pressed={open}
       title={t("chat.fab.hint")}
-      data-testid="botao-chat"
+      data-testid="chat-button"
       {...drag.handlers}
       onClick={() => {
         if (drag.wasDrag()) return;
@@ -53,7 +53,7 @@ export function ChatButton() {
     >
       <Icon name="chat" size={22} />
       {unread > 0 && (
-        <span className="chat-badge" data-testid="nao-lidas">
+        <span className="chat-badge" data-testid="unread">
           {unread > 99 ? "99+" : unread}
         </span>
       )}

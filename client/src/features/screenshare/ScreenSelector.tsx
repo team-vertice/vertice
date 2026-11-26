@@ -45,13 +45,13 @@ export function ScreenSelector() {
         role="dialog"
         aria-modal="true"
         aria-label={t("share.title")}
-        data-testid="seletor-de-tela"
+        data-testid="screen-selector"
       >
         <button
           type="button"
           className="modal-close"
           aria-label={t("share.close")}
-          data-testid="fechar-seletor"
+          data-testid="close-selector"
           onClick={state.closeSelector}
         >
           {"×"}
@@ -71,7 +71,7 @@ export function ScreenSelector() {
               role="tab"
               aria-selected={state.sourceType === type}
               className={`share-tab ${state.sourceType === type ? "active" : ""}`}
-              data-testid={`aba-${type}`}
+              data-testid={`tab-${type}`}
               onClick={() => state.setSourceType(type)}
             >
               {type === "screen" ? t("share.screens") : t("share.windows")}
@@ -92,7 +92,7 @@ export function ScreenSelector() {
               role="option"
               aria-selected={state.selectedSource === source.id}
               className={`share-source ${state.selectedSource === source.id ? "active" : ""}`}
-              data-testid={`fonte-${source.id}`}
+              data-testid={`source-${source.id}`}
               onClick={() => state.selectSource(source.id)}
               onDoubleClick={confirm}
             >
@@ -110,7 +110,7 @@ export function ScreenSelector() {
             <span>{t("share.resolution")}</span>
             <select
               value={state.quality.altura}
-              data-testid="resolucao"
+              data-testid="resolution"
               onChange={(event) =>
                 state.setQuality({
                   ...state.quality,
@@ -129,7 +129,7 @@ export function ScreenSelector() {
             <span>{t("share.audioQuality")}</span>
             <select
               value={state.quality.audio}
-              data-testid="bitrate-do-audio"
+              data-testid="audio-bitrate"
               onChange={(event) =>
                 state.setQuality({
                   ...state.quality,
@@ -148,7 +148,7 @@ export function ScreenSelector() {
             <span>{t("share.frameRate")}</span>
             <select
               value={state.quality.fps}
-              data-testid="taxa-de-quadros"
+              data-testid="frame-rate"
               onChange={(event) =>
                 state.setQuality({
                   ...state.quality,
@@ -171,7 +171,7 @@ export function ScreenSelector() {
               type="checkbox"
               checked={state.withAudio}
               disabled={!state.audioAvailable}
-              data-testid="com-audio"
+              data-testid="with-audio"
               onChange={(event) =>
                 state.setWithAudio(event.target.checked)
               }
@@ -181,7 +181,7 @@ export function ScreenSelector() {
             </span>
             <span className="share-switch-text">
               <strong>{t("share.systemAudio")}</strong>
-              <small data-testid="nota-do-audio">
+              <small data-testid="audio-note">
                 {!state.audioAvailable
                   ? t("share.audioUnavailable")
                   : state.audioExcludesSelf
@@ -195,7 +195,7 @@ export function ScreenSelector() {
               <span>{t("share.capturedOutput")}</span>
               <select
                 value={state.selectedOutput ?? ""}
-                data-testid="saida-de-audio"
+                data-testid="audio-output"
                 onChange={(event) => state.setOutput(event.target.value)}
               >
                 {state.outputs.map((output) => (
@@ -212,7 +212,7 @@ export function ScreenSelector() {
           <button
             type="button"
             className="secondary-button"
-            data-testid="cancelar-compartilhamento"
+            data-testid="cancel-sharing"
             onClick={state.closeSelector}
           >
             {t("share.cancel")}
@@ -221,7 +221,7 @@ export function ScreenSelector() {
             type="button"
             className="primary-button"
             disabled={!state.selectedSource}
-            data-testid="confirmar-compartilhamento"
+            data-testid="confirm-sharing"
             onClick={confirm}
           >
             {t("share.share")}

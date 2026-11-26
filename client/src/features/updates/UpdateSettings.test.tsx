@@ -30,10 +30,10 @@ describe("UpdateSettings", () => {
     });
     render(<UpdateSettings />);
 
-    expect(await screen.findByTestId("estado-da-atualizacao")).toHaveTextContent(
+    expect(await screen.findByTestId("update-status")).toHaveTextContent(
       "versão mais recente (2.3.0)",
     );
-    expect(screen.getByTestId("verificar-atualizacao")).toBeEnabled();
+    expect(screen.getByTestId("check-update")).toBeEnabled();
   });
 
   it("shows progress while downloading", async () => {
@@ -44,7 +44,7 @@ describe("UpdateSettings", () => {
     });
     render(<UpdateSettings />);
 
-    expect(await screen.findByTestId("estado-da-atualizacao")).toHaveTextContent(
+    expect(await screen.findByTestId("update-status")).toHaveTextContent(
       "42%",
     );
     expect(
@@ -58,7 +58,7 @@ describe("UpdateSettings", () => {
     render(<UpdateSettings />);
 
     await userEvent.click(
-      await screen.findByTestId("instalar-atualizacao"),
+      await screen.findByTestId("install-update"),
     );
     expect(ponte.atualizacao.instalar).toHaveBeenCalledOnce();
   });
@@ -71,7 +71,7 @@ describe("UpdateSettings", () => {
     await waitFor(() =>
       expect(ponte.atualizacao.status).toHaveBeenCalledOnce(),
     );
-    await userEvent.click(screen.getByTestId("verificar-atualizacao"));
+    await userEvent.click(screen.getByTestId("check-update"));
     expect(ponte.atualizacao.verificar).toHaveBeenCalledOnce();
   });
 
@@ -82,9 +82,9 @@ describe("UpdateSettings", () => {
     });
     render(<UpdateSettings />);
 
-    expect(await screen.findByTestId("estado-da-atualizacao")).toHaveTextContent(
+    expect(await screen.findByTestId("update-status")).toHaveTextContent(
       "apenas no aplicativo instalado",
     );
-    expect(screen.getByTestId("verificar-atualizacao")).toBeDisabled();
+    expect(screen.getByTestId("check-update")).toBeDisabled();
   });
 });

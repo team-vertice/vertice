@@ -34,12 +34,12 @@ describe("ConnectionLostNotice", () => {
 
   it("appears when the connection was given up and retries immediately", async () => {
     render(<ConnectionLostNotice />);
-    expect(screen.getByTestId("aviso-de-servidor-fora")).toBeInTheDocument();
+    expect(screen.getByTestId("server-offline-notice")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Sem conexão com o servidor." }),
     ).toBeInTheDocument();
 
-    await userEvent.click(screen.getByTestId("reconectar-agora"));
+    await userEvent.click(screen.getByTestId("reconnect-now"));
     expect(runtime.reconnectNow).toHaveBeenCalledOnce();
   });
 
@@ -47,25 +47,25 @@ describe("ConnectionLostNotice", () => {
     useCall.setState({ incompatibility: "versão diferente" });
     render(<ConnectionLostNotice />);
     expect(
-      screen.queryByTestId("aviso-de-servidor-fora"),
+      screen.queryByTestId("server-offline-notice"),
     ).not.toBeInTheDocument();
   });
 
   it("disappears as soon as the server answers again", () => {
     const { rerender } = render(<ConnectionLostNotice />);
-    expect(screen.getByTestId("aviso-de-servidor-fora")).toBeInTheDocument();
+    expect(screen.getByTestId("server-offline-notice")).toBeInTheDocument();
 
     act(() => useCall.setState({ connection: "conectado" }));
     rerender(<ConnectionLostNotice />);
     expect(
-      screen.queryByTestId("aviso-de-servidor-fora"),
+      screen.queryByTestId("server-offline-notice"),
     ).not.toBeInTheDocument();
   });
 
   it("in the browser only offers retry", () => {
     render(<ConnectionLostNotice />);
     expect(
-      screen.queryByTestId("iniciar-servidor-local"),
+      screen.queryByTestId("start-local-server"),
     ).not.toBeInTheDocument();
     expect(screen.getByText(/Esta página foi aberta/)).toBeInTheDocument();
   });
@@ -75,7 +75,7 @@ describe("ConnectionLostNotice", () => {
     (window as unknown as Record<string, unknown>).vertice = ponte;
     render(<ConnectionLostNotice />);
 
-    await userEvent.click(screen.getByTestId("iniciar-servidor-local"));
+    await userEvent.click(screen.getByTestId("start-local-server"));
     expect(ponte.iniciarServidorLocal).toHaveBeenCalledOnce();
     expect(screen.getByText(/configuração remota continua salva/)).toBeInTheDocument();
   });
@@ -92,7 +92,7 @@ describe("ConnectionLostNotice", () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByTestId("iniciar-servidor-local"),
+        screen.queryByTestId("start-local-server"),
       ).not.toBeInTheDocument(),
     );
   });
@@ -105,12 +105,12 @@ describe("ConnectionLostNotice", () => {
     await waitFor(() =>
       expect(ponte.servidor).toHaveBeenCalledOnce(),
     );
-    await userEvent.click(screen.getByTestId("abrir-troca-de-servidor"));
-    const field = screen.getByTestId("endereco-do-servidor");
+    await userEvent.click(screen.getByTestId("open-server-switch"));
+    const field = screen.getByTestId("server-address");
     await waitFor(() => expect(field).toHaveValue("https://vertice.exemplo.com"));
     await userEvent.clear(field);
     await userEvent.type(field, "https://outro.exemplo.com");
-    await userEvent.click(screen.getByTestId("salvar-servidor"));
+    await userEvent.click(screen.getByTestId("save-server-address"));
 
     expect(ponte.definirServidor).toHaveBeenCalledWith(
       "https://outro.exemplo.com",
@@ -123,7 +123,7 @@ describe("ConnectionLostNotice", () => {
     });
     render(<ConnectionLostNotice />);
 
-    await userEvent.click(screen.getByTestId("iniciar-servidor-local"));
+    await userEvent.click(screen.getByTestId("start-local-server"));
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Não consegui iniciar o servidor local: porta ocupada",
     );

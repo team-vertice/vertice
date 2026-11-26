@@ -39,7 +39,7 @@ describe("VPN badge", () => {
     render(<VpnBadge ip="10.240.1.9" />);
 
     fireEvent.pointerEnter(screen.getByTestId("vpn-badge"));
-    fireEvent.click(await screen.findByTestId("vpn-badge-copiar"));
+    fireEvent.click(await screen.findByTestId("vpn-badge-copy"));
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith("10.240.1.9"),
     );
@@ -53,7 +53,7 @@ describe("VPN badge", () => {
     expect(screen.getByTestId("vpn-badge-pop")).toHaveTextContent(
       /aplicativo desktop|desktop app|aplicación de escritorio/i,
     );
-    expect(screen.queryByTestId("vpn-badge-copiar")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("vpn-badge-copy")).not.toBeInTheDocument();
   });
 
   it("shows a dash when there is no address or measurement yet", () => {

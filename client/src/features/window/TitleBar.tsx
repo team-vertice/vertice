@@ -52,10 +52,10 @@ export function TitleBar() {
 
   if (!appWindow) return null;
   return (
-    <header className="titlebar" data-testid="barra-de-titulo">
+    <header className="titlebar" data-testid="title-bar">
       <div
         className="titlebar-drag"
-        data-testid="barra-de-titulo-arraste"
+        data-testid="title-bar-drag"
         onDoubleClick={() => appWindow.alternarMaximizar()}
       >
         <span className="brand-mark titlebar-mark" aria-hidden="true">
@@ -64,7 +64,7 @@ export function TitleBar() {
           <span />
         </span>
         <span className="titlebar-app">Vértice</span>
-        <span className="titlebar-version" data-testid="titulo-versao">
+        <span className="titlebar-version" data-testid="version-title">
           v{version}
         </span>
         {room && (
@@ -72,7 +72,7 @@ export function TitleBar() {
             <span className="titlebar-sep" aria-hidden="true">
               /
             </span>
-            <span className="titlebar-room" data-testid="titulo-da-janela-sala">
+            <span className="titlebar-room" data-testid="room-window-title">
               {room.name}
             </span>
           </>

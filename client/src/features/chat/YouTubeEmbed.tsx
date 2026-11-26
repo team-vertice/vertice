@@ -30,7 +30,7 @@ export function YouTubeEmbed({ id }: { id: string }) {
       type="button"
       className="chat-embed chat-embed-video chat-embed-capa"
       aria-label={t("chat.youtube.play")}
-      data-testid={`capa-youtube-${id}`}
+      data-testid={`youtube-cover-${id}`}
       onClick={() => setPlaying(true)}
     >
       <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />

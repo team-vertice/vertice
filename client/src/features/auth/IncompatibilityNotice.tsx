@@ -14,7 +14,7 @@ export function IncompatibilityNotice() {
   if (!reason) return null;
 
   return (
-    <div className="modal-backdrop" data-testid="aviso-de-incompatibilidade">
+    <div className="modal-backdrop" data-testid="incompatibility-notice">
       <section
         className="modal"
         role="alertdialog"
@@ -22,7 +22,7 @@ export function IncompatibilityNotice() {
       >
         <span className="eyebrow">{t("incompatibility.eyebrow")}</span>
         <h2>{t("incompatibility.title")}</h2>
-        <p className="modal-hint" data-testid="motivo-da-incompatibilidade">
+        <p className="modal-hint" data-testid="incompatibility-reason">
           {reason}
         </p>
         {bridge ? (
@@ -30,7 +30,7 @@ export function IncompatibilityNotice() {
             <button
               type="button"
               className="secondary-button"
-              data-testid="voltar-para-esta-maquina"
+              data-testid="back-to-this-machine"
               onClick={() => void bridge.definirServidor(null)}
             >
               {t("incompatibility.useThisMachine")}
@@ -38,7 +38,7 @@ export function IncompatibilityNotice() {
             <button
               type="button"
               className="primary-button"
-              data-testid="recarregar-app"
+              data-testid="reload-app"
               onClick={() => location.reload()}
             >
               {t("incompatibility.retry")}

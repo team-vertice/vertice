@@ -26,62 +26,62 @@
     telas.push({ tela: name, abriu: Boolean(presente), appVivo: vivo() });
 
   // 1. Entry
-  registrar("entry", ui.existe("modal-entrada"));
-  ui.clicar("botao-visitante"); // without a name: must not enter or break
+  registrar("entry", ui.existe("login-modal"));
+  ui.clicar("guest-button"); // without a name: must not enter or break
   await wait(300);
-  registrar("entry without a name", ui.existe("modal-entrada"));
-  ui.definir("entrada-nome", "vistoria");
-  ui.clicar("botao-visitante");
+  registrar("entry without a name", ui.existe("login-modal"));
+  ui.definir("name-input", "vistoria");
+  ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
   registrar("joined", state.authenticated);
 
   // 2. Empty room
-  registrar("no room", ui.existe("sem-sala"));
+  registrar("no room", ui.existe("no-room"));
 
   // 3. Account and server
-  ui.clicar("abrir-conta");
+  ui.clicar("open-account");
   await wait(400);
-  registrar("account and server", ui.existe("modal-entrada"));
-  ui.clicar("fechar-entrada");
+  registrar("account and server", ui.existe("login-modal"));
+  ui.clicar("close-login");
   await wait(300);
-  registrar("account closed", !ui.existe("modal-entrada"));
+  registrar("account closed", !ui.existe("login-modal"));
 
   // 4. Create room, with and without password
-  ui.clicar("criar-sala");
+  ui.clicar("create-room");
   await wait(300);
-  registrar("create room", ui.existe("modal-criar-sala"));
-  ui.clicar("sala-com-senha");
+  registrar("create room", ui.existe("modal-create-room"));
+  ui.clicar("room-with-password");
   await wait(200);
-  registrar("create room with password", ui.existe("senha-da-nova-sala"));
-  ui.clicar("sala-com-senha");
+  registrar("create room with password", ui.existe("new-room-password"));
+  ui.clicar("room-with-password");
   await wait(200);
-  registrar("create room without password", !ui.existe("senha-da-nova-sala"));
+  registrar("create room without password", !ui.existe("new-room-password"));
   document.querySelector(".modal__fechar")?.click();
   await wait(300);
-  registrar("creation closed", !ui.existe("modal-criar-sala"));
+  registrar("creation closed", !ui.existe("modal-create-room"));
 
   // 5. Inside the room
-  ui.clicar("sala-PATIO");
+  ui.clicar("room-PATIO");
   await waitFor(() => state.room);
-  registrar("room", ui.existe("grade-de-participantes"));
+  registrar("room", ui.existe("participants-grid"));
 
   // 6. Audio panel and all its controls
-  ui.clicar("abrir-ajustes-de-audio");
+  ui.clicar("open-audio-settings");
   await wait(400);
-  registrar("audio panel", ui.existe("painel-de-audio"));
+  registrar("audio panel", ui.existe("audio-panel"));
   for (const [controle, value] of [
-    ["ganho-do-microfone", 150],
-    ["sensibilidade", 12],
-    ["volume-geral", 60],
+    ["microphone-gain", 150],
+    ["sensitivity", 12],
+    ["master-volume", 60],
   ]) {
     ui.definir(controle, value);
     await wait(200);
   }
   for (const caixa of [
-    "cancelamento-de-eco",
-    "ganho-automatico",
-    "protecao-de-retorno",
-    "avisos-sonoros",
+    "echo-cancellation",
+    "automatic-gain",
+    "return-protection",
+    "sound-notices",
   ]) {
     ui.clicar(caixa);
     await wait(200);
@@ -90,14 +90,14 @@
   }
   // Three-state noise suppressor: browser and off are always available;
   // RNNoise is disabled when the environment cannot provide it.
-  ui.clicar("supressao-web");
+  ui.clicar("suppression-web");
   await wait(200);
-  ui.clicar("supressao-off");
+  ui.clicar("suppression-off");
   await wait(200);
-  registrar("audio controls changed", ui.existe("painel-de-audio"));
-  ui.clicar("fechar-painel-de-audio");
+  registrar("audio controls changed", ui.existe("audio-panel"));
+  ui.clicar("close-audio-panel");
   await wait(300);
-  registrar("audio panel closed", !ui.existe("painel-de-audio"));
+  registrar("audio panel closed", !ui.existe("audio-panel"));
 
   // 7. Microphone and deafness
   // A machine without audio input (a runner without a sound card) has nothing to
@@ -106,7 +106,7 @@
   const temEntrada = (await navigator.mediaDevices.enumerateDevices()).some(
     (aparelho) => aparelho.kind === "audioinput",
   );
-  ui.clicar("botao-microfone");
+  ui.clicar("microphone-button");
   const called = await waitFor(() => !state.muted, 40);
   telas.push({
     tela: "microfone ligado",
@@ -114,64 +114,64 @@
     appVivo: vivo(),
     pulado: !called && !temEntrada,
   });
-  ui.clicar("botao-surdez");
+  ui.clicar("deafen-button");
   await wait(600);
   registrar("deafness", state.deafened);
-  ui.clicar("botao-surdez");
+  ui.clicar("deafen-button");
   await wait(800);
   registrar("deafness undone", !state.deafened);
-  ui.clicar("botao-microfone");
+  ui.clicar("microphone-button");
   await wait(400);
   registrar("microphone off", state.muted);
 
   // 8. View modes, without any stream
-  for (const modo of ["grade", "destaque", "transmissao"]) {
-    ui.clicar(`modo-${modo}`);
+  for (const modo of ["grid", "spotlight", "stream"]) {
+    ui.clicar(`mode-${modo}`);
     await wait(250);
     registrar(`mode ${modo} without video`, state.modo === modo);
   }
-  ui.clicar("modo-grade");
+  ui.clicar("mode-grid");
   await wait(200);
 
   // 9. Screen picker: opens, switches tab, cancels
-  ui.clicar("botao-tela");
-  await waitFor(() => ui.existe("seletor-de-tela"), 80);
-  registrar("screen picker", ui.existe("seletor-de-tela"));
-  ui.clicar("aba-window");
+  ui.clicar("screen-button");
+  await waitFor(() => ui.existe("screen-selector"), 80);
+  registrar("screen picker", ui.existe("screen-selector"));
+  ui.clicar("tab-window");
   await wait(300);
-  registrar("windows tab", ui.existe("seletor-de-tela"));
-  ui.clicar("aba-screen");
+  registrar("windows tab", ui.existe("screen-selector"));
+  ui.clicar("tab-screen");
   await wait(300);
-  ui.definir("resolucao", 720);
-  ui.definir("bitrate-do-audio", 64000);
-  ui.definir("taxa-de-quadros", 60);
+  ui.definir("resolution", 720);
+  ui.definir("audio-bitrate", 64000);
+  ui.definir("frame-rate", 60);
   await wait(200);
   registrar("quality chosen", state.qualidade.altura === 720);
-  ui.clicar("cancelar-compartilhamento");
+  ui.clicar("cancel-sharing");
   await wait(400);
-  registrar("picker cancelled", !ui.existe("seletor-de-tela"));
+  registrar("picker cancelled", !ui.existe("screen-selector"));
 
   // 10. Share for real, with preview
-  ui.clicar("botao-tela");
+  ui.clicar("screen-button");
   await waitFor(() => document.querySelector(".share-source"), 80);
   document.querySelector(".share-source")?.click();
   await wait(300);
-  ui.clicar("confirmar-compartilhamento");
+  ui.clicar("confirm-sharing");
   await waitFor(() => state.screenSharing, 120);
   registrar("sharing", state.screenSharing);
-  registrar("sharing preview", ui.existe("previa-local"));
+  registrar("sharing preview", ui.existe("local-preview"));
   window.dispatchEvent(new Event("focus"));
   await wait(1500);
-  registrar("preview with focus", !ui.existe("previa-pausada"));
+  registrar("preview with focus", !ui.existe("paused-preview"));
   window.dispatchEvent(new Event("blur"));
   await wait(600);
-  registrar("preview without focus", ui.existe("previa-pausada"));
-  for (const modo of ["destaque", "transmissao", "grade"]) {
-    ui.clicar(`modo-${modo}`);
+  registrar("preview without focus", ui.existe("paused-preview"));
+  for (const modo of ["spotlight", "stream", "grid"]) {
+    ui.clicar(`mode-${modo}`);
     await wait(400);
     registrar(`mode ${modo} streaming`, state.modo === modo);
   }
-  ui.clicar("botao-tela");
+  ui.clicar("screen-button");
   await waitFor(() => !state.screenSharing, 60);
   registrar("stopped sharing", !state.screenSharing);
 
@@ -180,10 +180,10 @@
   registrar("ping meter", Boolean(ui.elemento("ping")?.dataset.ms));
 
   // 12. Change room and leave
-  ui.clicar("sala-ESTUDIO");
+  ui.clicar("room-ESTUDIO");
   await waitFor(() => state.room?.code === "ESTUDIO", 60);
   registrar("room switch", state.room?.code === "ESTUDIO");
-  ui.clicar("botao-sair");
+  ui.clicar("leave-button");
   await wait(800);
   registrar("left the room", !state.room);
 
