@@ -187,7 +187,7 @@
   font-size: 9px;
   letter-spacing: 0;
 }
-.room-group-nome {
+.room-group-name {
   max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;

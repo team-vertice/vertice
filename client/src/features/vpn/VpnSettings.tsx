@@ -160,7 +160,7 @@ export function VpnSettings() {
   return (
     <div className="vpn-config" data-testid="configuracao-da-vpn">
       <LocalVpnSection />
-      <h3 className="config-titulo">{t("vpn.settings.title")}</h3>
+      <h3 className="config-title">{t("vpn.settings.title")}</h3>
       <p className="modal-hint">{t("vpn.settings.hint")}</p>
 
       <div
@@ -196,7 +196,7 @@ export function VpnSettings() {
             <div className="vpn-config__actions">
               <button
                 type="button"
-                className="vpn-config__apps-botao"
+                className="vpn-config__apps-button"
                 data-testid="vpn-apps"
                 title={t("vpn.settings.appsHint")}
                 onClick={openApps}

@@ -343,13 +343,13 @@ export function LoginModal({
                   className="account-summary"
                   data-testid="conta-resumo-convidado"
                 >
-                  <p className="modal-hint conta-resumo__avatar-hint">
+                  <p className="modal-hint account-summary__avatar-hint">
                     {t("auth.account.avatarHint")}
                   </p>
                   <div className="account-summary__person">
                     <button
                       type="button"
-                      className="conta-resumo__avatar"
+                      className="account-summary__avatar"
                       data-testid="botao-avatar"
                       aria-label={t("auth.account.avatarUpload")}
                       disabled={saving}
@@ -361,7 +361,7 @@ export function LoginModal({
                         avatarMime={profile?.avatarMime}
                       />
                       <span
-                        className="conta-resumo__avatar-overlay"
+                        className="account-summary__avatar-overlay"
                         aria-hidden="true"
                       >
                         <Icon name="pencil" size={20} />
@@ -436,7 +436,7 @@ export function LoginModal({
               <div className="account-summary__person">
                 <button
                   type="button"
-                  className="conta-resumo__avatar"
+                  className="account-summary__avatar"
                   data-testid="botao-avatar"
                   aria-label={t("auth.account.avatarUpload")}
                   disabled={saving}
@@ -448,7 +448,7 @@ export function LoginModal({
                     avatarMime={profile.avatarMime}
                   />
                   <span
-                    className="conta-resumo__avatar-overlay"
+                    className="account-summary__avatar-overlay"
                     aria-hidden="true"
                   >
                     <Icon name="pencil" size={20} />
@@ -479,7 +479,7 @@ export function LoginModal({
                   event.target.value = "";
                 }}
               />
-              <p className="modal-hint conta-resumo__avatar-hint">
+              <p className="modal-hint account-summary__avatar-hint">
                 {t("auth.account.avatarHint")}
               </p>
 

@@ -278,7 +278,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
       open={open}
       onClose={onClose}
       testId="modal-permissoes-da-sala"
-      className="permissoes-sala"
+      className="room-permissions-modal"
       footer={
         code && !editingGroup ? (
           permanent ? (

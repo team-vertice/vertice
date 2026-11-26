@@ -12,7 +12,7 @@ export function NotificationSettings() {
 
   return (
     <div className="hotkeys" data-testid="configuracao-de-notificacoes">
-      <h3 className="config-titulo">{t("notifications.title")}</h3>
+      <h3 className="config-title">{t("notifications.title")}</h3>
       <label className="hotkey-row option-row">
         <span className="hotkey-label">
           {t("notifications.messages")}{" "}

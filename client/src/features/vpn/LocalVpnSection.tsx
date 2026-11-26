@@ -8,7 +8,7 @@ import "./LocalVpnSection.css";
 function Title() {
   const { t } = useTranslation();
   return (
-    <h3 className="config-titulo">
+    <h3 className="config-title">
       {`${t("vpn.local.title")} (`}
       <span className="vpn-local__brand">{t("vpn.local.brand")}</span>
       {")"}

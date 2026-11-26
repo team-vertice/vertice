@@ -4,7 +4,7 @@
   gap: 10px;
 }
 
-.vpn-config .config-titulo {
+.vpn-config .config-title {
   margin: 0;
 }
 
@@ -164,7 +164,7 @@
   gap: 6px;
 }
 
-.vpn-config__apps-botao,
+.vpn-config__apps-button,
 .vpn-config__add,
 .vpn-config__remove {
   background: transparent;
@@ -174,7 +174,7 @@
   background: transparent;
 }
 
-.vpn-config__apps-botao {
+.vpn-config__apps-button {
   padding: 6px 9px;
   border: 1px solid var(--line);
   border-radius: 7px;
@@ -184,7 +184,7 @@
   letter-spacing: 0.06em;
 }
 
-.vpn-config__apps-botao:hover {
+.vpn-config__apps-button:hover {
   background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 

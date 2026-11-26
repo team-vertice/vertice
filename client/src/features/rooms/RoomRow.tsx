@@ -288,7 +288,7 @@ export function RoomRow({
           }}
         >
           <span
-            className={`room-glyph${isText ? " is-texto" : ""}`}
+            className={`room-glyph${isText ? " is-text" : ""}`}
             data-cor={index % 3}
             aria-hidden="true"
           >

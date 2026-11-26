@@ -268,7 +268,7 @@ describe("list of rooms with participants", () => {
     // Text channel: "#" dashed and uncounted; voice room: icon and pill.
     const canal = screen.getByTestId("sala-MURAL");
     expect(canal.querySelector(".room-glyph")).toHaveTextContent("#");
-    expect(canal.querySelector(".room-glyph")).toHaveClass("is-texto");
+    expect(canal.querySelector(".room-glyph")).toHaveClass("is-text");
     expect(canal.querySelector(".room-count")).toBeNull();
 
     expect(screen.getByTestId("sala-PATIO").querySelector(".room-glyph")).toHaveTextContent("⌁");

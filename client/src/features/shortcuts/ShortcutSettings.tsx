@@ -86,7 +86,7 @@ export function ShortcutSettings() {
 
   return (
     <div className="hotkeys" data-testid="shortcut-settings">
-      <h3 className="config-titulo">{t("shortcuts.title")}</h3>
+      <h3 className="config-title">{t("shortcuts.title")}</h3>
       <p className="modal-hint">
         {isGlobal ? t("shortcuts.globalHint") : t("shortcuts.browserHint")}
       </p>

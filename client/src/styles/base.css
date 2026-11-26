@@ -326,7 +326,7 @@ button {
   background: color-mix(in srgb, var(--yellow) 10%, transparent);
 }
 /* Text channel: the "#" and dashed border say "no call here". */
-.room-glyph.is-texto {
+.room-glyph.is-text {
   border: 1px dashed color-mix(in srgb, var(--lime) 38%, transparent);
   color: var(--lime-text);
   background: color-mix(in srgb, var(--lime) 5%, transparent);

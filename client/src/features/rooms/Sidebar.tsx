@@ -515,7 +515,7 @@ export function Sidebar({
           <span className="room-group-caret" aria-hidden="true">
             {collapsed ? "▸" : "▾"}
           </span>
-          <span className="room-group-nome">{groupName}</span>
+          <span className="room-group-name">{groupName}</span>
         </button>
       )}
       <span className="room-group-linha" aria-hidden="true" />
