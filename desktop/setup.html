@@ -405,7 +405,7 @@
             "setup.changeServer": "Trocar servidor",
             "setup.saveAndConnect": "Salvar e conectar",
             "setup.localError":
-              "Não consegui iniciar o servidor local: {{motivo}}",
+              "Não consegui iniciar o servidor local: {{reason}}",
           },
           en: {
             "setup.title": "Vértice — server",
@@ -436,7 +436,7 @@
               "This machine's server stays active until you close Vértice. Your configured server remains saved.",
             "setup.changeServer": "Change server",
             "setup.saveAndConnect": "Save and connect",
-            "setup.localError": "Could not start the local server: {{motivo}}",
+            "setup.localError": "Could not start the local server: {{reason}}",
           },
           es: {
             "setup.title": "Vértice — servidor",
@@ -468,7 +468,7 @@
             "setup.changeServer": "Cambiar servidor",
             "setup.saveAndConnect": "Guardar y conectar",
             "setup.localError":
-              "No pude iniciar el servidor local: {{motivo}}",
+              "No pude iniciar el servidor local: {{reason}}",
           },
         };
         const normalize = (value) => {
@@ -636,7 +636,7 @@
               if (response?.error)
                 recoveryError.textContent = window.__t(
                   "setup.localError",
-                  { motivo: response.error },
+                  { reason: response.error },
                 );
             } else {
               // Old preload: falls back to the persistent choice.
@@ -644,7 +644,7 @@
             }
           } catch (failure) {
             recoveryError.textContent = window.__t("setup.localError", {
-              motivo: String(failure?.message || failure || ""),
+              reason: String(failure?.message || failure || ""),
             });
           } finally {
             closing = false;
