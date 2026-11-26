@@ -7,13 +7,13 @@ import { useUpdateStatus } from "./useUpdateStatus";
  * A downloaded update must be visible without opening the settings. The app
  * installs it on quit; this chip also allows restarting now.
  */
-export function AtualizacaoPronta() {
+export function UpdateReadyBanner() {
   const { t } = useTranslation();
   const api = getDesktopBridge()?.atualizacao;
   const status = useUpdateStatus();
 
   if (!api || status?.estado !== "pronta") return null;
-  const versao = status.versao ?? "";
+  const version = status.versao ?? "";
 
   return (
     <div
@@ -22,7 +22,7 @@ export function AtualizacaoPronta() {
       data-testid="atualizacao-pronta"
     >
       <span>
-        <strong>{t("updates.readyShort", { versao })}</strong>{" "}
+        <strong>{t("updates.readyShort", { versao: version })}</strong>{" "}
         {t("updates.readyHint")}
       </span>
       <button

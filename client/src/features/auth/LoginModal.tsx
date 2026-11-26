@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { STORAGE } from "@/config";
 import { ShortcutSettings } from "@/features/shortcuts/ShortcutSettings";
 import { NotificationSettings } from "@/features/notifications/NotificationSettings";
-import { ConfiguracaoDeAtualizacoes } from "@/features/updates/UpdateSettings";
+import { UpdateSettings } from "@/features/updates/UpdateSettings";
 import { LanguageSelector } from "@/features/language/LanguageSelector";
 import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -312,7 +312,7 @@ export function EntradaModal({
               <LanguageSelector />
               <ShortcutSettings />
               <NotificationSettings />
-              <ConfiguracaoDeAtualizacoes />
+              <UpdateSettings />
               {lembrado && (
                 <p className="modal-hint">
                   <Trans

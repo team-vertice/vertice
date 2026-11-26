@@ -5,7 +5,7 @@ import { AvisoDeIncompatibilidade } from "@/features/auth/IncompatibilityNotice"
 import { EntradaModal } from "@/features/auth/LoginModal";
 import { ConnectionLostNotice } from "@/features/connection/ConnectionLostNotice";
 import { ReconnectingBanner } from "@/features/connection/ReconnectingBanner";
-import { AtualizacaoPronta } from "@/features/updates/UpdateReadyBanner";
+import { UpdateReadyBanner } from "@/features/updates/UpdateReadyBanner";
 import { AndroidUpdate } from "@/features/updates/AndroidUpdate";
 import { EffectsPanel } from "@/features/effects/EffectsPanel";
 import { AudioPanel } from "@/features/audio/AudioPanel";
@@ -566,7 +566,7 @@ export function App() {
       <UserCard />
       <Notice message={notice} onExpire={() => setNotice(null)} />
       <ReconnectingBanner />
-      <AtualizacaoPronta />
+      <UpdateReadyBanner />
       <AndroidUpdate />
       <AvisoDeIncompatibilidade />
       <ConnectionLostNotice />

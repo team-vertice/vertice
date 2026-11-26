@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UpdateStatus } from "@/lib/desktop/bridge";
-import { ConfiguracaoDeAtualizacoes } from "./UpdateSettings";
+import { UpdateSettings } from "./UpdateSettings";
 
 function montarPonte(status: UpdateStatus, extra = {}) {
   return {
@@ -18,7 +18,7 @@ function montarPonte(status: UpdateStatus, extra = {}) {
   };
 }
 
-describe("ConfiguracaoDeAtualizacoes", () => {
+describe("UpdateSettings", () => {
   beforeEach(() => {
     delete (window as unknown as Record<string, unknown>).vertice;
   });
@@ -28,7 +28,7 @@ describe("ConfiguracaoDeAtualizacoes", () => {
       estado: "atualizada",
       versaoAtual: "2.3.0",
     });
-    render(<ConfiguracaoDeAtualizacoes />);
+    render(<UpdateSettings />);
 
     expect(await screen.findByTestId("estado-da-atualizacao")).toHaveTextContent(
       "versão mais recente (2.3.0)",
@@ -42,7 +42,7 @@ describe("ConfiguracaoDeAtualizacoes", () => {
       versao: "2.4.0",
       percentual: 42,
     });
-    render(<ConfiguracaoDeAtualizacoes />);
+    render(<UpdateSettings />);
 
     expect(await screen.findByTestId("estado-da-atualizacao")).toHaveTextContent(
       "42%",
@@ -55,7 +55,7 @@ describe("ConfiguracaoDeAtualizacoes", () => {
   it("restarts to install a downloaded update", async () => {
     const ponte = montarPonte({ estado: "pronta", versao: "2.4.0" });
     (window as unknown as Record<string, unknown>).vertice = ponte;
-    render(<ConfiguracaoDeAtualizacoes />);
+    render(<UpdateSettings />);
 
     await userEvent.click(
       await screen.findByTestId("instalar-atualizacao"),
@@ -66,7 +66,7 @@ describe("ConfiguracaoDeAtualizacoes", () => {
   it("checks again on demand", async () => {
     const ponte = montarPonte({ estado: "atualizada", versaoAtual: "2.3.0" });
     (window as unknown as Record<string, unknown>).vertice = ponte;
-    render(<ConfiguracaoDeAtualizacoes />);
+    render(<UpdateSettings />);
 
     await waitFor(() =>
       expect(ponte.atualizacao.status).toHaveBeenCalledOnce(),
@@ -80,7 +80,7 @@ describe("ConfiguracaoDeAtualizacoes", () => {
       estado: "indisponivel",
       motivo: "desenvolvimento",
     });
-    render(<ConfiguracaoDeAtualizacoes />);
+    render(<UpdateSettings />);
 
     expect(await screen.findByTestId("estado-da-atualizacao")).toHaveTextContent(
       "apenas no aplicativo instalado",

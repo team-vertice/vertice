@@ -14,21 +14,21 @@ export function useUpdateStatus(): UpdateStatus | null {
 
   useEffect(() => {
     if (!api) return;
-    let ativo = true;
+    let alive = true;
     void api
       .status()
       .then((value) => {
-        if (ativo) setStatus(value);
+        if (alive) setStatus(value);
       })
       .catch(() => {
         /* the settings section stays with the last known status */
       });
-    const parar = api.aoMudar?.((value) => {
-      if (ativo) setStatus(value);
+    const stop = api.aoMudar?.((value) => {
+      if (alive) setStatus(value);
     });
     return () => {
-      ativo = false;
-      parar?.();
+      alive = false;
+      stop?.();
     };
   }, [api]);
 
