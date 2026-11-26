@@ -1,9 +1,9 @@
-; Página extra no instalador: o endereço do servidor que este cliente vai usar.
-; Sem isto, cada pessoa teria que criar o config.json na mão depois de instalar.
+; Extra installer page: the server address this client will use.
+; Without it, each person would have to create config.json by hand after installing.
 ;
-; Tudo aqui vale só para a passagem do instalador. O desinstalador é compilado
-; a partir do mesmo script, e funções de página sobrando ali viram aviso — que
-; o electron-builder trata como erro de build.
+; Everything here applies only to the installer pass. The uninstaller is compiled
+; from the same script, and leftover page functions there become warnings — which
+; electron-builder treats as a build error.
 
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
@@ -12,13 +12,13 @@
 ; app.asar.unpacked. Its Android template reaches ~252 characters; the old
 ; uninstaller moves every file to "$PLUGINSDIR\old-install\...", which exceeds
 ; MAX_PATH (260) and aborts the update with
-; "Falha ao desinstalar os arquivos do aplicativo antigo ...: 2".
+; "Failed to uninstall the old application files ...: 2".
 ; The desktop app never reads these files, so remove them after the app and its
 ; helpers are closed and before the old uninstaller runs. New packages no
 ; longer include @capacitor (electron-builder.yml).
 !macro RemoveLegacyCapacitor
   ${If} ${FileExists} "$INSTDIR\resources\app.asar.unpacked\node_modules\@capacitor\*.*"
-    DetailPrint "Removendo o pacote Android antigo (caminhos longos)..."
+    DetailPrint "Removing the old Android package (long paths)..."
     RMDir /r "$INSTDIR\resources\app.asar.unpacked\node_modules\@capacitor"
   ${EndIf}
 !macroend
@@ -39,7 +39,7 @@
   ; if anything survived. taskkill alone is not enough: it returns 1 (not 5) on
   ; access denied, and the VPN agent/audio helpers may be elevated.
   StrCpy $R9 0
-  StrCpy $R6 "nenhuma tentativa"
+  StrCpy $R6 "no attempt"
 
   ; This process must never be a target (it may live under $INSTDIR).
   StrCpy $R8 0
@@ -78,25 +78,25 @@
   ${If} $0 == 0
   ${AndIf} $1 != ""
     StrCpy $R7 0
-    DetailPrint "Processos do Vértice já estavam fechados."
+    DetailPrint "Vértice processes were already closed."
   ${Else}
-    StrCpy $R6 "UAC solicitado"
-    DetailPrint "Fechando processos do Vértice como administrador..."
+    StrCpy $R6 "UAC requested"
+    DetailPrint "Closing Vértice processes as administrator..."
     nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\vertice-cleanup.ps1" -DirList "$7" -ParentPid $R8 -Elevate'
     Pop $0
     Pop $1
     ${If} $0 == 0
     ${AndIf} $1 != ""
       StrCpy $R7 0
-      StrCpy $R6 "fechado no modo administrador"
-      DetailPrint "Processos do Vértice encerrados."
+      StrCpy $R6 "closed in administrator mode"
+      DetailPrint "Vértice processes closed."
     ${ElseIf} $0 == 3
-      StrCpy $R6 "UAC recusado"
-      DetailPrint "O pedido de administrador foi recusado."
+      StrCpy $R6 "UAC refused"
+      DetailPrint "The administrator request was refused."
     ${ElseIf} $0 == 1
-      StrCpy $R6 "processos resistiram ao modo administrador"
+      StrCpy $R6 "processes resisted administrator mode"
     ${Else}
-      StrCpy $R6 "PowerShell indisponível"
+      StrCpy $R6 "PowerShell unavailable"
     ${EndIf}
   ${EndIf}
 
@@ -104,8 +104,8 @@
     ; The script could not finish the job (no PowerShell, UAC refused, or a
     ; process that refused to die). Last resort: known image names + service,
     ; then a fresh verification.
-    StrCpy $R6 "tentativa por nome"
-    DetailPrint "Encerrando processos do Vértice pelos nomes conhecidos."
+    StrCpy $R6 "attempt by image name"
+    DetailPrint "Closing Vértice processes by known image names."
     nsExec::Exec 'taskkill /F /IM Vertice.exe'
     Pop $0
     ${If} $0 != 0
@@ -159,12 +159,12 @@
     ${If} $0 == 0
     ${AndIf} $1 != ""
       StrCpy $R9 0
-      StrCpy $R6 "fechado na tentativa por nome"
-      DetailPrint "Processos do Vértice encerrados."
+      StrCpy $R6 "closed in the attempt by image name"
+      DetailPrint "Vértice processes closed."
     ${ElseIf} $0 == 1
       StrCpy $R9 1
-      StrCpy $R6 "processos continuam após todas as tentativas"
-      DetailPrint "Ainda em execução: $1"
+      StrCpy $R6 "processes remain after all attempts"
+      DetailPrint "Still running: $1"
     ${EndIf}
   ${EndIf}
 
@@ -178,9 +178,9 @@
 
   ${If} $R9 != 0
     ${If} $1 == ""
-      StrCpy $1 "(sem lista de processos; veja os detalhes do instalador)"
+      StrCpy $1 "(no process list; see the installer details)"
     ${EndIf}
-    MessageBox MB_OK|MB_ICONSTOP "O Vértice não pôde ser fechado automaticamente.$\r$\n$\r$\nStatus: $R6$\r$\nInstalação: $INSTDIR$\r$\nPasta do usuário: $PROFILE$\r$\n$\r$\n$1$\r$\n$\r$\nSe o Windows pedir administrador, clique em Sim. Depois execute o instalador de novo.$\r$\nLog: $TEMP\vertice-cleanup.log" /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "Vértice could not be closed automatically.$\r$\n$\r$\nStatus: $R6$\r$\nInstallation: $INSTDIR$\r$\nUser folder: $PROFILE$\r$\n$\r$\n$1$\r$\n$\r$\nIf Windows asks for administrator, click Yes. Then run the installer again.$\r$\nLog: $TEMP\vertice-cleanup.log" /SD IDOK
     SetErrorLevel 2
     Quit
   ${EndIf}
@@ -210,68 +210,68 @@
     ${EndIf}
   !macroend
 
-  Var DialogoServidor
-  Var RotuloServidor
-  Var CampoServidor
-  Var UrlServidor
+  Var ServerDialog
+  Var ServerLabel
+  Var ServerField
+  Var ServerUrl
 
-  ; As funções ficam dentro da macro de propósito: este arquivo é incluído
-  ; antes do MUI2, e só no ponto em que a macro é expandida o MUI_HEADER_TEXT
-  ; existe para trocar o cabeçalho da página.
+  ; The functions stay inside the macro on purpose: this file is included
+  ; before MUI2, and only where the macro is expanded does MUI_HEADER_TEXT
+  ; exist to change the page header.
   !macro customPageAfterChangeDir
-    Page custom PaginaServidorCriar PaginaServidorSair
+    Page custom ServerPageCreate ServerPageLeave
 
-  Function PaginaServidorCriar
-    !insertmacro MUI_HEADER_TEXT "Servidor do Vértice" "Informe onde este aplicativo vai se conectar."
+  Function ServerPageCreate
+    !insertmacro MUI_HEADER_TEXT "Vértice server" "Enter where this app will connect."
     nsDialogs::Create 1018
-    Pop $DialogoServidor
-    ${If} $DialogoServidor == error
+    Pop $ServerDialog
+    ${If} $ServerDialog == error
       Abort
     ${EndIf}
 
-    ${NSD_CreateLabel} 0 0 100% 46u "Endereço do servidor Vértice (exemplo: https://vertice.suaempresa.com).$\r$\n$\r$\nDeixe em branco para usar o servidor embutido, que atende apenas esta máquina e a rede local."
-    Pop $RotuloServidor
+    ${NSD_CreateLabel} 0 0 100% 46u "Vértice server address (example: https://vertice.yourcompany.com).$\r$\n$\r$\nLeave blank to use the embedded server, which serves only this machine and the local network."
+    Pop $ServerLabel
 
-    ${NSD_CreateText} 0 52u 100% 14u "$UrlServidor"
-    Pop $CampoServidor
+    ${NSD_CreateText} 0 52u 100% 14u "$ServerUrl"
+    Pop $ServerField
 
     nsDialogs::Show
   FunctionEnd
 
-  Function PaginaServidorSair
-    ${NSD_GetText} $CampoServidor $UrlServidor
+  Function ServerPageLeave
+    ${NSD_GetText} $ServerField $ServerUrl
 
-    ; Em branco é uma escolha válida: o app usa o servidor embutido.
-    ${If} $UrlServidor == ""
+    ; Blank is a valid choice: the app uses the embedded server.
+    ${If} $ServerUrl == ""
       Return
     ${EndIf}
 
-    StrCpy $0 $UrlServidor 7
-    StrCpy $1 $UrlServidor 8
+    StrCpy $0 $ServerUrl 7
+    StrCpy $1 $ServerUrl 8
     ${If} $0 != "http://"
     ${AndIf} $1 != "https://"
-      MessageBox MB_ICONEXCLAMATION "O endereço precisa começar com http:// ou https://"
+      MessageBox MB_ICONEXCLAMATION "The address must start with http:// or https://"
       Abort
     ${EndIf}
   FunctionEnd
   !macroend
 
   !macro customInstall
-    ${If} $UrlServidor != ""
-      ; É este arquivo que o aplicativo lê ao iniciar.
+    ${If} $ServerUrl != ""
+      ; This is the file the application reads at startup.
       FileOpen $9 "$INSTDIR\resources\app-config.json" w
-      FileWrite $9 '{"server": "$UrlServidor"}'
+      FileWrite $9 '{"server": "$ServerUrl"}'
       FileClose $9
-      DetailPrint "Servidor configurado: $UrlServidor"
+      DetailPrint "Server configured: $ServerUrl"
     ${Else}
-      ; Silent update: the wizard never ran, so $UrlServidor is empty even
+      ; Silent update: the wizard never ran, so $ServerUrl is empty even
       ; though the person configured a server at install time. Deleting the
       ; file here used to send the updated app back to the embedded server
       ; (and to a local /updates with no releases).
       ${If} ${isUpdated}
         ${If} ${FileExists} "$PLUGINSDIR\app-config.json"
           CopyFiles /SILENT "$PLUGINSDIR\app-config.json" "$INSTDIR\resources\app-config.json"
-          DetailPrint "Servidor mantido da instalação anterior."
+          DetailPrint "Server kept from the previous installation."
         ${EndIf}
       ${Else}
         Delete "$INSTDIR\resources\app-config.json"
@@ -285,7 +285,7 @@
     ${If} $0 == 0
       nsExec::Exec 'sc start vertice-helper'
       Pop $0
-      DetailPrint "Serviço vertice-helper iniciado."
+      DetailPrint "vertice-helper service started."
     ${EndIf}
   !macroend
 
