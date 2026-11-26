@@ -4,45 +4,45 @@ import {
   startNativeScreenCapture,
 } from "./screen-capture";
 
-const ouvinte = vi.hoisted(() => ({
+const listener = vi.hoisted(() => ({
   frame: null as ((data: Record<string, unknown>) => void) | null,
   stopped: null as ((data: Record<string, unknown>) => void) | null,
 }));
 
-const remover = vi.fn(async () => undefined);
-const pararNativo = vi.fn(async () => ({ active: false }));
-const iniciarNativo = vi.fn(async () => ({
+const remove = vi.fn(async () => undefined);
+const stopNative = vi.fn(async () => ({ active: false }));
+const startNative = vi.fn(async () => ({
   active: true,
   width: 576,
   height: 1280,
   fps: 12,
 }));
-const adicionarOuvinte = vi.fn(
-  async (event: "frame" | "stopped", listener: (data: Record<string, unknown>) => void) => {
-    ouvinte[event] = listener;
-    return { remove: remover };
+const addListener = vi.fn(
+  async (event: "frame" | "stopped", callback: (data: Record<string, unknown>) => void) => {
+    listener[event] = callback;
+    return { remove };
   },
 );
 
-const trilha = { contentHint: "", stop: vi.fn() };
-const fluxo = {
-  getVideoTracks: () => [trilha],
-  getTracks: () => [trilha],
+const track = { contentHint: "", stop: vi.fn() };
+const stream = {
+  getVideoTracks: () => [track],
+  getTracks: () => [track],
 } as unknown as MediaStream;
 
 describe("native Android screen capture", () => {
   beforeEach(() => {
-    ouvinte.frame = null;
-    ouvinte.stopped = null;
+    listener.frame = null;
+    listener.stopped = null;
     vi.clearAllMocks();
     vi.stubGlobal("Capacitor", {
       isNativePlatform: () => true,
       getPlatform: () => "android",
       Plugins: {
         ScreenCapture: {
-          start: iniciarNativo,
-          stop: pararNativo,
-          addListener: adicionarOuvinte,
+          start: startNative,
+          stop: stopNative,
+          addListener,
         },
       },
     });
@@ -51,7 +51,7 @@ describe("native Android screen capture", () => {
     } as unknown as CanvasRenderingContext2D);
     Object.defineProperty(HTMLCanvasElement.prototype, "captureStream", {
       configurable: true,
-      value: vi.fn(() => fluxo),
+      value: vi.fn(() => stream),
     });
   });
 
@@ -71,23 +71,23 @@ describe("native Android screen capture", () => {
   });
 
   it("turns the native frames into a canvas stream and stops the plugin", async () => {
-    const captura = await startNativeScreenCapture(vi.fn());
-    expect(iniciarNativo).toHaveBeenCalledOnce();
-    expect(adicionarOuvinte).toHaveBeenCalledWith("frame", expect.any(Function));
-    expect(adicionarOuvinte).toHaveBeenCalledWith("stopped", expect.any(Function));
-    expect(captura?.stream).toBe(fluxo);
+    const capture = await startNativeScreenCapture(vi.fn());
+    expect(startNative).toHaveBeenCalledOnce();
+    expect(addListener).toHaveBeenCalledWith("frame", expect.any(Function));
+    expect(addListener).toHaveBeenCalledWith("stopped", expect.any(Function));
+    expect(capture?.stream).toBe(stream);
 
-    await captura?.stop();
-    expect(remover).toHaveBeenCalled();
-    expect(trilha.stop).toHaveBeenCalled();
-    expect(pararNativo).toHaveBeenCalledOnce();
+    await capture?.stop();
+    expect(remove).toHaveBeenCalled();
+    expect(track.stop).toHaveBeenCalled();
+    expect(stopNative).toHaveBeenCalledOnce();
   });
 
   it("notifies the app when the system stops the projection", async () => {
-    const aoParar = vi.fn();
-    await startNativeScreenCapture(aoParar);
-    ouvinte.stopped?.({});
-    expect(aoParar).toHaveBeenCalledOnce();
-    expect(trilha.stop).toHaveBeenCalled();
+    const onStop = vi.fn();
+    await startNativeScreenCapture(onStop);
+    listener.stopped?.({});
+    expect(onStop).toHaveBeenCalledOnce();
+    expect(track.stop).toHaveBeenCalled();
   });
 });
