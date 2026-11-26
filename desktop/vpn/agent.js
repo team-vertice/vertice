@@ -45,7 +45,7 @@ const cpuIdentifier = () => {
 // it instead of offering a button that always fails.
 const WINDOWS_ARM = process.platform === "win32" && /arm/i.test(cpuIdentifier());
 const WINDOWS_ARM_WARNING =
-  "A VPN não está disponível no Windows em ARM64: o driver TAP-Windows não tem versão para ARM64. O restante do Vértice funciona normalmente.";
+  "VPN is not available on Windows ARM64: the TAP-Windows driver has no ARM64 build. The rest of Vértice works normally.";
 // x64 and arm64 are the only bundles we build. The x64 app runs on Windows
 // ARM64 under emulation, but the kernel TAP driver does not, hence the extra
 // check above.
@@ -55,7 +55,7 @@ const SUPPORTED_PLATFORM =
   (process.platform === "win32" && process.arch === "x64" && !WINDOWS_ARM);
 const PLATFORM_WARNING = WINDOWS_ARM
   ? WINDOWS_ARM_WARNING
-  : "A VPN não está disponível nesta arquitetura. Use a versão x64 (Windows) ou x64/arm64 (Linux).";
+  : "VPN is not available on this architecture. Use the x64 build (Windows) or x64/arm64 (Linux).";
 
 // The agent reports raw errors from nuvia-core. Translate the ones that need a
 // user action (installing or updating the privileged TAP helper) so the UI does
@@ -63,27 +63,27 @@ const PLATFORM_WARNING = WINDOWS_ARM
 function explainError(message) {
   const text = String(message ?? "");
   if (/unexpected TAP name/i.test(text))
-    return "O helper do Vértice está desatualizado e não conhece o adaptador vertice0. Rode de novo o install-helper e tente outra vez.";
+    return "The Vértice helper is outdated and does not know the vertice0 adapter. Run install-helper again and try once more.";
   if (/Access is denied|os error 5/i.test(text))
-    return "O Windows recusou o acesso ao TAP/componente de rede (precisa de administrador). O Vértice vai solicitar autorização para instalar/consertar; aceite o UAC.";
+    return "Windows denied access to the TAP/network component (administrator required). Vértice will request authorization to install/repair; accept the UAC prompt.";
   if (/TAP indisponível|TAP open failed|open TAP|tap-windows|TAP adapter/i.test(text))
-    return "O driver TAP-Windows não está disponível. O pacote do Vértice já traz o driver; rode o install-helper como administrador e tente de novo.";
+    return "The TAP-Windows driver is not available. The Vértice package already includes the driver; run install-helper as administrator and try again.";
   if (/\/dev\/net\/tun|no such file or directory.*tun|tun.*no such/i.test(text))
-    return "O dispositivo /dev/net/tun não está disponível. Rode `sudo modprobe tun` (ou habilite o módulo no kernel/host) e tente de novo.";
+    return "The /dev/net/tun device is not available. Run `sudo modprobe tun` (or enable the module on the kernel/host) and try again.";
   if (/operation not permitted|EPERM/i.test(text) && /tap|tun|adapter|helper/i.test(text))
-    return "O sistema recusou o acesso ao TAP. O helper precisa de root (instale com sudo install-helper.sh) e o container/host precisa expor /dev/net/tun.";
+    return "The system denied access to the TAP. The helper needs root (install with sudo install-helper.sh) and the container/host must expose /dev/net/tun.";
   if (/helper is not installed/i.test(text))
-    return "O componente de rede do Vértice (vertice-helper) não está instalado. O Vértice vai pedir autorização (UAC no Windows, polkit/sudo no Linux) para instalar; aceite para conectar.";
+    return "The Vértice network component (vertice-helper) is not installed. Vértice will request authorization (UAC on Windows, polkit/sudo on Linux) to install it; accept to connect.";
   if (/Connection refused|os error 111|os error 10061/i.test(text))
-    return "O serviço vertice-helper não está em execução. Instale/repare o componente de rede do Vértice.";
+    return "The vertice-helper service is not running. Install/repair the Vértice network component.";
   if (/Permission denied|permission denied/i.test(text))
-    return "O helper do Vértice recusou a conexão. Reinstale o componente de rede.";
+    return "The Vértice helper refused the connection. Reinstall the network component.";
   return text;
 }
 
 /**
  * The AppImage runs from a user-owned FUSE mount. pkexec/sudo becomes root,
- * which usually cannot read that mount (bash reports "Permissão negada").
+ * which usually cannot read that mount (bash reports "Permission denied").
  * Copy the small installer bundle to a world-readable /tmp directory first.
  * Exported for the regression test.
  */
@@ -233,7 +233,7 @@ export function createVpnAgent({
       }
       // The AppImage is a FUSE mount visible only to the logged-in user. Root
       // (pkexec) gets EACCES when bash tries to read the script, which shows up
-      // as "Permissão negada". Copy the tiny installer bundle to a normal
+      // as "Permission denied". Copy the tiny installer bundle to a normal
       // world-readable /tmp directory first.
       let staged = null;
       let scriptToRun = script;
@@ -305,7 +305,7 @@ export function createVpnAgent({
       const path = agentPath();
       if (!path) {
         starting = null;
-        reject(new Error("componente VPN não instalado"));
+        reject(new Error("VPN component not installed"));
         return;
       }
 
@@ -521,7 +521,7 @@ export function createVpnAgent({
           agent: null,
           protocol: null,
           rooms: [],
-          error: "componente VPN não instalado",
+          error: "VPN component not installed",
         };
       try {
         const value = await request("status", {}, 5000);
@@ -627,7 +627,7 @@ export function createVpnAgent({
       return {
         ok: false,
         error:
-          "Instale o componente de rede do Vértice com o install-helper que acompanha o aplicativo (precisa de administrador/sudo).",
+          "Install the Vértice network component with the install-helper shipped with the app (administrator/sudo required).",
       };
     },
 

@@ -187,7 +187,7 @@ describe("vpn agent helper repair", () => {
     assert.ok(connects.every((item) => item.room === "PATIO"));
     const erro = events.find((event) => event.type === "error");
     assert.ok(erro);
-    assert.match(erro.message, /administrador|componente de rede/i);
+    assert.match(erro.message, /administrator|network component/i);
   });
 
   it("does not keep repairing when the retry also fails", async () => {
