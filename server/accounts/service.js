@@ -966,7 +966,7 @@ export function createAccountService({
   /**
    * Profile all accounts at once, with the main role already resolved.
    * That's what the list of those who watch a channel needs: the same rule of
-   * `montarPerfil`, without email and without a query per account.
+   * `buildProfile`, without email and without a query per account.
    */
   async function profilesByAccount() {
     const [accountRecords, roleList, links] = await Promise.all([
