@@ -95,7 +95,7 @@ const salasDoGrupo = (indice: number) => leituraDeLayout().grupos[indice]?.salas
  * Center of simulated range of a room (or any target with date code).
  */
 const centro = (codigo: string) => {
-  const caixa = document!.querySelector(`[data-codigo="${codigo}"]`)!.getBoundingClientRect();
+  const caixa = document!.querySelector(`[data-code="${codigo}"]`)!.getBoundingClientRect();
   return caixa.top + (caixa.bottom - caixa.top) / 2;
 };
 
@@ -105,7 +105,7 @@ const centro = (codigo: string) => {
 const simularAlturas = () => {
   const linhas = [
     ...document.querySelectorAll<HTMLElement>(
-      ".room-item, .room-group-title, .room-group-vazio",
+      ".room-item, .room-group-title, .room-group-empty",
     ),
   ];
   linhas.forEach((linha, indice) => {
@@ -272,9 +272,9 @@ describe("list of rooms with participants", () => {
     expect(canal.querySelector(".room-count")).toBeNull();
 
     expect(screen.getByTestId("room-PATIO").querySelector(".room-glyph")).toHaveTextContent("⌁");
-    expect(screen.getByTestId("room-PATIO").querySelector(".room-count")).toHaveClass("is-cheia");
+    expect(screen.getByTestId("room-PATIO").querySelector(".room-count")).toHaveClass("is-full");
     expect(screen.getByTestId("room-ESTUDIO").querySelector(".room-count")).not.toHaveClass(
-      "is-cheia",
+      "is-full",
     );
   });
 
@@ -306,7 +306,7 @@ describe("list of rooms with participants", () => {
     });
     montar();
     const pessoa = screen.getByTestId("participant-PATIO-2");
-    const destino = document.querySelector('[data-codigo="ESTUDIO"]') as HTMLElement;
+    const destino = document.querySelector('[data-code="ESTUDIO"]') as HTMLElement;
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,
       value: () => destino,
@@ -322,7 +322,7 @@ describe("list of rooms with participants", () => {
   it("anyone can drag themselves to another voice room", () => {
     montar();
     const eu = screen.getByTestId("participant-PATIO-1");
-    const destino = document.querySelector('[data-codigo="ESTUDIO"]') as HTMLElement;
+    const destino = document.querySelector('[data-code="ESTUDIO"]') as HTMLElement;
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,
       value: () => destino,
@@ -337,14 +337,14 @@ describe("list of rooms with participants", () => {
     montar();
     simularAlturas();
     const alca = screen.getByTestId("handle-ESTUDIO");
-    const patio = document.querySelector('[data-codigo="PATIO"]')!.getBoundingClientRect();
+    const patio = document.querySelector('[data-code="PATIO"]')!.getBoundingClientRect();
     fireEvent.pointerDown(alca, { button: 0, pointerId: 1, clientY: centro("ESTUDIO") });
     fireEvent.pointerMove(document.body, { pointerId: 1, clientY: patio.top + 4 });
     fireEvent.pointerUp(document.body, { pointerId: 1, clientY: patio.top + 4 });
 
     expect(salasDoGrupo(0)).toEqual(["ESTUDIO", "PATIO", "COFRE"]);
     expect(
-      [...document.querySelectorAll(".room-item")].map((i) => i.getAttribute("data-codigo")).slice(0, 2),
+      [...document.querySelectorAll(".room-item")].map((i) => i.getAttribute("data-code")).slice(0, 2),
     ).toEqual(["ESTUDIO", "PATIO"]);
     // Dragging does not enter the room or open the chat.
     expect(runtime.joinRoom).not.toHaveBeenCalled();
@@ -355,7 +355,7 @@ describe("list of rooms with participants", () => {
     montar();
     simularAlturas();
     const alca = screen.getByTestId("handle-MURAL");
-    const patio = document.querySelector('[data-codigo="PATIO"]')!.getBoundingClientRect();
+    const patio = document.querySelector('[data-code="PATIO"]')!.getBoundingClientRect();
     fireEvent.pointerDown(alca, { button: 0, pointerId: 1, clientY: centro("MURAL") });
     fireEvent.pointerMove(document.body, { pointerId: 1, clientY: patio.top + 4 });
     fireEvent.pointerUp(document.body, { pointerId: 1, clientY: patio.top + 4 });

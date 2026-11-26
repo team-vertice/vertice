@@ -182,7 +182,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
               <button
                 key={s}
                 type="button"
-                className={s === icon ? "ativo" : ""}
+                className={s === icon ? "is-active" : ""}
                 aria-pressed={s === icon}
                 onClick={() => setIcon(s)}
               >

@@ -152,7 +152,7 @@ function RoomMember({
           }
           const found = document
             .elementFromPoint(movimento.clientX, movimento.clientY)
-            ?.closest<HTMLElement>("[data-codigo]");
+            ?.closest<HTMLElement>("[data-code]");
           const destination =
             found && found.dataset.tipo !== "texto" ? found : null;
           if (target !== destination) target?.classList.remove("is-drop-member");
@@ -160,7 +160,7 @@ function RoomMember({
           if (target) target.classList.add("is-drop-member");
         };
         const onRelease = () => {
-          const destination = target?.getAttribute("data-codigo") ?? null;
+          const destination = target?.getAttribute("data-code") ?? null;
           const moved = activeDrag;
           clearDrag();
           if (!moved) return;
@@ -228,8 +228,8 @@ export function RoomRow({
   const isText = item.tipo === "texto";
   return (
     <div
-      className={`room-item${dragging ? " is-arrastando" : ""}`}
-      data-codigo={item.code}
+      className={`room-item${dragging ? " is-dragging" : ""}`}
+      data-code={item.code}
       data-tipo={item.tipo ?? "voz"}
       onDragOver={(event) => {
         if (!canMoveMembers || item.tipo === "texto") return;
@@ -320,7 +320,7 @@ export function RoomRow({
             </span>
           )}
           {!isText && (
-            <span className={`room-count${item.count > 0 ? " is-cheia" : ""}`}>
+            <span className={`room-count${item.count > 0 ? " is-full" : ""}`}>
               {item.count}
             </span>
           )}

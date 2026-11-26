@@ -356,7 +356,7 @@ button {
   text-align: center;
 }
 /* Room with people: the count lights up. */
-.room-count.is-cheia {
+.room-count.is-full {
   color: var(--lime-text);
   background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
@@ -2728,7 +2728,7 @@ body.has-stream.view-stream .remote-media-card {
   font-size: 17px;
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.effects-icons button.ativo {
+.effects-icons button.is-active {
   border-color: var(--lime-text);
 }
 .effects-row {

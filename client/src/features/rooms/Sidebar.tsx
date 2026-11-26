@@ -55,7 +55,7 @@ interface Props {
   /**
    * Group permissions — those that its rooms can inherit.
    */
-  onManageGroup: (grupo: { id: string; nome: string }) => void;
+  onManageGroup: (group: { id: string; nome: string }) => void;
   /** Brand click: opens the welcome screen, without leaving the voice call. */
   onHome?: () => void;
   /** Any room/channel choice leaves the welcome screen. */
@@ -283,16 +283,16 @@ export function Sidebar({
     if (!current) return;
     if (!current.moved && Math.abs(event.clientY - current.startY) < 4) return;
     current.moved = true;
-    const alvos = document.querySelectorAll<HTMLElement>(
-      ".room-item, .room-group-title, .room-group-vazio",
+    const targets = document.querySelectorAll<HTMLElement>(
+      ".room-item, .room-group-title, .room-group-empty",
     );
-    for (const target of alvos) {
+    for (const target of targets) {
       const box = target.getBoundingClientRect();
       if (event.clientY < box.top || event.clientY > box.bottom) continue;
       const destination =
         target.closest<HTMLElement>(".room-group")?.dataset.group;
       if (!destination) return;
-      const before = target.dataset.codigo;
+      const before = target.dataset.code;
       if (before === current.roomCode) return;
       setLayout((currentLayout) =>
         currentLayout
@@ -326,9 +326,9 @@ export function Sidebar({
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
     const step: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
-    const deGrupo = event.ctrlKey || event.metaKey;
+    const withGroup = event.ctrlKey || event.metaKey;
     change((current) =>
-      deGrupo
+      withGroup
         ? moveFromGroup(current, roomCode, step)
         : moveInList(current, roomCode, step),
     );
@@ -452,7 +452,7 @@ export function Sidebar({
    * Group without rooms: a visible target for anyone who is going to drag one here.
    */
   const emptyGroup = (groupId: string) => (
-    <p className="room-group-vazio" data-testid={`empty-group-${groupId}`}>
+    <p className="room-group-empty" data-testid={`empty-group-${groupId}`}>
       {canEdit ? t("rooms.group.emptyCanDrag") : t("rooms.group.empty")}
     </p>
   );
@@ -650,7 +650,7 @@ export function Sidebar({
       </form>
 
       <nav
-        className={`room-list${dragging ? " arrastando" : ""}`}
+        className={`room-list${dragging ? " is-dragging" : ""}`}
         aria-label={t("rooms.sidebar.available")}
         data-testid="room-list"
       >

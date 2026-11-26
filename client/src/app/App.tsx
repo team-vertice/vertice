@@ -407,9 +407,9 @@ export function App() {
             setMenuOpen(false);
             setRoomInPermissions(code);
           }}
-          onManageGroup={(grupo) => {
+          onManageGroup={(group) => {
             setMenuOpen(false);
-            setGroupInPermissions(grupo);
+            setGroupInPermissions(group);
           }}
           onHome={() => {
             goHome();

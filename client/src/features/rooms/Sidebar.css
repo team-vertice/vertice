@@ -253,7 +253,7 @@
   background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
 /* Empty group: visible drop target (and a hint for onlookers). */
-.room-group-vazio {
+.room-group-empty {
   margin: 0 8px 2px 24px;
   padding: 9px 10px;
   border: 1px dashed var(--line);
@@ -262,7 +262,7 @@
   font-size: 11px;
   text-align: center;
 }
-.room-group-vazio:hover {
+.room-group-empty:hover {
   border-color: color-mix(in srgb, var(--lime) 30%, transparent);
   color: var(--muted);
 }
@@ -287,7 +287,7 @@
 }
 .room-row:hover .room-grip,
 .room-grip:focus-visible,
-.room-item.is-arrastando .room-grip {
+.room-item.is-dragging .room-grip {
   opacity: 0.85;
 }
 .room-grip:hover {
@@ -326,13 +326,13 @@
   }
 }
 /* While dragging: the room is lifted and text selection is disabled elsewhere. */
-.room-list.arrastando {
+.room-list.is-dragging {
   user-select: none;
 }
-.room-item.is-arrastando {
+.room-item.is-dragging {
   z-index: 1;
 }
-.room-item.is-arrastando .room-row {
+.room-item.is-dragging .room-row {
   --fundo-da-linha: var(--panel);
   color: var(--ink);
   background: var(--panel);
