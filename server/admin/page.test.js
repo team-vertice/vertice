@@ -13,7 +13,7 @@ describe("admin page", () => {
   it("accepts several installers by selection and by drag-and-drop", () => {
     assert.match(PAGE, /id="f-file" type="file" multiple/);
     assert.match(PAGE, /id="drop-zone"/);
-    assert.match(PAGE, /class="fila"/);
+    assert.match(PAGE, /class="queue"/);
     assert.match(PAGE, /installers\.dropTitle/);
   });
 

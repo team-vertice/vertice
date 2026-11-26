@@ -17,19 +17,19 @@ export const PAGE = `<!doctype html>
   header { display:flex; align-items:center; gap:16px; padding:12px 20px; border-bottom:1px solid var(--line); }
   h1 { margin:0; font-size:16px; } h1 span { color:var(--lime); }
   nav { display:flex; gap:4px; } nav button { padding:6px 14px; border:1px solid transparent; border-radius:8px; color:var(--muted); background:none; cursor:pointer; font:inherit; }
-  nav button.ativa { color:var(--canvas); background:var(--lime); font-weight:600; }
-  #status { margin-left:auto; font-size:12px; color:var(--muted); } #status.ok::before { content:"● "; color:var(--lime); } #status.fora::before { content:"● "; color:var(--erro); }
+  nav button.active { color:var(--canvas); background:var(--lime); font-weight:600; }
+  #status { margin-left:auto; font-size:12px; color:var(--muted); } #status.ok::before { content:"● "; color:var(--lime); } #status.offline::before { content:"● "; color:var(--erro); }
   #language { padding:5px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); font:inherit; }
   main { padding:16px 20px; } section[hidden] { display:none; }
-  .barra { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
-  input, select, button.acao { padding:6px 10px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); font:inherit; }
-  button.acao, label.acao { cursor:pointer; } button.acao:hover, label.acao:hover { border-color:var(--lime); } label.acao { display:inline-block; } button.perigo:hover { border-color:var(--erro); color:var(--erro); }
+  .bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
+  input, select, button.action { padding:6px 10px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); font:inherit; }
+  button.action, label.action { cursor:pointer; } button.action:hover, label.action:hover { border-color:var(--lime); } label.action { display:inline-block; } button.danger:hover { border-color:var(--erro); color:var(--erro); }
   #logs { border:1px solid var(--line); border-radius:8px; background:var(--panel); height:calc(100vh - 170px); overflow:auto; font:12px/1.5 ui-monospace, Menlo, monospace; }
   .ev { display:flex; gap:10px; padding:2px 10px; border-bottom:1px solid #1f2321; cursor:default; }
-  .ev:hover { background:#1c201e; } .ev .hora { color:var(--muted); flex:none; } .ev .nivel { flex:none; width:44px; text-transform:uppercase; font-size:10px; padding-top:2px; }
-  .ev.info .nivel { color:var(--lime); } .ev.aviso .nivel { color:var(--aviso); } .ev.erro .nivel { color:var(--erro); } .ev.erro .msg { color:var(--erro); }
-  .ev .origem { flex:none; width:76px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; } .ev .msg { white-space:pre-wrap; overflow-wrap:anywhere; }
-  .ev .dados { display:none; color:var(--muted); } .ev.aberto .dados { display:block; }
+  .ev:hover { background:#1c201e; } .ev .time { color:var(--muted); flex:none; } .ev .level { flex:none; width:44px; text-transform:uppercase; font-size:10px; padding-top:2px; }
+  .ev.info .level { color:var(--lime); } .ev.aviso .level { color:var(--aviso); } .ev.erro .level { color:var(--erro); } .ev.erro .message { color:var(--erro); }
+  .ev .source { flex:none; width:76px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; } .ev .message { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .ev .data { display:none; color:var(--muted); } .ev.open .data { display:block; }
   table { width:100%; border-collapse:collapse; margin-bottom:20px; } th, td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line); } th { color:var(--muted); font-weight:500; font-size:12px; }
   td.hash { font:12px ui-monospace, monospace; color:var(--muted); }
   .bot-cell { display:flex; align-items:center; gap:8px; min-width:0; }
@@ -42,90 +42,90 @@ export const PAGE = `<!doctype html>
   fieldset label { display:inline-flex; flex-direction:column; gap:4px; margin:0 12px 10px 0; font-size:12px; color:var(--muted); }
   #notice { min-height:20px; margin-top:8px; } #notice.erro { color:var(--erro); } #notice.ok { color:var(--lime); }
   .aviso { min-height:20px; margin:8px 0; } .aviso.erro { color:var(--erro); } .aviso.ok { color:var(--lime); }
-  .usuario-online { color:var(--lime); } .usuario-offline { color:var(--muted); }
+  .user-online { color:var(--lime); } .user-offline { color:var(--muted); }
   #f-version { width:130px; }
-  .zona-arrastar { margin:8px 0 12px; padding:22px 16px; border:1.5px dashed var(--line); border-radius:12px; background:rgba(255,255,255,.015); color:var(--muted); text-align:center; cursor:pointer; transition:border-color .15s ease, background .15s ease, color .15s ease; }
-  .zona-arrastar strong { display:block; margin-bottom:4px; color:var(--ink); font-size:14px; }
-  .zona-arrastar.arrastando { border-color:var(--lime); background:rgba(199,242,119,.07); color:var(--ink); }
-  .zona-arrastar:focus-visible { outline:2px solid rgba(199,242,119,.55); outline-offset:2px; }
-  .fila { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
-  .fila-item { display:grid; grid-template-columns:minmax(0,1.6fr) 120px minmax(110px,1fr) 94px 30px; gap:8px; align-items:center; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); }
-  .fila-item.ok { border-color:rgba(199,242,119,.34); }
-  .fila-item.erro { border-color:rgba(239,128,107,.42); }
-  .fila-nome { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .fila-nome small { display:block; color:var(--muted); font-size:11px; }
-  .fila-item label { display:flex; flex-direction:column; gap:3px; margin:0; font-size:11px; }
-  .fila-item select, .fila-item input { width:100%; padding:4px 6px; font-size:12px; }
-  .fila-status { font-size:11px; color:var(--muted); }
-  .fila-status.ok { color:var(--lime); } .fila-status.erro { color:var(--erro); }
-  .fila-progresso { grid-column:1 / -1; width:100%; height:5px; margin:0; }
-  .fila-remover { padding:2px 6px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted); cursor:pointer; }
-  .fila-remover:hover { border-color:var(--erro); color:var(--erro); }
-  .fila-remover:disabled { opacity:.35; cursor:default; }
+  .drop-zone { margin:8px 0 12px; padding:22px 16px; border:1.5px dashed var(--line); border-radius:12px; background:rgba(255,255,255,.015); color:var(--muted); text-align:center; cursor:pointer; transition:border-color .15s ease, background .15s ease, color .15s ease; }
+  .drop-zone strong { display:block; margin-bottom:4px; color:var(--ink); font-size:14px; }
+  .drop-zone.dragging { border-color:var(--lime); background:rgba(199,242,119,.07); color:var(--ink); }
+  .drop-zone:focus-visible { outline:2px solid rgba(199,242,119,.55); outline-offset:2px; }
+  .queue { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
+  .queue-item { display:grid; grid-template-columns:minmax(0,1.6fr) 120px minmax(110px,1fr) 94px 30px; gap:8px; align-items:center; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); }
+  .queue-item.ok { border-color:rgba(199,242,119,.34); }
+  .queue-item.erro { border-color:rgba(239,128,107,.42); }
+  .queue-nome { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .queue-nome small { display:block; color:var(--muted); font-size:11px; }
+  .queue-item label { display:flex; flex-direction:column; gap:3px; margin:0; font-size:11px; }
+  .queue-item select, .queue-item input { width:100%; padding:4px 6px; font-size:12px; }
+  .queue-status { font-size:11px; color:var(--muted); }
+  .queue-status.ok { color:var(--lime); } .queue-status.erro { color:var(--erro); }
+  .queue-progresso { grid-column:1 / -1; width:100%; height:5px; margin:0; }
+  .queue-remover { padding:2px 6px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted); cursor:pointer; }
+  .queue-remover:hover { border-color:var(--erro); color:var(--erro); }
+  .queue-remover:disabled { opacity:.35; cursor:default; }
   #queue-contagem { color:var(--muted); font-size:12px; }
   @media (max-width: 720px) {
-    .fila-item { grid-template-columns:1fr 1fr; }
-    .fila-nome { grid-column:1 / -1; }
-    .fila-status { grid-column:1 / 2; }
+    .queue-item { grid-template-columns:1fr 1fr; }
+    .queue-nome { grid-column:1 / -1; }
+    .queue-status { grid-column:1 / 2; }
   }
-  .vazio { padding:20px; color:var(--muted); }
-  .tema-preview { position:relative; height:170px; margin:4px 0 14px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--canvas); }
-  .tema-preview__bg, .tema-preview__shade { position:absolute; inset:0; background-size:cover; background-position:center; background-repeat:no-repeat; }
-  .tema-preview__shade { background:rgba(0,0,0,.12); }
-  .tema-preview__panel { position:absolute; left:18px; bottom:16px; width:min(340px, calc(100% - 36px)); padding:12px 14px; border-radius:10px; box-shadow:0 12px 30px rgba(0,0,0,.28); display:flex; flex-direction:column; gap:8px; }
-  .tema-preview__brand { display:flex; align-items:center; gap:7px; font-weight:700; font-size:13px; }
-  .tema-preview__dot { width:9px; height:9px; border-radius:50%; }
-  .tema-preview__line { font-size:11px; opacity:.72; }
-  .tema-preview__button { align-self:flex-start; padding:6px 12px; border:0; border-radius:7px; font:inherit; font-size:11px; font-weight:700; cursor:default; }
-  .tema-preview__light { align-self:flex-start; padding:4px 8px; border-radius:6px; background:#f3f4f2; font-size:10px; }
-  .tema-preview__row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  .tema-preview__status { width:8px; height:8px; border:1px solid transparent; border-radius:50%; }
-  .tema-preview__ping { display:inline-flex; align-items:center; gap:3px; margin-left:auto; font-size:9px; font-variant-numeric:tabular-nums; }
-  .tema-preview__ping i { width:5px; height:5px; border-radius:50%; }
-  .tema-preview__avatar { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; font-size:8px; font-weight:700; }
-  .tema-preview__bot { margin-left:auto; padding:1px 5px; border-radius:4px; font-size:7px; font-weight:700; letter-spacing:.06em; }
-  .tema-preview__effect { display:grid; place-items:center; width:24px; height:24px; border-radius:7px; background:rgba(127,127,127,.12); font-size:13px; }
-  .tema-preview__mention { padding:1px 5px; border-radius:5px; font-size:9px; font-weight:600; }
-  .tema-preview__command { display:inline-flex; gap:1px; margin-left:auto; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9px; }
-  .tema-preview__link { font-size:9px; text-decoration:underline; overflow-wrap:anywhere; }
-  .tema-preview__file { display:inline-flex; align-items:center; gap:3px; margin-left:auto; padding:1px 5px; border:1px solid transparent; border-radius:5px; font-size:8px; }
-  .tema-preview__preview { padding:3px 6px; border-left:2px solid transparent; border-radius:0 5px 5px 0; font-size:9px; }
-  .tema-preview--editor { height:340px; margin:0; }
-  .tema-editor-fundo { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:18px; background:rgba(4,6,5,.76); backdrop-filter:blur(8px); }
-  .tema-editor { display:flex; flex-direction:column; width:min(100%, 980px); max-height:92vh; border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--ink-panel); box-shadow:0 30px 100px rgba(0,0,0,.55); overflow:hidden; }
-  .tema-editor__cabecalho { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 20px 14px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,var(--panel-soft),var(--panel)); }
-  .tema-editor__cabecalho h2 { margin:4px 0 0; font-size:20px; }
-  .tema-editor__fechar { width:32px; height:32px; border:1px solid var(--line); border-radius:8px; color:var(--muted); background:transparent; font-size:18px; cursor:pointer; }
-  .tema-editor__fechar:hover { color:var(--ink-panel); border-color:var(--lime); }
-  .tema-editor__corpo { display:grid; grid-template-columns:minmax(260px,.9fr) minmax(360px,1.1fr); gap:18px; min-height:0; padding:18px; overflow-y:auto; }
-  .tema-editor__preview-col { position:sticky; top:0; align-self:start; }
-  .tema-editor__campos { display:flex; flex-direction:column; gap:12px; min-width:0; }
-  .tema-grupo { margin:0; padding:12px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb,var(--panel-soft) 70%,transparent); }
-  .tema-grupo legend { padding:0 6px; color:var(--lime-text); font-size:11px; font-weight:700; }
-  .tema-grupo label { display:flex; flex-direction:column; gap:4px; margin:0 0 8px; color:var(--muted); font-size:11px; }
-  .tema-grupo input:not([type="checkbox"]):not([type="color"]):not([type="range"]), .tema-grupo select { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink-field); background:var(--field); font:inherit; }
-  .tema-grupo input[type="color"] { width:100%; height:30px; padding:0; border:1px solid var(--line); border-radius:7px; background:transparent; }
-  .tema-grupo input[type="range"] { width:100%; accent-color:var(--lime); }
-  .tema-grupo__linha { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; }
-  .tema-grupo__linha label { margin:0; }
-  .tema-check { flex-direction:row !important; align-items:center; gap:6px !important; }
-  .tema-check input { accent-color:var(--lime); }
-  .tema-cores { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; }
-  .tema-cores label { margin:0; }
-  .tema-sons { display:flex; flex-direction:column; gap:5px; }
-  .tema-som { display:grid; grid-template-columns:minmax(90px,1fr) minmax(70px,.8fr) auto auto auto; gap:6px; align-items:center; padding:6px 8px; border:1px solid var(--line); border-radius:7px; font-size:10px; }
-  .tema-som__nome { font-weight:600; color:var(--ink-panel); }
-  .tema-som__valor { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .tema-editor__rodape { display:flex; align-items:center; gap:8px; padding:12px 18px; border-top:1px solid var(--line); background:var(--panel); }
-  .tema-editor__rodape .acao:last-child { background:var(--lime); color:var(--on-accent); border-color:var(--lime); font-weight:700; }
-  @media (max-width: 760px) { .tema-editor__corpo { grid-template-columns:1fr; } .tema-editor__preview-col { position:static; } .tema-som { grid-template-columns:1fr 1fr; } .tema-som__valor { grid-column:1 / -1; } }
+  .empty { padding:20px; color:var(--muted); }
+  .theme-preview { position:relative; height:170px; margin:4px 0 14px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--canvas); }
+  .theme-preview__bg, .theme-preview__shade { position:absolute; inset:0; background-size:cover; background-position:center; background-repeat:no-repeat; }
+  .theme-preview__shade { background:rgba(0,0,0,.12); }
+  .theme-preview__panel { position:absolute; left:18px; bottom:16px; width:min(340px, calc(100% - 36px)); padding:12px 14px; border-radius:10px; box-shadow:0 12px 30px rgba(0,0,0,.28); display:flex; flex-direction:column; gap:8px; }
+  .theme-preview__brand { display:flex; align-items:center; gap:7px; font-weight:700; font-size:13px; }
+  .theme-preview__dot { width:9px; height:9px; border-radius:50%; }
+  .theme-preview__line { font-size:11px; opacity:.72; }
+  .theme-preview__button { align-self:flex-start; padding:6px 12px; border:0; border-radius:7px; font:inherit; font-size:11px; font-weight:700; cursor:default; }
+  .theme-preview__light { align-self:flex-start; padding:4px 8px; border-radius:6px; background:#f3f4f2; font-size:10px; }
+  .theme-preview__row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .theme-preview__status { width:8px; height:8px; border:1px solid transparent; border-radius:50%; }
+  .theme-preview__ping { display:inline-flex; align-items:center; gap:3px; margin-left:auto; font-size:9px; font-variant-numeric:tabular-nums; }
+  .theme-preview__ping i { width:5px; height:5px; border-radius:50%; }
+  .theme-preview__avatar { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; font-size:8px; font-weight:700; }
+  .theme-preview__bot { margin-left:auto; padding:1px 5px; border-radius:4px; font-size:7px; font-weight:700; letter-spacing:.06em; }
+  .theme-preview__effect { display:grid; place-items:center; width:24px; height:24px; border-radius:7px; background:rgba(127,127,127,.12); font-size:13px; }
+  .theme-preview__mention { padding:1px 5px; border-radius:5px; font-size:9px; font-weight:600; }
+  .theme-preview__command { display:inline-flex; gap:1px; margin-left:auto; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9px; }
+  .theme-preview__link { font-size:9px; text-decoration:underline; overflow-wrap:anywhere; }
+  .theme-preview__file { display:inline-flex; align-items:center; gap:3px; margin-left:auto; padding:1px 5px; border:1px solid transparent; border-radius:5px; font-size:8px; }
+  .theme-preview__preview { padding:3px 6px; border-left:2px solid transparent; border-radius:0 5px 5px 0; font-size:9px; }
+  .theme-preview--editor { height:340px; margin:0; }
+  .theme-editor-fundo { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:18px; background:rgba(4,6,5,.76); backdrop-filter:blur(8px); }
+  .theme-editor { display:flex; flex-direction:column; width:min(100%, 980px); max-height:92vh; border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--ink-panel); box-shadow:0 30px 100px rgba(0,0,0,.55); overflow:hidden; }
+  .theme-editor__header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 20px 14px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,var(--panel-soft),var(--panel)); }
+  .theme-editor__header h2 { margin:4px 0 0; font-size:20px; }
+  .theme-editor__close { width:32px; height:32px; border:1px solid var(--line); border-radius:8px; color:var(--muted); background:transparent; font-size:18px; cursor:pointer; }
+  .theme-editor__close:hover { color:var(--ink-panel); border-color:var(--lime); }
+  .theme-editor__body { display:grid; grid-template-columns:minmax(260px,.9fr) minmax(360px,1.1fr); gap:18px; min-height:0; padding:18px; overflow-y:auto; }
+  .theme-editor__preview-col { position:sticky; top:0; align-self:start; }
+  .theme-editor__fields { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .theme-group { margin:0; padding:12px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb,var(--panel-soft) 70%,transparent); }
+  .theme-group legend { padding:0 6px; color:var(--lime-text); font-size:11px; font-weight:700; }
+  .theme-group label { display:flex; flex-direction:column; gap:4px; margin:0 0 8px; color:var(--muted); font-size:11px; }
+  .theme-group input:not([type="checkbox"]):not([type="color"]):not([type="range"]), .theme-group select { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink-field); background:var(--field); font:inherit; }
+  .theme-group input[type="color"] { width:100%; height:30px; padding:0; border:1px solid var(--line); border-radius:7px; background:transparent; }
+  .theme-group input[type="range"] { width:100%; accent-color:var(--lime); }
+  .theme-group__row { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; }
+  .theme-group__row label { margin:0; }
+  .theme-check { flex-direction:row !important; align-items:center; gap:6px !important; }
+  .theme-check input { accent-color:var(--lime); }
+  .theme-colors { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; }
+  .theme-colors label { margin:0; }
+  .theme-sounds { display:flex; flex-direction:column; gap:5px; }
+  .theme-sound { display:grid; grid-template-columns:minmax(90px,1fr) minmax(70px,.8fr) auto auto auto; gap:6px; align-items:center; padding:6px 8px; border:1px solid var(--line); border-radius:7px; font-size:10px; }
+  .theme-sound__name { font-weight:600; color:var(--ink-panel); }
+  .theme-sound__value { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .theme-editor__footer { display:flex; align-items:center; gap:8px; padding:12px 18px; border-top:1px solid var(--line); background:var(--panel); }
+  .theme-editor__footer .action:last-child { background:var(--lime); color:var(--on-accent); border-color:var(--lime); font-weight:700; }
+  @media (max-width: 760px) { .theme-editor__body { grid-template-columns:1fr; } .theme-editor__preview-col { position:static; } .theme-sound { grid-template-columns:1fr 1fr; } .theme-sound__value { grid-column:1 / -1; } }
 </style>
 </head>
 <body data-admin-build="2026-11-25-live1">
 <header>
   <h1><span>Vértice</span> · <span data-i18n="brand">painel</span></h1>
   <nav>
-    <button id="tab-logs" class="ativa" data-i18n="tabs.logs">Logs</button>
+    <button id="tab-logs" class="active" data-i18n="tabs.logs">Logs</button>
     <button id="tab-installers" data-i18n="tabs.installers">Instaladores</button>
     <button id="tab-users" data-i18n="tabs.users">Usuários</button>
     <button id="tab-bots" data-i18n="tabs.bots">Bots</button>
@@ -141,7 +141,7 @@ export const PAGE = `<!doctype html>
 </header>
 <main>
   <section id="logs-tab">
-    <div class="barra">
+    <div class="bar">
       <select id="level">
         <option value="info" data-i18n="logs.all">Tudo</option>
         <option value="aviso" data-i18n="logs.warnings">Avisos e erros</option>
@@ -149,7 +149,7 @@ export const PAGE = `<!doctype html>
       </select>
       <input id="search" type="search" placeholder="Buscar (nome, sala, mensagem…)" size="34" data-i18n-placeholder="logs.search">
       <label><input id="pause" type="checkbox"> <span data-i18n="logs.pause">pausar</span></label>
-      <button class="acao" id="clear" data-i18n="logs.clear">Limpar a tela</button>
+      <button class="action" id="clear" data-i18n="logs.clear">Limpar a tela</button>
       <span id="count" style="color:var(--muted)"></span>
     </div>
     <div id="logs"></div>
@@ -171,15 +171,15 @@ export const PAGE = `<!doctype html>
     <fieldset>
       <legend data-i18n="installers.sendTitle">Enviar instaladores</legend>
       <label><span data-i18n="installers.versionForAll">Versão para todos os arquivos</span> <input id="f-version" placeholder="1.4.3" inputmode="text"></label>
-      <div id="drop-zone" class="zona-arrastar" role="button" tabindex="0">
+      <div id="drop-zone" class="drop-zone" role="button" tabindex="0">
         <strong data-i18n="installers.dropTitle">Arraste os instaladores aqui</strong>
         <span data-i18n="installers.dropHint">ou clique para selecionar vários</span>
         <input id="f-file" type="file" multiple hidden>
       </div>
-      <div id="queue" class="fila"></div>
-      <div class="barra">
-        <button class="acao" id="send" data-i18n="installers.send">Enviar</button>
-        <button class="acao" id="clear-queue" data-i18n="installers.clearQueue">Limpar fila</button>
+      <div id="queue" class="queue"></div>
+      <div class="bar">
+        <button class="action" id="send" data-i18n="installers.send">Enviar</button>
+        <button class="action" id="clear-queue" data-i18n="installers.clearQueue">Limpar fila</button>
         <span id="queue-count"></span>
       </div>
       <div id="notice"></div>
@@ -189,9 +189,9 @@ export const PAGE = `<!doctype html>
   </section>
   <section id="themes-tab" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="themes.intro">Temas de evento publicados pelo servidor. Eles aparecem na Lojinha dos clientes; marcar “forçar” aplica o tema ao entrar.</p>
-    <div class="barra">
-      <button class="acao" type="button" id="theme-new" data-i18n="themes.newTheme">Novo tema</button>
-      <button class="acao" type="button" id="themes-reload" data-i18n="themes.refresh">Atualizar</button>
+    <div class="bar">
+      <button class="action" type="button" id="theme-new" data-i18n="themes.newTheme">Novo tema</button>
+      <button class="action" type="button" id="themes-reload" data-i18n="themes.refresh">Atualizar</button>
     </div>
     <div id="themes-notice" class="aviso"></div>
     <table>
@@ -208,9 +208,9 @@ export const PAGE = `<!doctype html>
     <p style="color:var(--muted);font-size:12px" data-i18n="themes.hint">Use o editor para escolher fundo, wallpaper/GIF, cores, sons e prévia antes de publicar.</p>
 
     <h3 style="margin-top:24px" data-i18n="themes.packsTitle">Pacotes de som</h3>
-    <div class="barra">
+    <div class="bar">
       <input id="pack-name" placeholder="Nome do pacote" data-i18n-placeholder="themes.packName">
-      <button class="acao" id="pack-create" data-i18n="themes.createPack">Criar pacote</button>
+      <button class="action" id="pack-create" data-i18n="themes.createPack">Criar pacote</button>
     </div>
     <table>
       <thead><tr>
@@ -221,74 +221,74 @@ export const PAGE = `<!doctype html>
       <tbody id="packs-list"></tbody>
     </table>
 
-    <div id="theme-editor-background" class="tema-editor-fundo" hidden>
-      <section class="tema-editor" role="dialog" aria-modal="true" aria-label="Editor de tema">
-        <header class="tema-editor__cabecalho">
+    <div id="theme-editor-background" class="theme-editor-background" hidden>
+      <section class="theme-editor" role="dialog" aria-modal="true" aria-label="Editor de tema">
+        <header class="theme-editor__header">
           <div>
             <span class="eyebrow" data-i18n="themes.editor">Editor de tema</span>
             <h2 id="theme-editor-title" data-i18n="themes.newTheme">Novo tema</h2>
           </div>
-          <button type="button" class="tema-editor__fechar" id="theme-editor-close" aria-label="Fechar">×</button>
+          <button type="button" class="theme-editor__close" id="theme-editor-close" aria-label="Fechar">×</button>
         </header>
 
-        <div class="tema-editor__corpo">
-          <div class="tema-editor__preview-col">
-            <div class="tema-preview tema-preview--editor" aria-label="Prévia do tema" data-i18n-aria-label="themes.preview">
-              <div class="tema-preview__bg" id="te-preview-bg"></div>
-              <div class="tema-preview__shade"></div>
-              <div class="tema-preview__panel" id="te-preview-panel">
-                <div class="tema-preview__brand"><span class="tema-preview__dot" id="te-preview-dot"></span> Vértice</div>
-                <div class="tema-preview__line" data-i18n="themes.previewText">Texto de exemplo da interface</div>
-                <div class="tema-preview__light" id="te-preview-light" data-i18n="themes.previewLight">Texto em fundo claro</div>
-                <div class="tema-preview__row">
-                  <span class="tema-preview__status" id="te-preview-online"></span>
-                  <span class="tema-preview__status" id="te-preview-away"></span>
-                  <span class="tema-preview__status" id="te-preview-busy"></span>
-                  <span class="tema-preview__status" id="te-preview-offline"></span>
-                  <span class="tema-preview__ping" id="te-preview-ping"><i></i> 12 ms</span>
+        <div class="theme-editor__body">
+          <div class="theme-editor__preview-col">
+            <div class="theme-preview theme-preview--editor" aria-label="Prévia do tema" data-i18n-aria-label="themes.preview">
+              <div class="theme-preview__bg" id="te-preview-bg"></div>
+              <div class="theme-preview__shade"></div>
+              <div class="theme-preview__panel" id="te-preview-panel">
+                <div class="theme-preview__brand"><span class="theme-preview__dot" id="te-preview-dot"></span> Vértice</div>
+                <div class="theme-preview__line" data-i18n="themes.previewText">Texto de exemplo da interface</div>
+                <div class="theme-preview__light" id="te-preview-light" data-i18n="themes.previewLight">Texto em fundo claro</div>
+                <div class="theme-preview__row">
+                  <span class="theme-preview__status" id="te-preview-online"></span>
+                  <span class="theme-preview__status" id="te-preview-away"></span>
+                  <span class="theme-preview__status" id="te-preview-busy"></span>
+                  <span class="theme-preview__status" id="te-preview-offline"></span>
+                  <span class="theme-preview__ping" id="te-preview-ping"><i></i> 12 ms</span>
                 </div>
-                <div class="tema-preview__row">
-                  <span class="tema-preview__avatar" id="te-preview-avatar-a">A</span>
-                  <span class="tema-preview__avatar" id="te-preview-avatar-b">B</span>
-                  <span class="tema-preview__avatar" id="te-preview-avatar-c">C</span>
-                  <span class="tema-preview__avatar" id="te-preview-avatar-d">D</span>
-                  <span class="tema-preview__bot" id="te-preview-bot">BOT</span>
+                <div class="theme-preview__row">
+                  <span class="theme-preview__avatar" id="te-preview-avatar-a">A</span>
+                  <span class="theme-preview__avatar" id="te-preview-avatar-b">B</span>
+                  <span class="theme-preview__avatar" id="te-preview-avatar-c">C</span>
+                  <span class="theme-preview__avatar" id="te-preview-avatar-d">D</span>
+                  <span class="theme-preview__bot" id="te-preview-bot">BOT</span>
                 </div>
-                <div class="tema-preview__row">
-                  <span class="tema-preview__effect">✋</span>
-                  <span class="tema-preview__effect">🎧</span>
-                  <span class="tema-preview__effect">✳️</span>
+                <div class="theme-preview__row">
+                  <span class="theme-preview__effect">✋</span>
+                  <span class="theme-preview__effect">🎧</span>
+                  <span class="theme-preview__effect">✳️</span>
                 </div>
-                <div class="tema-preview__row">
-                  <span class="tema-preview__mention" id="te-preview-mention">@nome</span>
-                  <span class="tema-preview__command"><b id="te-preview-command-prefix">!</b><b id="te-preview-command-name">play</b></span>
+                <div class="theme-preview__row">
+                  <span class="theme-preview__mention" id="te-preview-mention">@nome</span>
+                  <span class="theme-preview__command"><b id="te-preview-command-prefix">!</b><b id="te-preview-command-name">play</b></span>
                 </div>
-                <div class="tema-preview__row">
-                  <span class="tema-preview__link" id="te-preview-link">https://…</span>
-                  <span class="tema-preview__file" id="te-preview-file">📎 1,1 KB</span>
+                <div class="theme-preview__row">
+                  <span class="theme-preview__link" id="te-preview-link">https://…</span>
+                  <span class="theme-preview__file" id="te-preview-file">📎 1,1 KB</span>
                 </div>
-                <div class="tema-preview__preview" id="te-preview-preview"><b>Título do link</b></div>
-                <button class="tema-preview__button" id="te-preview-button" type="button" data-i18n="themes.previewAction">Ação</button>
+                <div class="theme-preview__preview" id="te-preview-preview"><b>Título do link</b></div>
+                <button class="theme-preview__button" id="te-preview-button" type="button" data-i18n="themes.previewAction">Ação</button>
               </div>
             </div>
-            <p class="tema-hint" data-i18n="themes.previewHint">A prévia atualiza conforme você escolhe o fundo, as cores e o wallpaper.</p>
+            <p class="theme-hint" data-i18n="themes.previewHint">A prévia atualiza conforme você escolhe o fundo, as cores e o wallpaper.</p>
           </div>
 
-          <div class="tema-editor__campos">
-            <fieldset class="tema-grupo">
+          <div class="theme-editor__fields">
+            <fieldset class="theme-group">
               <legend data-i18n="themes.basic">Informações</legend>
               <label><span data-i18n="themes.name">Nome do tema</span> <input id="te-name" maxlength="64"></label>
-              <div class="tema-grupo__linha">
+              <div class="theme-group__row">
                 <label><span data-i18n="themes.start">Início</span> <input id="te-start" type="datetime-local"></label>
                 <label><span data-i18n="themes.end">Fim</span> <input id="te-end" type="datetime-local"></label>
               </div>
-              <div class="tema-grupo__linha">
-                <label class="tema-check"><input id="te-force" type="checkbox"> <span data-i18n="themes.force">Forçar</span></label>
-                <label class="tema-check"><input id="te-disabled" type="checkbox"> <span data-i18n="themes.disabled">Desativado</span></label>
+              <div class="theme-group__row">
+                <label class="theme-check"><input id="te-force" type="checkbox"> <span data-i18n="themes.force">Forçar</span></label>
+                <label class="theme-check"><input id="te-disabled" type="checkbox"> <span data-i18n="themes.disabled">Desativado</span></label>
               </div>
             </fieldset>
 
-            <fieldset class="tema-grupo">
+            <fieldset class="theme-group">
               <legend data-i18n="themes.background">Fundo</legend>
               <label><span data-i18n="themes.backgroundType">Tipo</span>
                 <select id="te-bg-kind">
@@ -297,24 +297,24 @@ export const PAGE = `<!doctype html>
                   <option value="media" data-i18n="themes.media">Imagem ou GIF</option>
                 </select>
               </label>
-              <div id="te-group-color" class="tema-grupo__linha">
+              <div id="te-group-color" class="theme-group__row">
                 <label><span data-i18n="themes.color">Cor</span> <input id="te-color" type="color" value="#101312"></label>
               </div>
-              <div id="te-group-gradient" class="tema-grupo__linha" hidden>
+              <div id="te-group-gradient" class="theme-group__row" hidden>
                 <label><span data-i18n="themes.from">De</span> <input id="te-from" type="color" value="#112b36"></label>
                 <label><span data-i18n="themes.to">Até</span> <input id="te-to" type="color" value="#0b1018"></label>
                 <label><span data-i18n="themes.angle">Ângulo</span> <input id="te-angle" type="number" min="0" max="360" value="135"></label>
               </div>
-              <div id="te-group-media" class="tema-grupo__linha" hidden>
-                <button class="acao" type="button" id="te-wallpaper" data-i18n="themes.wallpaper">Wallpaper</button>
+              <div id="te-group-media" class="theme-group__row" hidden>
+                <button class="action" type="button" id="te-wallpaper" data-i18n="themes.wallpaper">Wallpaper</button>
                 <input id="te-wallpaper-file" type="file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
-                <span id="te-wallpaper-name" class="tema-hint"></span>
+                <span id="te-wallpaper-name" class="theme-hint"></span>
               </div>
             </fieldset>
 
-            <fieldset class="tema-grupo">
+            <fieldset class="theme-group">
               <legend data-i18n="themes.palette">Cores do app</legend>
-              <div class="tema-cores">
+              <div class="theme-colors">
                 <label><span data-i18n="themes.accent">Destaque</span> <input id="te-accent" type="color" value="#c7f277"></label>
                 <label><span data-i18n="themes.ink">Texto</span> <input id="te-ink" type="color" value="#e9e9e2"></label>
                 <label><span data-i18n="themes.inkLight">Texto claro</span> <input id="te-ink-light" type="color" value="#101312"></label>
@@ -342,13 +342,13 @@ export const PAGE = `<!doctype html>
               </div>
             </fieldset>
 
-            <fieldset class="tema-grupo">
+            <fieldset class="theme-group">
               <legend data-i18n="themes.adjustments">Ajustes</legend>
-              <div class="tema-grupo__linha">
+              <div class="theme-group__row">
                 <label><span data-i18n="themes.overlay">Escurecer</span> <input id="te-overlay" type="range" min="0" max="80" value="0"></label>
                 <label><span data-i18n="themes.blur">Desfoque</span> <input id="te-blur" type="range" min="0" max="24" value="0"></label>
               </div>
-              <div class="tema-grupo__linha">
+              <div class="theme-group__row">
                 <label><span data-i18n="themes.fit">Enquadramento</span>
                   <select id="te-fit"><option value="cover" data-i18n="themes.cover">Preencher</option><option value="contain" data-i18n="themes.contain">Ajustar</option></select>
                 </label>
@@ -364,18 +364,18 @@ export const PAGE = `<!doctype html>
               </div>
             </fieldset>
 
-            <fieldset class="tema-grupo">
+            <fieldset class="theme-group">
               <legend data-i18n="themes.sounds">Sons da interface</legend>
-              <p class="tema-hint" data-i18n="themes.soundHint">Cada slot pode ter um som próprio. Use “Ouvir” para conferir antes de salvar.</p>
-              <div id="te-sounds" class="tema-sons"></div>
+              <p class="theme-hint" data-i18n="themes.soundHint">Cada slot pode ter um som próprio. Use “Ouvir” para conferir antes de salvar.</p>
+              <div id="te-sounds" class="theme-sounds"></div>
             </fieldset>
           </div>
         </div>
 
-        <footer class="tema-editor__rodape">
+        <footer class="theme-editor__footer">
           <span id="theme-editor-notice" class="aviso" style="margin-right:auto"></span>
-          <button type="button" class="acao" id="theme-editor-cancel" data-i18n="themes.cancel">Cancelar</button>
-          <button type="button" class="acao" id="theme-editor-save" data-i18n="themes.save">Salvar</button>
+          <button type="button" class="action" id="theme-editor-cancel" data-i18n="themes.cancel">Cancelar</button>
+          <button type="button" class="action" id="theme-editor-save" data-i18n="themes.save">Salvar</button>
         </footer>
       </section>
     </div>
@@ -402,9 +402,9 @@ export const PAGE = `<!doctype html>
       <label><span data-i18n="users.display">Nome de exibição</span> <input id="u-display" size="22"></label>
       <label><span data-i18n="users.newPassword">Nova senha (deixe em branco para manter)</span> <input id="u-password" type="password" size="22" autocomplete="new-password"></label>
       <div style="color:var(--muted);font-size:12px;margin:-4px 0 10px" data-i18n="users.passwordHint">Ao definir uma nova senha, as sessões abertas desta conta serão encerradas.</div>
-      <div class="barra">
-        <button class="acao" id="u-save" data-i18n="users.save">Salvar</button>
-        <button class="acao" id="u-cancel" data-i18n="users.cancel">Cancelar</button>
+      <div class="bar">
+        <button class="action" id="u-save" data-i18n="users.save">Salvar</button>
+        <button class="action" id="u-cancel" data-i18n="users.cancel">Cancelar</button>
         <span id="u-notice" class="aviso"></span>
       </div>
     </fieldset>
@@ -439,8 +439,8 @@ export const PAGE = `<!doctype html>
         </select>
       </label>
       <label><span data-i18n="network.minutes">Minutos (timeout)</span> <input id="ban-minutes" type="number" min="1" value="60"></label>
-      <div class="barra">
-        <button class="acao" id="ban" data-i18n="network.apply">Aplicar</button>
+      <div class="bar">
+        <button class="action" id="ban" data-i18n="network.apply">Aplicar</button>
         <span id="ban-notice"></span>
       </div>
     </fieldset>
@@ -483,7 +483,7 @@ export const PAGE = `<!doctype html>
       <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-text-all"> <span data-i18n="bots.allText">todos os canais de texto (inclusive os criados depois)</span></label></div>
       <div style="margin-top:6px"><span style="color:var(--muted);font-size:12px" data-i18n="bots.voiceChannels">Canais de voz:</span> <span id="b-voice" style="font-size:12px"></span></div>
       <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-voice-all"> <span data-i18n="bots.allVoice">todos os canais de voz (inclusive os criados depois)</span></label></div>
-      <div style="margin-top:12px"><button class="acao" id="b-create" data-i18n="bots.create">Criar bot</button></div>
+      <div style="margin-top:12px"><button class="action" id="b-create" data-i18n="bots.create">Criar bot</button></div>
       <div id="b-output" style="margin-top:10px"></div>
     </fieldset>
   </section>
@@ -495,7 +495,7 @@ export const PAGE = `<!doctype html>
   window.addEventListener("error", (event) => {
     const estado = document.getElementById("status");
     if (!estado) return;
-    estado.className = "fora";
+    estado.className = "offline";
     estado.textContent = "erro: " + (event.message || "script");
   });
   const $ = (id) => document.getElementById(id);
@@ -1477,7 +1477,7 @@ export const PAGE = `<!doctype html>
   const tabs = { logs: ["aba-logs", "logs-tab"], instaladores: ["aba-instaladores", "instaladores-aba"], temas: ["aba-temas", "temas-aba"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
   for (const [name, [button, section]] of Object.entries(tabs))
     $(button).onclick = () => {
-      for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("ativa", b === button); $(s).hidden = s !== section; }
+      for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("active", b === button); $(s).hidden = s !== section; }
       if (name === "instaladores") listInstallers();
       if (displayName === "temas") { listThemes(); listPacks(); }
       if (name === "usuarios") listUsers();
@@ -1494,12 +1494,12 @@ export const PAGE = `<!doctype html>
   function linha(e) {
     const el = document.createElement("div");
     el.className = "ev " + e.nivel;
-    for (const [className, text] of [["hora", time(e.quando)], ["nivel", T("logs.level." + e.nivel)], ["origem", e.origem], ["msg", e.mensagem]]) {
+    for (const [className, text] of [["time", time(e.quando)], ["level", T("logs.level." + e.nivel)], ["source", e.origem], ["message", e.mensagem]]) {
       const s = document.createElement("span"); s.className = className; s.textContent = text; el.append(s);
     }
     if (e.dados) {
-      const d = document.createElement("pre"); d.className = "dados"; d.textContent = JSON.stringify(e.dados, null, 2);
-      el.lastChild.append(d); el.onclick = () => el.classList.toggle("aberto");
+      const d = document.createElement("pre"); d.className = "data"; d.textContent = JSON.stringify(e.dados, null, 2);
+      el.lastChild.append(d); el.onclick = () => el.classList.toggle("open");
     }
     return el;
   }
@@ -1548,7 +1548,7 @@ export const PAGE = `<!doctype html>
       $("status").textContent = T("status.live");
     };
     source.onerror = () => {
-      $("status").className = "fora";
+      $("status").className = "offline";
       $("status").textContent = T("status.reconnecting");
       // Some browsers/proxies do not reuse Basic credentials for EventSource.
       // Polling keeps the panel useful even when the stream cannot open.
@@ -1566,13 +1566,13 @@ export const PAGE = `<!doctype html>
   async function listInstallers() {
     const { instaladores } = await (await fetch("/api/instaladores")).json();
     const body = $("list"); body.replaceChildren();
-    if (!instaladores.length) { const td = document.createElement("td"); td.colSpan = 8; td.className = "vazio"; td.textContent = T("installers.empty"); body.append(document.createElement("tr")); body.lastChild.append(td); return; }
+    if (!instaladores.length) { const td = document.createElement("td"); td.colSpan = 8; td.className = "empty"; td.textContent = T("installers.empty"); body.append(document.createElement("tr")); body.lastChild.append(td); return; }
     for (const i of instaladores) {
       const tr = document.createElement("tr");
       const cell = (text, className) => { const td = document.createElement("td"); td.textContent = text; if (className) td.className = className; tr.append(td); };
       cell(i.sistema); cell(i.rotulo); cell(i.versao); cell(i.nome); cell(formatSize(i.tamanho)); cell(i.sha256.slice(0, 12) + "…", "hash"); cell(new Date(i.enviadoEm).toLocaleString(locale()));
       const td = document.createElement("td"); const b = document.createElement("button");
-      b.className = "acao perigo"; b.textContent = T("installers.delete");
+      b.className = "action danger"; b.textContent = T("installers.delete");
       b.onclick = async () => { if (!confirm(T("installers.confirmDelete", { rotulo: i.rotulo, versao: i.versao }))) return; await fetch("/api/instaladores/" + i.id, { method: "DELETE", headers: HEADERS }); listInstallers(); };
       td.append(b); tr.append(td); body.append(tr);
     }
@@ -1611,9 +1611,9 @@ export const PAGE = `<!doctype html>
   const updateRow = (item) => {
     const parts = item.pecas;
     if (!parts) return;
-    parts.linha.className = "fila-item" + (item.status === "enviado" ? " ok" : item.status === "erro" ? " erro" : "");
+    parts.linha.className = "queue-item" + (item.status === "enviado" ? " ok" : item.status === "erro" ? " erro" : "");
     parts.status.textContent = statusOf(item);
-    parts.status.className = "fila-status" + (item.status === "enviado" ? " ok" : item.status === "erro" ? " erro" : "");
+    parts.status.className = "queue-status" + (item.status === "enviado" ? " ok" : item.status === "erro" ? " erro" : "");
     parts.status.title = item.status === "erro" ? (item.erro || "") : "";
     parts.progresso.hidden = item.status !== "enviando";
     parts.progresso.value = item.percentual || 0;
@@ -1641,7 +1641,7 @@ export const PAGE = `<!doctype html>
     for (const item of queue) {
       const linha = document.createElement("div");
       const displayName = document.createElement("div");
-      displayName.className = "fila-nome";
+      displayName.className = "queue-name";
       displayName.textContent = item.file.name;
       const sizeLabel = document.createElement("small");
       sizeLabel.textContent = formatSize(item.file.size);
@@ -1669,10 +1669,10 @@ export const PAGE = `<!doctype html>
       labelField.append(rotulo);
 
       const status = document.createElement("span");
-      status.className = "fila-status";
+      status.className = "queue-status";
       const removeButton = document.createElement("button");
       removeButton.type = "button";
-      removeButton.className = "fila-remover";
+      removeButton.className = "queue-remove";
       removeButton.textContent = "×";
       removeButton.title = T("installers.remove");
       removeButton.setAttribute("aria-label", T("installers.remove"));
@@ -1682,7 +1682,7 @@ export const PAGE = `<!doctype html>
         renderQueue();
       };
       const progress = document.createElement("progress");
-      progress.className = "fila-progresso";
+      progress.className = "queue-progress";
       progress.max = 100;
       progress.value = 0;
 
@@ -1801,14 +1801,14 @@ export const PAGE = `<!doctype html>
     dropZone.addEventListener(kind, (event) => {
       event.preventDefault();
       event.stopPropagation();
-      dropZone.classList.add("arrastando");
+      dropZone.classList.add("dragging");
     });
   for (const kind of ["dragleave", "dragend"])
-    dropZone.addEventListener(kind, () => dropZone.classList.remove("arrastando"));
+    dropZone.addEventListener(kind, () => dropZone.classList.remove("dragging"));
   dropZone.addEventListener("drop", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    dropZone.classList.remove("arrastando");
+    dropZone.classList.remove("dragging");
     if (event.dataTransfer?.files) addFiles(event.dataTransfer.files);
   });
   // A file dropped outside the zone must not navigate away from the panel.
@@ -1837,7 +1837,7 @@ export const PAGE = `<!doctype html>
     if (!banidos.length) {
       const td = document.createElement("td");
       td.colSpan = 6;
-      td.className = "vazio";
+      td.className = "empty";
       td.textContent = T("network.empty");
       body.append(document.createElement("tr"));
       body.lastChild.append(td);
@@ -1853,7 +1853,7 @@ export const PAGE = `<!doctype html>
       cell(new Date(banido.criadoEm).toLocaleString(locale()));
       const td = document.createElement("td");
       const button = document.createElement("button");
-      button.className = "acao perigo";
+      button.className = "action danger";
       button.textContent = T("network.remove");
       button.onclick = async () => {
         const alvo = banido.alvoTipo === "tag" ? "@" + banido.tag : banido.ip;
@@ -1993,7 +1993,7 @@ export const PAGE = `<!doctype html>
     bg.style.backgroundRepeat = "no-repeat";
     bg.style.filter = Number($("te-blur").value) > 0 ? "blur(" + $("te-blur").value + "px)" : "none";
     bg.style.transform = Number($("te-blur").value) > 0 ? "scale(1.04)" : "none";
-    const shade = document.querySelector("#theme-editor-background .tema-preview__shade");
+    const shade = document.querySelector("#theme-editor-background .theme-preview__shade");
     if (shade) shade.style.background = "rgba(0,0,0," + Number($("te-overlay").value) / 100 + ")";
     $("te-preview-panel").style.background = panel;
     $("te-preview-panel").style.color = themeLuminance(panel) > 0.48 ? inkLight : ink;
@@ -2038,15 +2038,15 @@ export const PAGE = `<!doctype html>
     for (const slot of SLOTS) {
       const entrada = themeSounds[slot];
       const row = document.createElement("div");
-      row.className = "tema-som";
+      row.className = "theme-sound";
       const displayName = document.createElement("span");
-      displayName.className = "tema-som__nome";
+      displayName.className = "theme-sound__name";
       displayName.textContent = T("themes.slot." + slot);
       const value = document.createElement("span");
-      value.className = "tema-som__valor";
+      value.className = "theme-sound__value";
       value.textContent = entrada?.file ? entrada.file.name : (entrada ? T("themes.customSound") : T("themes.defaultSound"));
       const ouvir = document.createElement("button");
-      ouvir.type = "button"; ouvir.className = "acao"; ouvir.textContent = T("themes.listen");
+      ouvir.type = "button"; ouvir.className = "action"; ouvir.textContent = T("themes.listen");
       ouvir.disabled = !entrada?.url;
       ouvir.onclick = () => {
         if (!entrada?.url) return;
@@ -2057,7 +2057,7 @@ export const PAGE = `<!doctype html>
         } catch { /* no preview */ }
       };
       const enviar = document.createElement("button");
-      enviar.type = "button"; enviar.className = "acao"; enviar.textContent = T("themes.upload");
+      enviar.type = "button"; enviar.className = "action"; enviar.textContent = T("themes.upload");
       const filePicker = document.createElement("input");
       filePicker.type = "file"; filePicker.hidden = true;
       filePicker.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
@@ -2071,7 +2071,7 @@ export const PAGE = `<!doctype html>
       };
       enviar.onclick = () => filePicker.click();
       const padrao = document.createElement("button");
-      padrao.type = "button"; padrao.className = "acao"; padrao.textContent = T("themes.useDefault");
+      padrao.type = "button"; padrao.className = "action"; padrao.textContent = T("themes.useDefault");
       padrao.disabled = !entrada;
       padrao.onclick = () => {
         const atual = themeSounds[slot];
@@ -2170,21 +2170,21 @@ export const PAGE = `<!doctype html>
   }
   async function listTemas() {
     const reply = await fetch("/api/themes");
-    if (!reply.ok) return themesNotice(T("themes.listFailed"), "error");
+    if (!reply.ok) return themesNotice(T("themes.listFailed"), "erro");
     const payload = await reply.json();
     const body = $("themes-list");
     body.replaceChildren();
     if (!payload.themes.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
-      td.colSpan = 6; td.className = "vazio"; td.textContent = T("themes.empty");
+      td.colSpan = 6; td.className = "empty"; td.textContent = T("themes.empty");
       tr.append(td); body.append(tr); return;
     }
     for (const item of payload.themes) {
       const tr = document.createElement("tr");
       const cell = (text, className) => { const td = document.createElement("td"); td.textContent = text; if (className) td.className = className; tr.append(td); };
       cell(item.name);
-      cell(themeWindow(item), "tema-janela");
+      cell(themeWindow(item), "theme-window");
       const force = document.createElement("input");
       force.type = "checkbox"; force.checked = Boolean(item.forced);
       force.onchange = async () => {
@@ -2208,12 +2208,12 @@ export const PAGE = `<!doctype html>
       cell(String(Object.keys(item.assets || {}).length));
       const td = document.createElement("td");
       const actions = document.createElement("div");
-      actions.className = "barra"; actions.style.margin = "0";
+      actions.className = "bar"; actions.style.margin = "0";
       const editar = document.createElement("button");
-      editar.type = "button"; editar.className = "acao"; editar.textContent = T("themes.edit");
+      editar.type = "button"; editar.className = "action"; editar.textContent = T("themes.edit");
       editar.onclick = () => openEditor(item);
       const duplicar = document.createElement("button");
-      duplicar.type = "button"; duplicar.className = "acao"; duplicar.textContent = T("themes.duplicate");
+      duplicar.type = "button"; duplicar.className = "action"; duplicar.textContent = T("themes.duplicate");
       duplicar.onclick = async () => {
         const reply = await fetch("/api/themes/" + encodeURIComponent(item.id) + "/duplicate", {
           method: "POST",
@@ -2222,13 +2222,13 @@ export const PAGE = `<!doctype html>
         });
         if (!reply.ok) {
           const erro = await reply.json().catch(() => ({}));
-          return themesNotice(erro.erro || T("themes.duplicateFailed"), "error");
+          return themesNotice(erro.erro || T("themes.duplicateFailed"), "erro");
         }
         themesNotice(T("themes.duplicated"), "ok");
         listTemas();
       };
       const excluir = document.createElement("button");
-      excluir.type = "button"; excluir.className = "acao perigo"; excluir.textContent = T("themes.delete");
+      excluir.type = "button"; excluir.className = "action danger"; excluir.textContent = T("themes.delete");
       excluir.onclick = async () => {
         if (!confirm(T("themes.confirmDelete", { name: item.name }))) return;
         await fetch("/api/themes/" + encodeURIComponent(item.id), { method: "DELETE", headers: HEADERS });
@@ -2240,7 +2240,7 @@ export const PAGE = `<!doctype html>
   }
   async function saveEditor() {
     const name = $("te-name").value.trim();
-    if (!name) return themeEditorNotice(T("themes.nameRequired"), "error");
+    if (!name) return themeEditorNotice(T("themes.nameRequired"), "erro");
     const kind = $("te-bg-kind").value;
     const existente = editingTheme?.theme ?? {};
     let background;
@@ -2335,7 +2335,7 @@ export const PAGE = `<!doctype html>
     if (!payload.packs.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
-      td.colSpan = 3; td.className = "vazio"; td.textContent = T("themes.emptyPacks");
+      td.colSpan = 3; td.className = "empty"; td.textContent = T("themes.emptyPacks");
       tr.append(td); body.append(tr); return;
     }
     for (const item of payload.packs) {
@@ -2343,12 +2343,12 @@ export const PAGE = `<!doctype html>
       const name = document.createElement("td"); name.textContent = item.name; tr.append(name);
       const slots = document.createElement("td"); slots.textContent = String(Object.keys(item.slots || {}).length); tr.append(slots);
       const actionsCell = document.createElement("td");
-      const actions = document.createElement("div"); actions.className = "barra"; actions.style.margin = "0";
+      const actions = document.createElement("div"); actions.className = "bar"; actions.style.margin = "0";
       const slot = document.createElement("select");
       for (const value of SLOTS) {
         const option = document.createElement("option"); option.value = value; option.textContent = T("themes.slot." + value); slot.append(option);
       }
-      const enviar = document.createElement("button"); enviar.type = "button"; enviar.className = "acao"; enviar.textContent = T("themes.upload");
+      const enviar = document.createElement("button"); enviar.type = "button"; enviar.className = "action"; enviar.textContent = T("themes.upload");
       const filePicker = document.createElement("input"); filePicker.type = "file"; filePicker.hidden = true;
       filePicker.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
       filePicker.onchange = async () => {
@@ -2364,7 +2364,7 @@ export const PAGE = `<!doctype html>
         themesNotice(T("themes.uploaded"), "ok"); listPacks();
       };
       enviar.onclick = () => filePicker.click();
-      const remove = document.createElement("button"); remove.className = "acao perigo"; remove.textContent = T("themes.delete");
+      const remove = document.createElement("button"); remove.className = "action danger"; remove.textContent = T("themes.delete");
       remove.onclick = async () => {
         if (!confirm(T("themes.packConfirmDelete", { name: item.name }))) return;
         await fetch("/api/themes/packs/" + encodeURIComponent(item.id), { method: "DELETE", headers: HEADERS });
@@ -2442,7 +2442,7 @@ export const PAGE = `<!doctype html>
       const tr = document.createElement("tr");
       const td = document.createElement("td");
       td.colSpan = 8;
-      td.className = "vazio";
+      td.className = "empty";
       td.textContent = T("users.empty");
       tr.append(td);
       body.append(tr);
@@ -2463,7 +2463,7 @@ export const PAGE = `<!doctype html>
       cell(usuario.comSenha ? T("users.yes") : T("users.no"));
       cell(
         usuario.online ? "●" : "—",
-        usuario.online ? "usuario-online" : "usuario-offline",
+        usuario.online ? "user-online" : "user-offline",
       );
       cell(
         usuario.criadaEm
@@ -2472,7 +2472,7 @@ export const PAGE = `<!doctype html>
       );
       const td = document.createElement("td");
       const editar = document.createElement("button");
-      editar.className = "acao";
+      editar.className = "action";
       editar.textContent = T("users.edit");
       editar.onclick = () => abrirUsuario(usuario.id);
       td.append(editar);
@@ -2599,7 +2599,7 @@ export const PAGE = `<!doctype html>
     const corpoTabela = $("bots-list"); corpoTabela.replaceChildren();
     if (!panelBots.length) {
       const tr = document.createElement("tr"); const td = document.createElement("td");
-      td.colSpan = 7; td.className = "vazio"; td.textContent = T("bots.empty");
+      td.colSpan = 7; td.className = "empty"; td.textContent = T("bots.empty");
       tr.append(td); corpoTabela.append(tr); return;
     }
     const botCell = (bot) => {
@@ -2646,7 +2646,7 @@ export const PAGE = `<!doctype html>
       cell(bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString(locale()) : T("bots.never"));
       const td = document.createElement("td");
       const button = (text, className, aoClicar) => {
-        const b = document.createElement("button"); b.className = "acao " + (className || ""); b.textContent = text;
+        const b = document.createElement("button"); b.className = "action " + (className || ""); b.textContent = text;
         b.style.marginRight = "6px"; b.onclick = aoClicar; td.append(b);
       };
       button(T("bots.rotate"), "", async () => {
@@ -2697,7 +2697,7 @@ export const PAGE = `<!doctype html>
     const codigo = document.createElement("code");
     codigo.textContent = token;
     codigo.style.cssText = "display:block;padding:8px;margin:6px 0;background:var(--canvas);border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere";
-    const copiar = document.createElement("button"); copiar.className = "acao"; copiar.textContent = T("bots.copy");
+    const copiar = document.createElement("button"); copiar.className = "action"; copiar.textContent = T("bots.copy");
     copiar.onclick = () => navigator.clipboard.writeText(token).then(() => { copiar.textContent = T("bots.copied"); setTimeout(() => { copiar.textContent = T("bots.copy"); }, 1500); });
     box.append(codigo, copiar);
   }
