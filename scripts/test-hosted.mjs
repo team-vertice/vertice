@@ -91,11 +91,11 @@ app.on("exit", async () => {
   const checks = [
     ["the app uses the configured server", output.includes("using the server")],
     ["no local server was started", !output.includes("[vertice] server at")],
-    ["the page came from the external server", r?.origem === `http://localhost:${port}`],
+    ["the page came from the external server", r?.origin === `http://localhost:${port}`],
     ["authenticated through the external server", r?.authenticated === true],
     ["joined the room", r?.room === "PATIO"],
     ["signaling connected", r?.socketOpen === true],
-    ["capture bridge allowed for this origin", r?.ponteFunciona === true],
+    ["capture bridge allowed for this origin", r?.bridgeWorks === true],
     ["the external server stayed up", aindaNoAr],
   ];
   let failures = 0;

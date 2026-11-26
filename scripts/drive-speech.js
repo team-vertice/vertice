@@ -16,12 +16,20 @@
   ui.clicar("room-PATIO");
   await waitFor(() => state.room);
   await waitFor(() => state.peers.size > 0);
+  // Joining starts the real microphone in parallel. Replacing the capture before that
+  // settles can leave the app with the old stream, and the tone never reaches the chain.
+  await waitFor(() => state.micStream || state.muted);
 
   const fala = await acoes.falarTom(660);
   if (!fala.tocando) return { error: "the microphone did not open" };
 
   const panelOpened = ui.clicar("open-audio-settings");
   await wait(500);
+  // Start at half gain: the chain applies an A/B scale on top of the slider, and the
+  // default 100% would already clip the tone when doubled. Half keeps both windows inside
+  // the linear range and still lets the test prove that the control doubles the signal.
+  ui.definir("microphone-gain", 50);
+  await wait(300);
 
   // ---- sensibilidade ----
   // The threshold is amplitude (0 to 1). With the wrong unit it would become the control
@@ -46,13 +54,16 @@
 
   // ---- microphone gain ----
   // Coordinated with the other side: it measures the quality and the normal volume before
-  // this point, and the doubled volume afterwards.
-  await wait(20000);
-  ui.definir("microphone-gain", 200);
+  // this point, and the doubled volume afterwards. The margin covers the time the voice
+  // channel takes to appear on the other side.
+  await wait(30000);
+  const gainBefore = state.microfone.gain;
+  ui.definir("microphone-gain", 100);
   await wait(800);
   console.error(
     "GANHO " +
       JSON.stringify({
+        previous: gainBefore,
         applied: state.microfone.gain,
         label: ui.texto("gain-value"),
       }),

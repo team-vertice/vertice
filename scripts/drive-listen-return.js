@@ -22,8 +22,36 @@
   r.exclusiveMode = share.audioExcludesSelf;
 
   if (!(await waitFor(() => state.peers.size > 0, 160))) return { ...r, error: "nobody connected" };
-  // waits for the synthetic voice on the other side to start
-  await wait(12000);
+  // The voice channel is the proof that the other side is already producing audio; only
+  // then does it make sense to wait for the measurement windows.
+  const peer = [...state.peers.values()][0];
+  if (
+    !(await waitFor(
+      () => playback.saidas.get(`${peer.id}:voice`)?.gain,
+      160,
+    ))
+  )
+    return { ...r, error: "voice channel did not appear" };
+  // The channel exists as soon as the track is negotiated; the tone only arrives after the
+  // speaker's microphone gate opens. Measuring in between would read silence.
+  const voiceGain = playback.saidas.get(`${peer.id}:voice`).gain;
+  const voiceAnalyser = playback.context.createAnalyser();
+  voiceAnalyser.fftSize = 2048;
+  voiceGain.connect(voiceAnalyser);
+  const voiceSamples = new Float32Array(voiceAnalyser.fftSize);
+  let heardVoice = false;
+  for (let i = 0; i < 80; i += 1) {
+    await wait(250);
+    voiceAnalyser.getFloatTimeDomainData(voiceSamples);
+    if (voiceSamples.some((value) => Math.abs(value) > 0.01)) {
+      heardVoice = true;
+      break;
+    }
+  }
+  voiceGain.disconnect(voiceAnalyser);
+  if (!heardVoice)
+    return { ...r, error: "the other side's voice never arrived" };
+  await wait(1000);
 
   // Without exclusion at the source, mix-minus + gate provide the protection. Measuring before
   // the estimator converges measures its transient, not what the person hears.

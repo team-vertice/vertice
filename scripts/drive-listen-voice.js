@@ -29,7 +29,7 @@
   const lin = (dB) => 10 ** (dB / 20);
 
   // Timeline coordinated with the speaker: it changes the sensitivity around
-  // 2 s and doubles the gain at 20 s, counted from the start of the tone.
+  // 2 s and doubles the gain at 30 s, counted from the start of the tone.
   await wait(5000);
   const windows = [];
   let fundamental = -Infinity, harmonics = -Infinity, noise = -Infinity;
@@ -69,7 +69,7 @@
     while (Date.now() < endTime) {
       await wait(60);
       an.getFloatTimeDomainData(wave);
-      for (const v of wave) maior = Math.max(max, Math.abs(v));
+      for (const v of wave) maior = Math.max(maior, Math.abs(v));
     }
     return Number(maior.toFixed(4));
   };
@@ -77,7 +77,7 @@
   // The speaker adjusts the processing controls around here and, at the end,
   // doubles the microphone gain. The two windows compare before and after.
   const peakWithNormalGain = await peakEvery(6);
-  await wait(10000); // the gain doubles around here
+  await wait(20000); // the gain doubles around here
   const peakWithDoubleGain = await peakEvery(8);
 
   return {

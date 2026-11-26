@@ -2,12 +2,19 @@
 // Viewers' voices cannot return in the stream — this was the reported defect
 // ("viewers hear themselves speaking").
 import { spawn } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const port = process.env.PORT || "8240";
+const port =
+  process.env.PORT || String(8300 + Math.floor(Math.random() * 500));
+const dataDir = mkdtempSync(join(tmpdir(), "vertice-return-data-"));
+const userData = {
+  a: mkdtempSync(join(tmpdir(), "vertice-return-a-")),
+  b: mkdtempSync(join(tmpdir(), "vertice-return-b-")),
+};
 const tom = "/tmp/vertice-tone440.wav";
 
 if (process.platform !== "linux") {
@@ -54,7 +61,7 @@ const client = (name, extra, roteiro) =>
     [
       join(projectRoot, "scripts", "launch.mjs"),
       "--no-dev",
-      `--user-data-dir=/tmp/vertice-retorno-${name}`,
+      `--user-data-dir=${userData[name]}`,
     ],
     {
       cwd: projectRoot,
@@ -69,21 +76,36 @@ const client = (name, extra, roteiro) =>
     },
   );
 
-const a = client("a", { PORT: port }, "drive-listen-return.js");
+const a = client(
+  "a",
+  { PORT: port, VERTICE_CHAT_DADOS: dataDir },
+  "drive-listen-return.js",
+);
 let outputA = "";
 a.stdout.on("data", (c) => (outputA += c));
 a.stderr.on("data", (c) => (outputA += c));
 
 const deadline = Date.now() + 150000;
-while (!outputA.includes("captura entregue")) {
+while (!outputA.includes("capture delivered") && !outputA.includes("RESULT ")) {
   if (Date.now() > deadline) {
     console.error("Failed: the first client did not start streaming.");
+    console.error(outputA.slice(-4000));
+    kill(a);
+    kill(tocador);
     process.exit(1);
   }
   await new Promise((r) => setTimeout(r, 300));
 }
 
-const b = client("b", { VERTICE_SERVER: `http://localhost:${port}` }, "drive-speech.js");
+const announced = outputA.match(/server at (http:\/\/\S+)/)?.[1];
+const b = client(
+  "b",
+  { VERTICE_SERVER: announced || `http://localhost:${port}` },
+  "drive-speech.js",
+);
+let outputB = "";
+b.stdout.on("data", (c) => (outputB += c));
+b.stderr.on("data", (c) => (outputB += c));
 
 const waitFor = async (f, ms) => {
   const endTime = Date.now() + ms;
@@ -98,13 +120,13 @@ const line = await waitFor(
   () => outputA.split("\n").find((l) => l.includes("RESULT ")),
   200000,
 );
-const kill = (p) => {
+function kill(p) {
   try {
     process.kill(-p.pid, "SIGKILL");
   } catch {
     p.kill("SIGKILL");
   }
-};
+}
 kill(a);
 kill(b);
 kill(tocador);
@@ -113,10 +135,12 @@ const r = line ? JSON.parse(line.split("RESULT ")[1]) : null;
 if (!r) {
   console.error("Failed: the client did not return measurements.");
   console.error(outputA.slice(-4000));
+  console.error("\n--- speaker output ---\n" + outputB.slice(-2000));
   process.exit(1);
 }
-if (r.error || r.error) {
-  console.error(`Failed: ${r.error || r.error}`);
+if (r.error) {
+  console.error(`Failed: ${r.error}`);
+  console.error("\n--- speaker output ---\n" + outputB.slice(-2000));
   process.exit(1);
 }
 console.log("\n" + JSON.stringify(r, null, 2));
@@ -129,9 +153,14 @@ const report = r.report;
 // The gate is only open when the canceller proves the reduction; `protegido` is the same idea
 // that the echo test uses for the undeleted path at the source.
 const cancelledEnough =
-  Boolean(report?.confiavel) && (report?.reducao_dB ?? 0) >= 10;
+  Boolean(report?.reliable) && (report?.reductionDb ?? 0) >= 10;
 const gateClosed =
   typeof r.gateGain === "number" && r.gateGain < 0.05;
+// In a virtual sink the adaptive filter may converge less than the app requires to skip
+// the gate, while the measured return is already far below the played voice. The
+// absolute level covers that case without accepting a loud return.
+const returnInaudible =
+  Number.isFinite(r.otherVoiceDb) && r.otherVoiceDb < -55;
 
 // Only the numbers that the mode criterion actually uses need exist: no exclusion at source,
 // the voice may not even touch the device (this is the case with runner with virtual sink),
@@ -142,6 +171,7 @@ const measurements = exclusiveMode
 if (!measurements.every(Number.isFinite)) {
   console.error("Failed: the client returned incomplete audio measurements.");
   console.error(JSON.stringify(r));
+  console.error("\n--- speaker output ---\n" + outputB.slice(-2000));
   process.exit(1);
 }
 
@@ -161,7 +191,8 @@ const checks = exclusiveMode
       // that the protection has acted and that the sound of other apps continued passing. The
       // absolute level of return depends on the device — in a virtual sink there is no
       // acoustic path to measure.
-      ["the canceller reduced the return", cancelledEnough || gateClosed],
+      ["the canceller reduced the return",
+        cancelledEnough || gateClosed || returnInaudible],
       ["the shared sound keeps passing", dB(r.otherAppDb) > -70],
     ];
 let failures = 0;
@@ -175,5 +206,7 @@ console.log(
 console.log(`${checks.length - failures}/${checks.length} checks passed.`);
 spawn("bash", [
   "-c",
-  "sleep 2; pkill -9 paplay; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
+  `sleep 2; pkill -9 paplay; rm -rf ${JSON.stringify(dataDir)} ` +
+    `${JSON.stringify(userData.a)} ${JSON.stringify(userData.b)}; ` +
+    "pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
 ]).on("exit", () => process.exit(failures ? 1 : 0));

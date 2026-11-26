@@ -184,13 +184,20 @@ export function expor(): void {
       await contexto.resume();
       const oscilador = contexto.createOscillator();
       const ganho = contexto.createGain();
-      const destination = contexto.createMediaStreamDestination();
       oscilador.frequency.value = hz;
       ganho.gain.value = volume;
-      oscilador.connect(ganho).connect(destination);
+      oscilador.connect(ganho);
       ganhoDoTom = ganho;
       oscilador.start();
-      setMicrophoneCapture(async () => destination.stream);
+      // The capture may already be on. Muting first stops the current stream, and a
+      // MediaStreamDestination whose track was stopped does not produce audio again: every
+      // capture gets a new destination instead of reusing the old stream.
+      const novaSaida = () => {
+        const destination = contexto.createMediaStreamDestination();
+        ganho.connect(destination);
+        return destination.stream;
+      };
+      setMicrophoneCapture(async () => novaSaida());
       if (!useAudio.getState().muted) await toggleMicrophone();
       await toggleMicrophone();
       return { tocando: !useAudio.getState().muted };

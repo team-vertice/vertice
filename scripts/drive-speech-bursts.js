@@ -11,6 +11,9 @@
   ui.clicar("room-PATIO");
   await waitFor(() => state.room);
   await waitFor(() => state.peers.size > 0);
+  // Joining starts the real microphone in parallel. Replacing the capture before that
+  // settles can leave the app with the old stream, and the tone never reaches the chain.
+  await waitFor(() => state.micStream || state.muted);
 
   const fala = await acoes.falarTom(660, 0);
   if (!fala.tocando) return { error: "the microphone did not open" };

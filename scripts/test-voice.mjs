@@ -95,7 +95,7 @@ if (!r || r.error || !f) {
 
 const checks = [
   ["voice arrives with signal", r.fundamental_dB > -50],
-  ["arrives clean, without audible distortion", r.pureza_dB > 30],
+  ["arrives clean, without audible distortion", r.purityDb > 30],
   ["the background stays well below the voice", r.signalToNoiseDb > 30],
   ["does not cut out: every measured window has sound", r.windowsWithSound === r.totalWindows],
   ["the volume does not oscillate", r.minimumPeak > r.averagePeak * 0.5],
@@ -109,7 +109,8 @@ const checks = [
   ["and voice keeps arriving on the other side", (r.averagePeak ?? 0) > 0.02],
 
   // Microphone gain: changes what OTHERS hear.
-  ["microphone gain is applied in the graph", g?.applied === 2],
+  ["microphone gain is applied in the graph",
+    g?.previous > 0 && Math.abs(g.applied / g.previous - 2) < 0.01],
   ["doubling the gain doubles what arrives on the other side",
     (r.gainRatio ?? 0) > 1.6 && (r.gainRatio ?? 0) < 2.6],
 ];

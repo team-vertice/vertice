@@ -11,10 +11,16 @@
   ui.clicar("room-PATIO");
   await waitFor(() => state.room);
   if (!(await waitFor(() => state.peers.size > 0))) return { error: "nobody connected" };
+  // Stay muted while observing: my own border must never light up.
+  if (!state.muted) {
+    ui.clicar("microphone-button");
+    await waitFor(() => state.muted);
+  }
   const peer = [...state.peers.values()][0];
   const marcado = () =>
-    ui.elemento(`participant-${peer.id}`)?.dataset.falando === "true";
-  const euMarcado = () => ui.elemento("participant-local")?.dataset.falando === "true";
+    ui.elemento(`participant-${peer.id}`)?.dataset.speaking === "true";
+  const euMarcado = () =>
+    ui.elemento("participant-local")?.dataset.speaking === "true";
 
   const r = { peer: peer.name };
   // Before any sound, no one may be marked.
