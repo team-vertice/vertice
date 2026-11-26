@@ -13,36 +13,36 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tolerant=0
 [ "${1:-}" = "--package" ] && tolerant=1
 
-falhar() {
+fail() {
   echo "vertice-helper: $*" >&2
   [ "$tolerant" -eq 1 ] && return 0
   exit 1
 }
 
-tolerar() {
+tolerate() {
   if [ "$tolerant" -eq 1 ]; then "$@" >/dev/null 2>&1 || true; else "$@" || true; fi
 }
 
-[ -x /usr/bin/vertice-helper ] || falhar "/usr/bin/vertice-helper não encontrado"
+[ -x /usr/bin/vertice-helper ] || fail "/usr/bin/vertice-helper not found"
 install -d -m 0755 /etc/vertice
 # The agent reads the port/token before reaching the helper; without the state
 # file the socket-activated service would never start (chicken-and-egg).
-/usr/bin/vertice-helper --init-state >/dev/null || falhar "não foi possível gravar /etc/vertice/helper.json"
+/usr/bin/vertice-helper --init-state >/dev/null || fail "could not write /etc/vertice/helper.json"
 
-tem_systemd=0
+has_systemd=0
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
-  tem_systemd=1
+  has_systemd=1
 fi
 
-if [ "$tem_systemd" -eq 1 ]; then
+if [ "$has_systemd" -eq 1 ]; then
   install -m 0644 "$here/vertice-helper.socket" /usr/lib/systemd/system/vertice-helper.socket ||
-    falhar "não foi possível instalar vertice-helper.socket"
+    fail "could not install vertice-helper.socket"
   install -m 0644 "$here/vertice-helper.service" /usr/lib/systemd/system/vertice-helper.service ||
-    falhar "não foi possível instalar vertice-helper.service"
-  tolerar systemctl daemon-reload
-  tolerar systemctl enable vertice-helper.socket
-  tolerar systemctl restart vertice-helper.socket
-  echo "helper do Vértice registrado no systemd (socket 127.0.0.1:4648)"
+    fail "could not install vertice-helper.service"
+  tolerate systemctl daemon-reload
+  tolerate systemctl enable vertice-helper.socket
+  tolerate systemctl restart vertice-helper.socket
+  echo "Vértice helper registered with systemd (socket 127.0.0.1:4648)"
   exit 0
 fi
 
@@ -63,9 +63,9 @@ depend() {
 }
 EOF
   chmod 0755 /etc/init.d/vertice-helper
-  tolerar rc-update add vertice-helper default
-  tolerar rc-service vertice-helper restart
-  echo "helper do Vértice registrado no OpenRC (127.0.0.1:4648)"
+  tolerate rc-update add vertice-helper default
+  tolerate rc-service vertice-helper restart
+  echo "Vértice helper registered with OpenRC (127.0.0.1:4648)"
   exit 0
 fi
 
@@ -81,8 +81,8 @@ EOF
   elif [ -d /etc/service ]; then
     ln -sfn /etc/sv/vertice-helper /etc/service/vertice-helper
   fi
-  tolerar sv restart vertice-helper
-  echo "helper do Vértice registrado no runit (127.0.0.1:4648)"
+  tolerate sv restart vertice-helper
+  echo "Vértice helper registered with runit (127.0.0.1:4648)"
   exit 0
 fi
 
@@ -118,15 +118,15 @@ case "$1" in
     start-stop-daemon --status --pidfile "$PIDFILE"
     ;;
   *)
-    echo "uso: $0 {start|stop|restart|status}" >&2
+    echo "usage: $0 {start|stop|restart|status}" >&2
     exit 2
     ;;
 esac
 EOF
   chmod 0755 /etc/init.d/vertice-helper
-  tolerar update-rc.d vertice-helper defaults
-  tolerar /etc/init.d/vertice-helper restart
-  echo "helper do Vértice registrado no sysvinit (127.0.0.1:4648)"
+  tolerate update-rc.d vertice-helper defaults
+  tolerate /etc/init.d/vertice-helper restart
+  echo "Vértice helper registered with sysvinit (127.0.0.1:4648)"
   exit 0
 fi
 
@@ -136,8 +136,8 @@ fi
 if command -v nohup >/dev/null 2>&1; then
   pkill -f '/usr/bin/vertice-helper --foreground' 2>/dev/null || true
   nohup /usr/bin/vertice-helper --foreground >/var/log/vertice-helper.log 2>&1 &
-  echo "helper do Vértice iniciado em segundo plano (sem init system; não sobrevive ao reboot)"
+  echo "Vértice helper started in the background (no init system; does not survive a reboot)"
   exit 0
 fi
 
-falhar "nenhum init system compatível encontrado (systemd, OpenRC, runit ou sysvinit)"
+fail "no compatible init system found (systemd, OpenRC, runit or sysvinit)"

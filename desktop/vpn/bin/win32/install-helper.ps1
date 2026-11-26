@@ -30,7 +30,7 @@ function Test-Admin {
 # prompt: the app hides the VPN on Windows ARM64, but a manual run should say
 # why instead of trying to install an x64 driver.
 if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or $env:PROCESSOR_ARCHITEW6432 -eq "ARM64" -or $env:PROCESSOR_IDENTIFIER -match "ARM") {
-    throw "O driver TAP-Windows não tem versão para Windows ARM64; a VPN fica indisponível neste computador. O restante do Vértice funciona normalmente."
+    throw "The TAP-Windows driver has no Windows ARM64 build; the VPN is unavailable on this computer. The rest of Vértice works normally."
 }
 
 if (-not (Test-Admin)) {
@@ -47,7 +47,7 @@ if (-not (Test-Admin)) {
 }
 
 if (-not (Test-Path $Helper)) {
-    throw "vertice-helper.exe não encontrado em $Helper"
+    throw "vertice-helper.exe not found at $Helper"
 }
 
 # The desktop package ships the signed tap-windows6 driver next to this
@@ -88,21 +88,21 @@ $registered = Test-TapDriver
 
 if ($freeAdapter.Count -eq 0 -or -not $registered) {
     if (-not $DriverDir) {
-        throw "Driver TAP-Windows (tap-windows6) não encontrado. Reinstale o Vértice (o pacote traz o driver) ou passe -DriverDir com OemVista.inf e devcon.exe."
+        throw "TAP-Windows driver (tap-windows6) not found. Reinstall Vértice (the package ships the driver) or pass -DriverDir with OemVista.inf and devcon.exe."
     }
     $inf = Join-Path $DriverDir "OemVista.inf"
     $devcon = Join-Path $DriverDir "devcon.exe"
     if (-not (Test-Path $inf) -or -not (Test-Path $devcon)) {
-        throw "DriverDir precisa conter OemVista.inf e devcon.exe: $DriverDir"
+        throw "DriverDir must contain OemVista.inf and devcon.exe: $DriverDir"
     }
-    Write-Host "==> instalando o driver/adaptador tap-windows6"
+    Write-Host "==> installing the tap-windows6 driver/adapter"
     & $devcon install $inf TAP0901
     $code = $LASTEXITCODE
     if ($code -ne 0) {
         if (Test-TapDriver) {
-            Write-Warning "devcon retornou $code, mas o driver tap0901 está registrado; o helper criará o adaptador"
+            Write-Warning "devcon returned $code, but the tap0901 driver is registered; the helper will create the adapter"
         } else {
-            throw "devcon falhou com código $code"
+            throw "devcon failed with code $code"
         }
     }
     Start-Sleep -Seconds 1
@@ -111,7 +111,7 @@ if ($freeAdapter.Count -eq 0 -or -not $registered) {
     if (-not (Get-NetAdapter -IncludeHidden -Name "vertice0" -ErrorAction SilentlyContinue)) {
         # PnP can take a few seconds to expose the new adapter on slow VMs.
         $created = $null
-        for ($tentativa = 0; $tentativa -lt 10 -and -not $created; $tentativa++) {
+        for ($attempt = 0; $tentativa -lt 10 -and -not $created; $tentativa++) {
             $created = Get-NetAdapter -IncludeHidden -ErrorAction SilentlyContinue |
                 Where-Object {
                     $_.InterfaceDescription -like "*TAP-Windows*" -and
@@ -126,10 +126,10 @@ if ($freeAdapter.Count -eq 0 -or -not $registered) {
         }
     }
 } else {
-    Write-Host "==> driver TAP-Windows já instalado (adaptador livre disponível)"
+    Write-Host "==> TAP-Windows driver already installed (free adapter available)"
 }
 
-Write-Host "==> instalando o helper do Vértice em $InstallDir"
+Write-Host "==> installing the Vértice helper in $InstallDir"
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 # Keep the signed driver next to the service. The helper runs as LocalSystem
 # and can recreate/rename a TAP adapter on its own; without this copy it would
@@ -146,7 +146,7 @@ Start-Sleep -Milliseconds 800
 Copy-Item -Force $Helper $target
 
 & $target --install-service
-if ($LASTEXITCODE -ne 0) { throw "falha ao registrar o serviço $ServiceName" }
+if ($LASTEXITCODE -ne 0) { throw "failed to register the $ServiceName service" }
 
 # The binary creates the service as demand-start; the VPN must survive a
 # reboot without the person starting it by hand.
@@ -161,10 +161,10 @@ while ((Get-Date) -lt $deadline) {
 }
 
 if (-not (Get-NetTCPConnection -LocalPort $HelperPort -State Listen -ErrorAction SilentlyContinue)) {
-    throw "o helper não abriu a porta $HelperPort; veja C:\ProgramData\Vertice\helper.log"
+    throw "the helper did not open port $HelperPort; see C:\ProgramData\Vertice\helper.log"
 }
 
 Write-Host ""
-Write-Host "Helper do Vértice instalado (serviço $ServiceName, porta $HelperPort)."
-Write-Host "O adaptador vertice0 foi criado/renomeado (ou será pelo agente na primeira conexão)."
-Write-Host "O helper e o adaptador nuvia0 do cliente Nuuvia não são tocados."
+Write-Host "Vértice helper installed (service $ServiceName, port $HelperPort)."
+Write-Host "The vertice0 adapter was created/renamed (or will be by the agent on the first connection)."
+Write-Host "The Nuuvia client helper and its nuvia0 adapter are left untouched."

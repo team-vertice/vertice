@@ -18,7 +18,7 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   x86_64|amd64) arch=x64 ;;
   *)
-    echo "arquitetura não suportada: $(uname -m) (suportadas: x86_64 e aarch64)" >&2
+    echo "unsupported architecture: $(uname -m) (supported: x86_64 and aarch64)" >&2
     exit 1
     ;;
 esac
@@ -27,13 +27,13 @@ binary="${1:-$here/$arch/vertice-helper}"
 target=/usr/bin/vertice-helper
 
 if [ "$(id -u)" -ne 0 ]; then
-  echo "execute com sudo: sudo $0 ${1:-}" >&2
+  echo "run with sudo: sudo $0 ${1:-}" >&2
   exit 1
 fi
 
 for file in "$binary" "$here/vertice-helper.socket" "$here/vertice-helper.service" "$here/setup-service.sh"; do
   if [ ! -f "$file" ]; then
-    echo "arquivo ausente: $file" >&2
+    echo "missing file: $file" >&2
     exit 1
   fi
 done
