@@ -27,7 +27,7 @@
     transform 0.25s ease,
     visibility 0.25s;
 }
-.chat-drawer.lado-esquerda {
+.chat-drawer.side-esquerda {
   right: auto;
   left: 0;
   border-right: 1px solid var(--line);
@@ -35,22 +35,22 @@
   box-shadow: 18px 0 40px rgba(0, 0, 0, 0.35);
   transform: translateX(-100%);
 }
-.chat-drawer.lado-topo,
-.chat-drawer.lado-baixo {
+.chat-drawer.side-topo,
+.chat-drawer.side-baixo {
   left: 0;
   right: 0;
   width: auto;
   height: var(--chat-altura);
   border-left: 0;
 }
-.chat-drawer.lado-topo {
+.chat-drawer.side-topo {
   top: var(--topo-da-janela);
   bottom: auto;
   border-bottom: 1px solid var(--line);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   transform: translateY(-100%);
 }
-.chat-drawer.lado-baixo {
+.chat-drawer.side-baixo {
   top: auto;
   bottom: 0;
   border-top: 1px solid var(--line);
@@ -124,10 +124,10 @@ body.chat-open.chat-side-baixo .app-shell {
   padding-bottom: var(--chat-altura);
 }
 @media (max-width: 600px) {
-  .chat-fab.lado-direita {
+  .chat-fab.side-direita {
     right: 16px;
   }
-  .chat-fab.lado-esquerda {
+  .chat-fab.side-esquerda {
     left: 16px;
   }
 }
@@ -192,7 +192,7 @@ body.layout-mobile.chat-open .app-shell {
 }
 
 /* Keep the mobile top bar (and its action) visible above the side drawer. */
-body.layout-mobile .chat-drawer.lado-esquerda,
-body.layout-mobile .chat-drawer.lado-direita {
+body.layout-mobile .chat-drawer.side-esquerda,
+body.layout-mobile .chat-drawer.side-direita {
   top: calc(var(--topo-da-janela) + 60px);
 }

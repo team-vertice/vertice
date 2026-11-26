@@ -22,16 +22,16 @@
   touch-action: none;
   cursor: grab;
 }
-.chat-fab.lado-direita {
+.chat-fab.side-direita {
   right: 24px;
 }
-.chat-fab.lado-esquerda {
+.chat-fab.side-esquerda {
   left: 24px;
 }
-.chat-fab.lado-topo {
+.chat-fab.side-topo {
   top: calc(16px + var(--topo-da-janela));
 }
-.chat-fab.lado-baixo {
+.chat-fab.side-baixo {
   bottom: 16px;
 }
 .chat-fab:hover {

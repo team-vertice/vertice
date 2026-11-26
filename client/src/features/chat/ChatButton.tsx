@@ -37,7 +37,7 @@ export function ChatButton() {
   return (
     <button
       type="button"
-      className={`chat-fab lado-${side}${open ? " is-open" : ""}${drag.dragging ? " is-dragging" : ""}`}
+      className={`chat-fab side-${side}${open ? " is-open" : ""}${drag.dragging ? " is-dragging" : ""}`}
       style={style}
       aria-label={open ? t("chat.fab.close") : t("chat.fab.open")}
       aria-pressed={open}

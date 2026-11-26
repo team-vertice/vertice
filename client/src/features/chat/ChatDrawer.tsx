@@ -76,7 +76,7 @@ export function ChatDrawer({ detached = false }: { detached?: boolean }) {
   return (
     <aside
       ref={drawer}
-      className={`chat-drawer ${detached ? "is-detached" : `lado-${side}`}${open ? " is-open" : ""}${dragging ? " is-dropping" : ""}`}
+      className={`chat-drawer ${detached ? "is-detached" : `side-${side}`}${open ? " is-open" : ""}${dragging ? " is-dropping" : ""}`}
       aria-label={t("chat.drawer.aria")}
       aria-hidden={!open}
       data-testid="gaveta-do-chat"

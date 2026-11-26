@@ -408,7 +408,7 @@ describe("drag the chat button", () => {
     const botao = screen.getByTestId("botao-chat");
     drag(botao, ate);
     expect(useChat.getState()).toMatchObject({ lado, posicao, open: false });
-    expect(botao).toHaveClass(`lado-${lado}`);
+    expect(botao).toHaveClass(`side-${lado}`);
   });
 
   it("dropped outside the window, highlights the chat instead of switching sides", () => {
@@ -432,6 +432,6 @@ describe("drag the chat button", () => {
     useChat.getState().position(lado, 0.5);
     useChat.getState().openChat();
     render(<ChatDrawer />);
-    expect(screen.getByTestId("gaveta-do-chat")).toHaveClass(`lado-${lado}`);
+    expect(screen.getByTestId("gaveta-do-chat")).toHaveClass(`side-${lado}`);
   });
 });
