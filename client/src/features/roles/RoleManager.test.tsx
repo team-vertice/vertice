@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useRoles } from "@/stores/roles";
 import { useCall } from "@/stores/call";
 import type { Profile } from "@/types/roles";
-import { GerenciadorDeCargos } from "./RoleManager";
+import { RoleManager } from "./RoleManager";
 
 vi.mock("@/lib/roles/client", () => ({
   listRoles: vi.fn(),
@@ -56,7 +56,7 @@ const member = {
   system: true,
 };
 
-describe("GerenciadorDeCargos", () => {
+describe("RoleManager", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useRoles.getState().clear();
@@ -74,7 +74,7 @@ describe("GerenciadorDeCargos", () => {
   });
 
   it("shows the Owner and creates a new role", async () => {
-    render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
+    render(<RoleManager open onClose={() => {}} />);
     expect(screen.getByTestId("modal-cargos")).toBeInTheDocument();
     expect(screen.getByText("Dono")).toBeInTheDocument();
 
@@ -90,7 +90,7 @@ describe("GerenciadorDeCargos", () => {
 
   it("those who don't manage roles don't open the screen", () => {
     useCall.setState({ profile: perfilMembro });
-    render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
+    render(<RoleManager open onClose={() => {}} />);
     expect(screen.queryByTestId("modal-cargos")).not.toBeInTheDocument();
   });
 
@@ -99,13 +99,13 @@ describe("GerenciadorDeCargos", () => {
       profile: { ...perfilDono, owner: false, permissions: ["gerenciar_cargos"] },
     });
     useRoles.setState({ myMaxRole: 80 });
-    render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
+    render(<RoleManager open onClose={() => {}} />);
     expect(screen.getByTestId("cargo-sem-permissao")).toBeInTheDocument();
     expect(screen.getByTestId("cargo-nome")).toBeDisabled();
   });
 
   it("the Members tab asks for the list when opening", async () => {
-    render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
+    render(<RoleManager open onClose={() => {}} />);
     await userEvent.click(screen.getByTestId("aba-membros"));
     expect(runtime.listMembers).toHaveBeenCalled();
   });

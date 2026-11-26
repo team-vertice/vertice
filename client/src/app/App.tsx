@@ -29,7 +29,7 @@ import { Sidebar } from "@/features/rooms/Sidebar";
 import { CreateRoomModal } from "@/features/rooms/CreateRoomModal";
 import { RoomPermissionsModal } from "@/features/rooms/RoomPermissionsModal";
 import { RoomPasswordModal } from "@/features/rooms/RoomPasswordModal";
-import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
+import { RoleManager } from "@/features/roles/RoleManager";
 import { AppNotice } from "@/features/downloads/AppNotice";
 import { ModerationMenu } from "@/features/moderation/ModerationMenu";
 import { UserCard } from "@/features/profile/UserCard";
@@ -582,9 +582,9 @@ export function App() {
           }}
         />
       )}
-      <GerenciadorDeCargos
-        aberto={cargosAbertos}
-        aoFechar={() => setCargosAbertos(false)}
+      <RoleManager
+        open={cargosAbertos}
+        onClose={() => setCargosAbertos(false)}
       />
       <ScreenSelector />
       <CreateRoomModal

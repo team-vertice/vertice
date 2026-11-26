@@ -30,64 +30,64 @@ import {
 
 const OWNER = { color: "#f0c674" };
 
-interface EditorProps {
-  cargo: Role | null;
-  novo: boolean;
-  perfil: Profile;
-  meuCargoMaximo: number;
-  salvando: boolean;
-  aoSalvar: (data: {
+interface RoleEditorProps {
+  role: Role | null;
+  isNew: boolean;
+  profile: Profile;
+  myMaxRole: number;
+  saving: boolean;
+  onSave: (data: {
     name: string;
     color: string;
     permissions: Permission[];
   }) => void;
-  aoApagar: () => void;
+  onDelete: () => void;
 }
 
-function EditorDeCargo({
-  cargo,
-  novo: newValue,
-  perfil,
-  meuCargoMaximo,
-  salvando,
-  aoSalvar,
-  aoApagar,
-}: EditorProps) {
+function RoleEditor({
+  role,
+  isNew: isNew,
+  profile,
+  myMaxRole,
+  saving,
+  onSave,
+  onDelete,
+}: RoleEditorProps) {
   const { t } = useTranslation();
-  const [name, setNome] = useState(cargo?.name ?? "");
-  const [cor, setCor] = useState(cargo?.color ?? ROLE_COLORS[0]);
-  const [permissoes, setPermissoes] = useState<Permission[]>(
-    cargo?.permissions ?? [],
+  const [name, setName] = useState(role?.name ?? "");
+  const [color, setColor] = useState(role?.color ?? ROLE_COLORS[0]);
+  const [permissions, setPermissions] = useState<Permission[]>(
+    role?.permissions ?? [],
   );
-  const [confirmando, setConfirmando] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
-  const temPermissaoCargos =
-    perfil.owner || perfil.permissions.includes("gerenciar_cargos");
-  const podeGerir =
-    temPermissaoCargos &&
-    (perfil.owner || (cargo ? Number(cargo.position) < meuCargoMaximo : true));
-  const podeApagar = Boolean(cargo && !cargo.system && podeGerir);
-  const semNome = name.trim().length === 0;
+  const canManageRoles =
+    profile.owner || profile.permissions.includes("gerenciar_cargos");
+  const canEdit =
+    canManageRoles &&
+    (profile.owner || (role ? Number(role.position) < myMaxRole : true));
+  const canDelete = Boolean(role && !role.system && canEdit);
+  const missingName = name.trim().length === 0;
 
-  const alternarPermissao = (key: Permission, ativo: boolean) =>
-    setPermissoes((atuais) =>
+  const togglePermission = (key: Permission, ativo: boolean) =>
+    setPermissions((current) =>
       ativo
-        ? [...new Set([...atuais, key])]
-        : atuais.filter((item) => item !== key),
+        ? [...new Set([...current, key])]
+        : current.filter((item) => item !== key),
     );
 
-  const permitidaParaMim = (key: Permission) =>
-    perfil.owner || perfil.permissions.includes(key);
+  const allowedForMe = (key: Permission) =>
+    profile.owner || profile.permissions.includes(key);
 
   return (
     <section className="cargos__editor" aria-label={t("roles.editorAria")}>
       <span className="eyebrow">
-        {newValue ? t("roles.newEyebrow") : t("roles.editingEyebrow")}
+        {isNew ? t("roles.newEyebrow") : t("roles.editingEyebrow")}
       </span>
       <h3>
-        {newValue ? t("roles.newTitle") : (cargo?.name ?? t("roles.defaultTitle"))}
+        {isNew ? t("roles.newTitle") : (role?.name ?? t("roles.defaultTitle"))}
       </h3>
-      {!podeGerir && (
+      {!canEdit && (
         <p className="panel-note" data-testid="cargo-sem-permissao">
           {t("roles.cannotEdit")}
         </p>
@@ -98,9 +98,9 @@ function EditorDeCargo({
         id="cargoNome"
         maxLength={32}
         value={name}
-        disabled={!podeGerir}
+        disabled={!canEdit}
         data-testid="cargo-nome"
-        onChange={(event) => setNome(event.target.value)}
+        onChange={(event) => setName(event.target.value)}
       />
 
       <span className="cargos__rotulo">{t("roles.color")}</span>
@@ -109,40 +109,40 @@ function EditorDeCargo({
         role="group"
         aria-label={t("roles.colorAria")}
       >
-        {ROLE_COLORS.map((opcao) => (
+        {ROLE_COLORS.map((option) => (
           <button
-            key={opcao}
+            key={option}
             type="button"
-            className={`cargos__cor${cor === opcao ? " is-ativa" : ""}`}
-            style={{ backgroundColor: opcao }}
-            aria-label={t("roles.colorOption", { cor: opcao })}
-            aria-pressed={cor === opcao}
-            disabled={!podeGerir}
-            data-testid={`cargo-cor-${opcao}`}
-            onClick={() => setCor(opcao)}
+            className={`cargos__cor${color === option ? " is-ativa" : ""}`}
+            style={{ backgroundColor: option }}
+            aria-label={t("roles.colorOption", { color: option })}
+            aria-pressed={color === option}
+            disabled={!canEdit}
+            data-testid={`cargo-cor-${option}`}
+            onClick={() => setColor(option)}
           />
         ))}
         <input
           type="color"
           className="cargos__cor-livre"
           aria-label={t("roles.otherColor")}
-          value={cor}
-          disabled={!podeGerir}
-          onChange={(event) => setCor(event.target.value)}
+          value={color}
+          disabled={!canEdit}
+          onChange={(event) => setColor(event.target.value)}
         />
       </div>
 
-      <fieldset className="permissoes" disabled={!podeGerir}>
+      <fieldset className="permissoes" disabled={!canEdit}>
         <legend>{t("roles.permissions")}</legend>
         {PERMISSION_CATALOG.map((item) => (
           <label className="interruptor" key={item.key}>
             <input
               type="checkbox"
-              checked={permissoes.includes(item.key)}
-              disabled={!podeGerir || !permitidaParaMim(item.key)}
+              checked={permissions.includes(item.key)}
+              disabled={!canEdit || !allowedForMe(item.key)}
               data-testid={`permissao-${item.key}`}
               onChange={(event) =>
-                alternarPermissao(item.key, event.target.checked)
+                togglePermission(item.key, event.target.checked)
               }
             />
             <span className="interruptor__texto">
@@ -159,31 +159,31 @@ function EditorDeCargo({
         <button
           type="button"
           className="primary-button"
-          disabled={!podeGerir || semNome || salvando}
+          disabled={!canEdit || missingName || saving}
           data-testid="cargo-salvar"
-          onClick={() => aoSalvar({ name: name.trim(), color: cor, permissions: permissoes })}
+          onClick={() => onSave({ name: name.trim(), color: color, permissions: permissions })}
         >
-          {salvando
+          {saving
             ? t("roles.saving")
-            : newValue
+            : isNew
               ? t("roles.create")
               : t("roles.saveChanges")}
         </button>
-        {podeApagar &&
-          (confirmando ? (
+        {canDelete &&
+          (confirming ? (
             <span className="cargos__confirmar">
               <button
                 type="button"
                 className="secondary-button perigo"
                 data-testid="cargo-deleteMessage-confirmar"
-                onClick={aoApagar}
+                onClick={onDelete}
               >
                 {t("roles.deleteForever")}
               </button>
               <button
                 type="button"
                 className="link-button"
-                onClick={() => setConfirmando(false)}
+                onClick={() => setConfirming(false)}
               >
                 {t("common.cancel")}
               </button>
@@ -193,58 +193,58 @@ function EditorDeCargo({
               type="button"
               className="secondary-button perigo"
               data-testid="cargo-deleteMessage"
-              onClick={() => setConfirmando(true)}
+              onClick={() => setConfirming(true)}
             >
               {t("roles.delete")}
             </button>
           ))}
       </div>
-      {cargo?.system && (
+      {role?.system && (
         <p className="modal-hint">{t("roles.systemHint")}</p>
       )}
     </section>
   );
 }
 
-interface ListaProps {
-  cargos: Role[];
-  membros: ServerMember[];
-  selecionadoId: string | null;
-  meuCargoMaximo: number;
-  dono: boolean;
-  podeCriar: boolean;
-  aoSelecionar: (id: string) => void;
-  aoNovo: () => void;
-  aoMover: (id: string, direcao: -1 | 1) => void;
+interface RoleListProps {
+  roles: Role[];
+  members: ServerMember[];
+  selectedId: string | null;
+  myMaxRole: number;
+  owner: boolean;
+  canCreate: boolean;
+  onSelect: (id: string) => void;
+  onNew: () => void;
+  onMove: (id: string, direction: -1 | 1) => void;
 }
 
-function ListaDeCargos({
-  cargos,
-  membros,
-  selecionadoId,
-  meuCargoMaximo,
-  dono: owner,
-  podeCriar,
-  aoSelecionar,
-  aoNovo,
-  aoMover,
-}: ListaProps) {
+function RoleList({
+  roles,
+  members,
+  selectedId,
+  myMaxRole,
+  owner: owner,
+  canCreate,
+  onSelect,
+  onNew,
+  onMove,
+}: RoleListProps) {
   const { t } = useTranslation();
-  const contagem = (id: string) =>
-    membros.filter((member) => member.roles.some((c) => c.id === id)).length;
-  const gerivel = (role: Role) => owner || Number(role.position) < meuCargoMaximo;
-  const geriveis = cargos.filter(gerivel);
+  const count = (id: string) =>
+    members.filter((member) => member.roles.some((c) => c.id === id)).length;
+  const manageable = (role: Role) => owner || Number(role.position) < myMaxRole;
+  const manageableRoles = roles.filter(manageable);
 
   return (
     <aside className="cargos__lista" aria-label={t("roles.listAria")}>
       <div className="cargos__lista-topo">
         <span className="cargos__rotulo">{t("roles.tabRoles")}</span>
-        {podeCriar && (
+        {canCreate && (
           <button
             type="button"
             className="link-button"
             data-testid="cargo-novo"
-            onClick={aoNovo}
+            onClick={onNew}
           >
             {t("roles.new")}
           </button>
@@ -263,21 +263,21 @@ function ListaDeCargos({
           </span>
         </li>
 
-        {cargos.map((role) => {
-          const indice = geriveis.findIndex((item) => item.id === role.id);
-          const podeSubir = indice > 0;
-          const podeDescer = indice >= 0 && indice < geriveis.length - 1;
+        {roles.map((role) => {
+          const index = manageableRoles.findIndex((item) => item.id === role.id);
+          const canMoveUp = index > 0;
+          const canMoveDown = index >= 0 && index < manageableRoles.length - 1;
           return (
             <li
               key={role.id}
-              className={`cargo${role.id === selecionadoId ? " is-selecionado" : ""}`}
+              className={`cargo${role.id === selectedId ? " is-selecionado" : ""}`}
               data-testid={`cargo-${role.id}`}
             >
               <button
                 type="button"
                 className="cargo__corpo"
-                aria-pressed={role.id === selecionadoId}
-                onClick={() => aoSelecionar(role.id)}
+                aria-pressed={role.id === selectedId}
+                onClick={() => onSelect(role.id)}
               >
                 <span
                   className="cargo__cor"
@@ -287,7 +287,7 @@ function ListaDeCargos({
                 <span className="cargo__nome">
                   <b>{roleDisplayName(role, t)}</b>
                   <small>
-                    {t("roles.member", { count: contagem(role.id) })}
+                    {t("roles.member", { count: count(role.id) })}
                   </small>
                 </span>
               </button>
@@ -295,20 +295,20 @@ function ListaDeCargos({
                 <button
                   type="button"
                   className="cargo__mover"
-                  aria-label={t("roles.moveUp", { nome: roleDisplayName(role, t) })}
-                  disabled={!podeCriar || !podeSubir}
+                  aria-label={t("roles.moveUp", { name: roleDisplayName(role, t) })}
+                  disabled={!canCreate || !canMoveUp}
                   data-testid={`cargo-subir-${role.id}`}
-                  onClick={() => aoMover(role.id, -1)}
+                  onClick={() => onMove(role.id, -1)}
                 >
                   ↑
                 </button>
                 <button
                   type="button"
                   className="cargo__mover"
-                  aria-label={t("roles.moveDown", { nome: roleDisplayName(role, t) })}
-                  disabled={!podeCriar || !podeDescer}
+                  aria-label={t("roles.moveDown", { name: roleDisplayName(role, t) })}
+                  disabled={!canCreate || !canMoveDown}
                   data-testid={`cargo-descer-${role.id}`}
-                  onClick={() => aoMover(role.id, 1)}
+                  onClick={() => onMove(role.id, 1)}
                 >
                   ↓
                 </button>
@@ -324,69 +324,69 @@ function ListaDeCargos({
 }
 
 
-interface MembrosProps {
-  membros: ServerMember[];
-  cargos: Role[];
-  perfil: Profile;
-  meuCargoMaximo: number;
-  salvando: boolean;
+interface MembersProps {
+  members: ServerMember[];
+  roles: Role[];
+  profile: Profile;
+  myMaxRole: number;
+  saving: boolean;
 }
 
-function MembrosDoServidor({
-  membros,
-  cargos,
-  perfil,
-  meuCargoMaximo,
-  salvando,
-}: MembrosProps) {
+function ServerMembers({
+  members,
+  roles,
+  profile,
+  myMaxRole,
+  saving,
+}: MembersProps) {
   const { t } = useTranslation();
-  const [busca, setBusca] = useState("");
-  const [aberto, setAberto] = useState<string | null>(null);
-  const termo = busca.trim().toLowerCase();
-  const list = useMemo(
+  const [search, setSearch] = useState("");
+  const [expandedMember, setExpandedMember] = useState<string | null>(null);
+  const term = search.trim().toLowerCase();
+  const filtered = useMemo(
     () =>
-      membros.filter((member) =>
+      members.filter((member) =>
         `${member.displayName ?? ""} ${member.userName} ${member.email ?? ""}`
           .toLowerCase()
-          .includes(termo),
+          .includes(term),
       ),
-    [membros, termo],
+    [members, term],
   );
 
-  const podeGerirCargo = (role: Role) =>
-    perfil.owner || Number(role.position) < meuCargoMaximo;
-  const podeAtribuir = canInProfile(perfil, "gerenciar_membros");
-  const podeGerirMembro = (member: ServerMember) =>
-    podeAtribuir &&
+  const canManageRole = (role: Role) =>
+    profile.owner || Number(role.position) < myMaxRole;
+  const canAssign = canInProfile(profile, "gerenciar_membros");
+  const canManageMember = (member: ServerMember) =>
+    canAssign &&
     !member.owner &&
-    (perfil.owner ||
+    (profile.owner ||
       Math.max(0, ...member.roles.map((role) => Number(role.position))) <
-        meuCargoMaximo);
+        myMaxRole);
 
   return (
     <aside className="cargos__membros" aria-label={t("roles.membersAria")}>
       <div className="cargos__lista-topo">
         <span className="cargos__rotulo">{t("roles.members")}</span>
-        <span className="cargo__contagem">{list.length}</span>
+        <span className="cargo__contagem">{filtered.length}</span>
       </div>
       <input
         type="search"
         placeholder={t("roles.searchPlaceholder")}
         aria-label={t("roles.searchAria")}
-        value={busca}
+        value={search}
         data-testid="membro-busca"
-        onChange={(event) => setBusca(event.target.value)}
+        onChange={(event) => setSearch(event.target.value)}
       />
 
-      {list.length === 0 ? (
+      {filtered.length === 0 ? (
         <p className="panel-note">{t("roles.noMembers")}</p>
       ) : (
         <ul className="membros" role="list">
-          {list.map((member) => {
-            const gerivel = podeGerirMembro(member);
-            const expandido = aberto === member.accountId;
-            const nome = member.displayName?.trim() || member.userName;
-            const cor = [...member.accountId].reduce(
+          {filtered.map((member) => {
+            const manageable = canManageMember(member);
+            const expanded = expandedMember === member.accountId;
+            const name = member.displayName?.trim() || member.userName;
+            const color = [...member.accountId].reduce(
               (total, letra) => total + letra.charCodeAt(0),
               0,
             );
@@ -399,20 +399,20 @@ function MembrosDoServidor({
                 <button
                   type="button"
                   className="membro__linha"
-                  aria-expanded={expandido}
-                  disabled={!gerivel}
+                  aria-expanded={expanded}
+                  disabled={!manageable}
                   onClick={() =>
-                    setAberto(expandido ? null : member.accountId)
+                    setExpandedMember(expanded ? null : member.accountId)
                   }
                 >
                   <UserAvatar
-                    name={nome}
+                    name={name}
                     avatar={member.avatar}
                     avatarMime={member.avatarMime}
-                    colorIndex={cor}
+                    colorIndex={color}
                   />
                   <span className="membro__nome">
-                    <b>{nome}</b>
+                    <b>{name}</b>
                     {member.displayName?.trim() &&
                       member.displayName.trim() !== member.userName && (
                         <span className="membro__usuario">
@@ -430,22 +430,22 @@ function MembrosDoServidor({
                     </small>
                   </span>
                   <span className="membro__seta" aria-hidden="true">
-                    {gerivel ? (expandido ? "▾" : "▸") : "—"}
+                    {manageable ? (expanded ? "▾" : "▸") : "—"}
                   </span>
                 </button>
 
-                {expandido && gerivel && (
+                {expanded && manageable && (
                   <ul className="membro__cargos" role="list">
-                    {cargos.map((role) => {
-                      const has = member.roles.some((c) => c.id === role.id);
-                      const gerivelCargo = podeGerirCargo(role);
+                    {roles.map((role) => {
+                      const hasRole = member.roles.some((c) => c.id === role.id);
+                      const manageableRole = canManageRole(role);
                       return (
                         <li key={role.id}>
                           <label className="membro__cargo">
                             <input
                               type="checkbox"
-                              checked={has}
-                              disabled={!podeAtribuir || !gerivelCargo || salvando}
+                              checked={hasRole}
+                              disabled={!canAssign || !manageableRole || saving}
                               data-testid={`membro-${member.accountId}-${role.id}`}
                               onChange={(event) =>
                                 event.target.checked
@@ -459,7 +459,7 @@ function MembrosDoServidor({
                               aria-hidden="true"
                             />
                             <span>{roleDisplayName(role, t)}</span>
-                            {!gerivelCargo && (
+                            {!manageableRole && (
                               <small className="membro__acima">
                                 {t("roles.aboveYou")}
                               </small>
@@ -476,7 +476,7 @@ function MembrosDoServidor({
         </ul>
       )}
       <p className="modal-hint">
-        {podeAtribuir ? t("roles.assignHint") : t("roles.readOnlyHint")}
+        {canAssign ? t("roles.assignHint") : t("roles.readOnlyHint")}
       </p>
     </aside>
   );
@@ -484,72 +484,72 @@ function MembrosDoServidor({
 
 
 interface Props {
-  aberto: boolean;
-  aoFechar: () => void;
+  open: boolean;
+  onClose: () => void;
 }
 
-export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
+export function RoleManager({ open, onClose }: Props) {
   const { t } = useTranslation();
-  const perfil = useCall((state) => state.profile);
-  const modo = useCall((state) => state.mode);
+  const profile = useCall((state) => state.profile);
+  const mode = useCall((state) => state.mode);
   const {
-    roles: cargos,
-    members: membros,
-    myMaxRole: meuCargoMaximo,
-    selectedId: selecionadoId,
-    loading: carregando,
-    saving: salvando,
-    error: failure,
+    roles: roles,
+    members: members,
+    myMaxRole: myMaxRole,
+    selectedId: selectedId,
+    loading: loading,
+    saving: saving,
+    error: error,
   } = useRoles();
-  const [aba, setAba] = useState<"cargos" | "membros">("cargos");
-  const [criando, setCriando] = useState(false);
+  const [tab, setTab] = useState<"roles" | "members">("roles");
+  const [creating, setCreating] = useState(false);
 
-  const gerenciaCargos = canInProfile(perfil, "gerenciar_cargos");
-  const gerenciaMembros = canInProfile(perfil, "gerenciar_membros");
-  const selecionado = cargos.find((role) => role.id === selecionadoId) ?? null;
+  const managesRoles = canInProfile(profile, "gerenciar_cargos");
+  const managesMembers = canInProfile(profile, "gerenciar_membros");
+  const selected = roles.find((role) => role.id === selectedId) ?? null;
 
   useEffect(() => {
-    if (!aberto || modo !== "servidor") return;
-    setCriando(false);
-    if (!gerenciaCargos && !gerenciaMembros) return;
+    if (!open || mode !== "servidor") return;
+    setCreating(false);
+    if (!managesRoles && !managesMembers) return;
     listRoles();
     // The list of members feeds the role count and the Members tab; who
     // You only manage roles and see it in read mode.
     listMembers();
-  }, [aberto, modo, gerenciaCargos, gerenciaMembros]);
+  }, [open, mode, managesRoles, managesMembers]);
 
-  if (!aberto || modo !== "servidor" || !perfil) return null;
-  if (!gerenciaCargos && !gerenciaMembros) return null;
+  if (!open || mode !== "servidor" || !profile) return null;
+  if (!managesRoles && !managesMembers) return null;
 
   const save = (data: {
     name: string;
     color: string;
     permissions: Permission[];
   }) => {
-    if (criando || !selecionado) {
+    if (creating || !selected) {
       createRole(data.name, data.color, data.permissions);
-      setCriando(false);
+      setCreating(false);
       return;
     }
-    editRole(selecionado.id, {
+    editRole(selected.id, {
       name: data.name,
       color: data.color,
       permissions: data.permissions,
     });
   };
 
-  const move = (id: string, direcao: -1 | 1) => {
-    const geriveis = cargos.filter(
-      (role) => perfil.owner || Number(role.position) < meuCargoMaximo,
+  const move = (id: string, direction: -1 | 1) => {
+    const manageableRoles = roles.filter(
+      (role) => profile.owner || Number(role.position) < myMaxRole,
     );
-    const indice = geriveis.findIndex((role) => role.id === id);
-    const alvo = indice + direcao;
-    if (indice < 0 || alvo < 0 || alvo >= geriveis.length) return;
-    const ordenados = [...geriveis];
-    const [movido] = ordenados.splice(indice, 1);
-    if (!movido) return;
-    ordenados.splice(alvo, 0, movido);
-    reorderRoles(ordenados.map((role) => role.id));
+    const index = manageableRoles.findIndex((role) => role.id === id);
+    const targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= manageableRoles.length) return;
+    const ordered = [...manageableRoles];
+    const [moved] = ordered.splice(index, 1);
+    if (!moved) return;
+    ordered.splice(targetIndex, 0, moved);
+    reorderRoles(ordered.map((role) => role.id));
   };
 
   return (
@@ -558,7 +558,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
       eyebrow={t("roles.eyebrow")}
       description={t("roles.description")}
       open
-      onClose={aoFechar}
+      onClose={onClose}
       testId="modal-cargos"
       className="modal--cargos"
     >
@@ -571,22 +571,22 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
           <button
             type="button"
             role="tab"
-            aria-selected={aba === "cargos"}
-            className={aba === "cargos" ? "is-ativa" : ""}
+            aria-selected={tab === "roles"}
+            className={tab === "roles" ? "is-ativa" : ""}
             data-testid="aba-cargos"
-            onClick={() => setAba("cargos")}
+            onClick={() => setTab("roles")}
           >
             {t("roles.tabRoles")}
           </button>
           <button
             type="button"
             role="tab"
-            aria-selected={aba === "membros"}
-            className={aba === "membros" ? "is-ativa" : ""}
-            disabled={!gerenciaMembros && !gerenciaCargos}
+            aria-selected={tab === "members"}
+            className={tab === "members" ? "is-ativa" : ""}
+            disabled={!managesMembers && !managesRoles}
             data-testid="aba-membros"
             onClick={() => {
-              setAba("membros");
+              setTab("members");
               listMembers();
             }}
           >
@@ -594,46 +594,46 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
           </button>
         </div>
 
-        {failure && (
+        {error && (
           <p className="cargos__erro" role="alert" data-testid="cargos-erro">
-            {failure}
+            {error}
           </p>
         )}
 
-        {carregando && cargos.length === 0 ? (
+        {loading && roles.length === 0 ? (
           <p className="panel-note" data-testid="cargos-carregando">
             {t("roles.loading")}
           </p>
-        ) : aba === "cargos" ? (
+        ) : tab === "roles" ? (
           <div className="cargos__grade">
-            <ListaDeCargos
-              cargos={cargos}
-              membros={membros}
-              selecionadoId={selecionadoId}
-              meuCargoMaximo={meuCargoMaximo}
-              dono={perfil.owner}
-              podeCriar={gerenciaCargos}
-              aoSelecionar={(id) => {
-                setCriando(false);
+            <RoleList
+              roles={roles}
+              members={members}
+              selectedId={selectedId}
+              myMaxRole={myMaxRole}
+              owner={profile.owner}
+              canCreate={managesRoles}
+              onSelect={(id) => {
+                setCreating(false);
                 useRoles.getState().select(id);
               }}
-              aoNovo={() => {
-                setCriando(true);
+              onNew={() => {
+                setCreating(true);
                 useRoles.getState().select(null);
               }}
-              aoMover={move}
+              onMove={move}
             />
-            {criando || selecionado ? (
-              <EditorDeCargo
-                key={criando ? "novo" : (selecionado?.id ?? "vazio")}
-                cargo={criando ? null : selecionado}
-                novo={criando}
-                perfil={perfil}
-                meuCargoMaximo={meuCargoMaximo}
-                salvando={salvando}
-                aoSalvar={save}
-                aoApagar={() => {
-                  if (selecionado) removeRole(selecionado.id);
+            {creating || selected ? (
+              <RoleEditor
+                key={creating ? "novo" : (selected?.id ?? "vazio")}
+                role={creating ? null : selected}
+                isNew={creating}
+                profile={profile}
+                myMaxRole={myMaxRole}
+                saving={saving}
+                onSave={save}
+                onDelete={() => {
+                  if (selected) removeRole(selected.id);
                 }}
               />
             ) : (
@@ -641,12 +641,12 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
             )}
           </div>
         ) : (
-          <MembrosDoServidor
-            membros={membros}
-            cargos={cargos}
-            perfil={perfil}
-            meuCargoMaximo={meuCargoMaximo}
-            salvando={salvando}
+          <ServerMembers
+            members={members}
+            roles={roles}
+            profile={profile}
+            myMaxRole={myMaxRole}
+            saving={saving}
           />
         )}
 
