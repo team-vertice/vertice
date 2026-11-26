@@ -38,7 +38,7 @@ describe("BotButtons", () => {
 
     fireEvent.click(button);
     expect(triggerBotButton).toHaveBeenCalledWith("abc", "tocar");
-    expect(container.querySelector(".participant-botoes")).not.toBeNull();
+    expect(container.querySelector(".participant-buttons")).not.toBeNull();
   });
 
   it("text item shows the text on the card, without triggering anything", () => {
@@ -90,8 +90,8 @@ describe("BotButtons", () => {
     const { rerender } = setup([{ texto: "[a1] oi", actions: actions, Icone: SVG }]);
     // Icon only: round button, no visible text.
     let button = screen.getByTestId("botao-texto-0");
-    expect(button.className).toContain("participant-botao");
-    expect(button.className).not.toContain("participant-botao-texto");
+    expect(button.className).toContain("participant-button");
+    expect(button.className).not.toContain("participant-button-text");
     expect(button.querySelector("svg")).not.toBeNull();
     expect(button.textContent).toBe("");
 
@@ -104,7 +104,7 @@ describe("BotButtons", () => {
       />,
     );
     button = screen.getByTestId("botao-texto-0");
-    expect(button.className).toContain("participant-botao-rotulo");
+    expect(button.className).toContain("participant-button-label");
     expect(button.textContent).toBe("Pedir música");
     expect(button.querySelector("svg")).not.toBeNull();
 
@@ -122,7 +122,7 @@ describe("BotButtons", () => {
 
     // No icon and no label: returns to the text line.
     rerender(<BotButtons botId="abc" name="Radio" buttons={[{ texto: "[a1] oi", actions: actions }]} />);
-    expect(screen.getByTestId("botao-texto-0").className).toContain("participant-botao-texto");
+    expect(screen.getByTestId("botao-texto-0").className).toContain("participant-button-text");
   });
 
   it("the icon/label button also opens the popup", () => {
@@ -184,7 +184,7 @@ describe("BotButtons", () => {
 
   it("the carousel fades only the side that is hiding buttons", async () => {
     const { container } = setup([icon(), icon({ action: "parar" })]);
-    const row = container.querySelector(".participant-botoes") as HTMLElement;
+    const row = container.querySelector(".participant-buttons") as HTMLElement;
     Object.defineProperty(row, "scrollWidth", { value: 300, configurable: true });
     Object.defineProperty(row, "clientWidth", { value: 100, configurable: true });
     Object.defineProperty(row, "scrollLeft", {
@@ -194,10 +194,10 @@ describe("BotButtons", () => {
     });
 
     const previous = container.querySelector(
-      ".participant-botoes-seta.anterior",
+      ".participant-buttons-arrow.anterior",
     ) as HTMLButtonElement;
     const next = container.querySelector(
-      ".participant-botoes-seta.proximo",
+      ".participant-buttons-arrow.proximo",
     ) as HTMLButtonElement;
     expect(previous.disabled).toBe(true);
     expect(next.disabled).toBe(true);
@@ -225,6 +225,6 @@ describe("BotButtons", () => {
 
   it("no buttons, no drawing", () => {
     const { container } = setup([]);
-    expect(container.querySelector(".participant-botoes")).toBeNull();
+    expect(container.querySelector(".participant-buttons")).toBeNull();
   });
 });

@@ -557,7 +557,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
   return (
     <section
       ref={stageRef}
-      className={`voice-stage${featured ? " has-featured" : ""}${fillGrid ? " has-grid-fill" : ""}${idleControls ? " controles-ociosos" : ""}`}
+      className={`voice-stage${featured ? " has-featured" : ""}${fillGrid ? " has-grid-fill" : ""}${idleControls ? " idle-controls" : ""}`}
       aria-labelledby="voiceStageTitle"
       onPointerEnter={wakeControls}
       onPointerMove={() => {

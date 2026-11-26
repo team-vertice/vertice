@@ -35,7 +35,7 @@ function ActionIcon({ action }: { action: ButtonAction }) {
   if (!svg) return null;
   return (
     <span
-      className="participant-botao-icone"
+      className="participant-button-icon"
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
@@ -136,7 +136,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
     <>
       <button
         type="button"
-        className="participant-botoes-seta anterior"
+        className="participant-buttons-arrow anterior"
         aria-label={t("call.bot.previousButtons")}
         title={t("call.bot.previousButtons")}
         disabled={!edges.start}
@@ -146,7 +146,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
       </button>
       <div
         ref={row}
-        className={`participant-botoes${edges.start ? " tem-anterior" : ""}${edges.end ? " tem-proximo" : ""}`}
+        className={`participant-buttons${edges.start ? " tem-anterior" : ""}${edges.end ? " tem-proximo" : ""}`}
         data-testid={`botoes-${botId}`}
       >
       {buttons.map((button, index) => {
@@ -168,8 +168,8 @@ export function BotButtons({ botId, name, buttons }: Props) {
                 type="button"
                 className={
                   cardSvg && !cardLabel
-                    ? "participant-botao"
-                    : "participant-botao-rotulo"
+                    ? "participant-button"
+                    : "participant-button-label"
                 }
                 title={title}
                 aria-label={
@@ -181,7 +181,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
               >
                 {cardSvg ? (
                   <span
-                    className="participant-botao-icone"
+                    className="participant-button-icon"
                     dangerouslySetInnerHTML={{ __html: cardSvg }}
                   />
                 ) : null}
@@ -192,7 +192,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
             <button
               key={`text-${index}`}
               type="button"
-              className="participant-botao-texto"
+              className="participant-button-text"
               title={title}
               aria-label={t("call.bot.openActions", { nome: name })}
               aria-haspopup="dialog"
@@ -204,7 +204,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
                   <span key={index}>{part.value}</span>
                 ) : (
                   // On the card, the badge is just a clue as to what the popup contains.
-                  <span key={index} className="participant-botao-chave">
+                  <span key={index} className="participant-button-key">
                     {part.action.actionText ?? part.key}
                   </span>
                 ),
@@ -218,7 +218,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
           <button
             key={button.action}
             type="button"
-            className="participant-botao"
+            className="participant-button"
             title={`${label} — ${name}`}
             aria-label={`${label} — ${name}`}
             data-testid={`botao-${button.action}`}
@@ -244,7 +244,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
       </div>
       <button
         type="button"
-        className="participant-botoes-seta proximo"
+        className="participant-buttons-arrow proximo"
         aria-label={t("call.bot.nextButtons")}
         title={t("call.bot.nextButtons")}
         disabled={!edges.end}
@@ -292,14 +292,14 @@ function TextButtonPopover({
 
   return createPortal(
     <div
-      className="floating-panel participant-botoes-popover"
+      className="floating-panel participant-buttons-popover"
       role="dialog"
       aria-label={t("call.bot.actions", { nome: name })}
       ref={panel}
       style={style}
       data-testid="botoes-do-bot"
     >
-      <p className="participant-botoes-texto">
+      <p className="participant-buttons-text">
         {textParts(text.texto, text.actions).map((part, index) => {
           if (part.type === "text") return <span key={index}>{part.value}</span>;
           const label = part.action.actionText ?? part.action.action;
@@ -310,7 +310,7 @@ function TextButtonPopover({
               key={index}
               ref={ref}
               type="button"
-              className="participant-botao-acao"
+              className="participant-button-action"
               title={label}
               aria-label={label}
               data-testid={`botao-${part.action.action}`}

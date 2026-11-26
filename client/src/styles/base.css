@@ -818,7 +818,7 @@ body.view-grid .voice-stage .participant-grid {
 .participant.tem-botoes {
   padding-bottom: 44px;
 }
-.participant-botoes {
+.participant-buttons {
   position: absolute;
   bottom: 10px;
   left: 24px;
@@ -832,15 +832,15 @@ body.view-grid .voice-stage .participant-grid {
   scroll-snap-type: x proximity;
 }
 
-.participant-botoes::-webkit-scrollbar {
+.participant-buttons::-webkit-scrollbar {
   display: none;
 }
-.participant-botoes > * {
+.participant-buttons > * {
   scroll-snap-align: start;
 }
 /* Arrows pull one item at a time. Green when there is something to pull,
    faint when that side is already at the end. */
-.participant-botoes-seta {
+.participant-buttons-arrow {
   position: absolute;
   bottom: 10px;
   z-index: 1;
@@ -861,25 +861,25 @@ body.view-grid .voice-stage .participant-grid {
     color 0.15s ease,
     background 0.15s ease;
 }
-.participant-botoes-seta.anterior {
+.participant-buttons-arrow.anterior {
   left: 3px;
 }
-.participant-botoes-seta.proximo {
+.participant-buttons-arrow.proximo {
   right: 3px;
 }
-.participant-botoes-seta:not(:disabled) {
+.participant-buttons-arrow:not(:disabled) {
   color: var(--lime-text);
   cursor: pointer;
 }
-.participant-botoes-seta:not(:disabled):hover,
-.participant-botoes-seta:not(:disabled):focus-visible {
+.participant-buttons-arrow:not(:disabled):hover,
+.participant-buttons-arrow:not(:disabled):focus-visible {
   background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
-.participant-botoes-seta:disabled {
+.participant-buttons-arrow:disabled {
   opacity: 0.55;
 }
 /* Carousel edges: the item leaving the card fades instead of being cut. */
-.participant-botoes.tem-anterior {
+.participant-buttons.tem-anterior {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
@@ -888,7 +888,7 @@ body.view-grid .voice-stage .participant-grid {
   );
   mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
 }
-.participant-botoes.tem-proximo {
+.participant-buttons.tem-proximo {
   -webkit-mask-image: linear-gradient(
     to right,
     #000 0,
@@ -902,7 +902,7 @@ body.view-grid .voice-stage .participant-grid {
     transparent 100%
   );
 }
-.participant-botoes.tem-anterior.tem-proximo {
+.participant-buttons.tem-anterior.tem-proximo {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
@@ -918,7 +918,7 @@ body.view-grid .voice-stage .participant-grid {
     transparent 100%
   );
 }
-.participant-botao {
+.participant-button {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
@@ -930,20 +930,20 @@ body.view-grid .voice-stage .participant-grid {
   background: rgba(0, 0, 0, 0.35);
   transition: 0.15s ease;
 }
-.participant-botao:hover,
-.participant-botao:focus-visible {
+.participant-button:hover,
+.participant-button:focus-visible {
   border-color: color-mix(in srgb, var(--lime) 50%, transparent);
   color: var(--lime-text);
 }
-.participant-botao:disabled {
+.participant-button:disabled {
   cursor: progress;
   opacity: 0.55;
 }
-.participant-botao-icone {
+.participant-button-icon {
   display: grid;
   place-items: center;
 }
-.participant-botao-icone svg {
+.participant-button-icon svg {
   width: 14px;
   height: 14px;
   fill: currentColor;
@@ -952,7 +952,7 @@ body.view-grid .voice-stage .participant-grid {
  * Text item: the card shows the text (with the keys as clues), and the popup is where
  * each key becomes a real button.
  */
-.participant-botao-texto {
+.participant-button-text {
   display: block;
   /* A text command keeps its width: shrinking it would hide the command
      inside the card instead of letting the carousel take over. */
@@ -969,12 +969,12 @@ body.view-grid .voice-stage .participant-grid {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.participant-botao-texto:hover,
-.participant-botao-texto:focus-visible {
+.participant-button-text:hover,
+.participant-button-text:focus-visible {
   color: var(--ink);
 }
 /* Text item that shows an icon and/or label in place of the text. */
-.participant-botao-rotulo {
+.participant-button-label {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -988,16 +988,16 @@ body.view-grid .voice-stage .participant-grid {
   font-size: 11px;
   transition: 0.15s ease;
 }
-.participant-botao-rotulo em {
+.participant-button-label em {
   font-style: normal;
   white-space: nowrap;
 }
-.participant-botao-rotulo:hover,
-.participant-botao-rotulo:focus-visible {
+.participant-button-label:hover,
+.participant-button-label:focus-visible {
   border-color: color-mix(in srgb, var(--lime) 50%, transparent);
   color: var(--lime-text);
 }
-.participant-botao-chave {
+.participant-button-key {
   margin: 0 2px;
   padding: 1px 7px;
   border: 1px dashed var(--line);
@@ -1007,7 +1007,7 @@ body.view-grid .voice-stage .participant-grid {
   font-size: 11px;
 }
 /* The popup: the entire text, with buttons instead of keys. */
-.participant-botoes-texto {
+.participant-buttons-text {
   margin: 0;
   max-width: 340px;
   color: var(--ink);
@@ -1020,7 +1020,7 @@ body.view-grid .voice-stage .participant-grid {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.participant-botao-acao {
+.participant-button-action {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1033,20 +1033,20 @@ body.view-grid .voice-stage .participant-grid {
   font-size: 12px;
   vertical-align: middle;
 }
-.participant-botao-acao:hover,
-.participant-botao-acao:focus-visible {
+.participant-button-action:hover,
+.participant-button-action:focus-visible {
   border-color: var(--lime-text);
   color: var(--lime-text);
 }
-.participant-botao-acao em {
+.participant-button-action em {
   font-style: normal;
 }
-.participant-botao-acao:disabled {
+.participant-button-action:disabled {
   cursor: progress;
   opacity: 0.55;
 }
 /* The text item popup: floating panel anchored to `[...]`. */
-.participant-botoes-popover {
+.participant-buttons-popover {
   position: fixed;
   z-index: 60;
   display: flex;
@@ -1070,13 +1070,13 @@ body.has-stream.view-spotlight .participant.tem-botoes {
   min-width: 100px;
 }
 
-body.has-stream.view-spotlight .participant-botoes {
+body.has-stream.view-spotlight .participant-buttons {
   bottom: 4px;
   left: 25px;
   right: 25px;
   gap: 4px;
 }
-body.has-stream.view-spotlight .participant-botao-texto {
+body.has-stream.view-spotlight .participant-button-text {
   font-size: 10px;
 }
 
@@ -2079,7 +2079,7 @@ body.in-room .voice-stage .stage-tools:hover {
  */
 @media (hover: hover) {
   body.in-room
-    .voice-stage.controles-ociosos:not(:has(.stage-tools :focus-visible))
+    .voice-stage.idle-controls:not(:has(.stage-tools :focus-visible))
     .stage-tools {
     opacity: 0;
     pointer-events: none;
@@ -2136,7 +2136,7 @@ body.in-room .voice-stage .stage-tools:hover {
   }
 
   body.in-room
-    .voice-stage.controles-ociosos:not(
+    .voice-stage.idle-controls:not(
       :has(.stage-corner-actions :focus-visible)
     )
     .stage-corner-actions:not(:hover) {
@@ -2224,8 +2224,8 @@ body.stage-window.in-room .voice-stage .stage-tools {
 body.stage-window .participant-volume,
 body.stage-window .participant-shake,
 body.stage-window .participant-camera-settings,
-body.stage-window .participant-botoes,
-body.stage-window .participant-botoes-seta,
+body.stage-window .participant-buttons,
+body.stage-window .participant-buttons-arrow,
 body.stage-window .stage-featured-actions {
   display: none;
 }
@@ -3551,7 +3551,7 @@ body:has(.voice-stage:not(.previa))
     pointer-events: auto;
   }
 
-  body:has(.voice-stage:not(.previa).controles-ociosos)
+  body:has(.voice-stage:not(.previa).idle-controls)
     .app-shell
     .main-content
     > .call-controls
@@ -3892,7 +3892,7 @@ body.view-spotlight .voice-stage.has-featured .participant-state {
 body.view-spotlight
   .voice-stage.has-featured
   .participant.tem-botoes
-  .participant-botoes {
+  .participant-buttons {
   right: 12px;
   bottom: 22px;
   left: 12px;
@@ -3901,7 +3901,7 @@ body.view-spotlight
 body.view-spotlight
   .voice-stage.has-featured
   .participant.tem-botoes
-  .participant-botoes-seta {
+  .participant-buttons-arrow {
   bottom: 22px;
 }
 
@@ -4078,7 +4078,7 @@ body.view-grid
 body.view-grid
   .voice-stage.has-grid-fill
   .participant.tem-botoes
-  .participant-botoes {
+  .participant-buttons {
   right: 12px;
   bottom: 52px;
   left: 12px;
@@ -4087,7 +4087,7 @@ body.view-grid
 body.view-grid
   .voice-stage.has-grid-fill
   .participant.tem-botoes
-  .participant-botoes-seta {
+  .participant-buttons-arrow {
   bottom: 52px;
 }
 
