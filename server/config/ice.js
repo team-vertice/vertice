@@ -64,21 +64,21 @@ function listOf(value) {
 const CLOUDFLARE_TIMEOUT_MS = 5_000;
 const CLOUDFLARE_CACHE_TTL_MS = 55 * 60 * 1000;
 const CLOUDFLARE_RETRY_MS = 60_000;
-let cloudflareCredencial = null;
-let cloudflareFalhaAte = 0;
-let cloudflareAvisado = false;
+let cloudflareCredential = null;
+let cloudflareFailureUntil = 0;
+let cloudflareWarned = false;
 
 /** Turns the generic "fetch failed" into the real network cause. */
-function descreverFalhaDeRede(cause) {
-  const detalhe = cause?.cause;
-  const primeiro = detalhe?.errors?.[0];
-  const codigo =
-    detalhe?.code ?? detalhe?.errno ?? primeiro?.code ?? primeiro?.errno;
-  const mensagem = detalhe?.message ?? primeiro?.message ?? cause?.message;
-  return [codigo, mensagem].filter(Boolean).join(": ") || "erro desconhecido";
+function describeNetworkFailure(cause) {
+  const detail = cause?.cause;
+  const first = detail?.errors?.[0];
+  const code =
+    detail?.code ?? detail?.errno ?? first?.code ?? first?.errno;
+  const message = detail?.message ?? first?.message ?? cause?.message;
+  return [code, message].filter(Boolean).join(": ") || "erro desconhecido";
 }
 
-function temTurn(servers) {
+function hasTurn(servers) {
   return servers.some((server) =>
     [].concat(server.urls ?? []).some((url) => TURN_URL.test(String(url))),
   );
@@ -125,22 +125,22 @@ export async function generateCloudflareTurnCredentials() {
 }
 
 export async function getIceServers() {
-  if (cloudflareCredencial && Date.now() < cloudflareCredencial.vence)
-    return cloudflareCredencial.servidores;
+  if (cloudflareCredential && Date.now() < cloudflareCredential.expires)
+    return cloudflareCredential.servers;
 
-  if (Date.now() >= cloudflareFalhaAte) {
+  if (Date.now() >= cloudflareFailureUntil) {
     try {
       const cloudflare = await generateCloudflareTurnCredentials();
       const cloudflareList = cleanIceServers(listOf(cloudflare));
       // `cleanIceServers` always returns something; only use Cloudflare when it
       // actually configured TURN.
-      if (temTurn(cloudflareList)) {
-        cloudflareCredencial = {
-          servidores: cloudflareList,
-          vence: Date.now() + CLOUDFLARE_CACHE_TTL_MS,
+      if (hasTurn(cloudflareList)) {
+        cloudflareCredential = {
+          servers: cloudflareList,
+          expires: Date.now() + CLOUDFLARE_CACHE_TTL_MS,
         };
-        if (cloudflareAvisado) {
-          cloudflareAvisado = false;
+        if (cloudflareWarned) {
+          cloudflareWarned = false;
           console.info("Cloudflare TURN available again.");
         }
         return cloudflareList;
@@ -148,9 +148,9 @@ export async function getIceServers() {
     } catch (error) {
       // Remember the failure for a minute: retrying on every connection only
       // floods the log.
-      cloudflareFalhaAte = Date.now() + CLOUDFLARE_RETRY_MS;
-      if (!cloudflareAvisado) {
-        cloudflareAvisado = true;
+      cloudflareFailureUntil = Date.now() + CLOUDFLARE_RETRY_MS;
+      if (!cloudflareWarned) {
+        cloudflareWarned = true;
         console.warn(
           `Cloudflare TURN unavailable (${descreverFalhaDeRede(error)}). Using fallback ICE; retrying in ${CLOUDFLARE_RETRY_MS / 1000}s.`,
         );
