@@ -17,10 +17,10 @@ const server = spawn(process.execPath, [join(projectRoot, "server", "server.js")
   detached: true,
   stdio: ["ignore", "pipe", "pipe"],
 });
-let logDoServidor = "";
-server.stdout.on("data", (chunk) => (logDoServidor += chunk.toString()));
+let serverLog = "";
+server.stdout.on("data", (chunk) => (serverLog += chunk.toString()));
 
-const portaAberta = (port) =>
+const portOpen = (port) =>
   new Promise((resolve) => {
     const socket = createConnection({ host: "127.0.0.1", port: Number(port) });
     socket.once("connect", () => (socket.destroy(), resolve(true)));
@@ -28,7 +28,7 @@ const portaAberta = (port) =>
   });
 
 const deadline = Date.now() + 15000;
-while (!(await portaAberta(port))) {
+while (!(await portOpen(port))) {
   if (Date.now() > deadline) {
     console.error("Failed: the server did not start.");
     process.exit(1);
@@ -44,7 +44,7 @@ const app = spawn(
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
     // Own userData: without this, the test would inherit the server configured on the machine.
-    "--user-data-dir=/tmp/vertice-teste-hosted",
+    "--user-data-dir=/tmp/vertice-test-hosted",
   ],
   {
     cwd: projectRoot,
@@ -84,7 +84,7 @@ app.on("exit", async () => {
   clearTimeout(limite);
   const line = output.split("\n").find((item) => item.includes("RESULTADO "));
   const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
-  const aindaNoAr = await portaAberta(port);
+  const aindaNoAr = await portOpen(port);
   kill(server);
   console.log("\n" + JSON.stringify(r, null, 2));
 
@@ -92,9 +92,9 @@ app.on("exit", async () => {
     ["the app uses the configured server", output.includes("using the server")],
     ["no local server was started", !output.includes("[vertice] server at")],
     ["the page came from the external server", r?.origem === `http://localhost:${port}`],
-    ["authenticated through the external server", r?.autenticado === true],
-    ["joined the room", r?.sala === "PATIO"],
-    ["signaling connected", r?.socketAberto === true],
+    ["authenticated through the external server", r?.authenticated === true],
+    ["joined the room", r?.room === "PATIO"],
+    ["signaling connected", r?.socketOpen === true],
     ["capture bridge allowed for this origin", r?.ponteFunciona === true],
     ["the external server stayed up", aindaNoAr],
   ];

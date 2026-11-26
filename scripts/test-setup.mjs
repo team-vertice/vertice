@@ -20,7 +20,7 @@ await new Promise((resolve) => impostor.listen(impostorPort, resolve));
 const port = process.env.PORT || "8195";
 const url = `http://localhost:${port}`;
 // Own userData: so the test sees a genuinely fresh installation.
-const userDataDir = "/tmp/vertice-setup-teste";
+const userDataDir = "/tmp/vertice-setup-test";
 rmSync(userDataDir, { recursive: true, force: true });
 
 const env = { ...process.env };

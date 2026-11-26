@@ -7,23 +7,23 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
 
-  const erros = [];
+  const errors = [];
   window.addEventListener("error", (e) =>
-    erros.push(`erro: ${e.message} (${e.filename}:${e.lineno})`),
+    errors.push(`error: ${e.message} (${e.filename}:${e.lineno})`),
   );
   window.addEventListener("unhandledrejection", (e) =>
-    erros.push(`promessa: ${e.reason?.message ?? e.reason}`),
+    errors.push(`promise: ${e.reason?.message ?? e.reason}`),
   );
-  const consoleErro = console.error.bind(console);
+  const consoleError = console.error.bind(console);
   console.error = (...args) => {
-    erros.push("console: " + args.map((a) => String(a?.message ?? a)).join(" "));
-    consoleErro(...args);
+    errors.push("console: " + args.map((a) => String(a?.message ?? a)).join(" "));
+    consoleError(...args);
   };
 
-  const telas = [];
-  const vivo = () => Boolean(document.querySelector(".app-shell, .modal-backdrop"));
+  const screens = [];
+  const alive = () => Boolean(document.querySelector(".app-shell, .modal-backdrop"));
   const registrar = (name, presente) =>
-    telas.push({ tela: name, abriu: Boolean(presente), appVivo: vivo() });
+    screens.push({ screen: name, opened: Boolean(presente), appAlive: alive() });
 
   // 1. Entry
   registrar("entry", ui.existe("login-modal"));
@@ -103,16 +103,16 @@
   // A machine without audio input (a runner without a sound card) has nothing to
   // open: the screen is marked as skipped instead of failing the app for a
   // device that does not exist. If input exists and it does not open, it is a failure.
-  const temEntrada = (await navigator.mediaDevices.enumerateDevices()).some(
+  const hasInput = (await navigator.mediaDevices.enumerateDevices()).some(
     (aparelho) => aparelho.kind === "audioinput",
   );
   ui.clicar("microphone-button");
   const called = await waitFor(() => !state.muted, 40);
-  telas.push({
-    tela: "microfone ligado",
-    abriu: called,
-    appVivo: vivo(),
-    pulado: !called && !temEntrada,
+  screens.push({
+    screen: "microphone on",
+    opened: called,
+    appAlive: alive(),
+    skipped: !called && !hasInput,
   });
   ui.clicar("deafen-button");
   await wait(600);
@@ -187,5 +187,5 @@
   await wait(800);
   registrar("left the room", !state.room);
 
-  return { telas, erros, appVivo: vivo() };
+  return { screens, errors, appAlive: alive() };
 })();

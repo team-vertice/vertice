@@ -13,7 +13,7 @@ const app = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    "--user-data-dir=/tmp/vertice-teste-sons",
+    "--user-data-dir=/tmp/vertice-test-sons",
   ],
   {
     cwd: projectRoot,
@@ -46,16 +46,16 @@ app.on("exit", () => {
   const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
   console.log("\n" + JSON.stringify(r, null, 2));
 
-  const avisos = r?.avisos || {};
-  const events = ["entrou", "saiu", "microfone", "surdez", "tela"];
+  const notices = r?.notices || {};
+  const events = ["entrou", "saiu", "microfone", "surdez", "screen"];
   const checks = [
     // Alternative names are tried on purpose; what matters is that the existing files decode —
     // one per event.
-    ["os arquivos presentes decodificam",
+    ["the existing files decode",
       (r?.decodificados || []).filter((d) => !d.includes("falhou")).length >= 5],
-    ...events.map((e) => [`"${e}" notice plays through the app output`, avisos[e] > 0.05]),
+    ...events.map((e) => [`"${e}" notice plays through the app output`, notices[e] > 0.05]),
     ["becoming deaf plays the confirmation", (r?.confirmacaoDaSurdez ?? 0) > 0.01],
-    ["when deaf, voices go silent but the app does not", r?.vozesComSurdez === 0 && (r?.masterComSurdez ?? 0) > 0],
+    ["when deaf, voices go silent but the app does not", r?.voicesWhenDeafened === 0 && (r?.masterComSurdez ?? 0) > 0],
     ["nothing plays with alerts off", (r?.desligado ?? 1) < 0.01],
   ];
   let failures = 0;

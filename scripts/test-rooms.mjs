@@ -13,13 +13,13 @@ delete env.ELECTRON_RUN_AS_NODE;
 const client = (name, extra, roteiro) => {
   // Clean state: the owner keeps the session password, and the remainder would mask the
   // Visitor password request.
-  rmSync(`/tmp/vertice-salas-${name}`, { recursive: true, force: true });
+  rmSync(`/tmp/vertice-rooms-${name}`, { recursive: true, force: true });
   return spawn(
     process.execPath,
     [
       join(projectRoot, "scripts", "launch.mjs"),
       "--no-dev",
-      `--user-data-dir=/tmp/vertice-salas-${name}`,
+      `--user-data-dir=/tmp/vertice-rooms-${name}`,
     ],
     {
       cwd: projectRoot,
@@ -44,73 +44,73 @@ const kill = (processo) => {
   }
 };
 
-const owner = client("dono", { PORT: port }, "drive-room-with-password.js");
-let visita = null;
+const owner = client("owner", { PORT: port }, "drive-room-with-password.js");
+let visitor = null;
 const matarTudo = () => {
   kill(owner);
-  kill(visita);
+  kill(visitor);
 };
-let saidaDono = "";
-owner.stdout.on("data", (c) => (saidaDono += c));
-owner.stderr.on("data", (c) => (saidaDono += c));
+let ownerOutput = "";
+owner.stdout.on("data", (c) => (ownerOutput += c));
+owner.stderr.on("data", (c) => (ownerOutput += c));
 
-const achar = (text) =>
+const findResult = (text) =>
   text.split("\n").find((line) => line.includes("RESULTADO "));
 
 // The requested port may be busy — the app then chooses another one and announces which one.
 // Pointing the visitor to the supposed port resulted in a connection being refused.
-const prazoDoDono = Date.now() + 90000;
+const ownerDeadline = Date.now() + 90000;
 let address = null;
-while (Date.now() < prazoDoDono && !address) {
-  address = saidaDono.match(/server at (http:\/\/\S+)/)?.[1] ?? null;
+while (Date.now() < ownerDeadline && !address) {
+  address = ownerOutput.match(/server at (http:\/\/\S+)/)?.[1] ?? null;
   await new Promise((r) => setTimeout(r, 300));
 }
 if (!address) {
   console.error("Failed: the owner did not announce the server address.");
-  console.error(saidaDono.slice(-1500));
+  console.error(ownerOutput.slice(-1500));
   matarTudo();
   process.exit(1);
 }
 // Wait for him to create the room and enter it before releasing the visitor.
-const prazoDaSala = Date.now() + 60000;
-while (Date.now() < prazoDaSala && !saidaDono.includes("OWNER "))
+const roomDeadline = Date.now() + 60000;
+while (Date.now() < roomDeadline && !ownerOutput.includes("OWNER "))
   await new Promise((r) => setTimeout(r, 300));
 
-visita = client("visita", { VERTICE_SERVER: address }, "drive-join-with-password.js");
-let saidaVisita = "";
-visita.stdout.on("data", (c) => (saidaVisita += c));
-visita.stderr.on("data", (c) => (saidaVisita += c));
+visitor = client("visitor", { VERTICE_SERVER: address }, "drive-join-with-password.js");
+let visitorOutput = "";
+visitor.stdout.on("data", (c) => (visitorOutput += c));
+visitor.stderr.on("data", (c) => (visitorOutput += c));
 
 const deadline = Date.now() + 150000;
-while (Date.now() < deadline && !achar(saidaVisita))
+while (Date.now() < deadline && !findResult(visitorOutput))
   await new Promise((r) => setTimeout(r, 400));
 
 matarTudo();
 
-const linhaDoDono = saidaDono.split("\n").find((l) => l.includes("OWNER "));
-const d = linhaDoDono ? JSON.parse(linhaDoDono.split("OWNER ")[1]) : null;
-const v = achar(saidaVisita)
-  ? JSON.parse(achar(saidaVisita).split("RESULTADO ")[1])
+const ownerLine = ownerOutput.split("\n").find((l) => l.includes("OWNER "));
+const d = ownerLine ? JSON.parse(ownerLine.split("OWNER ")[1]) : null;
+const v = findResult(visitorOutput)
+  ? JSON.parse(findResult(visitorOutput).split("RESULTADO ")[1])
   : null;
-console.log("\n" + JSON.stringify({ dono: d, visita: v }, null, 2));
+console.log("\n" + JSON.stringify({ owner: d, visitor: v }, null, 2));
 
 if (!v) {
   console.error("\nFailed: the guest did not report anything.");
-  console.error("\n--- guest output ---\n" + saidaVisita.slice(-2000));
+  console.error("\n--- guest output ---\n" + visitorOutput.slice(-2000));
   process.exit(1);
 }
 
 const checks = [
-  ["room creation opens a form", d?.modalDeCriacao === true],
-  ["whoever creates the password-protected room joins it", d?.entrouNaSalaCriada === true],
-  ["the room appears with a lock for its creator", d?.cadeadoNaLista === true],
-  ["and with a lock for others too", v?.viuCadeado === true],
-  ["clicking a password-protected room asks for the password", v?.pediuSenha === true],
-  ["the code alone does not join", v?.entrouSemSenha === false],
-  ["a wrong password is rejected with a warning", v?.avisouSenhaErrada === true],
-  ["and whoever got it wrong stays out of the room", v?.continuaDeFora === true],
-  ["the right password joins", v?.entrouComSenhaCerta === true],
-  ["and the password prompt goes away", v?.modalFechou === true],
+  ["room creation opens a form", d?.creationModal === true],
+  ["whoever creates the password-protected room joins it", d?.joinedCreatedRoom === true],
+  ["the room appears with a lock for its creator", d?.lockInList === true],
+  ["and with a lock for others too", v?.sawLock === true],
+  ["clicking a password-protected room asks for the password", v?.askedPassword === true],
+  ["the code alone does not join", v?.joinedWithoutPassword === false],
+  ["a wrong password is rejected with a warning", v?.warnedWrongPassword === true],
+  ["and whoever got it wrong stays out of the room", v?.stillOutside === true],
+  ["the right password joins", v?.joinedWithCorrectPassword === true],
+  ["and the password prompt goes away", v?.modalClosed === true],
 ];
 
 let failures = 0;

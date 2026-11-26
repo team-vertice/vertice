@@ -58,7 +58,7 @@ const app = spawn(
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
     // Own userData: without this, the test would inherit the server configured on the machine.
-    `--user-data-dir=${join(tmpdir(), "vertice-teste-echo")}`,
+    `--user-data-dir=${join(tmpdir(), "vertice-test-echo")}`,
   ],
   {
     cwd: projectRoot,

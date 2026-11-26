@@ -12,7 +12,7 @@
   // creates a room with a password through the interface
   ui.clicar("create-room");
   await wait(400);
-  r.modalDeCriacao = ui.existe("modal-create-room");
+  r.creationModal = ui.existe("modal-create-room");
   ui.definir("new-room-code", "COFRE");
   ui.clicar("room-with-password");
   await wait(200);
@@ -20,8 +20,8 @@
   await wait(200);
   ui.clicar("confirm-new-room");
   await waitFor(() => state.room?.code === "COFRE", 60);
-  r.entrouNaSalaCriada = state.room?.code === "COFRE";
-  r.cadeadoNaLista = ui.existe("lock-COFRE");
+  r.joinedCreatedRoom = state.room?.code === "COFRE";
+  r.lockInList = ui.existe("lock-COFRE");
 
   // Reports right away: the orchestrator kills this client as soon as the guest
   // finishes, and waiting for the end would lose the report.

@@ -16,52 +16,52 @@ const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
 /** Builds each participant's script: share or chat. */
-function roteiro({ nome: name, sala: room, papel }) {
-  const path = `/tmp/vertice-grupo-${name}.js`;
+function scriptFor({ name, room, role }) {
+  const path = `/tmp/vertice-group-${name}.js`;
   writeFileSync(
     path,
     `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   try {
     ui.definir("name-input", ${JSON.stringify(name)});
     ui.clicar("guest-button");
-    if (!(await esperar(() => state.authenticated))) return { nome: ${JSON.stringify(name)}, erro: "did not authenticate" };
-    await esperar(() => ui.elemento("room-${room}"));
+    if (!(await waitFor(() => state.authenticated))) return { name: ${JSON.stringify(name)}, error: "did not authenticate" };
+    await waitFor(() => ui.elemento("room-${room}"));
     ui.clicar("room-${room}");
-    if (!(await esperar(() => state.room?.code === "${room}"))) return { nome: ${JSON.stringify(name)}, erro: "did not join the room" };
+    if (!(await waitFor(() => state.room?.code === "${room}"))) return { name: ${JSON.stringify(name)}, error: "did not join the room" };
 
     ${
-      papel === "compartilha"
+      role === "shares"
         ? `ui.clicar("screen-button");
-    if (!(await esperar(() => document.querySelector(".share-source"), 120)))
-      return { nome: ${JSON.stringify(name)}, erro: "picker did not list sources" };
+    if (!(await waitFor(() => document.querySelector(".share-source"), 120)))
+      return { name: ${JSON.stringify(name)}, error: "picker did not list sources" };
     document.querySelector(".share-source").click();
     await wait(300);
     ui.marcar("with-audio", true);
     ui.clicar("confirm-sharing");
-    if (!(await esperar(() => state.screenSharing, 120)))
-      return { nome: ${JSON.stringify(name)}, erro: "did not start sharing" };`
+    if (!(await waitFor(() => state.screenSharing, 120)))
+      return { name: ${JSON.stringify(name)}, error: "did not start sharing" };`
         : `await acoes.falarTom(660, 0.3);`
     }
 
     // Time for everyone to meet and the tracks to start flowing.
     await wait(22000);
 
-    const colegas = [...state.peers.values()];
+    const peers = [...state.peers.values()];
     return {
-      nome: ${JSON.stringify(name)},
-      sala: state.room?.code ?? null,
-      papel: ${JSON.stringify(papel)},
-      compartilhando: state.screenSharing,
-      enviando: trilhasEnviadas().map((t) => t.type).sort(),
-      colegas: colegas.map((c) => c.name).sort(),
-      recebendo: colegas.flatMap((c) => (c.trilhas ?? []).map((t) => c.name + ":" + t)).sort(),
-      participantesNaTela: document.querySelectorAll(".participant").length,
-      painelDeVideo: document.querySelectorAll(".remote-media-card").length,
+      name: ${JSON.stringify(name)},
+      room: state.room?.code ?? null,
+      role: ${JSON.stringify(role)},
+      sharing: state.screenSharing,
+      sending: sentTracks().map((t) => t.type).sort(),
+      peers: peers.map((c) => c.name).sort(),
+      receiving: peers.flatMap((c) => (c.trilhas ?? []).map((t) => c.name + ":" + t)).sort(),
+      participantsOnScreen: document.querySelectorAll(".participant").length,
+      videoPanel: document.querySelectorAll(".remote-media-card").length,
     };
-  } catch (erro) {
-    return { nome: ${JSON.stringify(name)}, erro: String(erro?.message || erro) };
+  } catch (error) {
+    return { name: ${JSON.stringify(name)}, error: String(error?.message || error) };
   }
 })();`,
   );
@@ -69,109 +69,109 @@ function roteiro({ nome: name, sala: room, papel }) {
 }
 
 const people = [
-  { nome: "ana", sala: "PATIO", papel: "compartilha", anfitriao: true },
-  { nome: "bia", sala: "PATIO", papel: "conversa" },
-  { nome: "caio", sala: "ESTUDIO", papel: "compartilha" },
-  { nome: "dani", sala: "ESTUDIO", papel: "conversa" },
+  { name: "ana", room: "PATIO", role: "shares", host: true },
+  { name: "bia", room: "PATIO", role: "talks" },
+  { name: "caio", room: "ESTUDIO", role: "shares" },
+  { name: "dani", room: "ESTUDIO", role: "talks" },
 ];
 
-const processos = [];
-const saidas = new Map();
+const processes = [];
+const outputs = new Map();
 
-function subir(person) {
-  rmSync(`/tmp/vertice-grupo-${person.nome}`, { recursive: true, force: true });
-  const filho = spawn(
+function startClient(person) {
+  rmSync(`/tmp/vertice-group-${person.name}`, { recursive: true, force: true });
+  const child = spawn(
     process.execPath,
     [
       join(projectRoot, "scripts", "launch.mjs"),
       "--no-dev",
-      `--user-data-dir=/tmp/vertice-grupo-${person.nome}`,
+      `--user-data-dir=/tmp/vertice-group-${person.name}`,
     ],
     {
       cwd: projectRoot,
       env: {
         ...env,
-        ...(person.anfitriao
+        ...(person.host
           ? { PORT: port }
           : { VERTICE_SERVER: `http://localhost:${port}` }),
         VERTICE_TEST_KEEPALIVE: "1",
-        VERTICE_TEST_SCRIPT: roteiro(person),
+        VERTICE_TEST_SCRIPT: scriptFor(person),
       },
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
-  saidas.set(person.nome, "");
-  filho.stdout.on("data", (c) => saidas.set(person.nome, saidas.get(person.nome) + c));
-  filho.stderr.on("data", (c) => saidas.set(person.nome, saidas.get(person.nome) + c));
-  processos.push(filho);
+  outputs.set(person.name, "");
+  child.stdout.on("data", (c) => outputs.set(person.name, outputs.get(person.name) + c));
+  child.stderr.on("data", (c) => outputs.set(person.name, outputs.get(person.name) + c));
+  processes.push(child);
 }
 
 // The host goes up first: he is the one who serves the server for the other three.
-subir(people[0]);
+startClient(people[0]);
 await new Promise((r) => setTimeout(r, 10000));
 for (const person of people.slice(1)) {
-  subir(person);
+  startClient(person);
   await new Promise((r) => setTimeout(r, 3000));
 }
 
-const achar = (text) => text.split("\n").find((l) => l.includes("RESULTADO "));
+const findResult = (text) => text.split("\n").find((l) => l.includes("RESULTADO "));
 const deadline = Date.now() + 240000;
 while (
   Date.now() < deadline &&
-  [...saidas.values()].filter((s) => achar(s)).length < people.length
+  [...outputs.values()].filter((s) => findResult(s)).length < people.length
 )
   await new Promise((r) => setTimeout(r, 500));
 
-for (const filho of processos) {
+for (const child of processes) {
   try {
-    process.kill(-filho.pid, "SIGKILL");
+    process.kill(-child.pid, "SIGKILL");
   } catch {
-    filho.kill("SIGKILL");
+    child.kill("SIGKILL");
   }
 }
 
-const resultados = {};
+const results = {};
 for (const person of people) {
-  const line = achar(saidas.get(person.nome) ?? "");
-  resultados[person.nome] = line
+  const line = findResult(outputs.get(person.name) ?? "");
+  results[person.name] = line
     ? JSON.parse(line.split("RESULTADO ")[1])
-    : { nome: person.nome, erro: "did not report" };
+    : { name: person.name, error: "did not report" };
 }
-console.log("\n" + JSON.stringify(resultados, null, 2));
+console.log("\n" + JSON.stringify(results, null, 2));
 
-const { ana, bia, caio, dani } = resultados;
-const soDoColega = (person, colega) =>
-  (person?.recebendo ?? []).length > 0 &&
-  (person?.recebendo ?? []).every((t) => t.startsWith(colega + ":"));
+const { ana, bia, caio, dani } = results;
+const onlyFromPeer = (person, peer) =>
+  (person?.receiving ?? []).length > 0 &&
+  (person?.receiving ?? []).every((t) => t.startsWith(peer + ":"));
 
 const checks = [
   ["all four joined the right room",
-    ana?.sala === "PATIO" && bia?.sala === "PATIO" &&
-    caio?.sala === "ESTUDIO" && dani?.sala === "ESTUDIO"],
+    ana?.room === "PATIO" && bia?.room === "PATIO" &&
+    caio?.room === "ESTUDIO" && dani?.room === "ESTUDIO"],
   ["each one sees only their roommate",
-    JSON.stringify(ana?.colegas) === JSON.stringify(["bia"]) &&
-    JSON.stringify(bia?.colegas) === JSON.stringify(["ana"]) &&
-    JSON.stringify(caio?.colegas) === JSON.stringify(["dani"]) &&
-    JSON.stringify(dani?.colegas) === JSON.stringify(["caio"])],
+    JSON.stringify(ana?.peers) === JSON.stringify(["bia"]) &&
+    JSON.stringify(bia?.peers) === JSON.stringify(["ana"]) &&
+    JSON.stringify(caio?.peers) === JSON.stringify(["dani"]) &&
+    JSON.stringify(dani?.peers) === JSON.stringify(["caio"])],
   ["the sharer sends screen and system audio",
-    JSON.stringify(ana?.enviando) === JSON.stringify(["screenSound", "screen"]) &&
-    JSON.stringify(caio?.enviando) === JSON.stringify(["screenSound", "screen"])],
-  ["quem conversa envia voz", bia?.enviando?.includes("voice") && dani?.enviando?.includes("voice")],
+    JSON.stringify(ana?.sending) === JSON.stringify(["screenSound", "screen"]) &&
+    JSON.stringify(caio?.sending) === JSON.stringify(["screenSound", "screen"])],
+  ["whoever talks sends voice", bia?.sending?.includes("voice") && dani?.sending?.includes("voice")],
   ["the talker receives the roommate's screen and sound",
-    (bia?.recebendo ?? []).includes("ana:screen") &&
-    (bia?.recebendo ?? []).includes("ana:stream") &&
-    (dani?.recebendo ?? []).includes("caio:screen") &&
-    (dani?.recebendo ?? []).includes("caio:stream")],
-  ["quem compartilha ouve quem conversa",
-    (ana?.recebendo ?? []).includes("bia:voice") &&
-    (caio?.recebendo ?? []).includes("dani:voice")],
+    (bia?.receiving ?? []).includes("ana:screen") &&
+    (bia?.receiving ?? []).includes("ana:stream") &&
+    (dani?.receiving ?? []).includes("caio:screen") &&
+    (dani?.receiving ?? []).includes("caio:stream")],
+  ["whoever shares hears whoever talks",
+    (ana?.receiving ?? []).includes("bia:voice") &&
+    (caio?.receiving ?? []).includes("dani:voice")],
   // The point of the test: all rooms go through the same media server.
   ["nothing leaks from one room to the other",
-    soDoColega(ana, "bia") && soDoColega(bia, "ana") &&
-    soDoColega(caio, "dani") && soDoColega(dani, "caio")],
+    onlyFromPeer(ana, "bia") && onlyFromPeer(bia, "ana") &&
+    onlyFromPeer(caio, "dani") && onlyFromPeer(dani, "caio")],
   ["the video appears on the viewer's screen",
-    bia?.painelDeVideo === 1 && dani?.painelDeVideo === 1],
+    bia?.videoPanel === 1 && dani?.videoPanel === 1],
 ];
 
 let failures = 0;

@@ -56,28 +56,28 @@ if (!line) {
 }
 
 const r = JSON.parse(line.split("RESULTADO ")[1]);
-const puladas = r.telas.filter((screen) => screen.pulado);
-const naoAbriram = r.telas.filter((screen) => !screen.abriu && !screen.pulado);
-const morreu = r.telas.filter((screen) => !screen.appVivo);
+const skippedScreens = r.screens.filter((screen) => screen.skipped);
+const notOpened = r.screens.filter((screen) => !screen.opened && !screen.skipped);
+const crashed = r.screens.filter((screen) => !screen.appAlive);
 
-console.log(`\n${r.telas.length} telas percorridas.`);
-for (const screen of r.telas)
+console.log(`\n${r.screens.length} screens visited.`);
+for (const screen of r.screens)
   console.log(
-    `${screen.pulado ? " pulei" : screen.abriu && screen.appVivo ? "  ok  " : " FAIL"} ${screen.tela}`,
+    `${screen.skipped ? " skipped" : screen.opened && screen.appAlive ? "  ok  " : " FAIL"} ${screen.screen}`,
   );
-if (puladas.length)
+if (skippedScreens.length)
   console.log(
-    `\nSkipped: ${puladas.map((screen) => screen.tela).join(", ")} — this machine has no microphone.`,
+    `\nSkipped: ${skippedScreens.map((screen) => screen.screen).join(", ")} — this machine has no microphone.`,
   );
-if (r.erros.length) {
+if (r.errors.length) {
   console.log("\nErros registrados:");
-  for (const error of r.erros) console.log(`  ${error}`);
+  for (const error of r.errors) console.log(`  ${error}`);
 }
 
 const checks = [
-  ["all screens opened", naoAbriram.length === 0],
-  ["the app stayed up the whole time", morreu.length === 0 && r.appVivo],
-  ["no JavaScript error appeared", r.erros.length === 0],
+  ["all screens opened", notOpened.length === 0],
+  ["the app stayed up the whole time", crashed.length === 0 && r.appAlive],
+  ["no JavaScript error appeared", r.errors.length === 0],
 ];
 
 let failures = 0;

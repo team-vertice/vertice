@@ -14,12 +14,12 @@
   sources[0]?.click();
   await wait(200);
   return {
-    seletorAberto: ui.existe("screen-selector"),
+    selectorOpen: ui.existe("screen-selector"),
     fontes: sources.length,
     abas: [...document.querySelectorAll(".share-tab")].map((t) => t.textContent.trim()),
     saidasDeAudio: [...document.querySelectorAll('[data-testid="audio-output"] option')].map((o) => o.textContent),
     audioLigado: ui.elemento("with-audio").checked,
-    campoSaidaVisivel: ui.existe("audio-output"),
+    outputFieldVisible: ui.existe("audio-output"),
     notaAudio: ui.texto("audio-note"),
   };
 })();

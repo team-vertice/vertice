@@ -23,7 +23,7 @@ const javaHome = candidates.find((path) => {
 });
 if (!javaHome) {
   console.error(
-    "[android] JDK 21+ não encontrado. Instale o OpenJDK 21 ou defina JAVA_HOME.",
+    "[android] JDK 21+ not found. Install OpenJDK 21 or set JAVA_HOME.",
   );
   process.exit(1);
 }

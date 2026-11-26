@@ -4,7 +4,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   const r = {};
-  ui.definir("name-input", "anfitriao");
+  ui.definir("name-input", "host");
   ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
   await waitFor(() => ui.elemento("room-PATIO"));
@@ -17,10 +17,10 @@
   await wait(300);
   ui.marcar("with-audio", true);
   ui.clicar("confirm-sharing");
-  if (!(await waitFor(() => state.screenSharing, 140))) return { erro: "did not share" };
+  if (!(await waitFor(() => state.screenSharing, 140))) return { error: "did not share" };
   r.exclusiveMode = share.audioExcludesSelf;
 
-  if (!(await waitFor(() => state.peers.size > 0, 160))) return { ...r, erro: "nobody connected" };
+  if (!(await waitFor(() => state.peers.size > 0, 160))) return { ...r, error: "nobody connected" };
   // waits for the synthetic voice on the other side to start
   await wait(12000);
 
@@ -28,62 +28,62 @@
   // the estimator converges measures its transient, not what the person hears.
   if (!r.exclusiveMode) {
     for (let i = 0; i < 80; i += 1) {
-      const relatorio = mixMinus.relatorio;
-      if (relatorio?.reliable && relatorio.reductionDb >= 10) break;
+      const report = mixMinus.relatorio;
+      if (report?.reliable && report.reductionDb >= 10) break;
       await wait(250);
     }
   }
 
   const analise = playback.context;
   if (!analise || !playback.master)
-    return { ...r, erro: "no playback context to measure voice" };
+    return { ...r, error: "no playback context to measure voice" };
   const an = analise.createAnalyser();
   an.fftSize = 8192;
-  const fonteCapturada = analise.createMediaStreamSource(
+  const capturedSource = analise.createMediaStreamSource(
     state.systemAudioStream,
   );
-  fonteCapturada.connect(an);
-  const referencia = analise.createAnalyser();
-  referencia.fftSize = 8192;
-  playback.master.connect(referencia);
-  const espectro = new Float32Array(an.frequencyBinCount);
-  const espectroReferencia = new Float32Array(referencia.frequencyBinCount);
-  const porBin = analise.sampleRate / an.fftSize;
+  capturedSource.connect(an);
+  const reference = analise.createAnalyser();
+  reference.fftSize = 8192;
+  playback.master.connect(reference);
+  const spectrum = new Float32Array(an.frequencyBinCount);
+  const referenceSpectrum = new Float32Array(reference.frequencyBinCount);
+  const perBin = analise.sampleRate / an.fftSize;
   const level = (hz) => {
-    const c = Math.round(hz / porBin);
+    const c = Math.round(hz / perBin);
     let m = -Infinity;
-    for (let i = c - 2; i <= c + 2; i += 1) m = Math.max(m, espectro[i]);
+    for (let i = c - 2; i <= c + 2; i += 1) m = Math.max(m, spectrum[i]);
     return m;
   };
-  const nivelReferencia = (hz) => {
-    const c = Math.round(hz / porBin);
+  const referenceLevel = (hz) => {
+    const c = Math.round(hz / perBin);
     let m = -Infinity;
     for (let i = c - 2; i <= c + 2; i += 1)
-      m = Math.max(m, espectroReferencia[i]);
+      m = Math.max(m, referenceSpectrum[i]);
     return m;
   };
-  let vozDoOutro = -Infinity;
-  let vozNaSaida = -Infinity;
-  let outroApp = -Infinity;
+  let otherVoice = -Infinity;
+  let voiceInOutput = -Infinity;
+  let otherApp = -Infinity;
   for (let i = 0; i < 40; i += 1) {
     await wait(80);
-    an.getFloatFrequencyData(espectro);
-    referencia.getFloatFrequencyData(espectroReferencia);
-    vozDoOutro = Math.max(vozDoOutro, level(660));
-    vozNaSaida = Math.max(vozNaSaida, nivelReferencia(660));
-    outroApp = Math.max(outroApp, level(440));
+    an.getFloatFrequencyData(spectrum);
+    reference.getFloatFrequencyData(referenceSpectrum);
+    otherVoice = Math.max(otherVoice, level(660));
+    voiceInOutput = Math.max(voiceInOutput, referenceLevel(660));
+    otherApp = Math.max(otherApp, level(440));
   }
-  r.vozDoOutro_dB = Number(vozDoOutro.toFixed(1));
-  r.vozNaSaida_dB = Number(vozNaSaida.toFixed(1));
-  r.outroApp_dB = Number(outroApp.toFixed(1));
-  r.estaDevolvendoAVoz = vozDoOutro > -70;
-  r.ganhoDoPortao = duck.gain ? Number(duck.gain.gain.value.toFixed(3)) : null;
+  r.otherVoiceDb = Number(otherVoice.toFixed(1));
+  r.voiceInOutputDb = Number(voiceInOutput.toFixed(1));
+  r.otherAppDb = Number(otherApp.toFixed(1));
+  r.isReturningVoice = otherVoice > -70;
+  r.gateGain = duck.gain ? Number(duck.gain.gain.value.toFixed(3)) : null;
   // What the protection itself measured: that is what says whether mix-minus converged.
-  r.relatorio = mixMinus.relatorio;
-  r.contexto = playback.context?.state ?? null;
-  fonteCapturada.disconnect(an);
-  playback.master.disconnect(referencia);
+  r.report = mixMinus.relatorio;
+  r.context = playback.context?.state ?? null;
+  capturedSource.disconnect(an);
+  playback.master.disconnect(reference);
   an.disconnect();
-  referencia.disconnect();
+  reference.disconnect();
   return r;
 })();

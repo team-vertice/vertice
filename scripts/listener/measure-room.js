@@ -4,7 +4,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const out = { transicoes: [] };
   try {
-    ui.definir("name-input", "ouvinte");
+    ui.definir("name-input", "listener");
     ui.clicar("guest-button");
     await wait(1200);
     ui.clicar("room-PATIO");
@@ -30,13 +30,13 @@
     out.cardApareceu = apareceu;
     out.cardVisivelNoFim = Boolean(document.querySelector(".remote-media-card"));
     out.peersNoFim = state.peers.size;
-    out.participantesNaTela = [
+    out.participantsOnScreen = [
       ...document.querySelectorAll(".participant-state"),
     ].map((e) => e.textContent.trim());
     out.peerCompartilhando = peer?.screenSharing ?? null;
-    out.canaisDeAudio = [...playback.saidas.keys()].length;
+    out.audioChannels = [...playback.saidas.keys()].length;
     return out;
   } catch (failure) {
-    return { ...out, erro: String(failure?.message || failure) };
+    return { ...out, error: String(failure?.message || failure) };
   }
 })();

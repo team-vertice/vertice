@@ -16,12 +16,12 @@
   await wait(1500);
 
   const line = [];
-  let viuSair = false;
+  let sawLeave = false;
   for (let i = 0; i < 100; i += 1) {
     await wait(300);
     const n = state.peers.size;
     if (line[line.length - 1] !== n) line.push(n);
-    if (n === 0) viuSair = true;
+    if (n === 0) sawLeave = true;
   }
-  return { viuSair, sequenciaDePeers: line, peersNoFim: state.peers.size };
+  return { sawLeave, sequenciaDePeers: line, peersNoFim: state.peers.size };
 })();

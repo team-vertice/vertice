@@ -20,27 +20,27 @@
 
   const before = {
     peers: state.peers.size,
-    conexao: [...state.peers.values()][0]?.connection?.connectionState,
+    connection: [...state.peers.values()][0]?.connection?.connectionState,
     tracks:
       [...state.peers.values()][0]?.remoteStream?.getTracks().length ?? 0,
   };
 
   state.socket.close();          // drops only the signaling
   await wait(1000);
-  const duranteQueda = { peers: state.peers.size, reconectando: state.reconectando };
+  const duringDrop = { peers: state.peers.size, reconectando: state.reconectando };
 
   await waitFor(() => state.socket?.readyState === WebSocket.OPEN && !state.reconectando, 60);
   await wait(3000);
   const peer = [...state.peers.values()][0];
   return {
-    antes: before,
-    duranteQueda,
-    depois: {
+    before: before,
+    duringDrop,
+    after: {
       peers: state.peers.size,
-      sala: state.room?.code,
-      conexao: peer?.connection?.connectionState,
+      room: state.room?.code,
+      connection: peer?.connection?.connectionState,
       tracks: peer?.remoteStream?.getTracks().length ?? 0,
-      mesmaConexao: before.conexao === peer?.connection?.connectionState,
+      sameConnection: before.connection === peer?.connection?.connectionState,
     },
   };
 })();

@@ -14,7 +14,7 @@ const TAMANHOS = [16, 24, 32, 48, 64, 128, 256, 512];
 
 const png = (size) =>
   nativeImage
-    .createFromBitmap(desenharIcone(size, { fundo: true }), { width: size, height: size })
+    .createFromBitmap(desenharIcone(size, { background: true }), { width: size, height: size })
     .toPNG();
 
 app.whenReady().then(() => {

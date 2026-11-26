@@ -9,18 +9,18 @@ app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((_c, _p, cb) => cb(true));
   session.defaultSession.setPermissionCheckHandler(() => true);
-  const [largura, altura] = (process.env.VERTICE_SIZE || "900x620")
+  const [width, height] = (process.env.VERTICE_SIZE || "900x620")
     .split("x")
     .map(Number);
   const win = new BrowserWindow({
-    width: largura,
-    height: altura,
+    width: width,
+    height: height,
     webPreferences: { backgroundThrottling: false },
   });
   if (process.env.VERTICE_UA)
     win.webContents.setUserAgent(process.env.VERTICE_UA);
   // ?test=1 publishes the client inspection surface, which is what measurement scripts read.
-  const query = new URLSearchParams({ teste: "1" });
+  const query = new URLSearchParams({ test: "1" });
   if (process.env.VERTICE_AUDIO_ONLY === "1") query.set("audio-only", "1");
   await win.loadURL(new URL(`?${query}`, process.env.VERTICE_URL).href);
   if (process.env.VERTICE_HOLD_MS)
@@ -56,7 +56,7 @@ app.whenReady().then(async () => {
     if (segurar) await new Promise((resolve) => setTimeout(resolve, segurar));
     app.exit(0);
   } catch (error) {
-    console.log("LISTENER " + JSON.stringify({ erro: error.message }));
+    console.log("LISTENER " + JSON.stringify({ error: error.message }));
     app.exit(1);
   }
 });

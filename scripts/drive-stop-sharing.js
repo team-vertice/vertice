@@ -7,22 +7,22 @@
     return false;
   };
   const r = {};
-  ui.definir("name-input", "anfitriao");
+  ui.definir("name-input", "host");
   ui.clicar("guest-button");
-  if (!(await waitFor(() => state.authenticated))) return { erro: "did not authenticate" };
+  if (!(await waitFor(() => state.authenticated))) return { error: "did not authenticate" };
   await waitFor(() => ui.elemento("room-PATIO"));
   ui.clicar("room-PATIO");
-  if (!(await waitFor(() => state.room))) return { erro: "did not join" };
+  if (!(await waitFor(() => state.room))) return { error: "did not join" };
 
   ui.clicar("screen-button");
   if (!(await waitFor(() => document.querySelector(".share-source"), 120)))
-    return { erro: "no sources" };
+    return { error: "no sources" };
   document.querySelector(".share-source").click();
   await wait(300);
   ui.marcar("with-audio", true);
   ui.clicar("confirm-sharing");
-  if (!(await waitFor(() => state.screenSharing, 140))) return { erro: "did not share" };
-  if (!(await waitFor(() => state.peers.size > 0, 160))) return { erro: "nobody connected" };
+  if (!(await waitFor(() => state.screenSharing, 140))) return { error: "did not share" };
+  if (!(await waitFor(() => state.peers.size > 0, 160))) return { error: "nobody connected" };
 
   await wait(9000);
   ui.clicar("screen-button");   // stops sharing
@@ -33,6 +33,6 @@
   ui.clicar("room-ESTUDIO");
   await waitFor(() => state.room?.code === "ESTUDIO");
   await wait(5000);
-  r.salaDepois = state.room?.code;
+  r.roomAfter = state.room?.code;
   return r;
 })();

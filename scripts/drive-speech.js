@@ -8,7 +8,7 @@
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
-  ui.definir("name-input", "ouvinte");
+  ui.definir("name-input", "listener");
   ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
   await waitFor(() => ui.elemento("room-PATIO"));
@@ -17,29 +17,29 @@
   await waitFor(() => state.peers.size > 0);
 
   const fala = await acoes.falarTom(660);
-  if (!fala.tocando) return { erro: "the microphone did not open" };
+  if (!fala.tocando) return { error: "the microphone did not open" };
 
-  const painelAbriu = ui.clicar("open-audio-settings");
+  const panelOpened = ui.clicar("open-audio-settings");
   await wait(500);
 
   // ---- sensibilidade ----
   // The threshold is amplitude (0 to 1). With the wrong unit it would become the control
   // position, which no voice reaches, and the gate would close forever.
   const controle = ui.elemento("sensitivity");
-  const valorAnterior = controle?.value;
-  const target = valorAnterior === "10" ? "12" : "10";
+  const previousValue = controle?.value;
+  const target = previousValue === "10" ? "12" : "10";
   const changed = ui.definir("sensitivity", target) && controle?.value === target;
   await wait(1500);
   console.error(
     "FALANTE " +
       JSON.stringify({
-        painelAbriu,
-        valorAnterior,
-        alvo: target,
-        mudou: changed,
-        limiar: state.microfone.limiar,
-        portao: state.microfone.portao,
-        rotulo: ui.texto("sensitivity-value"),
+        panelOpened,
+        previousValue,
+        target: target,
+        changed: changed,
+        threshold: state.microfone.threshold,
+        gate: state.microfone.gate,
+        label: ui.texto("sensitivity-value"),
       }),
   );
 
@@ -52,8 +52,8 @@
   console.error(
     "GANHO " +
       JSON.stringify({
-        aplicado: state.microfone.gain,
-        rotulo: ui.texto("gain-value"),
+        applied: state.microfone.gain,
+        label: ui.texto("gain-value"),
       }),
   );
 

@@ -70,12 +70,12 @@ const client = (name, extra, roteiro) =>
   );
 
 const a = client("a", { PORT: port }, "drive-listen-return.js");
-let saidaA = "";
-a.stdout.on("data", (c) => (saidaA += c));
-a.stderr.on("data", (c) => (saidaA += c));
+let outputA = "";
+a.stdout.on("data", (c) => (outputA += c));
+a.stderr.on("data", (c) => (outputA += c));
 
 const deadline = Date.now() + 150000;
-while (!saidaA.includes("captura entregue")) {
+while (!outputA.includes("captura entregue")) {
   if (Date.now() > deadline) {
     console.error("Failed: the first client did not start streaming.");
     process.exit(1);
@@ -95,7 +95,7 @@ const waitFor = async (f, ms) => {
   return null;
 };
 const line = await waitFor(
-  () => saidaA.split("\n").find((l) => l.includes("RESULTADO ")),
+  () => outputA.split("\n").find((l) => l.includes("RESULTADO ")),
   200000,
 );
 const kill = (p) => {
@@ -112,11 +112,11 @@ kill(tocador);
 const r = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
 if (!r) {
   console.error("Failed: the client did not return measurements.");
-  console.error(saidaA.slice(-4000));
+  console.error(outputA.slice(-4000));
   process.exit(1);
 }
-if (r.error || r.erro) {
-  console.error(`Failed: ${r.error || r.erro}`);
+if (r.error || r.error) {
+  console.error(`Failed: ${r.error || r.error}`);
   process.exit(1);
 }
 console.log("\n" + JSON.stringify(r, null, 2));
@@ -125,20 +125,20 @@ const dB = (v) => v;
 // What decides the criteria is the mode that APP used, not the environment variable: on an IC
 // without pw-link the capture falls on the gate even without VERTICE_SEM_PWLINK.
 const exclusiveMode = r.exclusiveMode === true;
-const relatorio = r.relatorio;
+const report = r.report;
 // The gate is only open when the canceller proves the reduction; `protegido` is the same idea
 // that the echo test uses for the undeleted path at the source.
-const cancelouOBastante =
-  Boolean(relatorio?.confiavel) && (relatorio?.reducao_dB ?? 0) >= 10;
-const portaoFechou =
-  typeof r.ganhoDoPortao === "number" && r.ganhoDoPortao < 0.05;
+const cancelledEnough =
+  Boolean(report?.confiavel) && (report?.reducao_dB ?? 0) >= 10;
+const gateClosed =
+  typeof r.gateGain === "number" && r.gateGain < 0.05;
 
 // Only the numbers that the mode criterion actually uses need exist: no exclusion at source,
 // the voice may not even touch the device (this is the case with runner with virtual sink),
 // and then there is no reference to measure.
 const measurements = exclusiveMode
-  ? [r.vozDoOutro_dB, r.vozNaSaida_dB, r.outroApp_dB]
-  : [r.vozDoOutro_dB, r.outroApp_dB];
+  ? [r.otherVoiceDb, r.voiceInOutputDb, r.otherAppDb]
+  : [r.otherVoiceDb, r.otherAppDb];
 if (!measurements.every(Number.isFinite)) {
   console.error("Failed: the client returned incomplete audio measurements.");
   console.error(JSON.stringify(r));
@@ -151,18 +151,18 @@ const checks = exclusiveMode
   ? [
       // Linux with pw-link: the capture doesn't even see the app's sound, so the return it has
       // to be truly inaudible.
-      ["the viewer's voice becomes inaudible", dB(r.vozDoOutro_dB) < -40],
-      ["a voz retornada fica bem abaixo da voz reproduzida",
-        dB(r.vozNaSaida_dB) - dB(r.vozDoOutro_dB) > 15],
-      ["o som compartilhado continua passando", dB(r.outroApp_dB) > -70],
+      ["the viewer's voice becomes inaudible", dB(r.otherVoiceDb) < -40],
+      ["the returned voice stays well below the played voice",
+        dB(r.voiceInOutputDb) - dB(r.otherVoiceDb) > 15],
+      ["the shared sound keeps passing", dB(r.otherAppDb) > -70],
     ]
   : [
       // Without exclusion at source (pure PulseAudio, Windows, browser) what if can say is
       // that the protection has acted and that the sound of other apps continued passing. The
       // absolute level of return depends on the device — in a virtual sink there is no
       // acoustic path to measure.
-      ["o cancelador reduziu o retorno", cancelouOBastante || portaoFechou],
-      ["o som compartilhado continua passando", dB(r.outroApp_dB) > -70],
+      ["the canceller reduced the return", cancelledEnough || gateClosed],
+      ["the shared sound keeps passing", dB(r.otherAppDb) > -70],
     ];
 let failures = 0;
 for (const [name, ok] of checks) {
@@ -170,7 +170,7 @@ for (const [name, ok] of checks) {
   if (!ok) failures += 1;
 }
 console.log(
-  `\nmodo: ${exclusiveMode ? "exclusion at the source" : "gate (Linux fallback)"}`,
+  `\nmode: ${exclusiveMode ? "exclusion at the source" : "gate (Linux fallback)"}`,
 );
 console.log(`${checks.length - failures}/${checks.length} checks passed.`);
 spawn("bash", [

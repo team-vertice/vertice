@@ -46,7 +46,7 @@ const listenerDir = join(projectRoot, "scripts", "listener");
 const electronBinary = require("electron");
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
-const userDataDir = join(tmpdir(), "vertice-teste-call");
+const userDataDir = join(tmpdir(), "vertice-test-call");
 const testarEmpacotado = process.env.VERTICE_TEST_PACKAGED === "1";
 const hostExecutable = testarEmpacotado
   ? join(projectRoot, "dist", "win-unpacked", "Vértice.exe")
@@ -166,9 +166,9 @@ listener.on("exit", () => {
   const ok =
     hostResult.compartilhando &&
     hostResult.temAudioDoSistema &&
-    result?.ouviuOAnfitriao &&
+    result?.heardHost &&
     result?.somDoSistema_dB > -55 &&
-    result?.audioDaTransmissao?.chegou &&
+    result?.streamAudio?.chegou &&
     result?.tracksRecebidas?.includes("video");
   console.log(
     ok

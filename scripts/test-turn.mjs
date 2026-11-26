@@ -57,16 +57,16 @@ const line = output.split("\n").find((l) => l.includes("LISTENER "));
 const r = line ? JSON.parse(line.split("LISTENER ")[1]) : null;
 console.log("\n" + JSON.stringify(r, null, 2));
 
-if (!r || r.erro) {
-  console.error(`\nFailed: ${r?.erro ?? "the measurement did not happen"}`);
+if (!r || r.error) {
+  console.error(`\nFailed: ${r?.error ?? "the measurement did not happen"}`);
   console.error(output.slice(-1500));
   process.exit(1);
 }
 
 const checks = [
-  ["the server delivers TURN to the client", r.temTurnNaConfiguracao === true],
+  ["the server delivers TURN to the client", r.hasTurnInConfig === true],
   ["WebRTC can allocate a relay", r.relays > 0],
-  ["and no ICE error was left hanging", r.erros.length === 0],
+  ["and no ICE error was left hanging", r.errors.length === 0],
 ];
 
 let failures = 0;

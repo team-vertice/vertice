@@ -50,7 +50,7 @@ const app = spawn(
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
     // Own userData: without this, the test would inherit the server configured on the machine.
-    "--user-data-dir=/tmp/vertice-teste-audio",
+    "--user-data-dir=/tmp/vertice-test-audio",
   ],
   {
     cwd: projectRoot,
@@ -88,7 +88,7 @@ app.on("exit", () => {
   }
   console.log("\n" + JSON.stringify(result, null, 2));
   const ok =
-    result.compartilhando && result.temAudioDoSistema && result.ouviuOSistema;
+    result.sharing && result.hasSystemAudio && result.heardSystemAudio;
   console.log(
     ok
       ? "\nOK: system audio reached the app with signal."

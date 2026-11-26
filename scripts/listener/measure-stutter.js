@@ -6,18 +6,18 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   try {
-    ui.definir("name-input", "ouvinte");
+    ui.definir("name-input", "listener");
     ui.clicar("guest-button");
-    if (!(await waitFor(() => state.authenticated))) return { erro: "did not authenticate" };
+    if (!(await waitFor(() => state.authenticated))) return { error: "did not authenticate" };
     await waitFor(() => ui.elemento("room-PATIO"));
     ui.clicar("room-PATIO");
-    if (!(await waitFor(() => state.room))) return { erro: "did not join the room" };
-    if (!(await waitFor(() => state.peers.size > 0))) return { erro: "nobody in the room" };
+    if (!(await waitFor(() => state.room))) return { error: "did not join the room" };
+    if (!(await waitFor(() => state.peers.size > 0))) return { error: "nobody in the room" };
 
     const [peerId, peer] = [...state.peers.entries()][0];
     const key = `${peerId}:stream`;
     if (!(await waitFor(() => playback.saidas.has(key), 160)))
-      return { erro: "the stream sound did not arrive" };
+      return { error: "the stream sound did not arrive" };
     const output = playback.saidas.get(key);
     const trilha = output.element.srcObject.getAudioTracks()[0];
     // Stutters in what the person would hear, measured in the graph after volume.
@@ -32,27 +32,27 @@
       return null;
     };
 
-    const janelaMs = Number(window.VERTICE_JANELA_MS || 5000);
+    const windowMs = Number(window.VERTICE_JANELA_MS || 5000);
     const total = Number(window.VERTICE_DURACAO_MS || 75000);
-    const janelas = [];
-    let anterior = await read();
+    const windows = [];
+    let previous = await read();
     const start = performance.now();
     while (performance.now() - start < total) {
-      await wait(janelaMs);
-      const atual = await read();
-      if (!anterior || !atual) return { erro: "no track statistics", janelas };
-      const received = atual.totalSamplesReceived - anterior.totalSamplesReceived;
-      const inventadas = atual.concealedSamples - anterior.concealedSamples;
-      janelas.push({
+      await wait(windowMs);
+      const current = await read();
+      if (!previous || !current) return { error: "no track statistics", windows };
+      const received = current.totalSamplesReceived - previous.totalSamplesReceived;
+      const inventadas = current.concealedSamples - previous.concealedSamples;
+      windows.push({
         aos_s: Math.round((performance.now() - start) / 1000),
         inventado_pct: received ? Number(((100 * inventadas) / received).toFixed(2)) : 100,
-        eventos: atual.concealmentEvents - anterior.concealmentEvents,
+        eventos: current.concealmentEvents - previous.concealmentEvents,
         ...(await detector.colher()),
       });
-      anterior = atual;
+      previous = current;
     }
-    return { janelas, ganho: output.gain?.gain.value ?? null, contexto: playback.context.state };
+    return { windows, gain: output.gain?.gain.value ?? null, context: playback.context.state };
   } catch (failure) {
-    return { erro: String(failure?.message || failure) };
+    return { error: String(failure?.message || failure) };
   }
 })();

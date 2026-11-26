@@ -8,7 +8,7 @@
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
-  ui.definir("name-input", "anfitriao");
+  ui.definir("name-input", "host");
   ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
   await waitFor(() => ui.elemento("room-PATIO"));
@@ -20,11 +20,11 @@
   await wait(300);
   ui.marcar("with-audio", true);
   ui.clicar("confirm-sharing");
-  if (!(await waitFor(() => state.screenSharing, 140))) return { erro: "did not share" };
-  if (!state.systemAudioRaw) return { erro: "no raw capture (exclusive mode?)" };
+  if (!(await waitFor(() => state.screenSharing, 140))) return { error: "did not share" };
+  if (!state.systemAudioRaw) return { error: "no raw capture (exclusive mode?)" };
 
   const ctx = playback.context;
-  const taxa = ctx.sampleRate;
+  const rate = ctx.sampleRate;
   const segundos = 6;
   const code = `
     class Gravador extends AudioWorkletProcessor {
@@ -59,60 +59,60 @@
     numberOfOutputs: 0,
     channelCount: 1,
     channelCountMode: "explicit",
-    processorOptions: { total: taxa * segundos },
+    processorOptions: { total: rate * segundos },
   });
   playback.master.connect(gravador, 0, 0);
   ctx.createMediaStreamSource(state.systemAudioRaw).connect(gravador, 0, 1);
 
   // Bursts of 150 ms every second, white noise at -14 dBFS.
-  const ruido = ctx.createBuffer(1, taxa * segundos, taxa);
+  const ruido = ctx.createBuffer(1, rate * segundos, rate);
   const data = ruido.getChannelData(0);
   for (let i = 0; i < data.length; i += 1)
-    data[i] = i % taxa < taxa * 0.15 ? (Math.random() * 2 - 1) * 0.2 : 0;
+    data[i] = i % rate < rate * 0.15 ? (Math.random() * 2 - 1) * 0.2 : 0;
   const source = ctx.createBufferSource();
   source.buffer = ruido;
   source.connect(playback.master);
-  const gravado = new Promise((r) => (gravador.port.onmessage = ({ data }) => r(data)));
+  const recorded = new Promise((r) => (gravador.port.onmessage = ({ data }) => r(data)));
   source.start();
-  const { ref, cap } = await gravado;
+  const { ref, cap } = await recorded;
 
   // Normalized cross-correlation for delays from 0 to 1.5 s, decimated by 4
   // in the coarse search and refined sample by sample around the peak.
-  const correlacao = (delay) => {
-    let produto = 0, energiaRef = 0, energiaCap = 0;
+  const correlation = (delay) => {
+    let product = 0, refEnergy = 0, capEnergy = 0;
     for (let n = delay; n < ref.length; n += 1) {
       const r = ref[n - delay];
       const c = cap[n];
-      produto += r * c;
-      energiaRef += r * r;
-      energiaCap += c * c;
+      product += r * c;
+      refEnergy += r * r;
+      capEnergy += c * c;
     }
     return {
-      rho: produto / Math.sqrt(energiaRef * energiaCap || 1),
-      ganho: produto / (energiaRef || 1),
+      rho: product / Math.sqrt(refEnergy * capEnergy || 1),
+      gain: product / (refEnergy || 1),
     };
   };
-  let melhor = { atraso: 0, rho: -1, ganho: 0 };
-  for (let delay = 0; delay < taxa * 1.5; delay += 4) {
-    const c = correlacao(delay);
-    if (c.rho > melhor.rho) melhor = { atraso: delay, ...c };
+  let best = { delay: 0, rho: -1, gain: 0 };
+  for (let delay = 0; delay < rate * 1.5; delay += 4) {
+    const c = correlation(delay);
+    if (c.rho > best.rho) best = { delay: delay, ...c };
   }
-  for (let delay = Math.max(0, melhor.atraso - 4); delay <= melhor.atraso + 4; delay += 1) {
-    const c = correlacao(delay);
-    if (c.rho > melhor.rho) melhor = { atraso: delay, ...c };
+  for (let delay = Math.max(0, best.delay - 4); delay <= best.delay + 4; delay += 1) {
+    const c = correlation(delay);
+    if (c.rho > best.rho) best = { delay: delay, ...c };
   }
   // How much subtracting with this delay and this gain removes from the capture.
   let before = 0, after = 0;
-  for (let n = melhor.atraso; n < cap.length; n += 1) {
-    const e = cap[n] - melhor.ganho * ref[n - melhor.atraso];
+  for (let n = best.delay; n < cap.length; n += 1) {
+    const e = cap[n] - best.gain * ref[n - best.delay];
     before += cap[n] * cap[n];
     after += e * e;
   }
   return {
-    taxa,
-    atraso_ms: Number(((melhor.atraso / taxa) * 1000).toFixed(1)),
-    correlacao: Number(melhor.rho.toFixed(3)),
-    ganho: Number(melhor.ganho.toFixed(3)),
+    rate,
+    delayMs: Number(((best.delay / rate) * 1000).toFixed(1)),
+    correlation: Number(best.rho.toFixed(3)),
+    gain: Number(best.gain.toFixed(3)),
     reducaoPossivel_dB: Number((10 * Math.log10(before / (after || 1e-12))).toFixed(1)),
     relatorioDoCancelador: mixMinus.relatorio,
   };

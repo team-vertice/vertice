@@ -9,13 +9,13 @@
   ui.clicar("room-PATIO");
   for (let i = 0; i < 40 && !state.room; i += 1) await wait(250);
   return {
-    autenticado: !ui.existe("login-modal"),
-    sala: ui.texto("room-title"),
-    participantes: ui.texto("count"),
-    controlesVisiveis: (() => {
+    authenticated: !ui.existe("login-modal"),
+    room: ui.texto("room-title"),
+    participants: ui.texto("count"),
+    controlsVisible: (() => {
       const rect = ui.elemento("microphone-button").getBoundingClientRect();
       return rect.bottom <= window.innerHeight && rect.top >= 0;
     })(),
-    documentoRola: document.documentElement.scrollHeight > window.innerHeight,
+    documentScrolls: document.documentElement.scrollHeight > window.innerHeight,
   };
 })();

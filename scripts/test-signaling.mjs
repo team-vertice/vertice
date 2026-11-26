@@ -25,7 +25,7 @@ function client(url) {
       new Promise((resolve, reject) => {
         socket.once("open", () => {
           socket.send(
-            JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }),
+            JSON.stringify({ type: "cliente", protocolo: 1, versao: "test" }),
           );
           resolve();
         });
@@ -166,111 +166,111 @@ try {
   // 8. Room with password: the code alone does not open the door.
   alice.drain();
   alice.send({ type: "create-room", code: "COFRE", password: "segredo" });
-  const comSenha = await alice.expect("room-created");
-  check("a password-protected room is created", comSenha?.protegida === true);
+  const withPassword = await alice.expect("room-created");
+  check("a password-protected room is created", withPassword?.protegida === true);
   await alice.expect("room-joined");
 
-  const listaComCofre = await (async () => {
-    const espiao = client(url);
-    await espiao.ready();
-    const listValue = await espiao.expect("rooms");
-    espiao.close();
+  const listWithVault = await (async () => {
+    const spy = client(url);
+    await spy.ready();
+    const listValue = await spy.expect("rooms");
+    spy.close();
     return listValue;
   })();
   check(
     "the list shows that the room requires a password, without revealing it",
-    listaComCofre?.rooms.some((room) => room.code === "COFRE" && room.protegida) &&
-      !JSON.stringify(listaComCofre).includes("segredo"),
+    listWithVault?.rooms.some((room) => room.code === "COFRE" && room.protegida) &&
+      !JSON.stringify(listWithVault).includes("segredo"),
   );
 
-  const intruso = await login(url, "intruso");
-  intruso.drain();
-  intruso.send({ type: "join-room", code: "COFRE" });
-  const request = await intruso.expect("senha-necessaria");
+  const intruder = await login(url, "intruder");
+  intruder.drain();
+  intruder.send({ type: "join-room", code: "COFRE" });
+  const request = await intruder.expect("senha-necessaria");
   check("joining without a password is blocked", request?.code === "COFRE");
   check("and the server knows no one has tried yet", request?.tentativaErrada === false);
 
-  intruso.drain();
-  intruso.send({ type: "join-room", code: "COFRE", password: "chute" });
-  const recusa = await intruso.expect("senha-necessaria");
-  check("a wrong password does not join", recusa?.tentativaErrada === true);
+  intruder.drain();
+  intruder.send({ type: "join-room", code: "COFRE", password: "chute" });
+  const refusal = await intruder.expect("senha-necessaria");
+  check("a wrong password does not join", refusal?.tentativaErrada === true);
 
-  intruso.drain();
-  intruso.send({ type: "join-room", code: "COFRE", password: "segredo" });
-  const joinedRoom = await intruso.expect("room-joined");
+  intruder.drain();
+  intruder.send({ type: "join-room", code: "COFRE", password: "segredo" });
+  const joinedRoom = await intruder.expect("room-joined");
   check("the right password joins", joinedRoom?.room?.code === "COFRE");
   check("and the room announces itself as protected", joinedRoom?.room?.protegida === true);
 
-  intruso.drain();
-  intruso.send({ type: "leave-room" });
+  intruder.drain();
+  intruder.send({ type: "leave-room" });
   await wait(200);
-  intruso.close();
+  intruder.close();
 
   // 8b. The latency meter starts with the handshake, before the person choose a name: the echo
   // has to come back, and without error — the error becomes the warning "Enter a name before
   // using the rooms." every time you open the app.
-  const recemChegado = client(url);
-  await recemChegado.ready();
-  recemChegado.send({ type: "eco", t: 1234 });
-  const ecoAntesDoNome = await recemChegado.expect("eco");
-  check("echo responds before login", ecoAntesDoNome?.t === 1234);
+  const newcomer = client(url);
+  await newcomer.ready();
+  newcomer.send({ type: "eco", t: 1234 });
+  const echoBeforeName = await newcomer.expect("eco");
+  check("echo responds before login", echoBeforeName?.t === 1234);
   check(
     "and does not send an error to those who have not logged in",
-    !recemChegado.inbox.some((message) => message.type === "error"),
+    !newcomer.inbox.some((message) => message.type === "error"),
   );
-  recemChegado.close();
+  newcomer.close();
 
   // 8c. Integrated chat: the module receives messages from the right room, and only from it.
   const writer = await login(url, "writer");
   const reader = await login(url, "reader");
-  const vizinho = await login(url, "vizinho");
+  const neighbor = await login(url, "neighbor");
   writer.send({ type: "join-room", code: "VARANDA" });
   reader.send({ type: "join-room", code: "VARANDA" });
-  vizinho.send({ type: "join-room", code: "ESTUDIO" });
+  neighbor.send({ type: "join-room", code: "ESTUDIO" });
   await writer.expect("room-joined");
   await reader.expect("room-joined");
-  await vizinho.expect("room-joined");
+  await neighbor.expect("room-joined");
   writer.send({ type: "chat:enviar", texto: "olá, varanda", idLocal: "x1" });
-  const noChat = await reader.expect("chat:mensagem");
-  check("chat delivers the message to those in the room", noChat?.mensagem?.texto === "olá, varanda");
-  check("e diz quem escreveu", noChat?.mensagem?.autor === "writer");
+  const chatMessage = await reader.expect("chat:mensagem");
+  check("chat delivers the message to those in the room", chatMessage?.mensagem?.texto === "olá, varanda");
+  check("and says who wrote it", chatMessage?.mensagem?.autor === "writer");
   await wait(150);
   check(
     "chat does not leak to another room",
-    !vizinho.inbox.some((message) => message.type === "chat:mensagem"),
+    !neighbor.inbox.some((message) => message.type === "chat:mensagem"),
   );
   // WebSocket now only accepts small messages; file goes by HTTP.
-  const fechou = new Promise((resolve) => vizinho.socket.once("close", (code) => resolve(code)));
-  vizinho.socket.send("x".repeat(2 * 1024 * 1024));
-  check("a giant message on the WebSocket is rejected", (await fechou) === 1009);
+  const closedPromise = new Promise((resolve) => neighbor.socket.once("close", (code) => resolve(code)));
+  neighbor.socket.send("x".repeat(2 * 1024 * 1024));
+  check("a giant message on the WebSocket is rejected", (await closedPromise) === 1009);
   writer.close();
   reader.close();
 
   // 9. Handshake: the server identifies themselves and checks who has arrived.
-  const cru = client(url);
+  const rawClient = client(url);
   await new Promise((resolve, reject) => {
-    cru.socket.once("open", resolve);
-    cru.socket.once("error", reject);
+    rawClient.socket.once("open", resolve);
+    rawClient.socket.once("error", reject);
   });
-  const apresentacao = await cru.expect("vertice");
-  check("the server identifies itself in the first message", apresentacao?.protocolo === 1);
-  check("and says which version it is", typeof apresentacao?.versao === "string");
+  const presentation = await rawClient.expect("vertice");
+  check("the server identifies itself in the first message", presentation?.protocolo === 1);
+  check("and says which version it is", typeof presentation?.versao === "string");
   // Without presenting yourself, nothing is released.
-  cru.send({ type: "join-room", code: "PATIO" });
-  const semApresentar = await cru.expect("incompativel");
-  check("those who do not introduce themselves are rejected", Boolean(semApresentar?.message));
-  cru.close();
+  rawClient.send({ type: "join-room", code: "PATIO" });
+  const withoutHello = await rawClient.expect("incompativel");
+  check("those who do not introduce themselves are rejected", Boolean(withoutHello?.message));
+  rawClient.close();
 
-  const doFuturo = client(url);
-  await new Promise((resolve) => doFuturo.socket.once("open", resolve));
-  doFuturo.send({ type: "cliente", protocolo: 99, versao: "9.9.9" });
-  const recusaDeVersao = await doFuturo.expect("incompativel");
+  const fromFuture = client(url);
+  await new Promise((resolve) => fromFuture.socket.once("open", resolve));
+  fromFuture.send({ type: "cliente", protocolo: 99, versao: "9.9.9" });
+  const versionRefusal = await fromFuture.expect("incompativel");
   check(
     "a different protocol is rejected, stating both versions",
-    recusaDeVersao?.message?.includes("9.9.9") &&
-      recusaDeVersao?.message?.includes("protocolo"),
+    versionRefusal?.message?.includes("9.9.9") &&
+      versionRefusal?.message?.includes("protocolo"),
   );
-  doFuturo.close();
+  fromFuture.close();
 
   // 10. Leaving the room notifies the other participants.
   bob.drain();
@@ -280,35 +280,35 @@ try {
   bob.drain();
   dave.send({ type: "leave-room" });
   const left = await bob.expect("peer-left");
-  check("quem fica recebe peer-left", Boolean(left));
+  check("whoever stays receives peer-left", Boolean(left));
 
   // 11. "Get attention": goes to the target, or to the entire room except the person who called it, and
   // never crosses rooms; there is a minimum interval between calls.
   const ana = await login(url, "ana");
   const beto = await login(url, "beto");
   const caio = await login(url, "caio");
-  const fora = await login(url, "fora");
+  const outside = await login(url, "outside");
   ana.send({ type: "create-room", code: "SHAKE" });
   await ana.expect("room-joined"); // creating the room is already in it
   for (const u of [beto, caio]) {
     u.send({ type: "join-room", code: "SHAKE" });
     await u.expect("room-joined");
   }
-  fora.send({ type: "create-room", code: "OUTRA" });
-  await fora.expect("room-joined");
+  outside.send({ type: "create-room", code: "OUTRA" });
+  await outside.expect("room-joined");
   await wait(200);
-  [ana, beto, caio, fora].forEach((u) => u.drain());
+  [ana, beto, caio, outside].forEach((u) => u.drain());
   ana.send({ type: "shake" });
-  const paraBeto = await beto.expect("shake");
-  const paraCaio = await caio.expect("shake");
+  const toBeto = await beto.expect("shake");
+  const toCaio = await caio.expect("shake");
   await wait(200);
   check(
     "a shake without a target reaches the whole room except the sender",
-    Boolean(paraBeto && paraCaio) &&
+    Boolean(toBeto && toCaio) &&
       !ana.inbox.some((m) => m.type === "shake") &&
-      !fora.inbox.some((m) => m.type === "shake"),
+      !outside.inbox.some((m) => m.type === "shake"),
   );
-  check("shake informa quem chamou", Boolean(paraBeto?.from));
+  check("shake tells who called", Boolean(toBeto?.from));
   beto.drain();
   caio.drain();
   ana.send({ type: "shake" });
@@ -329,15 +329,15 @@ try {
     Boolean(soCaio) && !beto.inbox.some((m) => m.type === "shake"),
   );
   await wait(3100);
-  fora.drain();
-  ana.send({ type: "shake", to: socketId(fora) });
+  outside.drain();
+  ana.send({ type: "shake", to: socketId(outside) });
   await wait(300);
   check(
     "shake does not cross rooms",
-    !fora.inbox.some((m) => m.type === "shake"),
+    !outside.inbox.some((m) => m.type === "shake"),
   );
 
-  [alice, bob, carol, dave, ana, beto, caio, fora, anon, outsider, target].forEach((user) =>
+  [alice, bob, carol, dave, ana, beto, caio, outside, anon, outsider, target].forEach((user) =>
     user.close(),
   );
 } finally {

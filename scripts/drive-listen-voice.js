@@ -4,25 +4,25 @@
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
-  ui.definir("name-input", "anfitriao");
+  ui.definir("name-input", "host");
   ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
   await waitFor(() => ui.elemento("room-PATIO"));
   ui.clicar("room-PATIO");
   await waitFor(() => state.room);
-  if (!(await waitFor(() => state.peers.size > 0))) return { erro: "nobody connected" };
+  if (!(await waitFor(() => state.peers.size > 0))) return { error: "nobody connected" };
   const peer = [...state.peers.values()][0];
   if (!(await waitFor(() => playback.saidas.get(`${peer.id}:voice`)?.gain, 160)))
-    return { erro: "voice channel did not appear" };
+    return { error: "voice channel did not appear" };
 
   const ctx = playback.context;
-  const ganho = playback.saidas.get(`${peer.id}:voice`).gain;
+  const gain = playback.saidas.get(`${peer.id}:voice`).gain;
   const an = ctx.createAnalyser();
   an.fftSize = 8192;
   an.smoothingTimeConstant = 0;
-  ganho.connect(an);
+  gain.connect(an);
   const espectro = new Float32Array(an.frequencyBinCount);
-  const onda = new Float32Array(an.fftSize);
+  const wave = new Float32Array(an.fftSize);
   const porBin = ctx.sampleRate / an.fftSize;
   const binDe = (hz) => Math.round(hz / porBin);
   const lin = (dB) => 10 ** (dB / 20);
@@ -30,15 +30,15 @@
   // Timeline coordinated with the speaker: it changes the sensitivity around
   // 2 s and doubles the gain at 20 s, counted from the start of the tone.
   await wait(5000);
-  const janelas = [];
-  let fundamental = -Infinity, harmonicos = -Infinity, ruido = -Infinity;
+  const windows = [];
+  let fundamental = -Infinity, harmonics = -Infinity, noise = -Infinity;
   for (let i = 0; i < 120; i += 1) {
     await wait(50);
     an.getFloatFrequencyData(espectro);
-    an.getFloatTimeDomainData(onda);
-    let pico = 0;
-    for (const v of onda) pico = Math.max(pico, Math.abs(v));
-    janelas.push(Number(pico.toFixed(4)));
+    an.getFloatTimeDomainData(wave);
+    let peak = 0;
+    for (const v of wave) peak = Math.max(peak, Math.abs(v));
+    windows.push(Number(peak.toFixed(4)));
 
     const c = binDe(660);
     let f = -Infinity;
@@ -47,7 +47,7 @@
     for (const h of [1320, 1980, 2640]) {
       const b = binDe(h);
       for (let k = b - 2; k <= b + 2; k += 1)
-        harmonicos = Math.max(harmonicos, espectro[k]);
+        harmonics = Math.max(harmonics, espectro[k]);
     }
     // Energy away from the tone: that is where the "robotic" sound shows up.
     let somaRuido = 0, n = 0;
@@ -57,41 +57,41 @@
       somaRuido += lin(espectro[k]) ** 2;
       n += 1;
     }
-    ruido = Math.max(ruido, 20 * Math.log10(Math.sqrt(somaRuido / n)));
+    noise = Math.max(noise, 20 * Math.log10(Math.sqrt(somaRuido / n)));
   }
 
-  const ativas = janelas.filter((p) => p > 0.02);
+  const activeWindows = windows.filter((p) => p > 0.02);
 
-  const picoEm = async (segundos) => {
+  const peakEvery = async (segundos) => {
     let maior = 0;
     const endTime = Date.now() + segundos * 1000;
     while (Date.now() < endTime) {
       await wait(60);
-      an.getFloatTimeDomainData(onda);
-      for (const v of onda) maior = Math.max(maior, Math.abs(v));
+      an.getFloatTimeDomainData(wave);
+      for (const v of wave) maior = Math.max(max, Math.abs(v));
     }
     return Number(maior.toFixed(4));
   };
 
   // The speaker adjusts the processing controls around here and, at the end,
   // doubles the microphone gain. The two windows compare before and after.
-  const picoComGanhoNormal = await picoEm(6);
+  const peakWithNormalGain = await peakEvery(6);
   await wait(10000); // the gain doubles around here
-  const picoComGanhoDobrado = await picoEm(8);
+  const peakWithDoubleGain = await peakEvery(8);
 
   return {
-    picoComGanhoNormal,
-    picoComGanhoDobrado,
-    razaoDoGanho: Number((picoComGanhoDobrado / (picoComGanhoNormal || 1)).toFixed(2)),
+    peakWithNormalGain,
+    peakWithDoubleGain,
+    gainRatio: Number((peakWithDoubleGain / (peakWithNormalGain || 1)).toFixed(2)),
     fundamental_dB: Number(fundamental.toFixed(1)),
-    harmonicos_dB: Number(harmonicos.toFixed(1)),
-    ruidoDeFundo_dB: Number(ruido.toFixed(1)),
-    pureza_dB: Number((fundamental - harmonicos).toFixed(1)),
-    relacaoSinalRuido_dB: Number((fundamental - ruido).toFixed(1)),
-    janelasComSom: ativas.length,
-    janelasTotais: janelas.length,
-    picoMedio: Number((ativas.reduce((a, b) => a + b, 0) / (ativas.length || 1)).toFixed(4)),
-    picoMinimo: Number(Math.min(...(ativas.length ? ativas : [0])).toFixed(4)),
-    taxaDoContexto: ctx.sampleRate,
+    harmonicsDb: Number(harmonics.toFixed(1)),
+    backgroundNoiseDb: Number(noise.toFixed(1)),
+    purityDb: Number((fundamental - harmonics).toFixed(1)),
+    signalToNoiseDb: Number((fundamental - noise).toFixed(1)),
+    windowsWithSound: activeWindows.length,
+    totalWindows: windows.length,
+    averagePeak: Number((activeWindows.reduce((a, b) => a + b, 0) / (activeWindows.length || 1)).toFixed(4)),
+    minimumPeak: Number(Math.min(...(activeWindows.length ? activeWindows : [0])).toFixed(4)),
+    contextRate: ctx.sampleRate,
   };
 })();

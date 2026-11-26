@@ -139,7 +139,7 @@ if (clean) {
 }
 
 const existingProfiles = await service.profilesByAccount();
-const owner = existingProfiles.find((entry) => entry.perfil.dono)?.perfil;
+const owner = existingProfiles.find((entry) => entry.perfil.owner)?.perfil;
 if (!owner) {
   console.error(
     "No Owner account found. Set an Owner first so the mock accounts do not take over the server.",

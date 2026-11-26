@@ -5,7 +5,7 @@
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const result = {};
 
-  ui.definir("name-input", "teste");
+  ui.definir("name-input", "test");
   ui.clicar("guest-button");
   for (let i = 0; i < 40 && !state.authenticated; i += 1) await wait(250);
   for (let i = 0; i < 40 && !ui.elemento("room-PATIO"); i += 1)
@@ -94,7 +94,7 @@
   // it closes almost immediately, and the canceller is still gathering estimates —
   // measuring here would measure the gate instead of mix-minus, which is what this mode tests.
   for (let i = 0; i < 60; i += 1) {
-    if (share.audioExcludesSelf || mixMinus.report?.reliable) break;
+    if (share.audioExcludesSelf || mixMinus.relatorio?.reliable) break;
     await wait(250);
   }
   result.withAppPlaying = await meter.measure(25);
@@ -104,8 +104,8 @@
     : null;
   result.gainWithAppPlaying = Number((duck.gain?.gain.value ?? 1).toFixed(3));
   // Read with the sound still playing: stopped, the reference disappears and the gain drops to zero.
-  result.report = mixMinus.report || null;
-  result.mixMinusReliable = Boolean(mixMinus.report?.reliable);
+  result.report = mixMinus.relatorio || null;
+  result.mixMinusReliable = Boolean(mixMinus.relatorio?.reliable);
   voice.stop();
   voice.disconnect();
   volume.disconnect();

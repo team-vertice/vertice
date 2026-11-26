@@ -1,7 +1,7 @@
 // Test call host: enters the room and shares screen + PC audio.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  ui.definir("name-input", "anfitriao");
+  ui.definir("name-input", "host");
   ui.clicar("guest-button");
   for (let i = 0; i < 40 && !state.authenticated; i += 1) await wait(250);
   for (let i = 0; i < 40 && !ui.elemento("room-PATIO"); i += 1)
@@ -13,7 +13,7 @@
   for (let i = 0; i < 60 && !document.querySelector(".share-source"); i += 1)
     await wait(250);
   const source = document.querySelector(".share-source");
-  if (!source) return { erro: "picker did not list sources" };
+  if (!source) return { error: "picker did not list sources" };
   source.click();
   await wait(300);
   ui.marcar("with-audio", true);
