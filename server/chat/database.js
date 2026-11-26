@@ -52,7 +52,7 @@ async function postgresDialect(url) {
 
 /**
  * Returns a ready Kysely with the migrations applied. Callers can bring their
- * own (`migracoes`) and the control-table prefix: the admin panel has its own,
+ * own (`migrations`) and the control-table prefix: the admin panel has its own,
  * without mixing them with the chat ones.
  */
 async function migratorFor({ url, file, migrations: migrationTable, prefix }) {

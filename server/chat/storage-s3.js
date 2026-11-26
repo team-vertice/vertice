@@ -47,7 +47,7 @@ export function createS3Storage({ endpoint, bucket, user, password, prefix = "ch
 
   return {
     /**
-     * `tamanhoDeclarado` (the Content-Length) lets the upload go in small chunks.
+     * `declaredSize` (the Content-Length) lets the upload go in small chunks.
      */
     async save(stream, byteLimit, declaredSize) {
       const s3 = await client();
@@ -78,7 +78,7 @@ export function createS3Storage({ endpoint, bucket, user, password, prefix = "ch
         ]);
         throw cause;
       }
-      return { id, tamanho: size };
+      return { id, size };
     },
 
     async size(id) {
@@ -87,17 +87,17 @@ export function createS3Storage({ endpoint, bucket, user, password, prefix = "ch
     },
 
     /**
-     * `faixa` (bytes, inclusive end) delivers only a slice — that is what lets the
+     * `range` (bytes, inclusive end) delivers only a slice — that is what lets the
      * player seek.
      */
     async open(id, { start, end } = {}) {
       const s3 = await client();
       const { size } = await s3.statObject(bucket, name(id));
-      if (start === undefined) return { fluxo: await s3.getObject(bucket, name(id)), tamanho: size };
+      if (start === undefined) return { stream: await s3.getObject(bucket, name(id)), size };
       const until = end ?? size - 1;
       return {
-        fluxo: await s3.getPartialObject(bucket, name(id), start, until - start + 1),
-        tamanho: size,
+        stream: await s3.getPartialObject(bucket, name(id), start, until - start + 1),
+        size,
       };
     },
 

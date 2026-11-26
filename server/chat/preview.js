@@ -10,7 +10,7 @@
 //   (including 169.254.169.254, cloud metadata), CGNAT, local IPv6;
 // - a maximum of 3 redirects, each one checked again;
 // - short term and limited reading.
-import { lookup as resolverNome } from "node:dns";
+import { lookup as dnsLookup } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import { BlockList, isIP } from "node:net";
@@ -83,10 +83,10 @@ export function createPreviewFetcher({ allow = isPublicAddress, timeoutMs = 5000
   // Resolves the name and only connects if ALL addresses are allowed: this way the address
   // given is exactly the one used in the connection.
   const lookup = (name, options, done) =>
-    resolverNome(name, { ...options, all: true }, (error, addresses) => {
+    dnsLookup(name, { ...options, all: true }, (error, addresses) => {
       if (error) return done(error);
       if (!addresses.length || !addresses.every((e) => allow(e.address)))
-        return done(Object.assign(new Error("endereço interno recusado"), { code: "EINTERNO" }));
+        return done(Object.assign(new Error("internal address refused"), { code: "EINTERNO" }));
       if (options.all) return done(null, addresses);
       done(null, addresses[0].address, addresses[0].family);
     });
@@ -119,7 +119,7 @@ export function createPreviewFetcher({ allow = isPublicAddress, timeoutMs = 5000
           if (statusCode !== 200) return response.resume(), resolve(null);
           if (kind.startsWith("image/")) {
             response.resume();
-            return resolve({ url: destination.href, imagem: destination.href, tipo: "imagem" });
+            return resolve({ url: destination.href, image: destination.href, type: "image" });
           }
           if (!kind.includes("html")) return response.resume(), resolve(null);
           let read = "";
@@ -131,7 +131,7 @@ export function createPreviewFetcher({ allow = isPublicAddress, timeoutMs = 5000
             // What matters is in the <head>; you've crossed the line, stop reading.
             if (bytes > maxBytes || /<\/head>/i.test(read)) response.destroy();
           });
-          const finish = () => resolve({ url: destination.href, html: read.slice(0, maxBytes), tipo: "pagina" });
+          const finish = () => resolve({ url: destination.href, html: read.slice(0, maxBytes), type: "page" });
           response.on("end", finish);
           response.on("close", finish);
         },
@@ -154,19 +154,19 @@ export function createPreviewFetcher({ allow = isPublicAddress, timeoutMs = 5000
       return null;
     }
     if (!result) return null;
-    if (result.tipo === "imagem")
-      return { url, titulo: null, descricao: null, imagem: result.imagem, site: new URL(url).hostname };
+    if (result.type === "image")
+      return { url, titulo: null, descricao: null, imagem: result.image, site: new URL(url).hostname };
     const { html } = result;
     const title = meta(html, "og:title", "twitter:title") ?? decode(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? "");
     const description = meta(html, "og:description", "twitter:description", "description");
     const rawImage = meta(html, "og:image", "og:image:url", "twitter:image");
-    const imagem = rawImage ? safeUrl(rawImage, result.url) : null;
-    if (!title && !description && !imagem) return null;
+    const image = rawImage ? safeUrl(rawImage, result.url) : null;
+    if (!title && !description && !image) return null;
     return {
       url,
       titulo: truncate(title || null, 200),
       descricao: truncate(description, 300),
-      imagem,
+      imagem: image,
       site: truncate(meta(html, "og:site_name") ?? new URL(result.url).hostname, 80),
     };
   };

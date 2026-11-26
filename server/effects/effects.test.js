@@ -19,12 +19,12 @@ function memoryStorage() {
       const id = randomUUID();
       const bytes = await buffer(stream);
       objects.set(id, bytes);
-      return { id, tamanho: bytes.length };
+      return { id, size: bytes.length };
     },
     async open(id) {
       const bytes = objects.get(id);
       if (!bytes) throw new Error("does not exist");
-      return { fluxo: Readable.from([bytes]), tamanho: bytes.length };
+      return { stream: Readable.from([bytes]), size: bytes.length };
     },
     async delete(id) {
       objects.delete(id);
@@ -36,21 +36,21 @@ const folders = [];
 after(() => Promise.all(folders.map((p) => rm(p, { recursive: true, force: true }))));
 
 async function setup({ storage, folder } = {}) {
-  const data = folder ?? (await mkdtemp(join(tmpdir(), "vertice-efeitos-teste-")));
+  const data = folder ?? (await mkdtemp(join(tmpdir(), "vertice-effects-test-")));
   if (!folder) folders.push(data);
   const sent = [];
   const socket = { id: "s1", name: "ana" };
   const rooms = {
     socketByToken: (t) => (t === "tok" ? socket : null),
     send: (_s, m) => sent.push(m),
-    roomOf: () => "SALA",
+    roomOf: () => "ROOM",
     members: () => [socket],
   };
   const effects = await createEffects({ rooms, all: () => [socket], dataDir: data, storage });
-  const http = createServer((p, r) => effects.onHttp(p, r).then((tratou) => tratou || r.writeHead(404).end()));
+  const http = createServer((p, r) => effects.onHttp(p, r).then((handled) => handled || r.writeHead(404).end()));
   await new Promise((ok) => http.listen(0, ok));
   const base = `http://127.0.0.1:${http.address().port}`;
-  const create = (audio = Buffer.from("audio-falso")) =>
+  const create = (audio = Buffer.from("fake-audio")) =>
     fetch(`${base}/efeitos`, {
       method: "POST",
       headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
@@ -68,16 +68,16 @@ describe("effects with MinIO", () => {
   it("the audio goes to storage, not to the database", async () => {
     const storage = memoryStorage();
     const { create, base, close, effects } = await setup({ storage });
-    const response = await create(Buffer.from("conteudo-do-efeito"));
+    const response = await create(Buffer.from("effect-content"));
     assert.equal(response.status, 201);
     const { efeito: effect } = await response.json();
     assert.equal(storage.objects.size, 1);
-    assert.equal([...storage.objects.values()][0].toString(), "conteudo-do-efeito");
+    assert.equal([...storage.objects.values()][0].toString(), "effect-content");
 
     const audio = await fetch(`${base}/efeitos/${effect.id}`);
     assert.equal(audio.status, 200);
     assert.equal(audio.headers.get("content-type"), "audio/webm");
-    assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "conteudo-do-efeito");
+    assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "effect-content");
     assert.equal((await effects.list()).length, 1);
     await close();
   });
@@ -87,7 +87,7 @@ describe("effects with MinIO", () => {
     const { create, effects, close } = await setup({ storage });
     const { efeito: effect } = await (await create()).json();
     const socket = { id: "s1", name: "ana" };
-    await effects.aoMensagem(socket, { type: "efeito:remover", id: effect.id });
+    await effects.onMessage(socket, { type: "efeito:remover", id: effect.id });
     assert.equal(storage.objects.size, 0);
     assert.equal((await effects.list()).length, 0);
     await close();
@@ -104,11 +104,11 @@ describe("effects with MinIO", () => {
   });
 
   it("old effects (audio in the database) migrate to storage on startup", async () => {
-    const folder = await mkdtemp(join(tmpdir(), "vertice-efeitos-migra-"));
+    const folder = await mkdtemp(join(tmpdir(), "vertice-effects-migrate-"));
     folders.push(folder);
     // Before: without storage, audio lives in the database.
     const before = await setup({ folder });
-    const { efeito: effect } = await (await before.create(Buffer.from("antigo"))).json();
+    const { efeito: effect } = await (await before.create(Buffer.from("old"))).json();
     await before.close();
 
     // After: the same database, now with storage.
@@ -116,9 +116,9 @@ describe("effects with MinIO", () => {
     const afterStartup = await setup({ folder, storage });
     await afterStartup.effects.audioMigration;
     assert.equal(storage.objects.size, 1);
-    assert.equal([...storage.objects.values()][0].toString(), "antigo");
+    assert.equal([...storage.objects.values()][0].toString(), "old");
     const audio = await fetch(`${afterStartup.base}/efeitos/${effect.id}`);
-    assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "antigo");
+    assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "old");
     // A second startup does not duplicate.
     await afterStartup.effects.audioMigration;
     assert.equal(storage.objects.size, 1);
@@ -126,12 +126,12 @@ describe("effects with MinIO", () => {
   });
 });
 
-describe("efeitos sem MinIO", () => {
+describe("effects without MinIO", () => {
   it("keeps storing the audio in the database", async () => {
     const { create, base, close } = await setup();
-    const { efeito: effect } = await (await create(Buffer.from("no-banco"))).json();
+    const { efeito: effect } = await (await create(Buffer.from("in-database"))).json();
     const audio = await fetch(`${base}/efeitos/${effect.id}`);
-    assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "no-banco");
+    assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "in-database");
     await close();
   });
 });

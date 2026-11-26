@@ -2315,8 +2315,8 @@ function mentionsInText(text, name) {
  * Matching is by `@login` (what autocomplete inserts) and also by the display
  * name, for those who type the name by hand.
  */
-async function notifyMentions({ id, sala: code, texto: text, autor: author, autorConta: authorAccount }) {
-  const room = rooms.get(code);
+async function notifyMentions({ id, room: roomCode, text, author, authorAccount }) {
+  const room = rooms.get(roomCode);
   if (!room) return;
   // @todos is a broadcast inside the room; the send already checked the author's permission.
   const everyone = /(^|[^\w@])@todos\b/i.test(String(text ?? ""));
@@ -2624,8 +2624,8 @@ async function moderateUser(socket, message) {
     let mensagens = 0;
     try {
       mensagens = (await chat?.purgeAuthor({
-        contaId,
-        nome,
+        accountId: contaId,
+        name: nome,
       })) ?? 0;
     } catch (error) {
       console.error("[moderacao] falha ao apagar mensagens:", error.message);
@@ -4256,7 +4256,7 @@ async function handleClientMessage(socket, message) {
           type: "error",
           message: "Os efeitos não estão disponíveis neste servidor.",
         });
-      return void effects.aoMensagem(socket, message).catch((error) => {
+      return void effects.onMessage(socket, message).catch((error) => {
         console.error("[efeitos]", error);
         send(socket, { type: "error", message: "Os efeitos falharam; tente de novo." });
       });

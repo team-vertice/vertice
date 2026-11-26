@@ -134,7 +134,7 @@ export async function createChat({
      * Opens the reading of a text room (the password has already been checked).
      */
     openReading: (socket, code) =>
-      service.peek(socket, code, { senhaConferida: true }),
+      service.peek(socket, code, { passwordChecked: true }),
 
     // ---- bots hooks (server/bots/): read multiple channels, write to one
     // chosen channel and receive the history without entering the room. The bot passes a
@@ -150,11 +150,11 @@ export async function createChat({
 
     /**
      * Audio (or any file) published to a channel by code — this is how
-     * the bot sends a voice message. The body arrives raw (`fluxo`), as in
+     * the bot sends a voice message. The body arrives raw (`stream`), as in
      * chat upload: no multipart and no holding the file in memory.
      * Returns `{ mensagem }` or `{ erro, status }`.
      */
-    async uploadFileTo(socket, code, { fluxo: stream, nome: name, mime, tipo: kind = "arquivo" }) {
+    async uploadFileTo(socket, code, { stream, name, mime, kind = "arquivo" }) {
       const room = String(code ?? "").toUpperCase().slice(0, 8);
       if (!room || !rooms.existingRooms().includes(room))
         return { erro: "Sala não encontrada.", status: 404 };
@@ -168,13 +168,13 @@ export async function createChat({
           return { erro: `Arquivo maior que ${maxMb} MB.`, status: 413 };
         throw cause;
       }
-      const cleanName = safeName(name || "arquivo");
+      const cleanName = safeName(name || "file");
       const message = await service.publishFileTo(socket, room, {
-        arquivoId: saved.id,
-        nome: cleanName,
+        fileId: saved.id,
+        name: cleanName,
         mime: fileType(mime, cleanName),
-        tamanho: saved.tamanho,
-        tipo: kind === "voz" ? "voz" : "arquivo",
+        size: saved.size,
+        kind: kind === "voz" ? "voz" : "arquivo",
       });
       // Permission taken mid-upload: the file is not orphaned or leaked.
       if (!message) {

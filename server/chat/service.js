@@ -9,7 +9,7 @@ const MAX_CHARACTERS = 4000;
 // someone joins the room, so this only needs to cover a long session.
 const URL_VALIDITY = 7 * 24 * 60 * 60 * 1000;
 // Acceptable burst per person: 10 messages every 10 s.
-const BURST = { capacidade: 10, recargaMs: 1000 };
+const BURST = { capacity: 10, refillMs: 1000 };
 
 // Links outside ```code```; YouTube has its own player on the client.
 const LINK = /\bhttps?:\/\/[^\s<>"']+/i;
@@ -53,7 +53,7 @@ export function createChatService({
   canMentionAll = () => true,
   /*
    * Who was mentioned in a text message. Chat knows neither accounts nor
-   * presence: it only hands `{ id, sala, texto, autor, autorConta }` to whoever
+   * presence: it only hands `{ id, room, text, author, authorAccount }` to whoever
    * can resolve that (the server). `null` disables mention notices.
    */
   mention = null,
@@ -153,15 +153,15 @@ export function createChatService({
 
   function withinBurst(socket) {
     const moment = now();
-    const bucket = buckets.get(socket) ?? { fichas: BURST.capacidade, em: moment };
-    bucket.fichas = Math.min(
-      BURST.capacidade,
-      bucket.fichas + (moment - bucket.em) / BURST.recargaMs,
+    const bucket = buckets.get(socket) ?? { tokens: BURST.capacity, at: moment };
+    bucket.tokens = Math.min(
+      BURST.capacity,
+      bucket.tokens + (moment - bucket.at) / BURST.refillMs,
     );
-    bucket.em = moment;
+    bucket.at = moment;
     buckets.set(socket, bucket);
-    if (bucket.fichas < 1) return false;
-    bucket.fichas -= 1;
+    if (bucket.tokens < 1) return false;
+    bucket.tokens -= 1;
     return true;
   }
 
@@ -201,10 +201,10 @@ export function createChatService({
     if (mention && row.tipo === "texto" && row.texto)
       void mention({
         id: row.id,
-        sala: row.sala,
-        texto: row.texto,
-        autor: row.autor,
-        autorConta: row.autor_conta ?? null,
+        room: row.sala,
+        text: row.texto,
+        author: row.autor,
+        authorAccount: row.autor_conta ?? null,
       }).catch((error) =>
         console.warn("[chat] mention notice failed:", error.message),
       );
@@ -244,13 +244,13 @@ export function createChatService({
 
   async function deleteFilesOf(rows) {
     await Promise.all(
-      rows.filter((l) => l.arquivo_id).map((l) => storage.delete(l.arquivo_id)),
+      rows.filter((row) => row.arquivo_id).map((row) => storage.delete(row.arquivo_id)),
     );
   }
 
   return {
     /**
-     * `salaPedida` only applies to someone spying on that room; without it, this
+     * `requestedRoom` only applies to someone spying on that room; without it, this
      * is the chat of the room the person is in — and someone who just joined is
      * no longer a spectator.
      */
@@ -264,9 +264,9 @@ export function createChatService({
       if (!room) return reject(socket, "Entre numa sala para ver o chat.");
       if (!canRead(socket, room))
         return reject(socket, "Você não pode ler o histórico desta sala.");
-      const { linhas: rows, temMais: hasMore } = await repository.list(room, {
-        antesDe: Number(before) || null,
-        limite: PAGE_SIZE,
+      const { rows, hasMore } = await repository.list(room, {
+        before: Number(before) || null,
+        limit: PAGE_SIZE,
       });
       // Only the first page includes pinned items; later pages are just scrolling.
       const pinned = before ? [] : await repository.pinned(room);
@@ -282,10 +282,10 @@ export function createChatService({
 
     /**
      * Starts reading a room's chat without joining. Passwordless rooms only;
-     * read-only. `senhaConferida` is used by the text room, whose password the
+     * read-only. `passwordChecked` is used by the text room, whose password the
      * server has already validated before opening the channel.
      */
-    async peek(socket, code, { senhaConferida: passwordChecked = false } = {}) {
+    async peek(socket, code, { passwordChecked = false } = {}) {
       const room = String(code ?? "").toUpperCase().slice(0, 8);
       if (!room || !rooms.existingRooms().includes(room)) return reject(socket, "Sala não encontrada.");
       if (!canAccess(socket, room))
@@ -356,15 +356,15 @@ export function createChatService({
     /**
      * History of a channel by code (the bot requests it without entering the room).
      */
-    async historyOf(socket, code, { antesDe: before = null } = {}) {
+    async historyOf(socket, code, { before = null } = {}) {
       const room = String(code ?? "").toUpperCase().slice(0, 8);
       if (!room || !rooms.existingRooms().includes(room))
         return { erro: "Sala não encontrada." };
       if (!canAccess(socket, room)) return { erro: "Sem acesso a esta sala." };
       if (!canRead(socket, room)) return { erro: "Sem acesso ao histórico desta sala." };
-      const { linhas: rows, temMais: hasMore } = await repository.list(room, {
-        antesDe: Number(before) || null,
-        limite: PAGE_SIZE,
+      const { rows, hasMore } = await repository.list(room, {
+        before: Number(before) || null,
+        limit: PAGE_SIZE,
       });
       return {
         sala: room,
@@ -386,7 +386,7 @@ export function createChatService({
      * File (or voice audio) in a channel by code — the bot path, which has no
      * "room open on screen". The permission is the same as on screen.
      */
-    publishFileTo(socket, room, { arquivoId: fileId, nome: name, mime, tamanho: size, tipo: kind, idLocal: localId = null }) {
+    publishFileTo(socket, room, { fileId, name, mime, size, kind, localId = null }) {
       if (!room || !canChat(socket, room) || !canAttach(socket, room)) return null;
       return publish(
         socket,
@@ -498,8 +498,8 @@ export function createChatService({
      * Removes every message (and attachment) a person left, across all rooms. Used when
      * an IP ban erases what the account did on the server.
      */
-    async purgeAuthor({ contaId = null, nome = null } = {}) {
-      const rows = await repository.deleteByAuthor({ contaId, nome });
+    async purgeAuthor({ accountId = null, name = null } = {}) {
+      const rows = await repository.deleteByAuthor({ accountId, name });
       if (!rows.length) return 0;
       await deleteFilesOf(rows);
       for (const [room, list] of Map.groupBy(rows, (row) => row.sala))
@@ -523,7 +523,7 @@ export function createChatService({
         toRoom(roomCode, {
           type: "chat:removidas",
           sala: roomCode,
-          ids: rows.map((l) => l.id),
+          ids: rows.map((row) => row.id),
         });
     },
 

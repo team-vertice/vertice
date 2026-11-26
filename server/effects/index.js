@@ -6,8 +6,8 @@
 // `arquivo_id`. Without storage, it stays in the row itself, as base64. Old
 // rows, with audio in the database, move up to storage on startup.
 //
-// On the server side this module knows only the chat's `portaDasSalas` port, plus
-// `todos()` (named sockets) to announce list changes.
+// On the server side this module knows only the chat's rooms port, plus
+// `all()` (named sockets) to announce list changes.
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -65,28 +65,28 @@ migrations["002_efeitos_arquivo"] = {
 
 migrations["003_english_schema"] = englishSchemaMigration;
 
-const publicEffect = (l) => ({
-  id: l.id,
-  texto: l.text,
-  icone: l.icon,
-  autor: l.author,
-  mime: l.mime,
-  criadoEm: Number(l.created_at),
+const publicEffect = (row) => ({
+  id: row.id,
+  texto: row.text,
+  icone: row.icon,
+  autor: row.author,
+  mime: row.mime,
+  criadoEm: Number(row.created_at),
 });
 
-function limpar(raw, max) {
+function clean(raw, max) {
   return String(raw ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
 }
 
 // Image as icon: only formats the browser draws without executing anything (SVG
 // is out: it is XML with script).
-const IMAGEM = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+const IMAGE_PATTERN = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /** Emoji/short text or a small image; anything else becomes "". */
 function validIcon(raw) {
   const value = String(raw ?? "").trim();
-  if (value.startsWith("data:")) return value.length <= MAX_IMAGE && IMAGEM.test(value) ? value : "";
-  return limpar(value, MAX_ICON);
+  if (value.startsWith("data:")) return value.length <= MAX_IMAGE && IMAGE_PATTERN.test(value) ? value : "";
+  return clean(value, MAX_ICON);
 }
 
 function respond(response, status, body) {
@@ -115,11 +115,11 @@ function readBody(request, limit) {
 }
 
 /**
- * @param {object} opcoes
- * @param {object} opcoes.salas  the chat port (`roomOf`, `members`, `send`, `socketByToken`)
- * @param {Function} opcoes.todos returns the identified sockets
- * @param {string} opcoes.dados  SQLite folder
- * @param {object} [opcoes.storage] save/open/delete (MinIO); without it the audio stays in the database
+ * @param {object} options
+ * @param {object} options.rooms  the chat port (`roomOf`, `members`, `send`, `socketByToken`)
+ * @param {Function} options.all returns the identified sockets
+ * @param {string} options.dataDir  SQLite folder
+ * @param {object} [options.storage] save/open/delete (MinIO); without it the audio stays in the database
  */
 export async function createEffects({
   rooms,
@@ -161,10 +161,10 @@ export async function createEffects({
       const bytes = Buffer.from(audio, "base64");
       const { id: fileId } = await storage.save(Readable.from([bytes]), MAX_BYTES, bytes.length);
       // Only clears the column after reading back what was stored.
-      const read = await buffer((await storage.open(fileId)).fluxo);
+      const read = await buffer((await storage.open(fileId)).stream);
       if (!read.equals(bytes)) {
         await storage.delete(fileId);
-        throw new Error(`efeito ${id}: o storage devolveu bytes diferentes`);
+        throw new Error(`effect ${id}: storage returned different bytes`);
       }
       await db
         .updateTable("effects")
@@ -186,7 +186,7 @@ export async function createEffects({
     for (const socket of all()) rooms.send(socket, message);
   };
 
-  async function receive(request, response) {
+  async function createFromRequest(request, response) {
     const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1];
     const socket = token ? await rooms.socketByToken(token) : null;
     if (!socket?.name) return respond(response, 401, { erro: "Entre para criar efeitos." });
@@ -213,7 +213,7 @@ export async function createEffects({
       return respond(response, 400, { erro: "Pedido inválido." });
     }
     const mime = String(data.mime ?? "").split(";")[0].trim().toLowerCase();
-    const text = limpar(data.texto, MAX_TEXT);
+    const text = clean(data.texto, MAX_TEXT);
     const icon = validIcon(data.icone);
     const audio = Buffer.from(String(data.audio ?? ""), "base64");
     if (!MIME.test(mime) || !audio.length)
@@ -283,8 +283,8 @@ export async function createEffects({
       } catch {
         return respond(response, 404, { erro: "Efeito não existe mais." });
       }
-      response.writeHead(200, headers(open.tamanho));
-      await pipeline(open.fluxo, response).catch(() => {});
+      response.writeHead(200, headers(open.size));
+      await pipeline(open.stream, response).catch(() => {});
       return;
     }
     const bytes = Buffer.from(row.audio, "base64");
@@ -315,7 +315,7 @@ export async function createEffects({
     },
 
     /** `efeito:*` WebSocket message. */
-    async aoMensagem(socket, message) {
+    async onMessage(socket, message) {
       if (message.type === "efeito:listar") {
         rooms.send(socket, { type: "efeito:lista", efeitos: await list() });
       } else if (message.type === "efeito:remover") {
@@ -357,9 +357,9 @@ export async function createEffects({
         }
         // Deafened users do not use effects.
         if (socket.presence?.deafened) return;
-        const t = now();
-        if (t - (socket.ultimoEfeito ?? 0) < TOUCH_WAIT_MS) return;
-        socket.ultimoEfeito = t;
+        const timestamp = now();
+        if (timestamp - (socket.lastEffect ?? 0) < TOUCH_WAIT_MS) return;
+        socket.lastEffect = timestamp;
         const row = await db
           .selectFrom("effects")
           .select(["id", "icon", "text"])
@@ -387,7 +387,7 @@ export async function createEffects({
           return true;
         }
         if (request.method === "POST") {
-          await receive(request, response);
+          await createFromRequest(request, response);
           return true;
         }
       }

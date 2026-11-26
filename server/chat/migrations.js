@@ -1,25 +1,25 @@
 // Chat migrations, written with the Kysely schema builder for real same in SQLite and
 // Postgres. A new one goes at the end, with a name that orders later of the previous ones;
 // those already published no longer change.
-import { migracaoEnglishSchema } from "./migration-english.js";
+import { englishSchemaMigration } from "./migration-english.js";
 
 export const migrations = {
   "001_mensagens": {
     async up(db) {
       await db.schema
         .createTable("mensagens")
-        .addColumn("id", "text", (coluna) => coluna.primaryKey())
-        .addColumn("sala", "text", (coluna) => coluna.notNull())
-        .addColumn("autor", "text", (coluna) => coluna.notNull())
+        .addColumn("id", "text", (column) => column.primaryKey())
+        .addColumn("sala", "text", (column) => column.notNull())
+        .addColumn("autor", "text", (column) => column.notNull())
         // text | file | voice
-        .addColumn("tipo", "text", (coluna) => coluna.notNull())
+        .addColumn("tipo", "text", (column) => column.notNull())
         .addColumn("texto", "text")
         // Stamps in milliseconds since epoch, such as Date.now().
-        .addColumn("criada_em", "bigint", (coluna) => coluna.notNull())
+        .addColumn("criada_em", "bigint", (column) => column.notNull())
         .addColumn("fixada_em", "bigint")
         .addColumn("fixada_por", "text")
         // An item has at most one attachment, so it lives on its own line.
-        .addColumn("arquivo_id", "text", (coluna) => coluna.unique())
+        .addColumn("arquivo_id", "text", (column) => column.unique())
         .addColumn("arquivo_nome", "text")
         .addColumn("arquivo_mime", "text")
         .addColumn("arquivo_tamanho", "bigint")
@@ -86,4 +86,4 @@ export const migrations = {
   },
 };
 
-migrations["006_english_schema"] = migracaoEnglishSchema;
+migrations["006_english_schema"] = englishSchemaMigration;

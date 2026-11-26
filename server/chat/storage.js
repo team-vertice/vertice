@@ -40,7 +40,7 @@ export function createDiskStorage(folder) {
         await rm(partial, { force: true });
         throw cause;
       }
-      return { id, tamanho: size };
+      return { id, size };
     },
 
     size: async (id) => (await stat(path(id))).size,
@@ -51,7 +51,7 @@ export function createDiskStorage(folder) {
      */
     async open(id, { start, end } = {}) {
       const { size } = await stat(path(id));
-      return { fluxo: createReadStream(path(id), { start: start, end: end }), tamanho: size };
+      return { stream: createReadStream(path(id), { start, end }), size };
     },
 
     delete: (id) => rm(path(id), { force: true }),

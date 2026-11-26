@@ -1,7 +1,7 @@
 // Translates the chat schema into English without losing data. System values
 // (`tipo`) also move to English; the repository boundary converts back to the
 // protocol vocabulary, which remains in Portuguese.
-export const migracaoEnglishSchema = {
+export const englishSchemaMigration = {
   async up(db) {
     await db.schema.dropIndex("mensagens_por_sala").ifExists().execute();
     await db.schema.dropIndex("mensagens_por_autor").ifExists().execute();
@@ -119,11 +119,11 @@ export const migracaoEnglishSchema = {
 
     await db.schema.alterTable("messages").renameTo("mensagens").execute();
 
-    const revert = async (pares) => {
-      for (const [de, to] of pares)
+    const revert = async (pairs) => {
+      for (const [from, to] of pairs)
         await db.schema
           .alterTable("mensagens")
-          .renameColumn(de, to)
+          .renameColumn(from, to)
           .execute();
     };
     await revert([

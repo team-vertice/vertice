@@ -62,7 +62,7 @@ function requestedRange(header, total) {
 }
 
 export function safeName(rawValue) {
-  let name = "arquivo";
+  let name = "file";
   try {
     name = decodeURIComponent(String(rawValue ?? ""));
   } catch {
@@ -73,11 +73,11 @@ export function safeName(rawValue) {
   // Name is just a label — it never becomes a path — but bar and control have no why appear in
   // it.
   name = name.replace(/[\u0000-\u001f\u007f/\\]/g, "_").trim().slice(0, 200);
-  return name || "arquivo";
+  return name || "file";
 }
 
 export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) {
-  async function receive(request, response) {
+  async function upload(request, response) {
     const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1];
     const socket = token ? await rooms.socketByToken(token) : null;
     if (!socket || !service.chatRoomOf(socket))
@@ -116,12 +116,12 @@ export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) 
     const declaredType = String(request.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
     const name = safeName(request.headers["x-vertice-nome"]);
     const message = await service.publishFile(socket, {
-      arquivoId: saved.id,
-      nome: name,
+      fileId: saved.id,
+      name,
       mime: fileType(declaredType, name),
-      tamanho: saved.tamanho,
-      tipo: request.headers["x-vertice-tipo"],
-      idLocal: String(request.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
+      size: saved.size,
+      kind: request.headers["x-vertice-tipo"],
+      localId: String(request.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
     });
     // Permission taken mid-upload: the file is not orphaned or leaked.
     if (!message) {
@@ -164,7 +164,7 @@ export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) 
       "Content-Security-Policy": "sandbox",
       "Cache-Control": "private, max-age=86400",
     });
-    open.fluxo.pipe(response);
+    open.stream.pipe(response);
   }
 
   /**
@@ -178,7 +178,7 @@ export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) 
         return true;
       }
       if (request.method === "POST") {
-        await receive(request, response);
+        await upload(request, response);
         return true;
       }
     }

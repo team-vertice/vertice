@@ -213,7 +213,7 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
             );
           const before =
             Number(url.searchParams.get("antesDe")) || null;
-          const history = await chat.historyOf(socket, code, { antesDe: before });
+          const history = await chat.historyOf(socket, code, { before });
           if (history.erro)
             throw new BotError(history.erro, "permissao");
           return json(response, 200, history);
@@ -232,10 +232,10 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
           .toLowerCase();
         if (contentType && contentType !== "application/json") {
           const result = await chat.uploadFileTo(socket, code, {
-            fluxo: request,
-            nome: String(request.headers["x-vertice-nome"] ?? "arquivo"),
+            stream: request,
+            name: String(request.headers["x-vertice-nome"] ?? "arquivo"),
             mime: contentType,
-            tipo:
+            kind:
               String(request.headers["x-vertice-tipo"] ?? "").toLowerCase() === "voz"
                 ? "voz"
                 : "arquivo",

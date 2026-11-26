@@ -20,22 +20,22 @@ function fakeRooms() {
   const guests = new Set();
   const port = {
     isRoomProtected: (code) => protectedRooms.has(code),
-    roomOf: (socket) => socket.sala ?? null,
+    roomOf: (socket) => socket.room ?? null,
     members: (code) => [...(rooms.get(code) ?? [])],
-    send: (socket, message) => socket.caixa.push(message),
+    send: (socket, message) => socket.inbox.push(message),
     socketByToken: (token) =>
       [...rooms.values(), guests].flatMap((s) => [...s]).find((s) => s.token === token) ?? null,
     existingRooms: () => [...rooms.keys()],
   };
   const joinRoom = (name, room) => {
-    const socket = { name: name, sala: room, token: `token-${name}`, caixa: [] };
+    const socket = { name: name, room: room, token: `token-${name}`, inbox: [] };
     if (!rooms.has(room)) rooms.set(room, new Set());
     rooms.get(room).add(socket);
     return socket;
   };
   // Who hasn't entered any room, but is logged in and has a name.
   const guest = (name) => {
-    const socket = { name: name, sala: null, token: `token-${name}`, caixa: [] };
+    const socket = { name: name, room: null, token: `token-${name}`, inbox: [] };
     guests.add(socket);
     return socket;
   };
@@ -43,7 +43,7 @@ function fakeRooms() {
 }
 
 const last = (socket, kind) =>
-  [...socket.caixa].reverse().find((message) => message.type === kind);
+  [...socket.inbox].reverse().find((message) => message.type === kind);
 
 let folder;
 let clock;
@@ -56,7 +56,7 @@ const POSTGRES = process.env.VERTICE_TESTE_DATABASE_URL;
 // production conversation — has already happened. It only runs on a "…_test" bench.
 if (POSTGRES && !/_teste$/.test(new URL(POSTGRES).pathname.slice(1)))
   throw new Error(
-    `VERTICE_TESTE_DATABASE_URL precisa apontar para um banco terminado em "_teste" (recebido: ${new URL(POSTGRES).pathname.slice(1)}). Os testes apagam a tabela.`,
+    `VERTICE_TESTE_DATABASE_URL must point to a database ending in "_teste" (received: ${new URL(POSTGRES).pathname.slice(1)}). The tests drop the table.`,
   );
 
 async function emptyPostgres() {
@@ -94,7 +94,7 @@ describe("messages", () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
     const bia = joinRoom("bia", "PATIO");
-    const outside = joinRoom("caio", "ESTUDIO");
+    const outside = joinRoom("caio", "STUDIO");
 
     await chat.onMessage(ana, { type: "chat:enviar", texto: "oi", idLocal: "l1" });
 
@@ -107,7 +107,7 @@ describe("messages", () => {
 
   it("outside a room, no one writes", async () => {
     const { chat } = await setup();
-    const loose = { name: "x", sala: null, caixa: [] };
+    const loose = { name: "x", room: null, inbox: [] };
     await chat.onMessage(loose, { type: "chat:enviar", texto: "oi" });
     assert.ok(last(loose, "chat:erro"));
   });
@@ -123,12 +123,12 @@ describe("messages", () => {
   it("history is only from the room itself, from oldest to newest", async () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
-    const caio = joinRoom("caio", "ESTUDIO");
+    const caio = joinRoom("caio", "STUDIO");
     for (const text of ["um", "dois"]) {
       clock.now += 1000;
       await chat.onMessage(ana, { type: "chat:enviar", texto: text });
     }
-    await chat.onMessage(caio, { type: "chat:enviar", texto: "outra sala" });
+    await chat.onMessage(caio, { type: "chat:enviar", texto: "another room" });
 
     await chat.onMessage(ana, { type: "chat:historico" });
     const history = last(ana, "chat:historico");
@@ -205,14 +205,14 @@ describe("chat without joining the call", () => {
   it("an outsider reads the history of a room without a password", async () => {
     const { chat, join: joinRoom, guest: guest } = await setup();
     const ana = joinRoom("ana", "PATIO");
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "oi para quem chegar" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "hello to whoever arrives" });
     const outside = guest("caio");
 
     await chat.onMessage(outside, { type: "chat:espiar", sala: "patio" });
 
     const history = last(outside, "chat:historico");
     assert.equal(history.sala, "PATIO");
-    assert.deepEqual(history.mensagens.map((m) => m.texto), ["oi para quem chegar"]);
+    assert.deepEqual(history.mensagens.map((m) => m.texto), ["hello to whoever arrives"]);
   });
 
   it("and receives, live, whatever is said afterwards", async () => {
@@ -221,20 +221,20 @@ describe("chat without joining the call", () => {
     const outside = guest("caio");
     await chat.onMessage(outside, { type: "chat:espiar", sala: "PATIO" });
 
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "agora sim" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "now yes" });
 
-    assert.equal(last(outside, "chat:mensagem").mensagem.texto, "agora sim");
+    assert.equal(last(outside, "chat:mensagem").mensagem.texto, "now yes");
   });
 
   it("password-protected room: refuses, as it does today — nothing leaks", async () => {
     const { chat, join: joinRoom, guest: guest, protectedRooms } = await setup();
-    const ana = joinRoom("ana", "COFRE");
-    protectedRooms.add("COFRE");
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "segredo" });
+    const ana = joinRoom("ana", "VAULT");
+    protectedRooms.add("VAULT");
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "secret" });
     const outside = guest("caio");
 
-    await chat.onMessage(outside, { type: "chat:espiar", sala: "COFRE" });
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "outro segredo" });
+    await chat.onMessage(outside, { type: "chat:espiar", sala: "VAULT" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "another secret" });
 
     assert.ok(last(outside, "chat:erro"));
     assert.equal(last(outside, "chat:historico"), undefined);
@@ -244,7 +244,7 @@ describe("chat without joining the call", () => {
   it("room that does not exist: refuses", async () => {
     const { chat, guest: guest } = await setup();
     const outside = guest("caio");
-    await chat.onMessage(outside, { type: "chat:espiar", sala: "NADA" });
+    await chat.onMessage(outside, { type: "chat:espiar", sala: "NONE" });
     assert.ok(last(outside, "chat:erro"));
   });
 
@@ -254,32 +254,32 @@ describe("chat without joining the call", () => {
     const { chat, join: joinRoom, roomMap: rooms } = await setup();
     const ana = joinRoom("ana", "PATIO");
     const caio = joinRoom("caio", "PATIO");
-    const bia = joinRoom("bia", "ESTUDIO");
+    const bia = joinRoom("bia", "STUDIO");
 
-    await chat.onMessage(ana, { type: "chat:espiar", sala: "ESTUDIO" });
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "oi do estúdio", idLocal: "l7" });
+    await chat.onMessage(ana, { type: "chat:espiar", sala: "STUDIO" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "hello from the studio", idLocal: "l7" });
 
-    assert.equal(last(bia, "chat:mensagem").mensagem.texto, "oi do estúdio");
+    assert.equal(last(bia, "chat:mensagem").mensagem.texto, "hello from the studio");
     assert.equal(last(ana, "chat:mensagem").idLocal, "l7");
     // Nothing went to the Courtyard, where she actually is.
     assert.equal(last(caio, "chat:mensagem"), undefined);
-    await chat.onMessage(ana, { type: "chat:historico", sala: "ESTUDIO" });
+    await chat.onMessage(ana, { type: "chat:historico", sala: "STUDIO" });
     assert.deepEqual(
       last(ana, "chat:historico").mensagens.map((m) => m.texto),
-      ["oi do estúdio"],
+      ["hello from the studio"],
       "the history is the open room's",
     );
-    assert.ok(rooms.get("PATIO").has(ana), "ela continua no Pátio (a chamada não muda)");
+    assert.ok(rooms.get("PATIO").has(ana), "she is still in the Patio (the call does not change)");
   });
 
   it("joining a room ends outside reading", async () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
-    const bia = joinRoom("bia", "ESTUDIO");
-    await chat.onMessage(ana, { type: "chat:espiar", sala: "ESTUDIO" });
+    const bia = joinRoom("bia", "STUDIO");
+    await chat.onMessage(ana, { type: "chat:espiar", sala: "STUDIO" });
 
     // Changing rooms ends outside reading: from here on, writing is in the room she entered.
-    ana.sala = "ESTUDIO";
+    ana.room = "STUDIO";
     chat.onJoin(ana);
     await chat.onMessage(ana, { type: "chat:enviar", texto: "agora aqui" });
 
@@ -294,13 +294,13 @@ describe("chat without joining the call", () => {
     await chat.onMessage(outside, { type: "chat:espiar", sala: "PATIO" });
     await chat.onMessage(otherGuest, { type: "chat:espiar", sala: "PATIO" });
 
-    await chat.onMessage(outside, { type: "chat:enviar", texto: "oi, falando de fora", idLocal: "l9" });
+    await chat.onMessage(outside, { type: "chat:enviar", texto: "hello, speaking from outside", idLocal: "l9" });
 
     const inside = last(ana, "chat:mensagem");
-    assert.equal(inside.mensagem.texto, "oi, falando de fora");
+    assert.equal(inside.mensagem.texto, "hello, speaking from outside");
     assert.equal(inside.mensagem.autor, "caio");
-    assert.equal(last(outside, "chat:mensagem").idLocal, "l9", "quem mandou reconhece o seu id local");
-    assert.equal(last(otherGuest, "chat:mensagem").mensagem.texto, "oi, falando de fora");
+    assert.equal(last(outside, "chat:mensagem").idLocal, "l9", "the sender recognizes their local id");
+    assert.equal(last(otherGuest, "chat:mensagem").mensagem.texto, "hello, speaking from outside");
     assert.equal(last(otherGuest, "chat:mensagem").idLocal, undefined);
   });
 
@@ -309,15 +309,15 @@ describe("chat without joining the call", () => {
     const ana = joinRoom("ana", "PATIO");
     const outside = guest("caio");
     await chat.onMessage(outside, { type: "chat:espiar", sala: "PATIO" });
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "da ana" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "from ana" });
     const fromAna = last(ana, "chat:mensagem").mensagem.id;
-    await chat.onMessage(outside, { type: "chat:enviar", texto: "do caio" });
+    await chat.onMessage(outside, { type: "chat:enviar", texto: "from caio" });
     const fromCaio = last(outside, "chat:mensagem").mensagem.id;
 
     await chat.onMessage(outside, { type: "chat:fixar", id: fromAna, fixar: true });
-    assert.ok(last(ana, "chat:fixacao"), "qualquer um na sala pode fixar");
+    assert.ok(last(ana, "chat:fixacao"), "anyone in the room can pin");
     await chat.onMessage(outside, { type: "chat:apagar", id: fromAna });
-    assert.ok(last(outside, "chat:erro"), "apagar só a própria");
+    assert.ok(last(outside, "chat:erro"), "deleting only your own");
     await chat.onMessage(outside, { type: "chat:apagar", id: fromCaio });
     assert.equal(last(ana, "chat:excluida").mensagem.id, fromCaio);
   });
@@ -328,9 +328,9 @@ describe("chat without joining the call", () => {
     const outside = guest("caio");
     await chat.onMessage(outside, { type: "chat:espiar", sala: "PATIO" });
     const server = await startServer(chat);
-    await uploadFile(server, outside, "foto.png", "image/png", Buffer.from("png"));
+    await uploadFile(server, outside, "photo.png", "image/png", Buffer.from("png"));
     assert.equal(last(ana, "chat:mensagem").mensagem.autor, "caio");
-    assert.equal(last(ana, "chat:mensagem").mensagem.arquivo.nome, "foto.png");
+    assert.equal(last(ana, "chat:mensagem").mensagem.arquivo.nome, "photo.png");
     close(server);
   });
 
@@ -338,7 +338,7 @@ describe("chat without joining the call", () => {
     const { chat, join: joinRoom, guest: guest } = await setup();
     joinRoom("ana", "PATIO");
     const loose = guest("caio");
-    await chat.onMessage(loose, { type: "chat:enviar", texto: "intruso" });
+    await chat.onMessage(loose, { type: "chat:enviar", texto: "intruder" });
     assert.ok(last(loose, "chat:erro"));
   });
 
@@ -361,14 +361,14 @@ describe("chat without joining the call", () => {
 
     await chat.onMessage(a, { type: "chat:parar-de-espiar" });
     chat.onDisconnect(b);
-    c.sala = "PATIO"; // entered the room: her history request, without `sala`, ends the peek
+    c.room = "PATIO"; // entered the room: their history request, without `sala`, ends the peek
     await chat.onMessage(c, { type: "chat:historico" });
-    for (const f of [a, b, c]) f.caixa.length = 0;
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "depois" });
+    for (const f of [a, b, c]) f.inbox.length = 0;
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "later" });
 
     assert.equal(last(a, "chat:mensagem"), undefined);
     assert.equal(last(b, "chat:mensagem"), undefined);
-    assert.equal(last(c, "chat:mensagem"), undefined, "c não está mais na lista de fora (e o fake não o põe nos membros)");
+    assert.equal(last(c, "chat:mensagem"), undefined, "c is no longer in the outside list (and the fake does not add them to the members)");
   });
 
   it("pinning and deleting by someone inside also reach the outside reader", async () => {
@@ -391,7 +391,7 @@ describe("deletion", () => {
     const ana = joinRoom("ana", "PATIO");
     const bia = joinRoom("bia", "PATIO");
     const server = await startServer(chat);
-    await uploadFile(server, ana, "foto.png", "image/png", Buffer.from("png"));
+    await uploadFile(server, ana, "photo.png", "image/png", Buffer.from("png"));
     const message = last(ana, "chat:mensagem").mensagem;
     await chat.onMessage(ana, { type: "chat:fixar", id: message.id, fixar: true });
 
@@ -421,7 +421,7 @@ describe("deletion", () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
     const bia = joinRoom("bia", "PATIO");
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "minha" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "mine" });
     const id = last(ana, "chat:mensagem").mensagem.id;
 
     await chat.onMessage(bia, { type: "chat:apagar", id });
@@ -434,8 +434,8 @@ describe("deletion", () => {
   it("does not delete an item from another room", async () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
-    const caio = joinRoom("caio", "ESTUDIO");
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "minha" });
+    const caio = joinRoom("caio", "STUDIO");
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "mine" });
     const id = last(ana, "chat:mensagem").mensagem.id;
     await chat.onMessage(caio, { type: "chat:apagar", id });
     assert.ok(last(caio, "chat:erro"));
@@ -450,7 +450,7 @@ describe("deletion", () => {
     ana.conta = { id: "conta-ana" };
     const bia = joinRoom("bia", "PATIO");
     bia.conta = { id: "conta-bia" };
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "minha" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "mine" });
     const { id, autorId } = last(ana, "chat:mensagem").mensagem;
     assert.equal(autorId, "conta-ana");
 
@@ -461,7 +461,7 @@ describe("deletion", () => {
     // Anyone who has another account does not receive the message for using the same name.
     const other = joinRoom("ana", "PATIO");
     other.conta = { id: "conta-outra" };
-    await chat.onMessage(other, { type: "chat:enviar", texto: "não é dela" });
+    await chat.onMessage(other, { type: "chat:enviar", texto: "not hers" });
     const second = last(other, "chat:mensagem").mensagem.id;
     await chat.onMessage(ana, { type: "chat:apagar", id: second });
     assert.ok(last(ana, "chat:erro"));
@@ -473,7 +473,7 @@ describe("pinned messages", () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
     const bia = joinRoom("bia", "PATIO");
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "importante" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "important" });
     const { id } = last(ana, "chat:mensagem").mensagem;
 
     await chat.onMessage(bia, { type: "chat:fixar", id, fixar: true });
@@ -491,8 +491,8 @@ describe("pinned messages", () => {
   it("does not pin an item from another room", async () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
-    const caio = joinRoom("caio", "ESTUDIO");
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "meu" });
+    const caio = joinRoom("caio", "STUDIO");
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "mine" });
     const { id } = last(ana, "chat:mensagem").mensagem;
     await chat.onMessage(caio, { type: "chat:fixar", id, fixar: true });
     assert.equal(last(ana, "chat:fixacao"), undefined);
@@ -503,28 +503,28 @@ describe("expiry", () => {
   it("deletes what has expired, except pinned items, and notifies the room", async () => {
     const { chat, join: joinRoom } = await setup({ days: 7 });
     const ana = joinRoom("ana", "PATIO");
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "velha" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "old" });
     const oldMessage = last(ana, "chat:mensagem").mensagem.id;
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "fixada" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "pinned" });
     const pinnedMessage = last(ana, "chat:mensagem").mensagem.id;
     await chat.onMessage(ana, { type: "chat:fixar", id: pinnedMessage, fixar: true });
 
     clock.now += 7 * DAY + 1;
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "nova" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "new" });
     await chat.clean();
 
     assert.deepEqual(last(ana, "chat:removidas").ids, [oldMessage]);
     await chat.onMessage(ana, { type: "chat:historico" });
     assert.deepEqual(
       last(ana, "chat:historico").mensagens.map((m) => m.texto),
-      ["fixada", "nova"],
+      ["pinned", "new"],
     );
   });
 
   it("with no expiry configured, nothing expires", async () => {
     const { chat, join: joinRoom } = await setup({ days: null });
     const ana = joinRoom("ana", "PATIO");
-    await chat.onMessage(ana, { type: "chat:enviar", texto: "para sempre" });
+    await chat.onMessage(ana, { type: "chat:enviar", texto: "forever" });
     clock.now += 3650 * DAY;
     await chat.clean();
     await chat.onMessage(ana, { type: "chat:historico" });
@@ -533,16 +533,16 @@ describe("expiry", () => {
 });
 
 describe("room that disappears", () => {
-  it("leva o chat inteiro, fixados e arquivos inclusive", async () => {
+  it("takes the whole chat with it, pinned items and files included", async () => {
     const { chat, join: joinRoom } = await setup();
-    const ana = joinRoom("ana", "MINHA");
+    const ana = joinRoom("ana", "MINE");
     const server = await startServer(chat);
-    await uploadFile(server, ana, "foto.png", "image/png", Buffer.from("png"));
+    await uploadFile(server, ana, "photo.png", "image/png", Buffer.from("png"));
     await chat.onMessage(ana, { type: "chat:enviar", texto: "oi" });
     const { id } = last(ana, "chat:mensagem").mensagem;
     await chat.onMessage(ana, { type: "chat:fixar", id, fixar: true });
 
-    await chat.onRoomRemoved("MINHA");
+    await chat.onRoomRemoved("MINE");
 
     await chat.onMessage(ana, { type: "chat:historico" });
     const history = last(ana, "chat:historico");
@@ -554,14 +554,14 @@ describe("room that disappears", () => {
 
   it("on startup, deletes the chat of rooms that no longer exist", async () => {
     const rooms = fakeRooms();
-    const ana = rooms.join("ana", "EFEMERA");
+    const ana = rooms.join("ana", "EPHEMERAL");
     const { chat } = await setup({ rooms: rooms });
     await chat.onMessage(ana, { type: "chat:enviar", texto: "oi" });
-    rooms.roomMap.delete("EFEMERA");
+    rooms.roomMap.delete("EPHEMERAL");
 
     await chat.cleanOrphans();
 
-    const returns = rooms.join("ana", "EFEMERA");
+    const returns = rooms.join("ana", "EPHEMERAL");
     await chat.onMessage(returns, { type: "chat:historico" });
     assert.equal(last(returns, "chat:historico").mensagens.length, 0);
   });
@@ -572,12 +572,12 @@ describe("files without an owner", () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
     const server = await startServer(chat);
-    await uploadFile(server, ana, "fica.txt", "text/plain", Buffer.from("x"));
+    await uploadFile(server, ana, "stays.txt", "text/plain", Buffer.from("x"));
     close(server);
     const [referenced] = await filesOnDisk();
     // Leftovers from a changed database, and half an upload from a drop.
-    await writeFile(joinPath(folder, "arquivos", "11111111-1111-4111-8111-111111111111"), "órfão");
-    await writeFile(joinPath(folder, "arquivos", "22222222-2222-4222-8222-222222222222.parcial"), "meio");
+    await writeFile(joinPath(folder, "arquivos", "11111111-1111-4111-8111-111111111111"), "orphan");
+    await writeFile(joinPath(folder, "arquivos", "22222222-2222-4222-8222-222222222222.parcial"), "half");
 
     await chat.cleanOrphans();
 
@@ -596,16 +596,16 @@ describe("files", () => {
     const bia = joinRoom("bia", "PATIO");
     server = await startServer(chat);
 
-    const response = await uploadFile(server, ana, "nota 1.ogg", "audio/ogg", Buffer.from("som"), "voz");
+    const response = await uploadFile(server, ana, "note 1.ogg", "audio/ogg", Buffer.from("sound"), "voz");
     assert.equal(response.status, 201);
     const { mensagem: chatMessage } = last(bia, "chat:mensagem");
     assert.equal(chatMessage.tipo, "voz");
-    assert.equal(chatMessage.arquivo.nome, "nota 1.ogg");
-    assert.equal(chatMessage.arquivo.tamanho, 3);
+    assert.equal(chatMessage.arquivo.nome, "note 1.ogg");
+    assert.equal(chatMessage.arquivo.tamanho, 5);
 
     const downloaded = await fetch(new URL(chatMessage.arquivo.url, server.url));
     assert.equal(downloaded.status, 200);
-    assert.equal(await downloaded.text(), "som");
+    assert.equal(await downloaded.text(), "sound");
     assert.equal(downloaded.headers.get("content-type"), "audio/ogg");
     assert.equal(downloaded.headers.get("x-content-type-options"), "nosniff");
   });
@@ -614,7 +614,7 @@ describe("files", () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
     server = await startServer(chat);
-    await uploadFile(server, ana, "musica.mp3", "", Buffer.from("ID3"));
+    await uploadFile(server, ana, "music.mp3", "", Buffer.from("ID3"));
     const { mensagem: chatMessage } = last(ana, "chat:mensagem");
     assert.equal(chatMessage.arquivo.mime, "audio/mpeg");
     const response = await fetch(new URL(chatMessage.arquivo.url, server.url));
@@ -626,7 +626,7 @@ describe("files", () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");
     server = await startServer(chat);
-    await uploadFile(server, ana, "voz.webm", "audio/webm", Buffer.from("0123456789"), "voz");
+    await uploadFile(server, ana, "voice.webm", "audio/webm", Buffer.from("0123456789"), "voz");
     const url = new URL(last(ana, "chat:mensagem").mensagem.arquivo.url, server.url);
     const rangeRequest = (range) => fetch(url, { headers: { Range: range } });
 
@@ -650,7 +650,7 @@ describe("files", () => {
   it("without a token from someone in the room, it does not upload", async () => {
     const { chat } = await setup();
     server = await startServer(chat);
-    const intruder = { token: "inventado" };
+    const intruder = { token: "made-up" };
     const response = await uploadFile(server, intruder, "a.txt", "text/plain", Buffer.from("x"));
     assert.equal(response.status, 401);
     assert.deepEqual(await filesOnDisk(), []);
@@ -716,7 +716,7 @@ function uploadFile(server, socket, name, mime, body, kind = "arquivo") {
     method: "POST",
     headers: {
       Authorization: `Bearer ${socket.token}`,
-      // Vazio simula o arquivo que o sistema entrega sem tipo.
+      // Empty simulates the file the system delivers without a type.
       "Content-Type": mime || "application/octet-stream",
       "X-Vertice-Nome": encodeURIComponent(name),
       "X-Vertice-Tipo": kind,
