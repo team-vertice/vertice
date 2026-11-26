@@ -27,8 +27,8 @@ import { useCall } from "@/stores/call";
 import { useIdentity } from "@/stores/identity";
 import { useLocalVpn } from "@/stores/localVpn";
 import { canInProfile } from "@/types/roles";
-import { BotaoDoGoogle } from "./GoogleButton";
-import { ConfiguracaoDoServidor } from "./ServerSettings";
+import { GoogleButton } from "./GoogleButton";
+import { ServerSettings } from "./ServerSettings";
 import { LocalAccountsModal } from "./LocalAccountsModal";
 import { VpnSettings } from "@/features/vpn/VpnSettings";
 
@@ -691,7 +691,7 @@ export function EntradaModal({
                 </button>
               </div>
               {server && google && googleClientId && (
-                <BotaoDoGoogle clientId={googleClientId} lembrar={lembrar} />
+                <GoogleButton clientId={googleClientId} remember={lembrar} />
               )}
 
               {erroLocal && (
@@ -713,7 +713,7 @@ export function EntradaModal({
                   ? t("auth.login.serverHint")
                   : t("auth.login.localHint")}
               </p>
-              {!vpnLocalAtiva && <ConfiguracaoDoServidor />}
+              {!vpnLocalAtiva && <ServerSettings />}
             </div>
           )}
         </form>

@@ -6,17 +6,17 @@ import { useTranslation } from "react-i18next";
 import { newNonce } from "@/lib/accounts/session";
 import { signInWithGoogle, requestGoogleChallenge } from "@/lib/runtime";
 
-interface ContaGoogle {
+interface GoogleAccounts {
   accounts?: {
     id?: {
       initialize: (config: {
         client_id: string;
         nonce: string;
-        callback: (resposta: { credential?: string }) => void;
+        callback: (response: { credential?: string }) => void;
       }) => void;
       renderButton: (
-        alvo: HTMLElement,
-        opcoes: Record<string, unknown>,
+        target: HTMLElement,
+        options: Record<string, unknown>,
       ) => void;
     };
   };
@@ -24,49 +24,49 @@ interface ContaGoogle {
 
 declare global {
   interface Window {
-    google?: ContaGoogle;
+    google?: GoogleAccounts;
   }
 }
 
-let carregamento: Promise<void> | null = null;
+let loading: Promise<void> | null = null;
 
-function carregarGis(): Promise<void> {
+function loadGis(): Promise<void> {
   if (window.google?.accounts?.id) return Promise.resolve();
-  carregamento ??= new Promise((ok, failure) => {
+  loading ??= new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
     script.defer = true;
-    script.onload = () => ok();
+    script.onload = () => resolve();
     script.onerror = () => {
       // A network failure cannot poison the next attempt.
-      carregamento = null;
-      failure(new Error("Google Identity Services unavailable"));
+      loading = null;
+      reject(new Error("Google Identity Services unavailable"));
     };
     document.head.appendChild(script);
   });
-  return carregamento;
+  return loading;
 }
 
 interface Props {
   clientId: string;
-  lembrar: boolean;
+  remember: boolean;
 }
 
-export function BotaoDoGoogle({ clientId, lembrar }: Props) {
+export function GoogleButton({ clientId, remember }: Props) {
   const { t } = useTranslation();
-  const alvo = useRef<HTMLDivElement>(null);
-  const [failure, setErro] = useState<
+  const target = useRef<HTMLDivElement>(null);
+  const [failure, setFailure] = useState<
     "noCredential" | "unavailable" | null
   >(null);
-  const lembrarRef = useRef(lembrar);
-  lembrarRef.current = lembrar;
+  const rememberRef = useRef(remember);
+  rememberRef.current = remember;
 
   useEffect(() => {
-    let cancelado = false;
-    carregarGis()
+    let cancelled = false;
+    loadGis()
       .then(() => {
-        if (cancelado || !alvo.current) return;
+        if (cancelled || !target.current) return;
         const id = window.google?.accounts?.id;
         if (!id) throw new Error("Google Identity Services unavailable");
 
@@ -79,11 +79,11 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
           nonce,
           callback: ({ credential }) => {
             if (credential)
-              signInWithGoogle(credential, nonce, lembrarRef.current);
-            else setErro("noCredential");
+              signInWithGoogle(credential, nonce, rememberRef.current);
+            else setFailure("noCredential");
           },
         });
-        id.renderButton(alvo.current, {
+        id.renderButton(target.current, {
           theme: "outline",
           size: "large",
           shape: "rectangular",
@@ -91,15 +91,15 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
           width: 320,
         });
       })
-      .catch(() => setErro("unavailable"));
+      .catch(() => setFailure("unavailable"));
     return () => {
-      cancelado = true;
+      cancelled = true;
     };
   }, [clientId]);
 
   return (
     <div className="google-login">
-      <div ref={alvo} data-testid="google-button" />
+      <div ref={target} data-testid="google-button" />
       {failure && (
         <p className="modal-hint" role="alert" data-testid="google-erro">
           {t(

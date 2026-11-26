@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/Notice";
-import { AvisoDeIncompatibilidade } from "@/features/auth/IncompatibilityNotice";
+import { IncompatibilityNotice } from "@/features/auth/IncompatibilityNotice";
 import { EntradaModal } from "@/features/auth/LoginModal";
 import { ConnectionLostNotice } from "@/features/connection/ConnectionLostNotice";
 import { ReconnectingBanner } from "@/features/connection/ReconnectingBanner";
@@ -568,7 +568,7 @@ export function App() {
       <ReconnectingBanner />
       <UpdateReadyBanner />
       <AndroidUpdate />
-      <AvisoDeIncompatibilidade />
+      <IncompatibilityNotice />
       <ConnectionLostNotice />
       <ThemeStore open={themesOpen} onClose={() => setThemesOpen(false)} />
       {!semConexao && (

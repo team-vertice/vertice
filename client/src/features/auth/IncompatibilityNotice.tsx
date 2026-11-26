@@ -7,11 +7,11 @@ import { useCall } from "@/stores/call";
  * Trying again wouldn't solve it, so what the screen offers is the way to
  * exit — change the address, or return to the server of this machine.
  */
-export function AvisoDeIncompatibilidade() {
+export function IncompatibilityNotice() {
   const { t } = useTranslation();
-  const motivo = useCall((state) => state.incompatibility);
-  const ponte = getDesktopBridge();
-  if (!motivo) return null;
+  const reason = useCall((state) => state.incompatibility);
+  const bridge = getDesktopBridge();
+  if (!reason) return null;
 
   return (
     <div className="modal-backdrop" data-testid="aviso-de-incompatibilidade">
@@ -23,15 +23,15 @@ export function AvisoDeIncompatibilidade() {
         <span className="eyebrow">{t("incompatibility.eyebrow")}</span>
         <h2>{t("incompatibility.title")}</h2>
         <p className="modal-hint" data-testid="motivo-da-incompatibilidade">
-          {motivo}
+          {reason}
         </p>
-        {ponte ? (
+        {bridge ? (
           <div className="auth-actions">
             <button
               type="button"
               className="secondary-button"
               data-testid="voltar-para-esta-maquina"
-              onClick={() => void ponte.definirServidor(null)}
+              onClick={() => void bridge.definirServidor(null)}
             >
               {t("incompatibility.useThisMachine")}
             </button>
