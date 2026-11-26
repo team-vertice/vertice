@@ -496,7 +496,7 @@ export const PAGE = `<!doctype html>
     const statusIndicator = document.getElementById("status");
     if (!statusIndicator) return;
     statusIndicator.className = "offline";
-    statusIndicator.textContent = "erro: " + (event.message || "script");
+    statusIndicator.textContent = "error: " + (event.message || "script");
   });
   const $ = (id) => document.getElementById(id);
   const HEADERS = { "X-Vertice-Admin": "1" };
