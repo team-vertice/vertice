@@ -14,9 +14,9 @@ import type { RoomSummary } from "@/types/signaling-internal";
  * volume, "drawing attention" or any other gesture that only makes sense for
  * who is inside. Enter is the button on the drawer itself.
  */
-export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
+export function RoomPreview({ room }: { room: RoomSummary }) {
   const { t } = useTranslation();
-  const minha = useCall((state) => state.room);
+  const current = useCall((state) => state.room);
   const people = room.participantes ?? [];
 
   return (
@@ -43,9 +43,9 @@ export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
       </div>
 
       <p className="previa-aviso" data-testid="previa-aviso">
-        {minha
+        {current
           ? t("call.preview.continuesInVoice", {
-              sala: minha.name,
+              sala: current.name,
               salaLida: room.name,
             })
           : t("call.preview.reading", { sala: room.name })}
@@ -53,7 +53,7 @@ export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
 
       {people.length > 0 ? (
         <div className="participant-grid">
-          {people.map((person, indice) => (
+          {people.map((person, index) => (
             <article
               className="participant"
               key={person.id}
@@ -64,7 +64,7 @@ export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
                 avatar={person.avatar}
                 avatarMime={person.avatarMime}
                 speaking={false}
-                colorIndex={indice}
+                colorIndex={index}
               />
               <strong className="participant-name">{person.name}</strong>
               {person.bot && (

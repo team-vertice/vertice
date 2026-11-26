@@ -5,18 +5,18 @@ import { useCall } from "@/stores/call";
 /**
  * Quality ranges in milliseconds, from best to worst.
  */
-const FAIXAS = [
-  { ate: 80, nome: "boa", rotuloKey: "ping.good" },
-  { ate: 200, nome: "media", rotuloKey: "ping.medium" },
-  { ate: Infinity, nome: "ruim", rotuloKey: "ping.bad" },
+const RANGES = [
+  { max: 80, name: "good", labelKey: "ping.good" },
+  { max: 200, name: "medium", labelKey: "ping.medium" },
+  { max: Infinity, name: "bad", labelKey: "ping.bad" },
 ] as const;
 
-export function MedidorDePing() {
+export function PingMeter() {
   const { t } = useTranslation();
-  const latencia = useCall((state) => state.latency);
-  const situacao = useCall((state) => state.connection);
+  const latency = useCall((state) => state.latency);
+  const connection = useCall((state) => state.connection);
 
-  if (latencia === null)
+  if (latency === null)
     return (
       <span
         className="ping ping--sem-medida"
@@ -28,26 +28,26 @@ export function MedidorDePing() {
       </span>
     );
 
-  const faixa = FAIXAS.find((item) => latencia <= item.ate) ?? FAIXAS[2];
-  const desatualizada = situacao !== "conectado";
+  const range = RANGES.find((item) => latency <= item.max) ?? RANGES[2];
+  const stale = connection !== "conectado";
 
   return (
     <span
-      className={`ping ping--${faixa.nome} ${desatualizada ? "is-parada" : ""}`}
+      className={`ping ping--${range.name} ${stale ? "is-parada" : ""}`}
       title={t("ping.detail", {
-        quality: t(faixa.rotuloKey),
-        ms: latencia,
+        quality: t(range.labelKey),
+        ms: latency,
       })}
       data-testid="ping"
-      data-ms={latencia}
-      data-qualidade={faixa.nome}
+      data-ms={latency}
+      data-quality={range.name}
     >
       <i />
       {/*
  * On the same machine the turnaround is faster than a millisecond; "0 ms"
- *           it would seem like a broken measure.
+ *           would seem like a broken measurement.
  */}
-      {latencia < 1 ? "<1 ms" : `${latencia} ms`}
+      {latency < 1 ? "<1 ms" : `${latency} ms`}
     </span>
   );
 }

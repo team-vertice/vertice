@@ -26,13 +26,13 @@
   border-radius: 50%;
   background: currentColor;
 }
-.ping--boa {
+.ping--good {
   color: var(--status-online);
 }
-.ping--media {
+.ping--medium {
   color: var(--status-away);
 }
-.ping--ruim {
+.ping--bad {
   color: var(--status-busy);
 }
 .ping--sem-medida {

@@ -15,7 +15,7 @@ import {
 } from "@/features/audio/VolumePanel";
 import { ControlesDaChamada } from "@/features/call/CallControls";
 import { PalcoDeVoz } from "@/features/call/VoiceStage";
-import { PreviaDaSala } from "@/features/call/RoomPreview";
+import { RoomPreview } from "@/features/call/RoomPreview";
 import { Icon } from "@/components/Icon";
 import { BotaoDoChat } from "@/features/chat/ChatButton";
 import { GavetaDoChat } from "@/features/chat/ChatDrawer";
@@ -23,7 +23,7 @@ import { GavetaDePessoas } from "@/features/chat/PeopleDrawer";
 import { useOnlineInChannel } from "@/features/chat/PeopleList";
 import { SalaDeTexto } from "@/features/chat/TextRoom";
 import { JanelaDoChat } from "@/features/chat/ChatWindow";
-import { JanelaDoPalco } from "@/features/call/StageWindow";
+import { StageWindow } from "@/features/call/StageWindow";
 import { Topo } from "@/features/call/Top";
 import { BarraLateral } from "@/features/rooms/Sidebar";
 import { CriarSalaModal } from "@/features/rooms/CreateRoomModal";
@@ -497,7 +497,7 @@ export function App() {
                 {salaEspiada ? (
                   // Reading a room's chat is seeing the room: its stage occupies the
                   // center, even empty, without removing anyone from the call.
-                  <PreviaDaSala sala={salaEspiada} />
+                  <RoomPreview room={salaEspiada} />
                 ) : (
                   <>
                     <div className="welcome-block">
@@ -528,7 +528,7 @@ export function App() {
                           </div>
                         </section>
                       ) : (
-                        <PalcoDeVoz aoAbrirVolume={abrirVolume} />
+                        <PalcoDeVoz onOpenVolume={abrirVolume} />
                       )
                     ) : (
                       <section className="room-notes" data-testid="sem-sala">
@@ -620,7 +620,7 @@ export function App() {
         target={alvoDoVolume}
         onClose={() => setAlvoDoVolume(null)}
       />
-      {room && stageDetached && <JanelaDoPalco aoAbrirVolume={abrirVolume} />}
+      {room && stageDetached && <StageWindow onOpenVolume={abrirVolume} />}
       {/*
        * In the text room, the chat is already the center of the screen: no drawer or FAB.
        */}

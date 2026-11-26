@@ -12,7 +12,7 @@ import { useStreaming } from "@/stores/streaming";
 import { useCamera } from "@/stores/camera";
 import type { ViewMode, Participant } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/LocalPreview";
-import { VideoRemoto } from "./RemoteVideo";
+import { RemoteVideo } from "./RemoteVideo";
 import { BotoesDoBot } from "./BotButtons";
 import { CameraSettings } from "./CameraSettings";
 import { StatusIcons } from "@/components/Icons/status";
@@ -26,7 +26,7 @@ import { PiVibrate } from "react-icons/pi";
 import { callAttention } from "@/lib/runtime";
 
 interface Props {
-  aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
+  onOpenVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
 }
 
 const modos: {
@@ -99,7 +99,7 @@ interface DestaqueDoPalcoProps {
   person?: Participant;
   vpn?: boolean;
   vpnIp?: string | null;
-  aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
+  onOpenVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
 }
 
 /** Main tile in Focus/Cinema: camera, active speaker or the local participant. */
@@ -118,7 +118,7 @@ function DestaqueDoPalco({
   person,
   vpn = false,
   vpnIp = null,
-  aoAbrirVolume,
+  onOpenVolume,
 }: DestaqueDoPalcoProps) {
   const { t } = useTranslation();
   const camera = tipo === "camera" && Boolean(stream);
@@ -161,7 +161,7 @@ function DestaqueDoPalco({
             title={t("call.stage.volumeOf", { nome })}
             aria-label={t("call.stage.volumeOf", { nome })}
             onClick={(event) =>
-              aoAbrirVolume(
+              onOpenVolume(
                 id,
                 nome,
                 event.currentTarget.getBoundingClientRect(),
@@ -207,7 +207,7 @@ function EffectOnCard({ effect }: { effect?: EffectOnCardType }) {
   );
 }
 
-export function PalcoDeVoz({ aoAbrirVolume }: Props) {
+export function PalcoDeVoz({ onOpenVolume }: Props) {
   const { t } = useTranslation();
   const { participants: participantes, name, room, myId: meuId, profile: perfil } = useCall();
   const vpnCode = useVpn((state) => state.code);
@@ -528,7 +528,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         falando: speaking.has(SELF),
         vpn: vpnLocal,
         vpnIp: vpnLocal ? vpnIp : null,
-        aoAbrirVolume,
+        onOpenVolume,
       };
     } else if (falanteRemoto) {
       const cameraRemota = falanteRemoto.camera
@@ -549,7 +549,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         person: falanteRemoto,
         vpn: Boolean(falanteRemoto.vpn),
         vpnIp: falanteRemoto.vpnIp ?? null,
-        aoAbrirVolume,
+        onOpenVolume,
       };
     }
   }
@@ -831,7 +831,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                     })}
                     data-testid={`abrir-volume-${person.id}`}
                     onClick={(event) =>
-                      aoAbrirVolume(
+                      onOpenVolume(
                         person.id,
                         person.name,
                         event.currentTarget.getBoundingClientRect(),
@@ -908,13 +908,13 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               key={`midia-${peerId}`}
               data-testid={`midia-na-grade-${peerId}`}
             >
-              <VideoRemoto
+              <RemoteVideo
                 peerId={peerId}
-                nome={
+                name={
                   participantes.find((p) => p.id === peerId)?.name ??
                   t("call.stage.participant")
                 }
-                aoAbrirVolume={aoAbrirVolume}
+                onOpenVolume={onOpenVolume}
               />
             </div>
           ))}
@@ -928,14 +928,14 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         >
           <PreviaLocal />
           {streams.map((peerId) => (
-            <VideoRemoto
+            <RemoteVideo
               key={peerId}
               peerId={peerId}
-              nome={
+              name={
                 participantes.find((p) => p.id === peerId)?.name ??
                 t("call.stage.participant")
               }
-              aoAbrirVolume={aoAbrirVolume}
+              onOpenVolume={onOpenVolume}
             />
           ))}
         </div>

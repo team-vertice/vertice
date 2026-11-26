@@ -14,7 +14,7 @@ vi.mock("@/lib/runtime", () => ({
   moveMember: vi.fn(),
 }));
 vi.mock("@/lib/chat/client", () => ({ openTextRoom: vi.fn(), peekChat: vi.fn() }));
-vi.mock("@/features/call/PingMeter", () => ({ MedidorDePing: () => null }));
+vi.mock("@/features/call/PingMeter", () => ({ PingMeter: () => null }));
 const runtime = await import("@/lib/runtime");
 const client = await import("@/lib/chat/client");
 

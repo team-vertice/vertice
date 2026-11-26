@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
-import { MedidorDePing } from "@/features/call/PingMeter";
+import { PingMeter } from "@/features/call/PingMeter";
 import { VpnRoomButton } from "@/features/vpn/VpnRoomButton";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { closeChat } from "@/lib/chat/client";
@@ -149,7 +149,7 @@ export function Topo({
               </button>
             </>
           )}
-          <MedidorDePing />
+          <PingMeter />
         </div>
 
         {mostrarPessoas ? (

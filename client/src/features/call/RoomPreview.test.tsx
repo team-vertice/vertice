@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCall } from "@/stores/call";
 import type { RoomSummary } from "@/types/signaling-internal";
-import { PreviaDaSala } from "./RoomPreview";
+import { RoomPreview } from "./RoomPreview";
 
 const ROOM: RoomSummary = {
   code: "PATIO",
@@ -37,7 +37,7 @@ describe("spy voice room", () => {
   beforeEach(() => useCall.setState({ room: null }));
 
   it("shows who is in the room, without stage controls", () => {
-    render(<PreviaDaSala sala={ROOM} />);
+    render(<RoomPreview room={ROOM} />);
     expect(screen.getByTestId("previa-contagem")).toHaveTextContent("2");
     expect(screen.getByTestId("previa-p1")).toHaveTextContent("ana");
     expect(screen.getByTestId("previa-p1")).toHaveTextContent("DJ");
@@ -49,7 +49,7 @@ describe("spy voice room", () => {
   });
 
   it("an empty room stays highlighted", () => {
-    render(<PreviaDaSala sala={{ ...ROOM, count: 0, participantes: [] }} />);
+    render(<RoomPreview room={{ ...ROOM, count: 0, participantes: [] }} />);
     expect(screen.getByTestId("previa-contagem")).toHaveTextContent("0");
     expect(screen.getByTestId("previa-vazia")).toHaveTextContent(/sala vazia/i);
   });
@@ -58,7 +58,7 @@ describe("spy voice room", () => {
     useCall.setState({
       room: { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◒", tipo: "voz" },
     });
-    render(<PreviaDaSala sala={ROOM} />);
+    render(<RoomPreview room={ROOM} />);
     expect(screen.getByTestId("previa-aviso")).toHaveTextContent(/continua na voz em Estúdio/i);
   });
 });
@@ -66,8 +66,8 @@ describe("spy voice room", () => {
 describe("bot in the room", () => {
   it("those who are bots get the badge, and those who are people don't", () => {
     render(
-      <PreviaDaSala
-        sala={{
+      <RoomPreview
+        room={{
           ...ROOM,
           count: 2,
           participantes: [
