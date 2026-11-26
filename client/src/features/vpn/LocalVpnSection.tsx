@@ -84,7 +84,7 @@ export function LocalVpnSection() {
     let alive = true;
     setGenerating(true);
     local
-      .prepararHost()
+      .prepareHost()
       .then(({ roomName }) => {
         if (alive) {
           setAddress(roomName);
@@ -100,7 +100,7 @@ export function LocalVpnSection() {
     return () => {
       alive = false;
     };
-    // `local.prepararHost` is a stable store action.
+    // `local.prepareHost` is a stable store action.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [available, local.mode]);
 
@@ -115,13 +115,13 @@ export function LocalVpnSection() {
 
   const createHost = async () => {
     setError(null);
-    const success = await local.criarHost(address.trim(), password);
+    const success = await local.createHost(address.trim(), password);
     if (!success) setError(useLocalVpn.getState().error);
   };
 
   const join = async () => {
     setError(null);
-    const success = await local.entrar(joinAddress.trim(), joinPassword);
+    const success = await local.join(joinAddress.trim(), joinPassword);
     if (!success) setError(useLocalVpn.getState().error);
   };
 
@@ -189,7 +189,7 @@ export function LocalVpnSection() {
           <button
             type="button"
             className="vpn-local__acao perigo"
-            onClick={() => void local.desconectar()}
+            onClick={() => void local.disconnect()}
           >
             {isHost ? t("vpn.local.stop") : t("vpn.local.disconnect")}
           </button>

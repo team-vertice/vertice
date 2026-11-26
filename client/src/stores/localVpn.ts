@@ -50,23 +50,23 @@ interface LocalVpnState {
   error: string | null;
   /** Boot gate: the App only starts signaling after this becomes true. */
   ready: boolean;
-  iniciar: () => Promise<void>;
-  prepararHost: () => Promise<{ roomName: string; port: number }>;
-  criarHost: (roomName: string, password: string) => Promise<boolean>;
-  entrar: (roomName: string, password: string) => Promise<boolean>;
-  desconectar: () => Promise<void>;
-  sincronizar: (event: VpnAgentEvent) => void;
+  start: () => Promise<void>;
+  prepareHost: () => Promise<{ roomName: string; port: number }>;
+  createHost: (roomName: string, password: string) => Promise<boolean>;
+  join: (roomName: string, password: string) => Promise<boolean>;
+  disconnect: () => Promise<void>;
+  sync: (event: VpnAgentEvent) => void;
 }
 
-const CAPACIDADE = 32;
+const CAPACITY = 32;
 const TIMEOUT_MS = 120_000;
-const TIMEOUT_INICIO_MS = 15_000;
-const CHAVE = STORAGE.localVpn;
+const START_TIMEOUT_MS = 15_000;
+const KEY = STORAGE.localVpn;
 
-let iniciando: Promise<void> | null = null;
-let cancelarEventos: (() => void) | null = null;
+let starting: Promise<void> | null = null;
+let cancelEvents: (() => void) | null = null;
 
-type Espera = {
+type Pending = {
   resolve: (value: {
     ownIp?: string;
     hostIp?: string;
@@ -81,17 +81,17 @@ type Espera = {
   hostIp: string | null;
   serverUrl: string | null;
   /** The agent reported `status connected`: the TAP is registered. */
-  conectado: boolean;
+  connected: boolean;
   /** A host reachability probe is in flight. */
-  testando: boolean;
+  testing: boolean;
 };
 
-let espera: Espera | null = null;
+let pending: Pending | null = null;
 
-function encerrarEspera() {
-  if (!espera) return;
-  clearTimeout(espera.timer);
-  espera = null;
+function finishWait() {
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  pending = null;
 }
 
 /**
@@ -101,23 +101,23 @@ function encerrarEspera() {
  * was still no route (the reconnection window). A join also probes the host
  * server through the mesh before switching the app to it.
  */
-function resolverSePronto() {
-  const atual = espera;
-  if (!atual || !atual.conectado) return;
+function resolveIfReady() {
+  const atual = pending;
+  if (!atual || !atual.connected) return;
   if (atual.mode === "host") {
     if (!atual.ownIp) return;
     useLocalVpn.setState({ phase: "connected", error: null });
     atual.resolve({ ownIp: atual.ownIp });
-    encerrarEspera();
+    finishWait();
     return;
   }
-  if (!atual.serverUrl || atual.testando) return;
-  atual.testando = true;
+  if (!atual.serverUrl || atual.testing) return;
+  atual.testing = true;
   void verifyVerticeServer(atual.serverUrl)
-    .then((resultado) => {
-      if (espera !== atual) return;
-      atual.testando = false;
-      if (resultado !== "ok") return; // the next peers/status event retries
+    .then((result) => {
+      if (pending !== atual) return;
+      atual.testing = false;
+      if (result !== "ok") return; // the next peers/status event retries
       useLocalVpn.setState({
         phase: "connected",
         hostIp: atual.hostIp,
@@ -129,10 +129,10 @@ function resolverSePronto() {
         hostIp: atual.hostIp ?? undefined,
         serverUrl: atual.serverUrl ?? undefined,
       });
-      encerrarEspera();
+      finishWait();
     })
     .catch(() => {
-      if (espera === atual) atual.testando = false;
+      if (pending === atual) atual.testing = false;
     });
 }
 
@@ -160,9 +160,9 @@ function firewall() {
   }
 }
 
-function lerSalvo(): LocalVpnSaved | null {
+function readSaved(): LocalVpnSaved | null {
   try {
-    const raw = localStorage.getItem(CHAVE);
+    const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<LocalVpnSaved> | null;
     if (!parsed || typeof parsed.roomName !== "string") return null;
@@ -176,23 +176,23 @@ function lerSalvo(): LocalVpnSaved | null {
   }
 }
 
-function salvarSalvo(saved: LocalVpnSaved) {
+function saveSaved(saved: LocalVpnSaved) {
   try {
-    localStorage.setItem(CHAVE, JSON.stringify(saved));
+    localStorage.setItem(KEY, JSON.stringify(saved));
   } catch {
     /* private mode: reconnects for this session only */
   }
 }
 
-function limparSalvo() {
+function clearSaved() {
   try {
-    localStorage.removeItem(CHAVE);
+    localStorage.removeItem(KEY);
   } catch {
     /* private mode */
   }
 }
 
-function recarregar() {
+function reloadPage() {
   try {
     window.location.reload();
   } catch {
@@ -200,22 +200,22 @@ function recarregar() {
   }
 }
 
-function assinar() {
-  if (cancelarEventos) return;
+function subscribe() {
+  if (cancelEvents) return;
   const bridge = getVpnBridge();
   if (!bridge?.onStatus) return;
-  cancelarEventos = bridge.onStatus((event) =>
-    useLocalVpn.getState().sincronizar(event),
+  cancelEvents = bridge.onStatus((event) =>
+    useLocalVpn.getState().sync(event),
   );
 }
 
-function erroDeHelper(mensagem: string) {
+function isHelperError(message: string) {
   return /componente de rede|driver TAP|TAP|helper|administrador|autorização|polkit|UAC/i.test(
-    mensagem,
+    message,
   );
 }
 
-async function conectar(
+async function connect(
   mode: "host" | "join",
   roomName: string,
   password: string,
@@ -241,13 +241,13 @@ async function conectar(
     });
     return false;
   }
-  assinar();
-  const senha = String(password ?? "").trim();
+  subscribe();
+  const cleanPassword = String(password ?? "").trim();
   useLocalVpn.setState({
     mode,
     phase: "connecting",
     roomName: address.roomName,
-    password: senha,
+    password: cleanPassword,
     ownIp: null,
     hostIp: null,
     serverUrl: null,
@@ -255,17 +255,17 @@ async function conectar(
     error: null,
   });
 
-  encerrarEspera();
-  const resultado = new Promise<{
+  finishWait();
+  const result = new Promise<{
     ownIp?: string;
     hostIp?: string;
     serverUrl?: string;
   }>((resolve, reject) => {
     const timer = setTimeout(() => {
-      espera = null;
+      pending = null;
       reject(new Error(i18n.t("vpn.local.errors.timeout")));
     }, timeoutMs);
-    espera = {
+    pending = {
       resolve,
       reject,
       mode,
@@ -275,48 +275,48 @@ async function conectar(
       ownIp: null,
       hostIp: null,
       serverUrl: null,
-      conectado: false,
-      testando: false,
+      connected: false,
+      testing: false,
     };
   });
 
-  // The promise executor above ran synchronously and assigned `espera`.
-  const pendente = espera as Espera;
+  // The promise executor above ran synchronously and assigned `pending`.
+  const pendingConnection = pending as Pending;
   if (reuse) {
     // The agent process survives a renderer reload, so its room may still be
     // up. Reuse it instead of aborting/rebuilding the TAP (which briefly left
     // the joiner without a route). Seed what the snapshot already knows.
-    pendente.ownIp = reuse.ownIp ?? null;
+    pendingConnection.ownIp = reuse.ownIp ?? null;
     if (reuse.ownIp) useLocalVpn.setState({ ownIp: reuse.ownIp });
     if (mode === "join") {
       const host = reuse.peers?.find(
         (peer) => peer.tag === address.tag && peer.ip,
       );
       if (host?.ip) {
-        pendente.hostIp = host.ip;
-        pendente.serverUrl = `http://${host.ip}:${address.port}`;
+        pendingConnection.hostIp = host.ip;
+        pendingConnection.serverUrl = `http://${host.ip}:${address.port}`;
         useLocalVpn.setState({
           hostIp: host.ip,
-          serverUrl: pendente.serverUrl,
+          serverUrl: pendingConnection.serverUrl,
         });
       }
     }
     if (reuse.phase === "connected") {
-      pendente.conectado = true;
-      resolverSePronto();
+      pendingConnection.connected = true;
+      resolveIfReady();
     }
   } else {
     try {
       await bridge.connect({
         roomCode: "LOCAL",
         networkId: address.roomName,
-        capacity: CAPACIDADE,
-        secret: senha,
+        capacity: CAPACITY,
+        secret: password,
         create: mode === "host",
         firewall: firewall(),
       });
     } catch (error) {
-      encerrarEspera();
+      finishWait();
       useLocalVpn.setState({
         phase: "error",
         error: String((error as Error)?.message ?? error),
@@ -326,10 +326,10 @@ async function conectar(
   }
 
   try {
-    const up = await resultado;
+    const up = await result;
     if (mode === "join" && up.serverUrl) {
       saveServer(up.serverUrl);
-      salvarSalvo({ roomName: address.roomName, password: senha });
+      saveSaved({ roomName: address.roomName, password: password });
     }
     useLocalVpn.setState({
       phase: "connected",
@@ -338,10 +338,10 @@ async function conectar(
       serverUrl: up.serverUrl ?? null,
       error: null,
     });
-    if (mode === "join" && reload) recarregar();
+    if (mode === "join" && reload) reloadPage();
     return true;
   } catch (error) {
-    encerrarEspera();
+    finishWait();
     try {
       await bridge.disconnect("LOCAL");
     } catch {
@@ -368,32 +368,32 @@ export const useLocalVpn = create<LocalVpnState>((set, get) => ({
   error: null,
   ready: false,
 
-  iniciar: () => {
-    if (iniciando) return iniciando;
-    iniciando = (async () => {
-      assinar();
+  start: () => {
+    if (starting) return starting;
+    starting = (async () => {
+      subscribe();
       const desktop = getDesktopBridge();
       const bridge = getVpnBridge();
       if (!desktop || !bridge) {
         set({ ready: true });
         return;
       }
-      const servidor = await desktop.servidor().catch(() => null);
+      const server = await desktop.servidor().catch(() => null);
       // A configured remote server has its own VPN model; only the embedded
       // local server uses this one.
-      if (servidor?.configurado) {
+      if (server?.configurado) {
         set({ ready: true });
         return;
       }
-      const salvo = lerSalvo();
-      if (!salvo) {
+      const saved = readSaved();
+      if (!saved) {
         set({ ready: true });
         return;
       }
       set({
         mode: "join",
-        roomName: salvo.roomName,
-        password: salvo.password,
+        roomName: saved.roomName,
+        password: saved.password,
         phase: "connecting",
         ready: false,
       });
@@ -402,24 +402,24 @@ export const useLocalVpn = create<LocalVpnState>((set, get) => ({
       // "helper busy" while the old registration is being torn down.
       const status = await bridge.status().catch(() => null);
       const local = status?.rooms?.find((room) => room.room === "LOCAL");
-      const reaproveitar =
+      const reusable =
         local && local.phase !== "stopped" && local.phase !== "error"
           ? local
           : null;
-      const ok = await conectar("join", salvo.roomName, salvo.password, {
+      const ok = await connect("join", saved.roomName, saved.password, {
         reload: false,
-        timeoutMs: TIMEOUT_INICIO_MS,
-        reuse: reaproveitar,
+        timeoutMs: START_TIMEOUT_MS,
+        reuse: reusable,
       });
       if (!ok) forgetServer();
       set({ ready: true });
     })().finally(() => {
-      iniciando = null;
+      starting = null;
     });
-    return iniciando;
+    return starting;
   },
 
-  prepararHost: async () => {
+  prepareHost: async () => {
     const bridge = getVpnBridge();
     const desktop = getDesktopBridge();
     if (!bridge || !desktop)
@@ -427,12 +427,12 @@ export const useLocalVpn = create<LocalVpnState>((set, get) => ({
     const status = await bridge.status();
     if (!status.installed || !status.fingerprint)
       throw new Error(i18n.t("vpn.local.errors.identity"));
-    const servidor = await desktop.servidor();
-    if (!servidor.embutido)
+    const server = await desktop.servidor();
+    if (!server.embutido)
       throw new Error(i18n.t("vpn.local.errors.localOnly"));
     let port;
     try {
-      const url = new URL(servidor.emUso);
+      const url = new URL(server.emUso);
       port = Number(url.port || (url.protocol === "https:" ? 443 : 80));
     } catch {
       throw new Error(i18n.t("vpn.local.errors.localOnly"));
@@ -446,17 +446,17 @@ export const useLocalVpn = create<LocalVpnState>((set, get) => ({
     return { roomName, port };
   },
 
-  criarHost: (roomName, password) =>
-    conectar("host", roomName, password, { reload: false }),
+  createHost: (roomName, password) =>
+    connect("host", roomName, password, { reload: false }),
 
-  entrar: (roomName, password) =>
-    conectar("join", roomName, password, { reload: true }),
+  join: (roomName, password) =>
+    connect("join", roomName, password, { reload: true }),
 
-  desconectar: async () => {
+  disconnect: async () => {
     const mode = get().mode;
-    if (espera) {
-      espera.reject(new Error(i18n.t("vpn.local.errors.stopped")));
-      encerrarEspera();
+    if (pending) {
+      pending.reject(new Error(i18n.t("vpn.local.errors.stopped")));
+      finishWait();
     }
     const bridge = getVpnBridge();
     try {
@@ -464,8 +464,8 @@ export const useLocalVpn = create<LocalVpnState>((set, get) => ({
     } catch {
       /* already stopped */
     }
-    encerrarEspera();
-    limparSalvo();
+    finishWait();
+    clearSaved();
     if (mode === "join") forgetServer();
     set({
       mode: "off",
@@ -478,73 +478,73 @@ export const useLocalVpn = create<LocalVpnState>((set, get) => ({
       peers: 0,
       error: null,
     });
-    if (mode === "join") recarregar();
+    if (mode === "join") reloadPage();
   },
 
-  sincronizar: (event) => {
+  sync: (event) => {
     if (event.roomCode !== "LOCAL") return;
     if (event.type === "peers") {
       const peers = event.peers?.length ?? 0;
       set({ ownIp: event.ownIp ?? get().ownIp, peers });
-      if (!espera) return;
-      if (event.ownIp) espera.ownIp = event.ownIp;
-      if (espera.mode === "join") {
+      if (!pending) return;
+      if (event.ownIp) pending.ownIp = event.ownIp;
+      if (pending.mode === "join") {
         // Record the host, but never resolve here: this event arrives before
         // the TAP is registered. `status connected` releases the wait.
         const host = event.peers?.find(
-          (peer) => peer.tag === espera?.tag && peer.ip,
+          (peer) => peer.tag === pending?.tag && peer.ip,
         );
         if (host?.ip) {
-          espera.hostIp = host.ip;
-          espera.serverUrl = `http://${host.ip}:${espera.port}`;
-          set({ hostIp: host.ip, serverUrl: espera.serverUrl });
+          pending.hostIp = host.ip;
+          pending.serverUrl = `http://${host.ip}:${pending.port}`;
+          set({ hostIp: host.ip, serverUrl: pending.serverUrl });
         }
-        resolverSePronto();
+        resolveIfReady();
         return;
       }
-      resolverSePronto();
+      resolveIfReady();
       return;
     }
 
     if (event.type === "status") {
       if (event.phase === "connected") {
-        if (!espera) {
+        if (!pending) {
           set({ phase: "connected", error: null });
           return;
         }
-        espera.conectado = true;
-        if (espera.mode === "host") {
+        pending.connected = true;
+        if (pending.mode === "host") {
           set({ phase: "connected", error: null });
-          resolverSePronto();
+          resolveIfReady();
         } else {
           // Keep "connecting" until the host server answers through the mesh.
           set({ error: null });
-          resolverSePronto();
+          resolveIfReady();
         }
       } else if (event.phase === "stopped") {
-        if (espera) {
-          espera.reject(new Error(i18n.t("vpn.local.errors.stopped")));
-          encerrarEspera();
+        if (pending) {
+          pending.reject(new Error(i18n.t("vpn.local.errors.stopped")));
+          finishWait();
         }
         set({ phase: get().error ? "error" : "off" });
       } else if (event.phase) {
-        if (espera) espera.conectado = false;
+        if (pending) pending.connected = false;
         set({ phase: "connecting" });
       }
       return;
     }
 
     if (event.type === "error") {
-      const mensagem =
+      const message =
         event.message ??
         event.error ??
         i18n.t("vpn.local.errors.connect");
-      const fatal = !erroDeHelper(mensagem);
-      if (espera) espera.conectado = false;
-      set({ error: mensagem, ...(fatal ? { phase: "error" as const } : {}) });
-      if (espera && fatal) {
-        espera.reject(new Error(mensagem));
-        encerrarEspera();
+      const fatal = !isHelperError(message);
+      if (pending) pending.connected = false;
+      set({ error: message, ...(fatal ? { phase: "error" as const } : {}) });
+      if (pending && fatal) {
+        pending.reject(new Error(message));
+        finishWait();
       }
     }
   },

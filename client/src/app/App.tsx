@@ -169,7 +169,7 @@ export function App() {
   useEffect(() => {
     void useLocalVpn
       .getState()
-      .iniciar()
+      .start()
       .finally(() => setLocalVpnPronto(true));
   }, []);
 

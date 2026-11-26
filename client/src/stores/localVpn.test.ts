@@ -84,7 +84,7 @@ describe("local Nuuvia VPN store", () => {
   });
 
   it("builds the host address from the identity tag and real server port", async () => {
-    const preparado = await store.useLocalVpn.getState().prepararHost();
+    const preparado = await store.useLocalVpn.getState().prepareHost();
     expect(preparado).toEqual({
       roomName: "a1b2c3d4e5f60708-41237.nuuvia.vpn",
       port: 41237,
@@ -98,8 +98,8 @@ describe("local Nuuvia VPN store", () => {
         configurado: null,
         embutido: true,
       }));
-    const { roomName } = await store.useLocalVpn.getState().prepararHost();
-    const promessa = store.useLocalVpn.getState().criarHost(roomName, "");
+    const { roomName } = await store.useLocalVpn.getState().prepareHost();
+    const promessa = store.useLocalVpn.getState().createHost(roomName, "");
     await vi.waitFor(() => expect(vpn.connect).toHaveBeenCalled());
     expect(vpn.connect).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -134,7 +134,7 @@ describe("local Nuuvia VPN store", () => {
         password: "",
       }),
     );
-    const promessa = store.useLocalVpn.getState().iniciar();
+    const promessa = store.useLocalVpn.getState().start();
     await vi.waitFor(() => expect(vpn.connect).toHaveBeenCalled());
     emitir({
       type: "peers",
@@ -168,7 +168,7 @@ describe("local Nuuvia VPN store", () => {
       }),
     );
     localStorage.setItem(STORAGE.server, "http://10.240.9.9:41237");
-    const promessa = store.useLocalVpn.getState().iniciar();
+    const promessa = store.useLocalVpn.getState().start();
     await vi.waitFor(() => expect(vpn.connect).toHaveBeenCalled());
     emitir({
       type: "error",
@@ -207,7 +207,7 @@ describe("local Nuuvia VPN store", () => {
         },
       ],
     });
-    await store.useLocalVpn.getState().iniciar();
+    await store.useLocalVpn.getState().start();
     // Reconnecting would abort the TAP the agent kept across the reload.
     expect(vpn.connect).not.toHaveBeenCalled();
     expect(store.useLocalVpn.getState()).toMatchObject({
@@ -222,7 +222,7 @@ describe("local Nuuvia VPN store", () => {
   it("joins with create=false, finds the host by tag and points the client at it", async () => {
     const promessa = store.useLocalVpn
       .getState()
-      .entrar("a1b2c3d4e5f60708-41237.nuuvia.vpn", "senha");
+      .join("a1b2c3d4e5f60708-41237.nuuvia.vpn", "senha");
     await vi.waitFor(() => expect(vpn.connect).toHaveBeenCalled());
     expect(vpn.connect).toHaveBeenCalledWith(
       expect.objectContaining({
