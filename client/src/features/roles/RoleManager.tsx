@@ -270,7 +270,7 @@ function RoleList({
           return (
             <li
               key={role.id}
-              className={`cargo${role.id === selectedId ? " is-selecionado" : ""}`}
+              className={`role${role.id === selectedId ? " is-selected" : ""}`}
               data-testid={`role-${role.id}`}
             >
               <button
@@ -625,7 +625,7 @@ export function RoleManager({ open, onClose }: Props) {
             />
             {creating || selected ? (
               <RoleEditor
-                key={creating ? "novo" : (selected?.id ?? "vazio")}
+                key={creating ? "new" : (selected?.id ?? "empty")}
                 role={creating ? null : selected}
                 isNew={creating}
                 profile={profile}

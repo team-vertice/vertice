@@ -101,7 +101,7 @@
   border-radius: 8px;
 }
 .role:hover,
-.role.is-selecionado {
+.role.is-selected {
   border-color: var(--line);
   background: var(--panel-soft);
 }
@@ -394,7 +394,7 @@
 .role {
   border-radius: 9px;
 }
-.role.is-selecionado {
+.role.is-selected {
   border-color: color-mix(in srgb, var(--lime) 30%, transparent);
   background: color-mix(in srgb, var(--lime) 7%, transparent);
   box-shadow: inset 2px 0 0 var(--lime);

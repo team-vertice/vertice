@@ -110,7 +110,7 @@ export function LoginModal({
     if (ownAccount && !requestedTab.current) setTab("account");
   }, [ownAccount]);
   const [remembered, setRemembered] = useState(() => rememberedName());
-  const [name, setNome] = useState(
+  const [name, setName] = useState(
     () => localStorage.getItem(STORAGE.name) ?? "",
   );
   const [username, setUsername] = useState("");
@@ -405,7 +405,7 @@ export function LoginModal({
                 placeholder={t("auth.guest.namePlaceholder")}
                 value={name}
                 data-testid="name-input"
-                onChange={(event) => setNome(event.target.value)}
+                onChange={(event) => setName(event.target.value)}
               />
               <button
                 className="primary-button"
