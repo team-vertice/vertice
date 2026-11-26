@@ -10,26 +10,26 @@ import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(new URL("../package.json", import.meta.url));
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8480";
+const port = process.env.PORT || "8480";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
 const server = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
   cwd: projectRoot,
-  env: { ...env, PORT: porta },
+  env: { ...env, PORT: port },
   detached: true,
   stdio: "ignore",
 });
 await new Promise((r) => setTimeout(r, 1500));
 
 // Standing and lying down: both have their own rules and break them in different ways.
-const tamanhos = ["390x780", "780x390"];
-const medidas = {};
-for (const size of tamanhos) {
+const sizes = ["390x780", "780x390"];
+const measurements = {};
+for (const size of sizes) {
   const appWindow = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
     env: {
       ...env,
-      VERTICE_URL: `http://localhost:${porta}`,
+      VERTICE_URL: `http://localhost:${port}`,
       VERTICE_SIZE: size,
       VERTICE_UA:
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
@@ -41,8 +41,8 @@ for (const size of tamanhos) {
   appWindow.stdout.on("data", (c) => (output += c));
   appWindow.stderr.on("data", (c) => (output += c));
   await new Promise((r) => appWindow.on("exit", r));
-  const linha = output.split("\n").find((l) => l.includes("LISTENER "));
-  medidas[size] = linha ? JSON.parse(linha.split("LISTENER ")[1]) : null;
+  const line = output.split("\n").find((l) => l.includes("LISTENER "));
+  measurements[size] = line ? JSON.parse(line.split("LISTENER ")[1]) : null;
 }
 
 try {
@@ -51,53 +51,53 @@ try {
   server.kill("SIGKILL");
 }
 
-console.log("\n" + JSON.stringify(medidas, null, 2));
+console.log("\n" + JSON.stringify(measurements, null, 2));
 
 // These are the controls that need to be within reach at any size: Without them, the person
 // doesn't speak, doesn't shut up and doesn't leave the room.
-const essenciais = [
+const essentials = [
   "menu",
-  "microfone",
-  "surdez",
-  "ajustesDeAudio",
+  "microphone",
+  "deafen",
+  "audioSettings",
   "camera",
-  "sair",
-  "conta",
-  "criarSala",
-  "participantes",
-  "tituloDaSala",
-  "acaoMobile",
-  "barraLateral",
+  "leave",
+  "account",
+  "createRoom",
+  "participants",
+  "roomTitle",
+  "mobileAction",
+  "sidebar",
 ];
 
 const checks = [];
-for (const size of tamanhos) {
-  const m = medidas[size];
-  if (!m || m.erro) {
+for (const size of sizes) {
+  const m = measurements[size];
+  if (!m || m.error) {
     checks.push([`${size}: the measurement happened`, false]);
     continue;
   }
-  for (const alvo of essenciais)
+  for (const target of essentials)
     checks.push([
-      `${size}: ${alvo} visible and inside the screen`,
-      Boolean(m.medidas?.[alvo]?.visivel && m.medidas[alvo].dentro),
+      `${size}: ${target} visible and inside the screen`,
+      Boolean(m.measurements?.[target]?.visible && m.measurements[target].inside),
     ]);
   checks.push([
     `${size}: the audio panel fits on screen`,
-    Boolean(m.medidas?.painelDeAudio?.visivel && m.medidas.painelDeAudio.dentro),
+    Boolean(m.measurements?.audioPanel?.visible && m.measurements.audioPanel.inside),
   ]);
-  checks.push([`${size}: o botão de tela fica escondido no celular`, m.telaEscondida === true]);
-  checks.push([`${size}: nada transborda para o lado`, m.rolagemHorizontal === false]);
+  checks.push([`${size}: the screen button stays hidden on mobile`, m.screenHidden === true]);
+  checks.push([`${size}: nothing overflows sideways`, m.horizontalScroll === false]);
   checks.push([
     `${size}: the page is not taller than the screen`,
-    m.alturaDoDocumento <= m.janela[1] + 1,
+    m.documentHeight <= m.viewport[1] + 1,
   ]);
 }
 
-let falhas = 0;
+let failures = 0;
 for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
-console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
-process.exit(falhas ? 1 : 0);
+console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+process.exit(failures ? 1 : 0);

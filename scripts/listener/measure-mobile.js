@@ -12,38 +12,38 @@
     await waitFor(() => state.room);
     await wait(800);
 
-    const cabe = (element) => {
+    const fits = (element) => {
       if (!element) return null;
       const r = element.getBoundingClientRect();
       return {
-        visivel: r.width > 0 && r.height > 0,
-        dentro:
+        visible: r.width > 0 && r.height > 0,
+        inside:
           r.left >= -1 &&
           r.top >= -1 &&
           r.right <= window.innerWidth + 1 &&
           r.bottom <= window.innerHeight + 1,
-        caixa: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
+        box: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
       };
     };
 
-    const medidas = {};
-    const alvos = {
+    const measurements = {};
+    const targets = {
       menu: ui.elemento("abrir-menu"),
-      microfone: ui.elemento("botao-microfone"),
-      surdez: ui.elemento("botao-surdez"),
-      ajustesDeAudio: ui.elemento("abrir-ajustes-de-audio"),
+      microphone: ui.elemento("botao-microfone"),
+      deafen: ui.elemento("botao-surdez"),
+      audioSettings: ui.elemento("abrir-ajustes-de-audio"),
       camera: ui.elemento("botao-camera"),
-      sair: ui.elemento("botao-sair"),
-      participantes: ui.elemento("grade-de-participantes"),
-      tituloDaSala: ui.elemento("titulo-da-sala"),
-      acaoMobile: document.querySelector(".mobile-action"),
+      leave: ui.elemento("botao-sair"),
+      participants: ui.elemento("grade-de-participantes"),
+      roomTitle: ui.elemento("titulo-da-sala"),
+      mobileAction: document.querySelector(".mobile-action"),
     };
-    for (const [name, elemento] of Object.entries(alvos)) medidas[name] = cabe(elemento);
+    for (const [name, element] of Object.entries(targets)) measurements[name] = fits(element);
 
     // Floating panels need to fit the phone screen.
     ui.clicar("abrir-ajustes-de-audio");
     await wait(600);
-    medidas.painelDeAudio = cabe(ui.elemento("painel-de-audio"));
+    measurements.audioPanel = fits(ui.elemento("painel-de-audio"));
     ui.clicar("fechar-painel-de-audio");
     await wait(300);
 
@@ -53,31 +53,31 @@
       document.querySelector(".sidebar")?.classList.contains("is-mobile-open"),
     );
     await wait(300);
-    const naGaveta = {
-      conta: ui.elemento("abrir-conta"),
-      criarSala: ui.elemento("criar-sala"),
-      marca: document.querySelector(".brand-lockup"),
-      listaDeSalas: document.querySelector(".room-list"),
-      barraLateral: document.querySelector(".sidebar"),
-      participantesDaSala: document.querySelector(".sidebar .room-members"),
+    const inDrawer = {
+      account: ui.elemento("abrir-conta"),
+      createRoom: ui.elemento("criar-sala"),
+      brand: document.querySelector(".brand-lockup"),
+      roomList: document.querySelector(".room-list"),
+      sidebar: document.querySelector(".sidebar"),
+      roomMembers: document.querySelector(".sidebar .room-members"),
     };
-    for (const [name, elemento] of Object.entries(naGaveta))
-      medidas[name] = cabe(elemento);
+    for (const [name, element] of Object.entries(inDrawer))
+      measurements[name] = fits(element);
 
     return {
-      telaEscondida: !ui.elemento("botao-tela"),
-      janela: [window.innerWidth, window.innerHeight],
-      rolagemHorizontal:
+      screenHidden: !ui.elemento("botao-tela"),
+      viewport: [window.innerWidth, window.innerHeight],
+      horizontalScroll:
         document.documentElement.scrollWidth > window.innerWidth + 1,
-      larguraDoDocumento: document.documentElement.scrollWidth,
-      alturaDoDocumento: document.documentElement.scrollHeight,
-      barraLateralRola: (() => {
+      documentWidth: document.documentElement.scrollWidth,
+      documentHeight: document.documentElement.scrollHeight,
+      sidebarScrollable: (() => {
         const s = document.querySelector(".sidebar");
         return s ? s.scrollHeight > s.clientHeight + 1 : null;
       })(),
-      medidas,
+      measurements,
     };
   } catch (failure) {
-    return { erro: String(failure?.message || failure) };
+    return { error: String(failure?.message || failure) };
   }
 })();
