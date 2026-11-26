@@ -9,7 +9,7 @@
   await waitFor(() => ui.elemento("sala-PATIO"));
   ui.clicar("sala-PATIO");
   await waitFor(() => state.room);
-  if (!(await waitFor(() => state.peers.size > 0, 240))) return { erro: "nobody joined" };
+  if (!(await waitFor(() => state.peers.size > 0, 240))) return { error: "nobody joined" };
   await wait(1500);
 
   ui.clicar("botao-chat");
@@ -19,9 +19,9 @@
 
   // A real image, drawn here, goes in through the file picker.
   const screen = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
-  const pincel = screen.getContext("2d");
-  pincel.fillStyle = "#c7f277";
-  pincel.fillRect(0, 0, 64, 48);
+  const brush = screen.getContext("2d");
+  brush.fillStyle = "#c7f277";
+  brush.fillRect(0, 0, 64, 48);
   const png = await new Promise((r) => screen.toBlob(r, "image/png"));
   const input = ui.elemento("anexar-arquivo");
   const list = new DataTransfer();
@@ -34,7 +34,7 @@
   text?.querySelector(".chat-pin")?.click();
   await waitFor(() => document.querySelector(".chat-item.is-pinned"));
   return {
-    itens: document.querySelectorAll(".chat-item").length,
-    fixou: Boolean(document.querySelector(".chat-item.is-pinned")),
+    items: document.querySelectorAll(".chat-item").length,
+    pinned: Boolean(document.querySelector(".chat-item.is-pinned")),
   };
 })();
