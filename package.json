@@ -61,6 +61,7 @@
     "mock:users": "node scripts/mock-users.mjs",
     "mock:users:clean": "node scripts/mock-users.mjs --clean",
     "test:echo:gate": "VERTICE_SEM_PWLINK=1 node scripts/test-echo.mjs",
+    "test:return": "node scripts/test-return.mjs",
     "test:return:gate": "VERTICE_SEM_PWLINK=1 node scripts/test-return.mjs",
     "icons": "electron scripts/generate-icons.mjs"
   },
