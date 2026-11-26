@@ -19,60 +19,60 @@ export function VpnRoomButton() {
   // `disponivel()` reports whether the platform bundle actually carries the
   // agent (macOS, Windows ARM64, Linux 32-bit). Hiding it beats offering a
   // tunnel that can never start.
-  const [instalado, setInstalado] = useState<boolean | null>(null);
-  const ativo = Boolean(room?.vpn?.ativo);
+  const [installed, setInstalled] = useState<boolean | null>(null);
+  const active = Boolean(room?.vpn?.ativo);
 
   useEffect(() => {
     const api = getVpnBridge();
-    if (!api || !ativo) return;
-    let vivo = true;
+    if (!api || !active) return;
+    let alive = true;
     void (api.disponivel?.() ?? Promise.resolve(true))
-      .then((existe) => {
-        if (vivo) setInstalado(Boolean(existe));
+      .then((exists) => {
+        if (alive) setInstalled(Boolean(exists));
       })
       .catch(() => {
-        if (vivo) setInstalado(false);
+        if (alive) setInstalled(false);
       });
     return () => {
-      vivo = false;
+      alive = false;
     };
-  }, [ativo]);
+  }, [active]);
 
   // The browser/mobile has no agent: the button would only fail.
-  if (!room?.vpn?.ativo || !getVpnBridge() || instalado === false) return null;
+  if (!room?.vpn?.ativo || !getVpnBridge() || installed === false) return null;
 
-  const conectado = code === room.code && phase === "connected";
-  const conectando = code === room.code && phase === "connecting";
-  const comErro = code === room.code && phase === "error";
+  const connected = code === room.code && phase === "connected";
+  const connecting = code === room.code && phase === "connecting";
+  const hasError = code === room.code && phase === "error";
 
-  const alternar = () => {
-    if (conectado || conectando) useVpn.getState().clear();
+  const toggle = () => {
+    if (connected || connecting) useVpn.getState().clear();
     else joinRoomNetwork(room.code);
   };
 
-  const rotulo = conectado
+  const label = connected
     ? t("vpn.button.leave")
-    : conectando
+    : connecting
       ? t("vpn.button.cancel")
-      : comErro
+      : hasError
         ? t("vpn.button.retry")
         : t("vpn.button.join");
   // The store can carry a dynamic i18n key from the agent (vpn.networkFlapping,
   // vpn.windowsArm, ...); the typed `t` only accepts the literal catalog keys.
-  const descricao =
-    comErro && error ? (t as (key: string) => string)(error) : rotulo;
+  const description =
+    hasError && error ? (t as (key: string) => string)(error) : label;
 
   return (
     <button
       type="button"
-      className={`vpn-button${conectado ? " is-on" : ""}${
-        conectando ? " is-connecting" : ""
-      }${comErro ? " is-error" : ""}`}
+      className={`vpn-button${connected ? " is-on" : ""}${
+        connecting ? " is-connecting" : ""
+      }${hasError ? " is-error" : ""}`}
       data-testid="botao-vpn-sala"
-      title={descricao}
-      aria-label={descricao}
-      aria-pressed={conectado}
-      onClick={alternar}
+      title={description}
+      aria-label={description}
+      aria-pressed={connected}
+      onClick={toggle}
     >
       {t("vpn.button.label")}
       <small>

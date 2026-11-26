@@ -11,8 +11,8 @@ interface Props {
   ip?: string | null;
 }
 
-const LARGURA_DO_POP = 200;
-const ALTURA_DO_POP = 108;
+const POP_WIDTH = 200;
+const POP_HEIGHT = 108;
 
 /**
  * Small "VPN" badge shown next to a connected name and on the stage tile.
@@ -22,57 +22,57 @@ const ALTURA_DO_POP = 108;
 export function VpnBadge({ ip }: Props) {
   const { t } = useTranslation();
   const ping = usePingForIp(ip);
-  const [aberto, setAberto] = useState(false);
-  const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(
+  const [open, setAberto] = useState(false);
+  const [position, setPosicao] = useState<{ left: number; top: number } | null>(
     null,
   );
-  const [copiado, setCopiado] = useState(false);
-  const selo = useRef<HTMLSpanElement>(null);
-  const fechar = useRef<number | null>(null);
-  const sumir = useRef<number | null>(null);
+  const [copied, setCopiado] = useState(false);
+  const badge = useRef<HTMLSpanElement>(null);
+  const closeTimer = useRef<number | null>(null);
+  const hideTimer = useRef<number | null>(null);
   // The badge is a VPN feature: browser/mobile must not see it at all.
   const desktop = Boolean(getVpnBridge());
 
   useEffect(
     () => () => {
-      if (fechar.current) window.clearTimeout(fechar.current);
-      if (sumir.current) window.clearTimeout(sumir.current);
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
     },
     [],
   );
 
-  const posicionar = () => {
-    const rect = selo.current?.getBoundingClientRect();
+  const positionPopover = () => {
+    const rect = badge.current?.getBoundingClientRect();
     if (!rect) return;
-    const esquerda = Math.min(
+    const left = Math.min(
       Math.max(rect.left, 8),
-      Math.max(8, window.innerWidth - LARGURA_DO_POP - 8),
+      Math.max(8, window.innerWidth - POP_WIDTH - 8),
     );
-    const abaixo = rect.bottom + 8 + ALTURA_DO_POP < window.innerHeight;
+    const below = rect.bottom + 8 + POP_HEIGHT < window.innerHeight;
     setPosicao({
-      left: esquerda,
-      top: abaixo ? rect.bottom + 8 : Math.max(8, rect.top - 8 - ALTURA_DO_POP),
+      left: left,
+      top: below ? rect.bottom + 8 : Math.max(8, rect.top - 8 - POP_HEIGHT),
     });
   };
 
-  const abrir = () => {
-    if (fechar.current) window.clearTimeout(fechar.current);
-    posicionar();
+  const showPopover = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    positionPopover();
     setAberto(true);
   };
 
-  const agendarFechar = () => {
-    if (fechar.current) window.clearTimeout(fechar.current);
-    fechar.current = window.setTimeout(() => setAberto(false), 160);
+  const scheduleClose = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setAberto(false), 160);
   };
 
-  const copiar = async () => {
+  const copy = async () => {
     if (!ip) return;
     try {
       await navigator.clipboard.writeText(ip);
       setCopiado(true);
-      if (sumir.current) window.clearTimeout(sumir.current);
-      sumir.current = window.setTimeout(() => setCopiado(false), 1200);
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      hideTimer.current = window.setTimeout(() => setCopiado(false), 1200);
     } catch {
       /* clipboard blocked: the text stays selectable in the popover */
     }
@@ -81,37 +81,37 @@ export function VpnBadge({ ip }: Props) {
   return (
     <>
       <span
-        ref={selo}
+        ref={badge}
         className="vpn-badge"
         tabIndex={0}
         data-testid="vpn-badge"
         title={t("vpn.badge.label")}
-        onPointerEnter={abrir}
-        onPointerLeave={agendarFechar}
-        onFocus={abrir}
-        onBlur={agendarFechar}
-        onClick={(evento) => {
+        onPointerEnter={showPopover}
+        onPointerLeave={scheduleClose}
+        onFocus={showPopover}
+        onBlur={scheduleClose}
+        onClick={(event) => {
           // Inside the participant card the click also selects the person.
-          evento.stopPropagation();
-          if (aberto) setAberto(false);
-          else abrir();
+          event.stopPropagation();
+          if (open) setAberto(false);
+          else showPopover();
         }}
       >
         <span className="vpn-badge__selo">VPN</span>
       </span>
 
-      {aberto &&
-        posicao &&
+      {open &&
+        position &&
         createPortal(
           <span
             className="vpn-badge__pop"
-            style={{ left: posicao.left, top: posicao.top }}
+            style={{ left: position.left, top: position.top }}
             role="tooltip"
             data-testid="vpn-badge-pop"
             onPointerEnter={() => {
-              if (fechar.current) window.clearTimeout(fechar.current);
+              if (closeTimer.current) window.clearTimeout(closeTimer.current);
             }}
-            onPointerLeave={agendarFechar}
+            onPointerLeave={scheduleClose}
           >
             <span className="vpn-badge__titulo">{t("vpn.badge.title")}</span>
             {desktop ? (
@@ -123,13 +123,13 @@ export function VpnBadge({ ip }: Props) {
                     <button
                       type="button"
                       title={
-                        copiado ? t("vpn.badge.copied") : t("vpn.badge.copyIp")
+                        copied ? t("vpn.badge.copied") : t("vpn.badge.copyIp")
                       }
                       aria-label={t("vpn.badge.copyIp")}
                       data-testid="vpn-badge-copiar"
-                      onClick={() => void copiar()}
+                      onClick={() => void copy()}
                     >
-                      {copiado ? "✓" : <Icon name="copy" size={12} />}
+                      {copied ? "✓" : <Icon name="copy" size={12} />}
                     </button>
                   )}
                 </span>
