@@ -90,11 +90,11 @@ function normalizeServer(raw) {
 }
 
 function configuredServer() {
-  const daLinhaDeComando = process.argv
+  const fromCommandLine = process.argv
     .find((arg) => arg.startsWith("--server="))
     ?.slice("--server=".length);
   const raw =
-    daLinhaDeComando || process.env.VERTICE_SERVER || readConfig()?.server;
+    fromCommandLine || process.env.VERTICE_SERVER || readConfig()?.server;
   if (!raw) return null;
   const origin = normalizeServer(raw);
   if (!origin)

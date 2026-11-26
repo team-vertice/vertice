@@ -300,7 +300,7 @@ export function createAccountService({
       tv: 0,
     };
     await repository.insertAccount(account);
-    await repository.vincular(account.id, MEMBER_ROLE, now());
+    await repository.linkRole(account.id, MEMBER_ROLE, now());
     await ensureOwner(account);
     const profile = storeProfile(await buildProfile(account));
     events.info("conta", `conta criada: ${user}`, { conta: account.id, ip });
@@ -435,7 +435,7 @@ export function createAccountService({
         nome: data.name,
         criada_em: now(),
       });
-      await repository.vincular(account.id, MEMBER_ROLE, now());
+      await repository.linkRole(account.id, MEMBER_ROLE, now());
       events.info("conta", `conta Google criada: ${account.usuario}`, {
         conta: account.id,
         ip,
@@ -1151,7 +1151,7 @@ export function createAccountService({
         "Você não pode gerenciar alguém no seu nível ou acima.",
         "hierarquia",
       );
-    await repository.vincular(account.id, role.id, now());
+    await repository.linkRole(account.id, role.id, now());
     invalidateProfiles();
     return memberOf(account.id);
   }

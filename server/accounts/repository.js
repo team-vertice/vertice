@@ -342,7 +342,7 @@ export function createRepository(db) {
       }),
 
     // ---- links
-    vincular: (accountId, roleId, at) =>
+    linkRole: (accountId, roleId, at) =>
       db
         .insertInto("account_role_assignments")
         .values({

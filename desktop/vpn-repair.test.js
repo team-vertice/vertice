@@ -89,7 +89,7 @@ function montarAgente({ alwaysError }) {
       getVersion: () => "test",
     },
     log: () => {},
-    reparar: async () => {
+    repair: async () => {
       reparos += 1;
       return true;
     },

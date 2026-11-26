@@ -126,7 +126,7 @@ export function createDebUpdater({
       publish({ estado: "baixando", percentual: 0 });
       const bytes = Buffer.from(await download.arrayBuffer());
       if (!pkg.sha512)
-        throw new Error("O servidor não publicou o hash SHA-512 do pkg.");
+        throw new Error("The server did not publish the package SHA-512 hash.");
       const hash = createHash("sha512").update(bytes).digest("base64");
       if (hash !== pkg.sha512)
         throw new Error("The downloaded image does not match the published hash.");

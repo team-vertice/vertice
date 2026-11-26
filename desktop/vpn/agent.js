@@ -129,7 +129,7 @@ export function createVpnAgent({
   log = () => {},
   onSpawn = () => {},
   // Test hook: the real repair runs an elevated installer and would prompt.
-  reparar = null,
+  repair = null,
 }) {
   let child = null;
   let starting = null;
@@ -223,7 +223,7 @@ export function createVpnAgent({
       // postinst, so this only runs when the helper/service is missing.
       const script = helperInstallerPath();
       if (!script) {
-        log("install-helper.sh não encontrado; não dá para reparar o helper");
+        log("install-helper.sh not found; cannot repair the helper");
         return Promise.resolve(false);
       }
       const pkexec = ["/usr/bin/pkexec", "/bin/pkexec"].find((path) => existsSync(path));
@@ -238,9 +238,9 @@ export function createVpnAgent({
       let staged = null;
       let scriptToRun = script;
       try {
-        const preparado = copyInstallerToTmp(script);
-        staged = preparado.dir;
-        scriptToRun = preparado.script;
+        const prepaired = copyInstallerToTmp(script);
+        staged = prepaired.dir;
+        scriptToRun = prepaired.script;
         log(`instalador copiado para ${staged} (pkexec não consegue ler o AppImage)`);
       } catch (error) {
         log(
@@ -268,7 +268,7 @@ export function createVpnAgent({
     if (process.platform !== "win32") return Promise.resolve(false);
     const script = helperInstallerPath();
     if (!script) {
-      log("install-helper.ps1 não encontrado; não dá para reparar o helper");
+      log("install-helper.ps1 not found; cannot repair the helper");
       return Promise.resolve(false);
     }
     const powershell = join(
@@ -483,19 +483,19 @@ export function createVpnAgent({
     const payload = lastConnect.get(room);
     if (!payload || repairs.has(room)) return;
     repairs.add(room);
-    log(`erro de TAP/helper na sala ${room}; reparando o componente de rede`);
-    let reparado = false;
+    log(`TAP/helper error in room ${room}; repairing the network component`);
+    let repaired = false;
     try {
-      reparado = await (reparar ?? repairHelper)();
+      repaired = await (repair ?? repairHelper)();
     } catch (error) {
-      log(`reparo do componente de rede falhou: ${error.message}`);
+      log(`network component repair failed: ${error.message}`);
     }
-    if (!reparado || lastConnect.get(room) !== payload) return;
-    log(`componente de rede reparado; reconectando a sala ${room}`);
+    if (!repaired || lastConnect.get(room) !== payload) return;
+    log(`componente de rede repaired; reconectando a sala ${room}`);
     try {
       await request("connect", payload);
     } catch (error) {
-      log(`reconexão após o reparo falhou: ${error.message}`);
+      log(`reconnect after repair failed: ${error.message}`);
     }
   }
 
