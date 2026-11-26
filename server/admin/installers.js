@@ -149,7 +149,7 @@ export function createInstallers({ folder, storage, catalog, maxBytes = 1024 ** 
           rotulo: cleanLabel,
           versao: version,
           nome: cleanFilename,
-          tamanho: saved.tamanho,
+          tamanho: saved.size,
           sha256: hash256.digest("hex"),
           sha512: hash512.digest("base64"),
           enviadoEm: now(),
@@ -185,8 +185,8 @@ export function createInstallers({ folder, storage, catalog, maxBytes = 1024 ** 
       const input = (await catalog.list()).find((i) => i.id === id);
       if (!input) return null;
       try {
-        const { fluxo: stream, tamanho } = await storage.open(id, range);
-        return { entrada: input, fluxo: stream, tamanho };
+        const { stream, size } = await storage.open(id, range);
+        return { entry: input, stream, size };
       } catch {
         return null;
       }
@@ -198,10 +198,10 @@ export function createInstallers({ folder, storage, catalog, maxBytes = 1024 ** 
  */
     async ensureSha512(entry) {
       if (entry.sha512) return entry;
-      const { fluxo } = (await storage.open(entry.id)) ?? {};
-      if (!fluxo) throw new Error(`Instalador ${entry.nome} não encontrado no armazenamento.`);
+      const { stream } = (await storage.open(entry.id)) ?? {};
+      if (!stream) throw new Error(`Instalador ${entry.nome} não encontrado no armazenamento.`);
       const hash = createHash("sha512");
-      for await (const chunk of fluxo) hash.update(chunk);
+      for await (const chunk of stream) hash.update(chunk);
       const sha512 = hash.digest("base64");
       await catalog.update(entry.id, { sha512 });
       return { ...entry, sha512 };

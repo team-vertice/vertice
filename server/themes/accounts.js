@@ -237,7 +237,7 @@ export function createAccountThemes({
       theme.assets[kind === "background" ? "background" : `sound:${slot}`] = {
         id: saved.id,
         mime: cleanMime,
-        size: saved.tamanho,
+        size: saved.size,
       };
       if (kind === "background") {
         theme.background = {
@@ -249,7 +249,7 @@ export function createAccountThemes({
         theme.soundOverrides ??= {};
         theme.soundOverrides[slot] = { assetId: saved.id };
       }
-      if (currentBytes + saved.tamanho > maxBytes) {
+      if (currentBytes + saved.size > maxBytes) {
         await storage.delete(saved.id).catch(() => undefined);
         throw new ThemeError("quota", "Account theme storage is full.");
       }
@@ -263,7 +263,7 @@ export function createAccountThemes({
         id: saved.id,
         url: assetUrl(id, saved.id),
         mime: cleanMime,
-        size: saved.tamanho,
+        size: saved.size,
       };
     },
 

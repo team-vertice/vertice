@@ -8,7 +8,7 @@ const fake = (label) => {
     calls,
     async save() { calls.push("save"); return { id: label }; },
     async size() { calls.push("size"); return 10; },
-    async open() { calls.push("open"); return { fluxo: label, tamanho: 10 }; },
+    async open() { calls.push("open"); return { stream: label, size: 10 }; },
     async delete() { calls.push("delete"); },
     async *list() { yield label; },
   };
@@ -21,7 +21,7 @@ describe("theme storage fallback", () => {
     primary.open = async () => { throw new Error("missing in bucket"); };
     const storage = withFallback(primary, fallback);
     assert.deepEqual(await storage.save(), { id: "s3" });
-    assert.equal((await storage.open("old")).fluxo, "disk");
+    assert.equal((await storage.open("old")).stream, "disk");
     assert.equal(await storage.size("old"), 10);
     await storage.delete("old");
     assert.ok(primary.calls.includes("delete"));
@@ -32,7 +32,7 @@ describe("theme storage fallback", () => {
     const primary = fake("s3");
     const fallback = fake("disk");
     const storage = withFallback(primary, fallback);
-    assert.equal((await storage.open("new")).fluxo, "s3");
+    assert.equal((await storage.open("new")).stream, "s3");
     assert.deepEqual(fallback.calls, []);
   });
 });

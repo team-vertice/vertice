@@ -31,8 +31,8 @@ describe("hosted installers", () => {
     assert.match(e.sha256, /^[a-f0-9]{64}$/);
     assert.equal(e.enviadoEm, 5000);
     const aberto = await installers.open(e.id);
-    assert.equal(await read(aberto.fluxo), "conteudo");
-    assert.equal(aberto.entrada.nome, "vertice.deb");
+    assert.equal(await read(aberto.stream), "conteudo");
+    assert.equal(aberto.entry.nome, "vertice.deb");
   });
 
   it("the same label replaces the previous one, and the old file disappears from disk", async () => {
@@ -141,9 +141,9 @@ describe("hosted installers", () => {
         const body = await read(stream);
         const id = `id-externo-${++counter}`;
         savedItems.set(id, { body, limit, declared });
-        return { id, tamanho: body.length };
+        return { id, size: body.length };
       },
-      open: async (id) => ({ fluxo: stream(savedItems.get(id).body), tamanho: savedItems.get(id).body.length }),
+      open: async (id) => ({ stream: stream(savedItems.get(id).body), size: savedItems.get(id).body.length }),
       delete: async (id) => savedItems.delete(id),
     };
     const rows = [];
@@ -158,7 +158,7 @@ describe("hosted installers", () => {
     assert.equal(e.sha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     assert.deepEqual([savedItems.get("id-externo-1").limit, savedItems.get("id-externo-1").declared], [99, 3]);
     assert.deepEqual((await installers.list()).map((i) => i.id), ["id-externo-1"]);
-    assert.equal(await read((await installers.open("id-externo-1")).fluxo), "abc");
+    assert.equal(await read((await installers.open("id-externo-1")).stream), "abc");
     // The same label replaces: the old file leaves storage.
     const newItem = await installers.save(stream("xyz"), { sistema: "linux", rotulo: "L", versao: "1.1.0", nome: "a.deb" });
     assert.equal(newItem.id, "id-externo-2");

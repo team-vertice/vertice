@@ -58,21 +58,21 @@ function rangeOf(request, size) {
 async function serveAsset(response, opener, request, { privateCache = false } = {}) {
   const full = await opener();
   if (!full) return response.writeHead(404, CORS).end();
-  const range = rangeOf(request, full.tamanho);
+  const range = rangeOf(request, full.size);
   let opened = full;
   if (range) {
-    full.fluxo?.destroy?.();
+    full.stream?.destroy?.();
     opened = await opener(range);
   }
   const start = range?.start ?? 0;
-  const end = range?.end ?? opened.tamanho - 1;
+  const end = range?.end ?? opened.size - 1;
   response.writeHead(range ? 206 : 200, {
     ...CORS,
     "Content-Type": opened.mime || "application/octet-stream",
     "Content-Length": end - start + 1,
     "Accept-Ranges": "bytes",
     ...(range
-      ? { "Content-Range": `bytes ${start}-${end}/${opened.tamanho}` }
+      ? { "Content-Range": `bytes ${start}-${end}/${opened.size}` }
       : {}),
     "Cache-Control": privateCache
       ? "private, max-age=3600"
@@ -80,7 +80,7 @@ async function serveAsset(response, opener, request, { privateCache = false } = 
     ...(privateCache ? { Vary: "Authorization" } : {}),
     "X-Content-Type-Options": "nosniff",
   });
-  opened.fluxo.pipe(response);
+  opened.stream.pipe(response);
 }
 
 export function createThemeRoutes({

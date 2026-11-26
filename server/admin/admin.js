@@ -267,10 +267,10 @@ export function createAdmin({
       if (!opened) return json(response, 404, { erro: "Not found." });
       response.writeHead(200, {
         "Content-Type": opened.mime,
-        "Content-Length": opened.tamanho,
+        "Content-Length": opened.size,
         "Cache-Control": "no-store",
       });
-      opened.fluxo.pipe(response);
+      opened.stream.pipe(response);
       return;
     }
 

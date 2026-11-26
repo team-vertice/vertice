@@ -3258,11 +3258,11 @@ async function serveAvatar(url, response) {
     response.writeHead(200, {
       ...AVATAR_CORS,
       "Content-Type": AVATAR_MIME[match[2].toLowerCase()] ?? "application/octet-stream",
-      "Content-Length": file.tamanho,
+      "Content-Length": file.size,
       "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
     });
-    file.fluxo.pipe(response);
+    file.stream.pipe(response);
   } catch {
     response.writeHead(404).end();
   }
@@ -3656,7 +3656,7 @@ const requestHandler = async (request, response) => {
       return response.writeHead(416, { "Content-Range": `bytes */${total}` }).end();
     const file = await installers?.open(downloadId, effectiveRange ?? undefined);
     if (!file) return response.writeHead(404).end("Not found");
-    const { fluxo: stream } = file;
+    const { stream } = file;
     if (!request.headers.range)
       log.info("download", `${entry.rotulo} ${entry.versao} downloaded`, {
         id: entry.id,

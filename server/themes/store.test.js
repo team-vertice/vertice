@@ -70,7 +70,7 @@ describe("server theme store", () => {
     const opened = await store.openAsset(theme.id, saved.id);
     assert.equal(opened.mime, "image/png");
     const chunks = [];
-    for await (const chunk of opened.fluxo) chunks.push(chunk);
+    for await (const chunk of opened.stream) chunks.push(chunk);
     assert.equal(Buffer.concat(chunks).toString(), "png-data");
   });
 
@@ -91,9 +91,9 @@ describe("server theme store", () => {
       mime: "image/png",
       declaredSize: 9,
     });
-    const copy = await store.duplicateTheme(source.id, { name: "Cópia" });
+    const copy = await store.duplicateTheme(source.id, { name: "Copy" });
     assert.notEqual(copy.id, source.id);
-    assert.equal(copy.name, "Cópia");
+    assert.equal(copy.name, "Copy");
     assert.equal(copy.forced, false);
     assert.equal(copy.disabled, false);
     assert.equal(copy.startsAt, source.startsAt);
@@ -103,7 +103,7 @@ describe("server theme store", () => {
     assert.notEqual(copied.id, saved.id);
     const opened = await store.openAsset(copy.id, copied.id);
     const chunks = [];
-    for await (const chunk of opened.fluxo) chunks.push(chunk);
+    for await (const chunk of opened.stream) chunks.push(chunk);
     assert.equal(Buffer.concat(chunks).toString(), "copy-data");
   });
 

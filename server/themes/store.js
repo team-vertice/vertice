@@ -255,7 +255,7 @@ export function createThemeStore({
       if (data.themes.length >= maxThemes) throw invalid("Too many themes.");
       const copy = JSON.parse(JSON.stringify(source));
       copy.id = randomUUID();
-      copy.name = cleanName(input.name) || `${source.name} (cópia)`;
+      copy.name = cleanName(input.name) || `${source.name} (copy)`;
       copy.startsAt =
         input.startsAt !== undefined
           ? input.startsAt
@@ -279,13 +279,13 @@ export function createThemeStore({
         try {
           const opened = await storage.open(asset.id);
           const saved = await storage.save(
-            opened.fluxo,
-            Number(asset.size ?? opened.tamanho) + 1,
+            opened.stream,
+            Number(asset.size ?? opened.size) + 1,
           );
           assets[key] = {
             id: saved.id,
             mime: asset.mime,
-            size: saved.tamanho,
+            size: saved.size,
           };
           if (key === "background" && copy.theme?.background) {
             copy.theme.background.assetId = saved.id;
@@ -348,7 +348,7 @@ export function createThemeStore({
         current.assets[kind === "background" ? "background" : `sound:${slot}`] = {
           id: saved.id,
           mime: cleanMime,
-          size: saved.tamanho,
+          size: saved.size,
         };
         if (kind === "background") {
           current.theme.background = {
@@ -366,7 +366,7 @@ export function createThemeStore({
           id: saved.id,
           url: assetUrl(id, saved.id),
           mime: cleanMime,
-          size: saved.tamanho,
+          size: saved.size,
         };
       });
     },
@@ -428,7 +428,7 @@ export function createThemeStore({
         const pack = data.packs.find((item) => item.id === id);
         if (!pack) throw new ThemeError("not-found", "Pack not found.");
         pack.assets ??= {};
-        pack.assets[slot] = { id: saved.id, mime: cleanMime, size: saved.tamanho };
+        pack.assets[slot] = { id: saved.id, mime: cleanMime, size: saved.size };
         pack.slots[slot] = { assetId: saved.id };
         pack.updatedAt = now();
         await write(data);
@@ -436,7 +436,7 @@ export function createThemeStore({
           id: saved.id,
           url: assetUrl(id, saved.id),
           mime: cleanMime,
-          size: saved.tamanho,
+          size: saved.size,
         };
       });
     },
