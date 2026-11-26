@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useRoles } from "@/stores/roles";
-import { CartaoDeUsuario } from "./UserCard";
+import { UserCard } from "./UserCard";
 
 vi.mock("@/lib/roles/client", () => ({
   assignRole: vi.fn(),
@@ -62,7 +62,7 @@ beforeEach(() => {
 
 describe("user card", () => {
   it("opens with avatar, name and the quick add-role button", () => {
-    render(<CartaoDeUsuario />);
+    render(<UserCard />);
     fireEvent.click(pessoa());
 
     const card = screen.getByTestId("cartao-de-usuario");
@@ -72,7 +72,7 @@ describe("user card", () => {
   });
 
   it("shows the current role badges next to the + button", () => {
-    render(<CartaoDeUsuario />);
+    render(<UserCard />);
     fireEvent.click(
       pessoa({
         "data-perfil-cargos": JSON.stringify([
@@ -87,7 +87,7 @@ describe("user card", () => {
   });
 
   it("removes a badge through the x on its left", () => {
-    render(<CartaoDeUsuario />);
+    render(<UserCard />);
     fireEvent.click(
       pessoa({
         "data-perfil-cargos": JSON.stringify([CARGO]),
@@ -99,7 +99,7 @@ describe("user card", () => {
   });
 
   it("adds a role from the + menu", () => {
-    render(<CartaoDeUsuario />);
+    render(<UserCard />);
     fireEvent.click(pessoa());
     fireEvent.click(screen.getByTestId("adicionar-cargo"));
 
@@ -109,7 +109,7 @@ describe("user card", () => {
   });
 
   it("closes on an outside click", () => {
-    render(<CartaoDeUsuario />);
+    render(<UserCard />);
     fireEvent.click(pessoa());
     expect(screen.getByTestId("cartao-de-usuario")).toBeInTheDocument();
 
@@ -118,7 +118,7 @@ describe("user card", () => {
   });
 
   it("does not open from a button inside the row", () => {
-    render(<CartaoDeUsuario />);
+    render(<UserCard />);
     const row = pessoa();
     const button = document.createElement("button");
     row.append(button);

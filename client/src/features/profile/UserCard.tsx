@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { UserAvatar } from "@/components/UserAvatar";
-import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
+import { RoleBadge } from "@/features/roles/RoleBadge";
 import {
   assignRole,
   listMembers,
@@ -14,37 +14,37 @@ import { useCall } from "@/stores/call";
 import { useRoles } from "@/stores/roles";
 import type { RoleSummary } from "@/types/roles";
 
-interface Aberto {
-  nome: string;
-  usuario: string;
-  contaId: string;
+interface OpenProfile {
+  name: string;
+  userName: string;
+  accountId: string;
   avatar: string;
   avatarMime: string;
-  cargos: RoleSummary[];
-  cargo: RoleSummary | null;
-  dono: boolean;
+  roles: RoleSummary[];
+  role: RoleSummary | null;
+  owner: boolean;
   bot: boolean;
   rect: DOMRect;
 }
 
-const valor = (elemento: Element, nome: string) =>
-  elemento.getAttribute(`data-perfil-${nome}`) ?? "";
+const attributeValue = (element: Element, name: string) =>
+  element.getAttribute(`data-perfil-${name}`) ?? "";
 
-function lerCargos(raw: string): RoleSummary[] {
+function readRoles(raw: string): RoleSummary[] {
   try {
-    const lido = JSON.parse(raw || "[]");
-    return Array.isArray(lido)
-      ? lido.filter((item) => item && typeof item.name === "string")
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((item) => item && typeof item.name === "string")
       : [];
   } catch {
     return [];
   }
 }
 
-function lerCargo(raw: string): RoleSummary | null {
+function readRole(raw: string): RoleSummary | null {
   try {
-    const lido = JSON.parse(raw || "null");
-    return lido && typeof lido.name === "string" ? lido : null;
+    const parsed = JSON.parse(raw || "null");
+    return parsed && typeof parsed.name === "string" ? parsed : null;
   } catch {
     return null;
   }
@@ -54,247 +54,247 @@ function lerCargo(raw: string): RoleSummary | null {
  * Small floating profile card: big avatar, display name and roles. Opens when a
  * participant anywhere is clicked and closes when the click goes outside.
  */
-export function CartaoDeUsuario() {
+export function UserCard() {
   const { t } = useTranslation();
-  const [aberto, setAberto] = useState<Aberto | null>(null);
-  const [menuCargos, setMenuCargos] = useState(false);
-  const [tela, setTela] = useState(() => ({
-    largura: window.innerWidth,
-    altura: window.innerHeight,
+  const [openProfile, setOpenProfile] = useState<OpenProfile | null>(null);
+  const [rolesMenu, setRolesMenu] = useState(false);
+  const [viewport, setViewport] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
   }));
-  const cartao = useRef<HTMLElement>(null);
+  const card = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const abrir = (event: MouseEvent) => {
-      const ignorarAte = Number(
+    const openCard = (event: MouseEvent) => {
+      const ignoreUntil = Number(
         document.documentElement.dataset.ignorarPerfil ?? 0,
       );
-      if (ignorarAte && Date.now() - ignorarAte < 400) {
+      if (ignoreUntil && Date.now() - ignoreUntil < 400) {
         delete document.documentElement.dataset.ignorarPerfil;
         return;
       }
-      const alvo = event.target as HTMLElement | null;
-      if (alvo?.closest("button, a, input, textarea, select")) return;
-      const elemento = alvo?.closest("[data-perfil-usuario]");
-      if (!elemento) return;
-      const rect = elemento.getBoundingClientRect();
-      setAberto({
-        nome: valor(elemento, "nome"),
-        usuario: valor(elemento, "usuario"),
-        contaId: valor(elemento, "conta"),
-        avatar: valor(elemento, "avatar"),
-        avatarMime: valor(elemento, "avatar-mime"),
-        cargos: lerCargos(valor(elemento, "cargos")),
-        cargo: lerCargo(valor(elemento, "cargo")),
-        dono: valor(elemento, "dono") === "1",
-        bot: valor(elemento, "bot") === "1",
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("button, a, input, textarea, select")) return;
+      const element = target?.closest("[data-perfil-usuario]");
+      if (!element) return;
+      const rect = element.getBoundingClientRect();
+      setOpenProfile({
+        name: attributeValue(element, "nome"),
+        userName: attributeValue(element, "usuario"),
+        accountId: attributeValue(element, "conta"),
+        avatar: attributeValue(element, "avatar"),
+        avatarMime: attributeValue(element, "avatar-mime"),
+        roles: readRoles(attributeValue(element, "cargos")),
+        role: readRole(attributeValue(element, "cargo")),
+        owner: attributeValue(element, "dono") === "1",
+        bot: attributeValue(element, "bot") === "1",
         rect,
       });
-      setMenuCargos(false);
+      setRolesMenu(false);
     };
-    document.addEventListener("click", abrir);
-    return () => document.removeEventListener("click", abrir);
+    document.addEventListener("click", openCard);
+    return () => document.removeEventListener("click", openCard);
   }, []);
 
   useEffect(() => {
-    if (!aberto) return;
-    const fecharFora = (event: PointerEvent) => {
-      if (cartao.current?.contains(event.target as Node)) return;
-      setAberto(null);
+    if (!openProfile) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (card.current?.contains(event.target as Node)) return;
+      setOpenProfile(null);
     };
-    const teclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setAberto(null);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenProfile(null);
     };
-    const redimensionar = () =>
-      setTela({ largura: window.innerWidth, altura: window.innerHeight });
-    const rolar = (event: Event) => {
-      if (cartao.current?.contains(event.target as Node)) return;
-      setAberto(null);
+    const onResize = () =>
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    const onScroll = (event: Event) => {
+      if (card.current?.contains(event.target as Node)) return;
+      setOpenProfile(null);
     };
-    document.addEventListener("pointerdown", fecharFora);
-    document.addEventListener("keydown", teclar);
-    document.addEventListener("scroll", rolar, true);
-    window.addEventListener("resize", redimensionar);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onResize);
     return () => {
-      document.removeEventListener("pointerdown", fecharFora);
-      document.removeEventListener("keydown", teclar);
-      document.removeEventListener("scroll", rolar, true);
-      window.removeEventListener("resize", redimensionar);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onResize);
     };
-  }, [aberto]);
+  }, [openProfile]);
 
-  const perfil = useCall((state) => state.profile);
-  const cargosDoSistema = useRoles((state) => state.roles);
-  const membros = useRoles((state) => state.members);
-  const meuCargoMaximo = useRoles((state) => state.myMaxRole);
-  const salvandoCargo = useRoles((state) => state.saving);
-  const erroDeCargo = useRoles((state) => state.error);
-  const podeGerenciar = Boolean(
-    perfil?.owner ||
-      perfil?.permissions.includes("administrador") ||
-      perfil?.permissions.includes("gerenciar_membros"),
+  const profile = useCall((state) => state.profile);
+  const systemRoles = useRoles((state) => state.roles);
+  const members = useRoles((state) => state.members);
+  const myMaxRole = useRoles((state) => state.myMaxRole);
+  const savingRole = useRoles((state) => state.saving);
+  const roleError = useRoles((state) => state.error);
+  const canManage = Boolean(
+    profile?.owner ||
+      profile?.permissions.includes("administrador") ||
+      profile?.permissions.includes("gerenciar_membros"),
   );
-  const cargosAtuais = useMemo(() => {
-    if (!aberto) return [];
-    const atualizados = membros.find(
-      (membro) => membro.accountId === aberto.contaId,
+  const currentRoles = useMemo(() => {
+    if (!openProfile) return [];
+    const updatedRoles = members.find(
+      (member) => member.accountId === openProfile.accountId,
     )?.roles;
-    return atualizados ?? aberto.cargos;
-  }, [aberto, membros]);
-  const cargosExibidos = useMemo(() => {
-    if (!aberto) return [];
-    const lista = [...cargosAtuais];
+    return updatedRoles ?? openProfile.roles;
+  }, [openProfile, members]);
+  const shownRoles = useMemo(() => {
+    if (!openProfile) return [];
+    const list = [...currentRoles];
     if (
-      aberto.cargo?.owner &&
-      !lista.some((cargo) => "owner" in cargo && cargo.owner)
+      openProfile.role?.owner &&
+      !list.some((role) => "owner" in role && role.owner)
     )
-      lista.unshift(aberto.cargo);
-    return lista;
-  }, [aberto, cargosAtuais]);
-  const opcoesDeCargo = useMemo(() => {
-    const atuais = new Set(cargosAtuais.map((cargo) => cargo.id));
-    return cargosDoSistema.filter(
-      (cargo) =>
-        !atuais.has(cargo.id) &&
-        (perfil?.owner || meuCargoMaximo === 0 || cargo.position < meuCargoMaximo),
+      list.unshift(openProfile.role);
+    return list;
+  }, [openProfile, currentRoles]);
+  const roleOptions = useMemo(() => {
+    const currentIds = new Set(currentRoles.map((role) => role.id));
+    return systemRoles.filter(
+      (role) =>
+        !currentIds.has(role.id) &&
+        (profile?.owner || myMaxRole === 0 || role.position < myMaxRole),
     );
-  }, [cargosDoSistema, cargosAtuais, perfil?.owner, meuCargoMaximo]);
+  }, [systemRoles, currentRoles, profile?.owner, myMaxRole]);
 
   useEffect(() => {
-    if (!aberto || !podeGerenciar || aberto.bot || !aberto.contaId) return;
+    if (!openProfile || !canManage || openProfile.bot || !openProfile.accountId) return;
     // The card edits roles: keep the member list fresh for this account so the
     // badges reflect removals/additions.
     listMembers();
-  }, [aberto, podeGerenciar]);
+  }, [openProfile, canManage]);
 
-  if (!aberto) return null;
+  if (!openProfile) return null;
 
-  const MARGEM = 12;
+  const MARGIN = 12;
   // 1/3 narrower than the original 280px card.
-  const largura = Math.min(187, tela.largura - MARGEM * 2);
-  const altura = 190;
-  let esquerda: number;
-  if (tela.largura < 560) {
-    esquerda = Math.max(MARGEM, (tela.largura - largura) / 2);
-  } else if (aberto.rect.right + MARGEM + largura <= tela.largura) {
-    esquerda = aberto.rect.right + MARGEM;
+  const width = Math.min(187, viewport.width - MARGIN * 2);
+  const height = 190;
+  let left: number;
+  if (viewport.width < 560) {
+    left = Math.max(MARGIN, (viewport.width - width) / 2);
+  } else if (openProfile.rect.right + MARGIN + width <= viewport.width) {
+    left = openProfile.rect.right + MARGIN;
   } else {
-    esquerda = Math.max(MARGEM, aberto.rect.left - largura - MARGEM);
+    left = Math.max(MARGIN, openProfile.rect.left - width - MARGIN);
   }
-  const topo = Math.max(
-    MARGEM,
-    Math.min(aberto.rect.top, tela.altura - altura - MARGEM),
+  const top = Math.max(
+    MARGIN,
+    Math.min(openProfile.rect.top, viewport.height - height - MARGIN),
   );
-  const menuAcima = topo + altura + 240 > tela.altura;
+  const menuAbove = top + height + 240 > viewport.height;
 
   return createPortal(
     <aside
-      ref={cartao}
+      ref={card}
       className="user-card"
       role="dialog"
-      aria-label={t("profile.cardAria", { nome: aberto.nome })}
+      aria-label={t("profile.cardAria", { nome: openProfile.name })}
       data-testid="cartao-de-usuario"
-      style={{ left: esquerda, top: topo, width: largura }}
+      style={{ left, top, width }}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <UserAvatar
-        name={aberto.nome}
-        avatar={aberto.avatar}
-        avatarMime={aberto.avatarMime}
+        name={openProfile.name}
+        avatar={openProfile.avatar}
+        avatarMime={openProfile.avatarMime}
         loop
         className="user-card__avatar"
       />
       <strong className="user-card__name">
-        {aberto.nome}
-        {aberto.bot && <small className="user-card__bot">BOT</small>}
+        {openProfile.name}
+        {openProfile.bot && <small className="user-card__bot">BOT</small>}
       </strong>
       <div className="user-card__roles">
-        {cargosExibidos.length > 0 ? (
-          cargosExibidos.map((cargo, indice) => (
+        {shownRoles.length > 0 ? (
+          shownRoles.map((role, index) => (
             <span
               className="user-card__badge"
-              key={`${cargo.id ?? cargo.name}:${indice}`}
+              key={`${role.id ?? role.name}:${index}`}
             >
-              {podeGerenciar &&
-                !aberto.bot &&
-                aberto.contaId &&
-                cargo.id &&
-                !("owner" in cargo && cargo.owner) &&
-                aberto.contaId !== perfil?.id && (
+              {canManage &&
+                !openProfile.bot &&
+                openProfile.accountId &&
+                role.id &&
+                !("owner" in role && role.owner) &&
+                openProfile.accountId !== profile?.id && (
                   <button
                     type="button"
                     className="user-card__remove"
-                    title={t("profile.removeRole", { nome: cargo.name })}
-                    aria-label={t("profile.removeRole", { nome: cargo.name })}
-                    data-testid={`remover-cargo-${cargo.id}`}
+                    title={t("profile.removeRole", { nome: role.name })}
+                    aria-label={t("profile.removeRole", { nome: role.name })}
+                    data-testid={`remover-cargo-${role.id}`}
                     onClick={() =>
-                      removeRoleFrom(aberto.contaId, cargo.id as string)
+                      removeRoleFrom(openProfile.accountId, role.id as string)
                     }
                   >
                     ×
                   </button>
                 )}
-              <EtiquetaDeCargo cargo={cargo} pequena />
+              <RoleBadge role={role} small />
             </span>
           ))
         ) : (
           <span className="user-card__empty">{t("roles.noRole")}</span>
         )}
-        {podeGerenciar && !aberto.bot && aberto.contaId && (
+        {canManage && !openProfile.bot && openProfile.accountId && (
           <span className="user-card__add">
             <button
               type="button"
               className="user-card__add-button"
               title={t("profile.addRole")}
               aria-label={t("profile.addRole")}
-              aria-expanded={menuCargos}
+              aria-expanded={rolesMenu}
               data-testid="adicionar-cargo"
               onClick={() => {
-                if (!menuCargos) {
+                if (!rolesMenu) {
                   useRoles.getState().setError(null);
-                  if (!cargosDoSistema.length) listRoles();
+                  if (!systemRoles.length) listRoles();
                   listMembers();
                 }
-                setMenuCargos((abertoMenu) => !abertoMenu);
+                setRolesMenu((openMenu) => !openMenu);
               }}
             >
               +
             </button>
-            {menuCargos && (
+            {rolesMenu && (
               <div
-                className={`user-card__role-menu${menuAcima ? " is-above" : ""}`}
+                className={`user-card__role-menu${menuAbove ? " is-above" : ""}`}
                 role="menu"
                 aria-label={t("profile.chooseRole")}
               >
-                {opcoesDeCargo.length > 0 ? (
-                  opcoesDeCargo.map((cargo) => (
+                {roleOptions.length > 0 ? (
+                  roleOptions.map((role) => (
                     <button
-                      key={cargo.id}
+                      key={role.id}
                       type="button"
                       role="menuitem"
-                      disabled={salvandoCargo}
-                      onClick={() => assignRole(aberto.contaId, cargo.id)}
+                      disabled={savingRole}
+                      onClick={() => assignRole(openProfile.accountId, role.id)}
                     >
-                      <EtiquetaDeCargo cargo={cargo} pequena />
+                      <RoleBadge role={role} small />
                     </button>
                   ))
                 ) : (
                   <span className="user-card__empty">
-                    {cargosDoSistema.length
+                    {systemRoles.length
                       ? t("profile.noRolesToAdd")
                       : t("profile.loadingRoles")}
                   </span>
                 )}
-                {erroDeCargo && (
-                  <span className="user-card__error">{erroDeCargo}</span>
+                {roleError && (
+                  <span className="user-card__error">{roleError}</span>
                 )}
               </div>
             )}
           </span>
         )}
       </div>
-      {erroDeCargo && !menuCargos && (
-        <span className="user-card__error">{erroDeCargo}</span>
+      {roleError && !rolesMenu && (
+        <span className="user-card__error">{roleError}</span>
       )}
     </aside>,
     document.body,

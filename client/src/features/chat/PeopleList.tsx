@@ -2,7 +2,7 @@ import "./PeopleList.css";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { UserAvatar } from "@/components/UserAvatar";
-import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
+import { RoleBadge } from "@/features/roles/RoleBadge";
 import { requestPeople } from "@/lib/rooms/people";
 import { countOnline, usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling-internal";
@@ -67,13 +67,13 @@ function PersonRow({
             BOT
           </small>
         )}
-        <EtiquetaDeCargo
-          cargo={
+        <RoleBadge
+          role={
             person.dono
               ? { name: t("auth.account.owner"), color: "#f0c674" }
               : (person.cargo ?? null)
           }
-          pequena
+          small
         />
       </span>
       <span className="people-state" data-status={status}>

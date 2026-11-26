@@ -9,7 +9,7 @@ import { ShortcutSettings } from "@/features/shortcuts/ShortcutSettings";
 import { NotificationSettings } from "@/features/notifications/NotificationSettings";
 import { ConfiguracaoDeAtualizacoes } from "@/features/updates/UpdateSettings";
 import { LanguageSelector } from "@/features/language/LanguageSelector";
-import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
+import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { TabBar } from "@/components/TabBar";
 import {
@@ -457,7 +457,7 @@ export function EntradaModal({
                 <div className="conta-resumo__identidade">
                   <div className="conta-resumo__titulo">
                     <strong>{perfil.displayName ?? perfil.userName}</strong>
-                    <EtiquetaDeCargo cargo={cargoDestaque} />
+                    <RoleBadge role={cargoDestaque} />
                   </div>
                   {perfil.displayName && perfil.displayName !== perfil.userName && (
                     <small>@{perfil.userName}</small>

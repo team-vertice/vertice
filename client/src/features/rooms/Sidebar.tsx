@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { STORAGE } from "@/config";
-import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
+import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { joinRoom } from "@/lib/runtime";
 import type { RoomSummary } from "@/types/signaling-internal";
@@ -712,13 +712,13 @@ export function Sidebar({
               <strong data-testid="meu-nome">
                 {name || t("rooms.sidebar.guest")}
               </strong>
-              <EtiquetaDeCargo
-                cargo={
+              <RoleBadge
+                role={
                   profile?.owner
                     ? { name: t("auth.account.owner"), color: "#f0c674" }
                     : (profile?.roles?.[0] ?? null)
                 }
-                pequena
+                small
               />
             </div>
             <StatusPicker />

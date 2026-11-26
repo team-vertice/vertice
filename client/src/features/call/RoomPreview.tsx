@@ -1,7 +1,7 @@
 import "./RoomPreview.css";
 import { useTranslation } from "react-i18next";
 import { StatusIcons } from "@/components/Icons/status";
-import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
+import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useCall } from "@/stores/call";
 import type { RoomSummary } from "@/types/signaling-internal";
@@ -73,7 +73,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
                 </small>
               )}
               <span className="participant-state">
-                <EtiquetaDeCargo cargo={person.cargo ?? null} pequena />
+                <RoleBadge role={person.cargo ?? null} small />
                 {(person.deafened ||
                   person.muted ||
                   person.screenSharing ||
