@@ -3,7 +3,7 @@
 // received by WebRTC.
 import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -11,8 +11,10 @@ import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const port = process.env.PORT || "8123";
-const url = `http://localhost:${port}`;
+const port =
+  process.env.PORT || String(8300 + Math.floor(Math.random() * 500));
+const dataDir = mkdtempSync(join(tmpdir(), "vertice-call-data-"));
+const userDataDir = mkdtempSync(join(tmpdir(), "vertice-call-user-"));
 const tone = join(tmpdir(), "vertice-tone-call.wav");
 if (!existsSync(tone)) {
   const rate = 48000;
@@ -46,7 +48,6 @@ const listenerDir = join(projectRoot, "scripts", "listener");
 const electronBinary = require("electron");
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
-const userDataDir = join(tmpdir(), "vertice-test-call");
 const testarEmpacotado = process.env.VERTICE_TEST_PACKAGED === "1";
 const hostExecutable = testarEmpacotado
   ? join(projectRoot, "dist", "win-unpacked", "Vértice.exe")
@@ -84,6 +85,7 @@ const host = spawn(
     env: {
       ...env,
       PORT: port,
+      VERTICE_CHAT_DADOS: dataDir,
       VERTICE_TEST_KEEPALIVE: "1",
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-share-audio.js"),
     },
@@ -132,7 +134,8 @@ function finish(code) {
   // alive.
   spawn("bash", [
     "-c",
-    "sleep 2; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
+    `sleep 2; rm -rf ${JSON.stringify(dataDir)} ${JSON.stringify(userDataDir)}; ` +
+      "pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
   ]).on("exit", () => process.exit(code));
 }
 
@@ -150,8 +153,13 @@ const hostResult = JSON.parse(
 );
 console.log("host:", JSON.stringify(hostResult));
 
+// The server may have picked another port when the chosen one was taken; the
+// address it announced is the one both clients must use.
+const announced = hostOutput.match(/server at (http:\/\/\S+)/)?.[1];
+const listenerUrl = announced || `http://localhost:${port}`;
+
 const listener = spawn(electronBinary, electronArgs([listenerDir]), {
-  env: { ...env, VERTICE_URL: url, VERTICE_AUDIO_ONLY: "1" },
+  env: { ...env, VERTICE_URL: listenerUrl, VERTICE_AUDIO_ONLY: "1" },
   detached: true,
   stdio: ["ignore", "pipe", "pipe"],
 });

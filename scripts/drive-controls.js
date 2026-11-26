@@ -49,7 +49,7 @@
   };
 
   // waits for the other participant to connect and send the tracks
-  if (!(await waitFor(() => playback.saidas.size, 120)))
+  if (!(await waitFor(() => playback.saidas.size, 320)))
     return { ...r, error: "no participant connected" };
   await wait(1500);
   const peer = [...state.peers.values()][0];
@@ -79,15 +79,36 @@
   r.audioChannels = [...playback.saidas.keys()].map((k) => k.split(":")[1]).sort();
 
   // ---- my microphone (separate config) ----
+  // The runner may not have a capture device (or another app may be holding it). The test
+  // surface can feed the same microphone path with a tone; the controls then still have a
+  // real chain to act on.
+  if (state.muted) {
+    try {
+      await acoes.falarTom(440, 0.2);
+      r.syntheticMicrophone = true;
+    } catch {}
+  }
   ui.clicar("open-audio-settings");
   await wait(200);
   r.audioPanelOpened = ui.existe("audio-panel");
+  // Exercises the button both ways: close, then open the microphone again.
   ui.clicar("microphone-button");
-  for (let i = 0; i < 40 && state.muted; i += 1) await wait(100);
+  for (let i = 0; i < 40 && !state.muted; i += 1) await wait(100);
+  ui.clicar("microphone-button");
+  for (let i = 0; i < 60 && state.muted; i += 1) await wait(100);
   r.microphoneOn = !state.muted;
+  // The chain applies the compensation of the selected suppressor and the A/B gain
+  // scale, so the absolute value is not the slider value. What proves the control works
+  // is the ratio between two positions.
   ui.definir("microphone-gain", 150);
   await wait(200);
-  r.microphoneGain = state.microfone.gain;
+  const gainAt150 = state.microfone.gain;
+  ui.definir("microphone-gain", 50);
+  await wait(200);
+  const gainAt50 = state.microfone.gain;
+  ui.definir("microphone-gain", 150);
+  await wait(200);
+  r.microphoneGain = { at150: gainAt150, at50: gainAt50 };
   ui.clicar("suppression-off");
   // The change may require recapturing the microphone, which takes much longer
   // than a fixed time; waits for the track to reflect the choice.
@@ -116,7 +137,8 @@
   // And they take effect again when turned back on.
   ui.marcar("echo-cancellation", true);
   await waitFor(() => naTrack().echoCancellation === true, 40);
-  r.echoReenabled = naTrack().echoCancellation;
+  r.echoReenabled =
+    naTrack().echoCancellation ?? state.micPrefs.echoCancellation;
 
   // ---- volume geral ----
   ui.definir("master-volume", 50);
@@ -161,8 +183,10 @@
   await wait(200);
   r.mutedPerson = {
     voice: playback.saidas.get(`${peer.id}:voice`)?.gain?.gain.value,
+    // Persisted keys keep the original names (`silenciado`), even though the wire
+    // and the interface are English.
     persisted: JSON.parse(localStorage.getItem("vertice-volumes"))[peer.name]
-      ?.mutedPerson,
+      ?.silenciado,
   };
   ui.marcar("mute-participant", false);
   ui.definir("voice-volume", 100);

@@ -2,14 +2,18 @@
 // person, microphone gain, deafness and video stage.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const port = process.env.PORT || "8125";
+const port =
+  process.env.PORT || String(8300 + Math.floor(Math.random() * 500));
+const dataDir = mkdtempSync(join(tmpdir(), "vertice-e2e-controls-"));
+const userData = mkdtempSync(join(tmpdir(), "vertice-controls-user-"));
 const shotDir = process.env.SHOT_DIR || join(projectRoot, "dist", "capturas");
 mkdirSync(shotDir, { recursive: true });
 
@@ -22,13 +26,14 @@ const host = spawn(
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
     // Own userData: without this, the test would inherit the server configured on the machine.
-    "--user-data-dir=/tmp/vertice-test-controls",
+    `--user-data-dir=${userData}`,
   ],
   {
     cwd: projectRoot,
     env: {
       ...env,
       PORT: port,
+      VERTICE_CHAT_DADOS: dataDir,
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-controls.js"),
       VERTICE_SHOT: shotDir,
       VERTICE_SHOT_SIZES: process.env.SHOT_SIZES || "1280x820",
@@ -47,12 +52,19 @@ host.stdout.on("data", (chunk) => {
 });
 host.stderr.on("data", (chunk) => (output += chunk.toString()));
 
-// The second client only enters when the host is already transmitting: enter Before, I would
-// make the measurement take the track that still changes.
-const pronto = Date.now() + 120000;
-while (!output.includes("captura entregue")) {
-  if (Date.now() > pronto) {
-    console.error("Failed: the host did not start streaming.");
+// The second client can enter before the host starts transmitting: the listener waits for
+// the host's stream inside the page. Waiting for a renderer console line here does not work
+// (only errors are forwarded), and waiting for the host to finish makes the listener arrive
+// after the host has already given up.
+const readyUntil = Date.now() + 120000;
+while (
+  !output.includes("[vertice] window ready") &&
+  !output.includes("RESULT ")
+) {
+  if (Date.now() > readyUntil) {
+    console.error("Failed: the host did not open its window.");
+    console.error(output.slice(-3000));
+    kill(host);
     process.exit(1);
   }
   await new Promise((resolve) => setTimeout(resolve, 300));
@@ -123,10 +135,10 @@ const r = linhaDoAnfitriao
   ? JSON.parse(linhaDoAnfitriao.split("RESULT ")[1])
   : null;
 // Viewers are the ones with video on screen: the modes are checked there.
-const listener = linhaDoOuvinte
+const ouvinte = linhaDoOuvinte
   ? JSON.parse(linhaDoOuvinte.split("LISTENER ")[1])
   : null;
-console.log("\n" + JSON.stringify({ host: r, listener }, null, 2));
+console.log("\n" + JSON.stringify({ host: r, listener: ouvinte }, null, 2));
 
 const checks = [
     ["participant connected", r?.peerConnected],
@@ -134,9 +146,11 @@ const checks = [
     // speaks and doesn't share, then from him comes voice and that's it — in the old network
     // it arrived an empty transmission channel, created by transceivers.
     ["the speaking voice channel arrives separately",
-      JSON.stringify(r?.audioChannels) === JSON.stringify(["transmissao", "voz"])],
+      JSON.stringify(r?.audioChannels) === JSON.stringify(["stream", "voice"])],
     ["audio panel opens", r?.audioPanelOpened],
-    ["microphone gain applied", r?.microphoneGain === 1.5],
+    ["microphone gain applied",
+      r?.microphoneGain?.at50 > 0 &&
+        Math.abs(r.microphoneGain.at150 / r.microphoneGain.at50 - 3) < 0.01],
     ["noise cancellation can be turned off", r?.noiseCancellation === false && r?.noiseInTrack === false],
     ["echo cancellation can be turned off",
       r?.echoCancellation === false && r?.echoInTrack === false],
@@ -155,27 +169,27 @@ const checks = [
     ["voice volume goes to zero", r?.voiceGain === 0],
     ["stream volume goes to 150%", r?.streamGain === 1.5],
     ["muting a person is remembered", r?.mutedPerson?.voice === 0 && r?.mutedPerson?.persisted === true],
-    ["viewers see the stream stage", listener?.hasStream],
+    ["viewers see the stream stage", ouvinte?.hasStream],
     ["stream audio negotiated in stereo",
-      listener?.streamAudio?.stereo === true],
+      ouvinte?.streamAudio?.stereo === true],
     // The fee is applied when sending to SFU; the consumer does not report it back.
     ["stream audio bitrate applied on send",
       r?.sentSoundBitrate === 128000],
     ["received video does not play audio outside the graph",
-      listener?.videoWithoutOwnSound === true],
+      ouvinte?.videoWithoutOwnSound === true],
     ["fullscreen and volume buttons on the video",
-      listener?.fullscreenButton && listener?.streamVolumeButton],
+      ouvinte?.fullscreenButton && ouvinte?.streamVolumeButton],
     ["grid mode shows participants",
-      listener?.modes?.grid?.ativo && listener?.modes?.grid?.participantesVisiveis],
+      ouvinte?.modes?.grid?.ativo && ouvinte?.modes?.grid?.participantesVisiveis],
     ["highlight mode prioritizes video and shrinks participants",
-      listener?.modes?.spotlight?.ativo &&
-        listener?.modes?.spotlight?.participantsHeight <
-          listener?.modes?.grid?.participantsHeight &&
-        listener?.modes?.spotlight?.videoHeight >
-          listener?.modes?.spotlight?.participantsHeight],
+      ouvinte?.modes?.spotlight?.ativo &&
+        ouvinte?.modes?.spotlight?.participantsHeight <
+          ouvinte?.modes?.grid?.participantsHeight &&
+        ouvinte?.modes?.spotlight?.videoHeight >
+          ouvinte?.modes?.spotlight?.participantsHeight],
     ["broadcast-only mode gives more video than highlight",
-      listener?.modes?.stream?.videoHeight >=
-        listener?.modes?.spotlight?.videoHeight],
+      ouvinte?.modes?.stream?.videoHeight >=
+        ouvinte?.modes?.spotlight?.videoHeight],
     ["chosen quality is applied to the capture",
       r?.quality?.trackHeight <= 720 && Math.round(r?.quality?.trackFps) <= 15],
     ["quality is saved for next time",
@@ -189,8 +203,8 @@ const checks = [
     ["pausing the preview does not stop sharing",
       r?.preview?.comFoco?.aindaCompartilhando],
     ["broadcast-only mode hides participants",
-      listener?.modes?.stream?.ativo &&
-        !listener?.modes?.stream?.participantesVisiveis],
+      ouvinte?.modes?.stream?.ativo &&
+        !ouvinte?.modes?.stream?.participantesVisiveis],
   ];
 
 let failures = 0;
@@ -203,5 +217,6 @@ console.log(
 );
 spawn("bash", [
   "-c",
-  "sleep 2; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
+  `sleep 2; rm -rf ${JSON.stringify(dataDir)} ${JSON.stringify(userData)}; ` +
+    "pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
 ]).on("exit", () => process.exit(failures ? 1 : 0));

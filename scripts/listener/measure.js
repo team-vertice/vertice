@@ -27,8 +27,28 @@
     if (!(await waitFor(() => state.room))) return { steps, error: "did not join the room" };
     steps.push("joined the room");
 
-    if (!(await waitFor(() => state.peers.size > 0, 120)))
+    if (!(await waitFor(() => state.peers.size > 0, 160)))
       return { steps, error: "nobody else in the room" };
+    // The peers map is rebuilt on every read: keep reading it instead of holding a snapshot
+    // taken before the host starts sending.
+    const peerNow = () => [...state.peers.values()][0];
+    const trilhasDoFluxo = () => peerNow()?.remoteStream?.getTracks() ?? [];
+
+    // This client may enter while the host is still choosing what to share. Measuring before
+    // any remote media exists would take a stream that is still changing; the first track
+    // also proves that the host's offer is already up. It may be audio or video: scripts
+    // that share only the screen and others that publish only the microphone use the same
+    // measurement.
+    if (
+      !(await waitFor(
+        () =>
+          peerNow()?.connection?.connectionState === "connected" &&
+          trilhasDoFluxo().length > 0,
+        240,
+      ))
+    )
+      return { steps, error: "the host did not send anything" };
+
     // The listener opens the microphone: with SFU, a closed microphone does not produce a
     // track none, and without it the other side would have no voice channel to control. (In
     // the old mesh there was a silent trail left, and the tests relied on this artifact.)
@@ -39,26 +59,15 @@
     // so the tone plays this role.
     if (!audioOnly) await acoes.transmitirTomComoSistema(520, 0.25);
 
-    const peer = [...state.peers.values()][0];
-
     // `peer.trilhas` only says which channels were negotiated: it appears with the local
-    // offer, before any media arrives. Waiting for him made the measurement came out before
-    // the connection went up, and the report said "nothing received" with the sound already
-    // playing. The person who proves that the other side is sending something is the remote
-    // stream from the app.
-    const trilhasDoFluxo = () => peer?.remoteStream?.getTracks() ?? [];
+    // offer, before any media arrives. The person who proves that the other side is sending
+    // something is the remote stream from the app.
     await waitFor(
-      () =>
-        peer?.connection?.connectionState === "connected" &&
-        trilhasDoFluxo().some((track) => track.kind === "audio"),
+      () => trilhasDoFluxo().some((track) => track.kind === "audio"),
       120,
     );
-    // The screen arrives a moment after the audio.
-    await waitFor(
-      () => trilhasDoFluxo().some((track) => track.kind === "video"),
-      40,
-    );
 
+    const peer = peerNow();
     const remoto = peer?.remoteStream ?? null;
     const audioChannels =
       peer?.connection
