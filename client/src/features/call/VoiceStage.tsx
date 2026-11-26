@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
-import { IconeDoEfeito } from "@/features/effects/EffectIcon";
+import { EffectIcon } from "@/features/effects/EffectIcon";
 import {
   useEffects,
   type EffectOnCard as EffectOnCardType,
@@ -202,7 +202,7 @@ function EffectOnCard({ effect }: { effect?: EffectOnCardType }) {
       title={effect.text}
       data-testid="efeito-no-card"
     >
-      <IconeDoEfeito icone={effect.icon} />
+      <EffectIcon icon={effect.icon} />
     </span>
   );
 }

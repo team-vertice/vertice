@@ -7,7 +7,7 @@ import { AvisoDeServidorFora } from "@/features/connection/ConnectionLostNotice"
 import { AvisoDeReconexao } from "@/features/connection/ReconnectingBanner";
 import { AtualizacaoPronta } from "@/features/updates/UpdateReadyBanner";
 import { AndroidUpdate } from "@/features/updates/AndroidUpdate";
-import { PainelDeEfeitos } from "@/features/effects/EffectsPanel";
+import { EffectsPanel } from "@/features/effects/EffectsPanel";
 import { AudioPanel } from "@/features/audio/AudioPanel";
 import {
   VolumePanel,
@@ -612,9 +612,9 @@ export function App() {
           />
         }
       />
-      <PainelDeEfeitos
-        ancora={ancoraDosEfeitos}
-        aoFechar={() => setAncoraDosEfeitos(null)}
+      <EffectsPanel
+        anchor={ancoraDosEfeitos}
+        onClose={() => setAncoraDosEfeitos(null)}
       />
       <VolumePanel
         target={alvoDoVolume}
