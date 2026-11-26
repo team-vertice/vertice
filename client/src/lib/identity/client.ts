@@ -28,19 +28,19 @@ export function connectIdentity({ channel }: { channel: IdentityChannel }): () =
   const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
       // The server resent the profile: it worked, and the form can be returned.
-      case "conta:perfil":
+      case "account:profile":
         identity().setSaving(false);
         identity().setError(null);
         return;
-      case "conta:erro":
-        if (!message.origem?.startsWith("conta:")) return;
+      case "account:error":
+        if (!message.origin?.startsWith("conta:")) return;
         identity().setSaving(false);
         identity().setError(
           translateServerMessage(message.message),
         );
         return;
       case "session-expired":
-      case "deslogado":
+      case "logged-out":
         identity().clear();
         return;
     }
@@ -58,7 +58,7 @@ export function connectIdentity({ channel }: { channel: IdentityChannel }): () =
 export function setDisplayName(displayName: string): void {
   useIdentity.getState().setSaving(true);
   useIdentity.getState().setError(null);
-  connection?.send({ type: "conta:exibicao", exibicao: displayName });
+  connection?.send({ type: "account:display", displayName });
 }
 
 /**
@@ -68,14 +68,14 @@ export function setDisplayName(displayName: string): void {
 export function changeUsername(user: string, password: string): void {
   useIdentity.getState().setSaving(true);
   useIdentity.getState().setError(null);
-  connection?.send({ type: "conta:usuario", usuario: user, senha: password });
+  connection?.send({ type: "account:username", username: user, password });
 }
 
 /**
  * Save the preference in the account; the new profile returns to `conta:perfil`.
  */
 export function setLanguage(language: Language): void {
-  connection?.send({ type: "conta:idioma", idioma: language });
+  connection?.send({ type: "account:language", language });
 }
 
 /**

@@ -36,12 +36,12 @@ export function connectRoles({ channel }: { channel: RolesChannel }): () => void
         roles().applyMember(message.member);
         roles().setSaving(false);
         return;
-      case "conta:erro":
+      case "account:error":
         roles().setError(translateServerMessage(message.message));
         roles().setSaving(false);
         return;
       case "session-expired":
-      case "deslogado":
+      case "logged-out":
         roles().clear();
         return;
     }

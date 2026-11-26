@@ -58,30 +58,17 @@ describe("English wire protocol", () => {
 });
 
 describe("account profile", () => {
-  it("keeps the display name when translating the wire message", () => {
-    const internal = fromWire<any>({
-      type: "account:profile",
-      profile: {
-        id: "a1",
-        userName: "dono",
-        displayName: "César Dono",
-      },
-    });
-    expect(internal).toMatchObject({
-      type: "conta:perfil",
-      perfil: { usuario: "dono", exibicao: "César Dono" },
-    });
+  it("passes the English profile through", () => {
+    const message = {
+      type: "account:profile" as const,
+      profile: { id: "a1", userName: "dono", displayName: "César Dono" },
+    };
+    expect(fromWire<any>(message)).toMatchObject(message);
   });
 
-  it("translates the display name on the way out", () => {
-    const wire = toWire({
-      type: "conta:exibicao",
-      exibicao: "César Dono",
-    } as any) as any;
-    expect(wire).toMatchObject({
-      type: "account:display",
-      displayName: "César Dono",
-    });
+  it("passes the English display update through", () => {
+    const message = { type: "account:display" as const, displayName: "César Dono" };
+    expect(toWire(message as any)).toMatchObject(message);
   });
 });
 

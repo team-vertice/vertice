@@ -124,11 +124,11 @@ export class SignalingClient {
       }
       // Published server: first tries the session that survived the reload.
       if (this.refreshToken) {
-        this.send({ type: "renovar", refresh: this.refreshToken });
+        this.send({ type: "renew", refresh: this.refreshToken });
         return;
       }
       if (this.token) {
-        this.send({ type: "autenticar", token: this.token });
+        this.send({ type: "authenticate", token: this.token });
         return;
       }
       if (this.credentials) {
@@ -174,7 +174,7 @@ export class SignalingClient {
           return;
         }
       }
-      if (message.type === "incompativel") {
+      if (message.type === "incompatible") {
         this.refuse(translateServerMessage(message.message));
         return;
       }

@@ -34,7 +34,7 @@ describe("identity client", () => {
     setDisplayName("Marina Costa");
 
     expect(fake.sent).toEqual([
-      { type: "conta:exibicao", exibicao: "Marina Costa" },
+      { type: "account:display", displayName: "Marina Costa" },
     ]);
     expect(useIdentity.getState().saving).toBe(true);
   });
@@ -46,7 +46,7 @@ describe("identity client", () => {
     changeUsername("marina-nova", "senha-boa-123");
 
     expect(fake.sent).toEqual([
-      { type: "conta:usuario", usuario: "marina-nova", senha: "senha-boa-123" },
+      { type: "account:username", username: "marina-nova", password: "senha-boa-123" },
     ]);
   });
 
@@ -56,8 +56,8 @@ describe("identity client", () => {
     setDisplayName("Marina");
 
     fake.receive({
-      type: "conta:perfil",
-      perfil: {
+      type: "account:profile",
+      profile: {
         id: "conta-1",
         userName: "marina",
         displayName: "Marina",
@@ -79,18 +79,18 @@ describe("identity client", () => {
 
     // role error: the roles screen shows it.
     fake.receive({
-      type: "conta:erro",
+      type: "account:error",
       message: "Você não tem permissão para isso.",
-      origem: "cargo:criar",
+      origin: "cargo:criar",
     });
     expect(useIdentity.getState().error).toBeNull();
     expect(useIdentity.getState().saving).toBe(true);
 
     fake.receive({
-      type: "conta:erro",
+      type: "account:error",
       message: "Já existe alguém com esse nome de exibição.",
-      codigo: "conflito",
-      origem: "conta:exibicao",
+      errorCode: "conflito",
+      origin: "conta:exibicao",
     });
     expect(useIdentity.getState().error).toMatch(/já existe alguém/i);
     expect(useIdentity.getState().saving).toBe(false);
@@ -101,7 +101,7 @@ describe("identity client", () => {
     connectIdentity({ channel: fake.channel });
     useIdentity.setState({ error: "antigo", saving: true });
 
-    fake.receive({ type: "deslogado" });
+    fake.receive({ type: "logged-out" });
 
     expect(useIdentity.getState().error).toBeNull();
     expect(useIdentity.getState().saving).toBe(false);

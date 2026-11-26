@@ -80,9 +80,9 @@ describe("role client", () => {
     const fake = fakeChannel();
     connectRoles({ channel: fake.channel });
     fake.receive({
-      type: "conta:erro",
+      type: "account:error",
       message: "Você não tem permissão para isso.",
-      codigo: "permissao",
+      errorCode: "permissao",
     });
     expect(useRoles.getState().error).toBe(
       "Você não tem permissão para isso.",
@@ -115,7 +115,7 @@ describe("role client", () => {
     const fake = fakeChannel();
     connectRoles({ channel: fake.channel });
     useRoles.setState({ roles: [{ ...role, permissions: ["moderar_chat"] }] });
-    fake.receive({ type: "deslogado" });
+    fake.receive({ type: "logged-out" });
     expect(useRoles.getState().roles).toEqual([]);
   });
 });

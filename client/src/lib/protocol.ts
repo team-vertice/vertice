@@ -363,10 +363,26 @@ function chatMessage(value: Record<string, unknown>, direction: Direction): Reco
   return out;
 }
 
+const ENGLISH_TYPES = new Set([
+  "auth-config",
+  "auth",
+  "authenticated",
+  "session-expired",
+  "google:challenge",
+  "logged-out",
+  "account:profile",
+  "account:error",
+  "resume-failed",
+  "resumed",
+  "incompatible",
+  "authenticate",
+  "renew",
+]);
+
 function translateMessage(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
   const type = String(value.type);
-  // Chat already speaks the English contract end-to-end.
-  if (type.startsWith("chat:") || type.startsWith("effect:") || type.startsWith("role:") || type.startsWith("member:")) return { ...value };
+  // These messages already speak the English contract end-to-end.
+  if (ENGLISH_TYPES.has(type) || type.startsWith("chat:") || type.startsWith("effect:") || type.startsWith("role:") || type.startsWith("member:")) return { ...value };
   // WebRTC signaling and ICE configuration are opaque: `description`,
   // `candidate`, `username` and `credential` are browser objects/protocol
   // fields. Translating `credential` to `credencial` made the client drop every
@@ -519,7 +535,7 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
 export function toWire(message: ClientMessage | ServerMessage): WireClientMessage {
   const type = String((message as { type?: unknown }).type ?? "");
   const out = translateMessage(message as Record<string, unknown>, "wire");
-  if (!type.startsWith("chat:") && !type.startsWith("effect:") && !type.startsWith("role:") && !type.startsWith("member:")) out.type = TYPE_TO_WIRE[type] ?? type;
+  if (!ENGLISH_TYPES.has(type) && !type.startsWith("chat:") && !type.startsWith("effect:") && !type.startsWith("role:") && !type.startsWith("member:")) out.type = TYPE_TO_WIRE[type] ?? type;
   return out;
 }
 
@@ -528,6 +544,6 @@ export function fromWire<T extends ServerMessage>(value: unknown): T {
   if (!value || typeof value !== "object") return value as T;
   const type = String((value as { type?: unknown }).type ?? "");
   const out = translateMessage(value as Record<string, unknown>, "internal");
-  if (!type.startsWith("chat:") && !type.startsWith("effect:") && !type.startsWith("role:") && !type.startsWith("member:")) out.type = TYPE_TO_INTERNAL[type] ?? type;
+  if (!ENGLISH_TYPES.has(type) && !type.startsWith("chat:") && !type.startsWith("effect:") && !type.startsWith("role:") && !type.startsWith("member:")) out.type = TYPE_TO_INTERNAL[type] ?? type;
   return out as T;
 }

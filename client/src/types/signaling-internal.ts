@@ -251,49 +251,49 @@ export type ServerMessage =
   | { type: "ice-config"; servers: RTCIceServer[] }
   | { type: "vertice"; protocolo: number; versao: string }
   | { type: "eco"; t: number }
-  | { type: "incompativel"; message: string; protocolo: number; versao: string }
+  | { type: "incompatible"; message: string; protocolo: number; versao: string }
   | { type: "rooms"; rooms: RoomSummary[] }
   | {
       type: "auth-config";
-      modo: "local" | "servidor";
+      mode: "local" | "server";
       /** Room LAN is only offered by a deployed server. */
       vpn: boolean;
-      registro: "aberto" | "fechado";
-      senhaMinima: number;
+      registration: "open" | "closed";
+      minPassword: number;
       roles: boolean;
-      convidados: boolean;
+      guests: boolean;
       google: boolean;
       googleClientId?: string;
-      expiracaoAcessoMs: number;
-      expiracaoRefreshMs: number;
-      expiracaoConvidadoMs?: number;
+      accessExpiryMs: number;
+      refreshExpiryMs: number;
+      guestExpiryMs?: number;
       /**
  * Days between username changes; 0 = can always change.
  */
-      trocaDeUsuarioDias?: number;
+      usernameChangeDays?: number;
     }
   | {
       type: "auth";
-      acesso: string;
-      expiraEm: number;
+      access: string;
+      expiresAt: number;
       refresh?: string;
-      refreshExpiraEm?: number;
-      perfil: Profile;
+      refreshExpiresAt?: number;
+      profile: Profile;
     }
-  | { type: "authenticated"; name: string; account: boolean; perfil?: Profile }
+  | { type: "authenticated"; userName: string; account: boolean; profile?: Profile }
   | { type: "auth-error"; message: string }
-  | { type: "session-expired"; motivo: "expirada" | "revogada" | "reuso" }
-  | { type: "google:desafio"; desafio: string }
-  | { type: "deslogado" }
-  | { type: "conta:perfil"; perfil: Profile }
+  | { type: "session-expired"; reason: "expired" | "revoked" | "reuse" }
+  | { type: "google:challenge"; challenge: string }
+  | { type: "logged-out" }
+  | { type: "account:profile"; profile: Profile }
   | {
-      type: "conta:erro";
+      type: "account:error";
       message: string;
-      codigo?: string;
+      errorCode?: string;
       /**
- * Which message failed (`cargo:*`, `membro:*`, `conta:*`).
+ * Which message failed (`role:*`, `member:*`, `account:*`).
  */
-      origem?: string;
+      origin?: string;
     }
   | { type: "role:listed"; roles: Role[]; myMaxRole: number }
   | { type: "role:created" | "role:updated"; role: Role }
@@ -436,7 +436,7 @@ export type ServerMessage =
       peers: RemotePeer[];
       perfil?: Profile;
     }
-  | { type: "retomada-falhou" }
+  | { type: "resume-failed" }
   | { type: "peer-joined"; peer: RemotePeer }
   | { type: "peer-updated"; peer: RemotePeer }
   | { type: "peer-left"; id: string }
@@ -466,14 +466,14 @@ export type ServerMessage =
 export type ClientMessage =
   | { type: "guest"; name: string }
   | { type: "register" | "login"; username: string; password: string }
-  | { type: "autenticar"; token: string }
-  | { type: "renovar"; refresh: string }
-  | { type: "google:desafio"; nonce?: string }
-  | { type: "login:google"; credencial: string; desafio: string }
+  | { type: "authenticate"; token: string }
+  | { type: "renew"; refresh: string }
+  | { type: "google:challenge"; nonce?: string }
+  | { type: "login:google"; credential: string; challenge: string }
   | { type: "logout" }
-  | { type: "conta:exibicao"; exibicao: string }
-  | { type: "conta:usuario"; usuario: string; senha: string }
-  | { type: "conta:idioma"; idioma: Language }
+  | { type: "account:display"; displayName: string }
+  | { type: "account:username"; username: string; password: string }
+  | { type: "account:language"; language: Language }
   | { type: "role:list" }
   | { type: "role:create"; name: string; color: string; permissions: string[] }
   | {
