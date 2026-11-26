@@ -16,10 +16,10 @@
   // The app plays 880 Hz through the SAME path as remote voices (the
   // playback graph). Playing outside it would not help: it is through this path that the app
   // knows it is emitting sound.
-  const contexto = playback.context;
-  await contexto.resume();
-  const voice = contexto.createOscillator();
-  const volume = contexto.createGain();
+  const audioContext = playback.context;
+  await audioContext.resume();
+  const voice = audioContext.createOscillator();
+  const volume = audioContext.createGain();
   voice.frequency.value = 880;
   volume.gain.value = 0.3;
   voice.connect(volume).connect(playback.master);
@@ -31,7 +31,7 @@
   for (let i = 0; i < 60 && !document.querySelector(".share-source"); i += 1)
     await wait(250);
   const source = document.querySelector(".share-source");
-  if (!source) return { erro: "picker did not list sources" };
+  if (!source) return { error: "picker did not list sources" };
   source.click();
   await wait(300);
   ui.marcar("com-audio", true);
@@ -41,91 +41,91 @@
 
   if (!state.systemAudioStream?.getAudioTracks().length) {
     voice.stop();
-    return { erro: "did not capture system audio" };
+    return { error: "did not capture system audio" };
   }
 
   result.exclusiveMode = share.audioExcludesSelf;
 
   // Measures what is REALLY going out to others (already with the gate, when
   // it exists), in two situations: with the app playing and in silence.
-  const criarMedidor = (fluxo, contextoCompartilhado = null) => {
-    if (!fluxo) return null;
-    const analise = contextoCompartilhado || new AudioContext();
-    const analisador = analise.createAnalyser();
-    analisador.fftSize = 8192;
-    if (contextoCompartilhado) fluxo.connect(analisador);
-    else analise.createMediaStreamSource(fluxo).connect(analisador);
-    const espectro = new Float32Array(analisador.frequencyBinCount);
-    const porBin = analise.sampleRate / analisador.fftSize;
+  const createMeter = (stream, sharedContext = null) => {
+    if (!stream) return null;
+    const analysis = sharedContext || new AudioContext();
+    const analyser = analysis.createAnalyser();
+    analyser.fftSize = 8192;
+    if (sharedContext) stream.connect(analyser);
+    else analysis.createMediaStreamSource(stream).connect(analyser);
+    const spectrum = new Float32Array(analyser.frequencyBinCount);
+    const perBin = analysis.sampleRate / analyser.fftSize;
     const level = (hz) => {
-      const centro = Math.round(hz / porBin);
-      let maior = -Infinity;
-      for (let i = centro - 2; i <= centro + 2; i += 1)
-        maior = Math.max(maior, espectro[i]);
-      return maior;
+      const center = Math.round(hz / perBin);
+      let peak = -Infinity;
+      for (let i = center - 2; i <= center + 2; i += 1)
+        peak = Math.max(peak, spectrum[i]);
+      return peak;
     };
     return {
-      medir: async (voltas) => {
+      measure: async (rounds) => {
         let other = -Infinity;
-        let proprio = -Infinity;
-        for (let i = 0; i < voltas; i += 1) {
+        let own = -Infinity;
+        for (let i = 0; i < rounds; i += 1) {
           await wait(80);
-          analisador.getFloatFrequencyData(espectro);
+          analyser.getFloatFrequencyData(spectrum);
           other = Math.max(other, level(440));
-          proprio = Math.max(proprio, level(880));
+          own = Math.max(own, level(880));
         }
         return {
-          outro: Number(other.toFixed(1)),
-          proprio: Number(proprio.toFixed(1)),
+          other: Number(other.toFixed(1)),
+          own: Number(own.toFixed(1)),
         };
       },
-      fechar: () => {
-        if (contextoCompartilhado) fluxo.disconnect(analisador);
-        else return analise.close();
+      close: () => {
+        if (sharedContext) stream.disconnect(analyser);
+        else return analysis.close();
       },
     };
   };
-  const medidor = criarMedidor(state.systemAudioStream);
-  const bruto = criarMedidor(state.systemAudioRaw);
-  const referencia = criarMedidor(playback.master, contexto);
-  if (!medidor) return { erro: "no streamed audio meter" };
+  const meter = createMeter(state.systemAudioStream);
+  const raw = createMeter(state.systemAudioRaw);
+  const reference = createMeter(playback.master, audioContext);
+  if (!meter) return { error: "no streamed audio meter" };
 
   // Gives the protection time to settle. Waiting for the GATE would be too early:
   // it closes almost immediately, and the canceller is still gathering estimates —
   // measuring here would measure the gate instead of mix-minus, which is what this mode tests.
   for (let i = 0; i < 60; i += 1) {
-    if (share.audioExcludesSelf || mixMinus.relatorio?.confiavel) break;
+    if (share.audioExcludesSelf || mixMinus.report?.reliable) break;
     await wait(250);
   }
-  result.comOAppTocando = await medidor.medir(25);
-  result.brutoComOAppTocando = bruto ? await bruto.medir(25) : null;
-  result.referenciaComOAppTocando = referencia
-    ? await referencia.medir(25)
+  result.withAppPlaying = await meter.measure(25);
+  result.rawComOAppTocando = raw ? await raw.measure(25) : null;
+  result.referenceComOAppTocando = reference
+    ? await reference.measure(25)
     : null;
-  result.ganhoComOAppTocando = Number((duck.gain?.gain.value ?? 1).toFixed(3));
+  result.gainWithAppPlaying = Number((duck.gain?.gain.value ?? 1).toFixed(3));
   // Read with the sound still playing: stopped, the reference disappears and the gain drops to zero.
-  result.relatorio = mixMinus.relatorio || null;
-  result.mixMinusConfiavel = Boolean(mixMinus.relatorio?.confiavel);
+  result.report = mixMinus.report || null;
+  result.mixMinusReliable = Boolean(mixMinus.report?.reliable);
   voice.stop();
   voice.disconnect();
   volume.disconnect();
   await wait(2000);
-  result.comOAppEmSilencio = await medidor.medir(25);
-  result.ganhoEmSilencio = Number((duck.gain?.gain.value ?? 1).toFixed(3));
-  result.portaoAbertoComOAppTocando = result.ganhoComOAppTocando > 0.8;
-  result.cancelamentoEficaz = Boolean(
-    result.relatorio?.confiavel && result.relatorio.reducao_dB >= 10,
+  result.withAppSilent = await meter.measure(25);
+  result.gainSilent = Number((duck.gain?.gain.value ?? 1).toFixed(3));
+  result.gateOpenWithAppPlaying = result.gainWithAppPlaying > 0.8;
+  result.cancellationEffective = Boolean(
+    result.report?.reliable && result.report.reductionDb >= 10,
   );
-  const chamadaDb = Number(result.comOAppTocando.proprio ?? -Infinity);
-  const outroAppDb = Number(result.comOAppTocando.outro ?? -Infinity);
+  const callDb = Number(result.withAppPlaying.own ?? -Infinity);
+  const otherAppDb = Number(result.withAppPlaying.other ?? -Infinity);
   // Residual noise is evaluated by the volume and by the difference from the
   // shared audio, as in the return test between two participants.
-  result.protegido = result.exclusiveMode
-    ? chamadaDb < -40 && outroAppDb - chamadaDb > 15
-    : chamadaDb < -40 &&
-      outroAppDb - chamadaDb > 15 &&
-      (result.cancelamentoEficaz || result.ganhoComOAppTocando < 0.05);
-  await Promise.all([medidor.fechar(), bruto?.fechar(), referencia?.fechar()]);
+  result.protected = result.exclusiveMode
+    ? callDb < -40 && otherAppDb - callDb > 15
+    : callDb < -40 &&
+      otherAppDb - callDb > 15 &&
+      (result.cancellationEffective || result.gainWithAppPlaying < 0.05);
+  await Promise.all([meter.close(), raw?.close(), reference?.close()]);
 
   return result;
 })();

@@ -29,7 +29,7 @@
   if (!r.exclusiveMode) {
     for (let i = 0; i < 80; i += 1) {
       const relatorio = mixMinus.relatorio;
-      if (relatorio?.confiavel && relatorio.reducao_dB >= 10) break;
+      if (relatorio?.reliable && relatorio.reductionDb >= 10) break;
       await wait(250);
     }
   }

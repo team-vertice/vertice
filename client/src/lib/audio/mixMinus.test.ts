@@ -6,15 +6,15 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { estimateEchoPath } from "./echoEstimator";
 
 interface Report {
-  confiavel: boolean;
-  ganho: number;
-  atraso_ms: number;
-  reducao_dB: number;
+  reliable: boolean;
+  gain: number;
+  delayMs: number;
+  reductionDb: number;
 }
 
 type Message =
-  | ({ tipo: "relatorio" } & Report)
-  | { tipo: "amostras"; capturado: Float32Array; referencia: Float32Array };
+  | ({ type: "report" } & Report)
+  | { type: "samples"; captured: Float32Array; reference: Float32Array };
 
 type Processor = {
   process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean;
@@ -62,39 +62,39 @@ function noise(seed: number) {
 function simulate(
   seconds: number,
   {
-    delay_ms = 58.7,
+    delayMs = 58.7,
     gain = 0.343,
     referenceTone = false,
-  }: { delay_ms?: number; gain?: number; referenceTone?: boolean } = {},
+  }: { delayMs?: number; gain?: number; referenceTone?: boolean } = {},
 ) {
   const mix = new MixMinus();
   const reports: Report[] = [];
   // The same back and forth that protection.ts does in the app: sample for the estimator, and the
   // echo path back to the worklet.
   mix.port.postMessage = (message) => {
-    if (message.tipo === "relatorio") reports.push(message);
+    if (message.type === "report") reports.push(message);
     else {
       const path = estimateEchoPath(
-        message.capturado,
-        message.referencia,
+        message.captured,
+        message.reference,
         SAMPLE_RATE,
       );
       mix.port.onmessage?.({
         data: {
-          tipo: "caminho",
+          type: "path",
           ...(path
             ? {
-                atraso: path.delay,
-                ganho: path.gain,
-                confianca: path.confidence,
+                delay: path.delay,
+                gain: path.gain,
+                confidence: path.confidence,
               }
-            : { atraso: 0, ganho: 0, confianca: 0 }),
+            : { delay: 0, gain: 0, confidence: 0 }),
         },
       });
     }
   };
 
-  const exactDelay = (delay_ms / 1000) * SAMPLE_RATE;
+  const exactDelay = (delayMs / 1000) * SAMPLE_RATE;
   const delay = referenceTone ? exactDelay : Math.round(exactDelay);
   const total = seconds * SAMPLE_RATE;
   const voice = new Float32Array(total + Math.ceil(delay));
@@ -167,25 +167,25 @@ describe("mix-minus", () => {
   it("remains reliable during pauses, and reports echo reduction", () => {
     const { reports } = simulate(16);
     const lastReports = reports.slice(-6);
-    expect(lastReports.every((r) => r.confiavel)).toBe(true);
+    expect(lastReports.every((r) => r.reliable)).toBe(true);
     // The ruler that dispenses with the gate: with the music loud in the mix, measuring the
     // total energy gave ~0 dB even when cancelling.
-    expect(Math.min(...lastReports.map((r) => r.reducao_dB))).toBeGreaterThanOrEqual(10);
-    for (const r of lastReports) expect(r.atraso_ms).toBeCloseTo(58.7, 0);
+    expect(Math.min(...lastReports.map((r) => r.reductionDb))).toBeGreaterThanOrEqual(10);
+    for (const r of lastReports) expect(r.delayMs).toBeCloseTo(58.7, 0);
   });
 
   it("cancels loopback with the delay observed on Windows", () => {
-    const { reports, suppression_dB } = simulate(16, { delay_ms: 147 });
+    const { reports, suppression_dB } = simulate(16, { delayMs: 147 });
     const lastReports = reports.slice(-6);
     expect(suppression_dB).toBeGreaterThan(30);
-    expect(lastReports.every((r) => r.confiavel)).toBe(true);
-    expect(Math.min(...lastReports.map((r) => r.reducao_dB))).toBeGreaterThanOrEqual(10);
-    for (const r of lastReports) expect(r.atraso_ms).toBeCloseTo(147, 0);
+    expect(lastReports.every((r) => r.reliable)).toBe(true);
+    expect(Math.min(...lastReports.map((r) => r.reductionDb))).toBeGreaterThanOrEqual(10);
+    for (const r of lastReports) expect(r.delayMs).toBeCloseTo(147, 0);
   });
 
   it("cancels a continuous call tone without amplifying it", () => {
     const result = simulate(8, {
-      delay_ms: 0.7,
+      delayMs: 0.7,
       gain: 0.08,
       referenceTone: true,
     });

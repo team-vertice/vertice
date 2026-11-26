@@ -15,227 +15,227 @@
 // relearn every sentence, and meanwhile the gate closed the transmission.
 
 // Below this, the reference is silence: nothing to estimate or measure.
-const POTENCIA_MINIMA = 1e-6;
+const MIN_POWER = 1e-6;
 // GCC-PHAT peak over the rest of the correlation to count as echo.
-const CONFIANCA_MINIMA = 6;
+const MIN_CONFIDENCE = 6;
 
 class MixMinus extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.taxa = sampleRate;
+    this.rate = sampleRate;
 
     // Rings aligned in time: same position = same instant.
-    this.tamanho = 2 ** Math.ceil(Math.log2(this.taxa * 1.5));
-    this.mascara = this.tamanho - 1;
-    this.capturado = new Float32Array(this.tamanho);
-    this.referencia = new Float32Array(this.tamanho);
-    this.capturadoEsq = new Float32Array(this.tamanho);
-    this.capturadoDir = new Float32Array(this.tamanho);
-    this.referenciaEsq = new Float32Array(this.tamanho);
-    this.referenciaDir = new Float32Array(this.tamanho);
-    this.escrita = 0;
-    this.amostrasVistas = 0;
+    this.size = 2 ** Math.ceil(Math.log2(this.rate * 1.5));
+    this.mask = this.size - 1;
+    this.captured = new Float32Array(this.size);
+    this.reference = new Float32Array(this.size);
+    this.capturedL = new Float32Array(this.size);
+    this.capturedR = new Float32Array(this.size);
+    this.referenceL = new Float32Array(this.size);
+    this.referenceR = new Float32Array(this.size);
+    this.writeIndex = 0;
+    this.samplesSeen = 0;
     // The chunk that goes to the estimator: a little over one second.
-    this.tamanhoDaAmostra = this.tamanho / 2;
+    this.sampleSize = this.size / 2;
 
-    this.atraso = 0;
-    this.ganho = 0;
-    this.atrasoAlvo = 0;
-    this.ganhoAlvo = 0;
-    this.travado = false;
-    this.estimativasBoas = 0;
-    this.aguardando = false;
-    this.blocosAtePedir = Math.round(this.taxa / 128 / 2);
-    this.potenciaRefRecente = 0;
-    this.blocosDaPotencia = 0;
+    this.delay = 0;
+    this.gain = 0;
+    this.targetDelay = 0;
+    this.targetGain = 0;
+    this.locked = false;
+    this.goodEstimates = 0;
+    this.waiting = false;
+    this.blocksUntilRequest = Math.round(this.rate / 128 / 2);
+    this.recentRefPower = 0;
+    this.powerBlocks = 0;
 
-    this.zerarMedida();
-    this.reducao = 0;
+    this.resetMeasurement();
+    this.reduction = 0;
 
     this.port.onmessage = ({ data }) => {
-      if (data?.tipo === "caminho") this.receberCaminho(data);
+      if (data?.type === "path") this.receivePath(data);
     };
   }
 
-  zerarMedida() {
+  resetMeasurement() {
     // Projections onto the aligned reference, at the delay in use: they say how much of the echo
     // came in and how much remains, without the music entering the count.
-    this.somaCR = 0;
-    this.somaER = 0;
-    this.somaRR = 0;
-    this.blocosDeMedida = 0;
+    this.sumCR = 0;
+    this.sumER = 0;
+    this.sumRR = 0;
+    this.measurementBlocks = 0;
   }
 
-  emAnel(buffer, atras) {
-    return buffer[(this.escrita - atras) & this.mascara];
+  fromRing(buffer, offset) {
+    return buffer[(this.writeIndex - offset) & this.mask];
   }
 
-  emAnelFracionario(buffer, atras) {
-    const inteiro = Math.floor(atras);
-    const fracao = atras - inteiro;
-    const amostra = this.emAnel(buffer, inteiro);
-    return amostra * (1 - fracao) + this.emAnel(buffer, inteiro + 1) * fracao;
+  fromRingFractional(buffer, offset) {
+    const whole = Math.floor(offset);
+    const fraction = offset - whole;
+    const sample = this.fromRing(buffer, whole);
+    return sample * (1 - fraction) + this.fromRing(buffer, whole + 1) * fraction;
   }
 
-  receberCaminho({ atraso, ganho, confianca }) {
-    this.aguardando = false;
+  receivePath({ delay, gain, confidence }) {
+    this.waiting = false;
     const good =
-      confianca >= CONFIANCA_MINIMA && ganho > 0.02 && ganho < 4 && atraso >= 0;
+      confidence >= MIN_CONFIDENCE && gain > 0.02 && gain < 4 && delay >= 0;
     if (good) {
       // Changing delay with high gain clicks: the process lowers the gain,
       // switches, and raises it again (see `process`).
       // Same delay as before is confirmation: the gain enters the average, because
       // a single sample carries the error of the mixed music; overwriting made the
       // gain jump and the echo leak.
-      const confirmacao = this.travado && Math.abs(atraso - this.atrasoAlvo) < 1;
-      this.ganhoAlvo = confirmacao ? 0.8 * this.ganhoAlvo + 0.2 * ganho : ganho;
-      this.atrasoAlvo = confirmacao
-        ? 0.8 * this.atrasoAlvo + 0.2 * atraso
-        : atraso;
-      this.travado = true;
-      this.estimativasBoas = Math.min(this.estimativasBoas + 1, 8);
+      const confirmation = this.locked && Math.abs(delay - this.targetDelay) < 1;
+      this.targetGain = confirmation ? 0.8 * this.targetGain + 0.2 * gain : gain;
+      this.targetDelay = confirmation
+        ? 0.8 * this.targetDelay + 0.2 * delay
+        : delay;
+      this.locked = true;
+      this.goodEstimates = Math.min(this.goodEstimates + 1, 8);
     } else {
-      this.estimativasBoas = Math.max(this.estimativasBoas - 1, 0);
-      if (this.estimativasBoas === 0) {
-        this.travado = false;
-        this.ganhoAlvo = 0;
+      this.goodEstimates = Math.max(this.goodEstimates - 1, 0);
+      if (this.goodEstimates === 0) {
+        this.locked = false;
+        this.targetGain = 0;
       }
     }
   }
 
-  pedirCaminho() {
-    const n = this.tamanhoDaAmostra;
-    const capturado = new Float32Array(n);
-    const referencia = new Float32Array(n);
+  requestPath() {
+    const n = this.sampleSize;
+    const captured = new Float32Array(n);
+    const reference = new Float32Array(n);
     for (let i = 0; i < n; i += 1) {
-      capturado[i] = this.emAnel(this.capturado, n - i);
-      referencia[i] = this.emAnel(this.referencia, n - i);
+      captured[i] = this.fromRing(this.captured, n - i);
+      reference[i] = this.fromRing(this.reference, n - i);
     }
-    this.aguardando = true;
-    this.port.postMessage({ tipo: "amostras", capturado, referencia }, [
-      capturado.buffer,
-      referencia.buffer,
+    this.waiting = true;
+    this.port.postMessage({ type: "samples", captured, reference }, [
+      captured.buffer,
+      reference.buffer,
     ]);
   }
 
-  process(entradas, saidas) {
+  process(inputs, outputs) {
     // One input, with four channels: captured L/R and reference L/R.
     // Two separate inputs did not manage to deliver the reference.
-    const canais = entradas[0] || [];
-    const capturadoE = canais[0];
-    const capturadoD = canais[1] || canais[0];
-    const referenciaE = canais[2];
-    const referenciaD = canais[3] || canais[2];
-    const saidaE = saidas[0]?.[0];
-    const saidaD = saidas[0]?.[1] || saidas[0]?.[0];
-    if (!saidaE) return true;
-    const quadros = saidaE.length;
+    const channels = inputs[0] || [];
+    const capturedLeft = channels[0];
+    const capturedRight = channels[1] || channels[0];
+    const referenceLeft = channels[2];
+    const referenceRight = channels[3] || channels[2];
+    const outputLeft = outputs[0]?.[0];
+    const outputRight = outputs[0]?.[1] || outputs[0]?.[0];
+    if (!outputLeft) return true;
+    const frames = outputLeft.length;
 
-    let potenciaDoBloco = 0;
-    for (let i = 0; i < quadros; i += 1) {
+    let blockPower = 0;
+    for (let i = 0; i < frames; i += 1) {
       // The estimate works with the sum of the channels; subtraction is per channel.
-      const cE = capturadoE ? capturadoE[i] : 0;
-      const cD = capturadoD ? capturadoD[i] : 0;
-      const rE = referenciaE ? referenciaE[i] : 0;
-      const rD = referenciaD ? referenciaD[i] : 0;
-      this.capturadoEsq[this.escrita] = cE;
-      this.capturadoDir[this.escrita] = cD;
-      this.referenciaEsq[this.escrita] = rE;
-      this.referenciaDir[this.escrita] = rD;
-      this.capturado[this.escrita] = (cE + cD) / 2;
+      const cE = capturedLeft ? capturedLeft[i] : 0;
+      const cD = capturedRight ? capturedRight[i] : 0;
+      const rE = referenceLeft ? referenceLeft[i] : 0;
+      const rD = referenceRight ? referenceRight[i] : 0;
+      this.capturedL[this.writeIndex] = cE;
+      this.capturedR[this.writeIndex] = cD;
+      this.referenceL[this.writeIndex] = rE;
+      this.referenceR[this.writeIndex] = rD;
+      this.captured[this.writeIndex] = (cE + cD) / 2;
       const r = (rE + rD) / 2;
-      this.referencia[this.escrita] = r;
-      potenciaDoBloco += r * r;
-      this.escrita = (this.escrita + 1) & this.mascara;
+      this.reference[this.writeIndex] = r;
+      blockPower += r * r;
+      this.writeIndex = (this.writeIndex + 1) & this.mask;
     }
-    this.amostrasVistas += quadros;
-    this.potenciaRefRecente += potenciaDoBloco / quadros;
-    this.blocosDaPotencia += 1;
+    this.samplesSeen += frames;
+    this.recentRefPower += blockPower / frames;
+    this.powerBlocks += 1;
 
     // Ask for the path only when our sound is playing: in silence there is no echo
     // to find, and the current path stays valid. Once locked, checking every
     // now and then is enough.
-    this.blocosAtePedir -= 1;
-    if (this.blocosAtePedir <= 0) {
-      const potencia = this.potenciaRefRecente / Math.max(1, this.blocosDaPotencia);
+    this.blocksUntilRequest -= 1;
+    if (this.blocksUntilRequest <= 0) {
+      const power = this.recentRefPower / Math.max(1, this.powerBlocks);
       if (
-        !this.aguardando &&
-        potencia > POTENCIA_MINIMA &&
-        this.amostrasVistas >= this.tamanhoDaAmostra
+        !this.waiting &&
+        power > MIN_POWER &&
+        this.samplesSeen >= this.sampleSize
       )
-        this.pedirCaminho();
-      const intervalo_s = this.travado && this.estimativasBoas >= 3 ? 2 : 0.5;
-      this.blocosAtePedir = Math.round((this.taxa * intervalo_s) / quadros);
-      this.potenciaRefRecente = 0;
-      this.blocosDaPotencia = 0;
+        this.requestPath();
+      const intervalS = this.locked && this.goodEstimates >= 3 ? 2 : 0.5;
+      this.blocksUntilRequest = Math.round((this.rate * intervalS) / frames);
+      this.recentRefPower = 0;
+      this.powerBlocks = 0;
     }
 
     // Only change delay with low gain, otherwise the jump clicks.
-    if (Math.abs(this.atraso - this.atrasoAlvo) < 0.5)
-      this.atraso = this.atrasoAlvo;
-    if (this.atraso !== this.atrasoAlvo) {
-      if (this.ganho < 0.01) this.atraso = this.atrasoAlvo;
-      else this.ganho = Math.max(0, this.ganho - 0.05);
+    if (Math.abs(this.delay - this.targetDelay) < 0.5)
+      this.delay = this.targetDelay;
+    if (this.delay !== this.targetDelay) {
+      if (this.gain < 0.01) this.delay = this.targetDelay;
+      else this.gain = Math.max(0, this.gain - 0.05);
     } else {
-      const passo = 0.03;
-      this.ganho += Math.max(-passo, Math.min(passo, this.ganhoAlvo - this.ganho));
+      const step = 0.03;
+      this.gain += Math.max(-step, Math.min(step, this.targetGain - this.gain));
     }
 
-    for (let i = 0; i < quadros; i += 1) {
+    for (let i = 0; i < frames; i += 1) {
       // Frame i is "frames - i" samples behind the write position.
-      const atras = quadros - i;
-      const cE = this.emAnel(this.capturadoEsq, atras);
-      const cD = this.emAnel(this.capturadoDir, atras);
-      const rE = this.emAnelFracionario(
-        this.referenciaEsq,
-        atras + this.atraso,
+      const offset = frames - i;
+      const cE = this.fromRing(this.capturedL, offset);
+      const cD = this.fromRing(this.capturedR, offset);
+      const rE = this.fromRingFractional(
+        this.referenceL,
+        offset + this.delay,
       );
-      const rD = this.emAnelFracionario(
-        this.referenciaDir,
-        atras + this.atraso,
+      const rD = this.fromRingFractional(
+        this.referenceR,
+        offset + this.delay,
       );
-      const limpoE = cE - this.ganho * rE;
-      const limpoD = cD - this.ganho * rD;
-      saidaE[i] = limpoE;
-      if (saidaD !== saidaE) saidaD[i] = limpoD;
+      const cleanLeft = cE - this.gain * rE;
+      const cleanRight = cD - this.gain * rD;
+      outputLeft[i] = cleanLeft;
+      if (outputRight !== outputLeft) outputRight[i] = cleanRight;
 
       const c = (cE + cD) / 2;
       const r = (rE + rD) / 2;
-      this.somaCR += c * r;
-      this.somaER += ((limpoE + limpoD) / 2) * r;
-      this.somaRR += r * r;
+      this.sumCR += c * r;
+      this.sumER += ((cleanLeft + cleanRight) / 2) * r;
+      this.sumRR += r * r;
     }
 
-    this.blocosDeMedida += 1;
-    if (this.blocosDeMedida >= Math.round(this.taxa / quadros)) {
-      const comReferencia = this.somaRR / this.taxa > POTENCIA_MINIMA;
-      if (comReferencia) {
+    this.measurementBlocks += 1;
+    if (this.measurementBlocks >= Math.round(this.rate / frames)) {
+      const hasReference = this.sumRR / this.rate > MIN_POWER;
+      if (hasReference) {
         // How much of the echo went away: projection of the capture onto the reference versus the
         // projection of what came out. Without a reference in the second, the last one holds.
-        const joined = this.somaCR * this.somaCR;
-        const sobrou = this.somaER * this.somaER;
-        this.reducao =
+        const joined = this.sumCR * this.sumCR;
+        const remaining = this.sumER * this.sumER;
+        this.reduction =
           joined > 1e-18
-            ? Math.min(60, 10 * Math.log10(joined / Math.max(sobrou, 1e-30)))
+            ? Math.min(60, 10 * Math.log10(joined / Math.max(remaining, 1e-30)))
             : 0;
         // Refine the gain with the whole second, at the already locked delay: the
         // main-thread estimate comes from a single sample.
-        if (this.travado && this.atraso === this.atrasoAlvo) {
-          const ganhoMedido = this.somaCR / this.somaRR;
-          if (ganhoMedido > 0.02 && ganhoMedido < 4)
-            this.ganhoAlvo = 0.9 * this.ganhoAlvo + 0.1 * ganhoMedido;
+        if (this.locked && this.delay === this.targetDelay) {
+          const measuredGain = this.sumCR / this.sumRR;
+          if (measuredGain > 0.02 && measuredGain < 4)
+            this.targetGain = 0.9 * this.targetGain + 0.1 * measuredGain;
         }
       }
       this.port.postMessage({
-        tipo: "relatorio",
+        type: "report",
         // "Reliable" = the echo path has been confirmed several times. It is the
         // signal that the gate can stay open and the music continue.
-        confiavel: this.travado && this.estimativasBoas >= 2 && this.ganho > 0.02,
-        reducao_dB: Number(this.reducao.toFixed(1)),
-        ganho: Number(this.ganho.toFixed(3)),
-        atraso_ms: Number(((this.atraso / this.taxa) * 1000).toFixed(1)),
+        reliable: this.locked && this.goodEstimates >= 2 && this.gain > 0.02,
+        reductionDb: Number(this.reduction.toFixed(1)),
+        gain: Number(this.gain.toFixed(3)),
+        delayMs: Number(((this.delay / this.rate) * 1000).toFixed(1)),
       });
-      this.zerarMedida();
+      this.resetMeasurement();
     }
     return true;
   }

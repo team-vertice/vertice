@@ -163,7 +163,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
       setDiagnostic(
         cancellationActive
           ? t("audio.panel.mixMinusActive", {
-              estado: canceller?.confiavel
+              estado: canceller?.reliable
                 ? t("audio.panel.cancelling")
                 : t("audio.panel.estimating"),
             })
@@ -227,7 +227,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
           <label className="panel-slider">
             <span>
               {t("audio.panel.gain")}{" "}
-              <b data-testid="valor-ganho">
+              <b data-testid="valor-gain">
                 {Math.round(audio.microphoneGain * 100)}%
               </b>
             </span>
@@ -237,7 +237,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
               max={200}
               step={5}
               value={Math.round(audio.microphoneGain * 100)}
-              data-testid="ganho-do-microfone"
+              data-testid="gain-do-microfone"
               onChange={(event) =>
                 adjustMicrophoneGain(Number(event.target.value) / 100)
               }
@@ -323,7 +323,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
               <input
                 type="checkbox"
                 checked={audio.microphonePreferences.autoGainControl}
-                data-testid="ganho-automatico"
+                data-testid="gain-automatico"
                 onChange={(event) =>
                   void changeMicrophonePreferences({
                     autoGainControl: event.target.checked,

@@ -14,10 +14,10 @@ import { estimateEchoPath } from "./echoEstimator";
 import { getContext, getMaster } from "./graph";
 
 export interface CancellerReport {
-  confiavel: boolean;
-  ganho: number;
-  atraso_ms: number;
-  reducao_dB: number;
+  reliable: boolean;
+  gain: number;
+  delayMs: number;
+  reductionDb: number;
 }
 
 interface State {
@@ -114,21 +114,21 @@ export async function startCancellation(
     node.port.onmessage = ({ data }) => {
       // The worklet asks to search for the echo path (FFTs too large for the
       // audio thread) and receives the response through the same port.
-      if (data?.tipo === "amostras") {
+      if (data?.type === "samples") {
         const path = estimateEchoPath(
-          data.capturado,
-          data.referencia,
+          data.captured,
+          data.reference,
           context.sampleRate,
         );
         node.port.postMessage({
-          tipo: "caminho",
+          type: "path",
           ...(path
             ? {
-                atraso: path.delay,
-                ganho: path.gain,
-                confianca: path.confidence,
+                delay: path.delay,
+                gain: path.gain,
+                confidence: path.confidence,
               }
-            : { atraso: 0, ganho: 0, confianca: 0 }),
+            : { delay: 0, gain: 0, confidence: 0 }),
         });
         return;
       }
@@ -192,13 +192,13 @@ function updateGate(): void {
   //
   // "reliable" just says that the estimator accepted a gain multiple times
   // in a row — not that it took anything away. Trusting it left the
-  // gate open with reducao_dB = 0, that is, without any cancellation, and the
+  // gate open with reductionDb = 0, that is, without any cancellation, and the
   // return came back. What proves that the sound itself came out of the signal is the energy that
   // entered against the one that left.
   const cancellingWell =
     state.active &&
-    Boolean(state.report?.confiavel) &&
-    (state.report?.reducao_dB ?? 0) >= AUDIO.reductionThatSkipsGate;
+    Boolean(state.report?.reliable) &&
+    (state.report?.reductionDb ?? 0) >= AUDIO.reductionThatSkipsGate;
   const target = acting && !cancellingWell ? 0 : 1;
   state.gain.gain.setTargetAtTime(
     target,
