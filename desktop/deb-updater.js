@@ -27,13 +27,13 @@ export function compareVersions(a, b) {
  * and the first .deb entry (url + sha512), so a small parser avoids another
  * dependency.
  */
-function packageFromFeed(texto) {
-  const versao = /^version:\s*"([^"]+)"/m.exec(String(texto ?? ""))?.[1];
+function packageFromFeed(text) {
+  const version = /^version:\s*"([^"]+)"/m.exec(String(text ?? ""))?.[1];
   const deb = /-\s*url:\s*"([^"]+\.deb)"\s*\n\s*sha512:\s*"([^"]+)"/i.exec(
-    String(texto ?? ""),
+    String(text ?? ""),
   );
-  if (!versao || !deb) return null;
-  return { versao, url: deb[1], sha512: deb[2] };
+  if (!version || !deb) return null;
+  return { version, url: deb[1], sha512: deb[2] };
 }
 
 /**
@@ -106,16 +106,16 @@ export function createDebUpdater({
           motivo: "sem-feed",
           erro: undefined,
         });
-      if (compareVersions(pkg.versao, app.getVersion()) <= 0)
+      if (compareVersions(pkg.version, app.getVersion()) <= 0)
         return publish({
           estado: "atualizada",
-          versao: pkg.versao,
+          versao: pkg.version,
           erro: undefined,
         });
 
       publish({
         estado: "disponivel",
-        versao: pkg.versao,
+        versao: pkg.version,
         percentual: 0,
         motivo: "deb",
         erro: undefined,
@@ -133,12 +133,12 @@ export function createDebUpdater({
       await mkdir(tempDir, { recursive: true });
       file = join(
         tempDir,
-        `vertice-${pkg.versao}-${Date.now()}.deb`,
+        `vertice-${pkg.version}-${Date.now()}.deb`,
       );
       await writeFile(file, bytes);
       publish({
         estado: "pronta",
-        versao: pkg.versao,
+        versao: pkg.version,
         percentual: 100,
         motivo: "deb",
         erro: undefined,
