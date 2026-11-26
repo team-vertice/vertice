@@ -27,7 +27,7 @@ import { StageWindow } from "@/features/call/StageWindow";
 import { TopBar } from "@/features/call/Top";
 import { Sidebar } from "@/features/rooms/Sidebar";
 import { CreateRoomModal } from "@/features/rooms/CreateRoomModal";
-import { PermissoesDaSalaModal } from "@/features/rooms/RoomPermissionsModal";
+import { RoomPermissionsModal } from "@/features/rooms/RoomPermissionsModal";
 import { RoomPasswordModal } from "@/features/rooms/RoomPasswordModal";
 import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
 import { AppNotice } from "@/features/downloads/AppNotice";
@@ -591,10 +591,10 @@ export function App() {
         open={criandoSala}
         onClose={() => setCriandoSala(false)}
       />
-      <PermissoesDaSalaModal
+      <RoomPermissionsModal
         code={salaEmPermissoes}
-        grupo={grupoEmPermissoes}
-        aoFechar={() => {
+        group={grupoEmPermissoes}
+        onClose={() => {
           setSalaEmPermissoes(null);
           setGrupoEmPermissoes(null);
         }}
