@@ -228,7 +228,7 @@ export function createVpnAgent({
       }
       const pkexec = ["/usr/bin/pkexec", "/bin/pkexec"].find((path) => existsSync(path));
       if (!pkexec) {
-        log("pkexec não encontrado; instale o helper com sudo install-helper.sh");
+        log("pkexec not found; install the helper with sudo install-helper.sh");
         return Promise.resolve(false);
       }
       // The AppImage is a FUSE mount visible only to the logged-in user. Root
@@ -241,14 +241,14 @@ export function createVpnAgent({
         const prepaired = copyInstallerToTmp(script);
         staged = prepaired.dir;
         scriptToRun = prepaired.script;
-        log(`instalador copiado para ${staged} (pkexec não consegue ler o AppImage)`);
+        log(`installer copied to ${staged} (pkexec cannot read the AppImage)`);
       } catch (error) {
         log(
-          `não foi possível copiar o instalador para /tmp: ${error.message}; tentando direto`,
+          `could not copy the installer to /tmp: ${error.message}; trying directly`,
         );
         scriptToRun = script;
       }
-      log(`reparando o helper com ${scriptToRun} (vai pedir autorização)`);
+      log(`repairing the helper with ${scriptToRun} (it will ask for authorization)`);
       return new Promise((resolve) => {
         execFile(pkexec, ["bash", scriptToRun], { timeout: 120000 }, (error) => {
           if (error) log(`install-helper failed: ${error.message}`);
@@ -278,7 +278,7 @@ export function createVpnAgent({
       "v1.0",
       "powershell.exe",
     );
-    log(`reparando o helper com ${script} (vai pedir administrador)`);
+    log(`repairing the helper with ${script} (it will ask for administrator)`);
     return new Promise((resolve) => {
       // The script elevates itself and exits; wait for the loopback port.
       execFile(
@@ -323,8 +323,8 @@ export function createVpnAgent({
       if (agentConfig.subnet) args.push(`--subnet=${agentConfig.subnet}`);
 
       // Never log the room secret: only the executable and identity location.
-      log(`iniciando ${path} (identidade ${identityPath})`);
-      const minhaGeracao = ++generation;
+      log(`starting ${path} (identity ${identityPath})`);
+      const myGeneration = ++generation;
       const proc = spawn(path, args, {
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
@@ -341,7 +341,7 @@ export function createVpnAgent({
       const finish = (error) => {
         if (settled) return;
         settled = true;
-        if (minhaGeracao === generation) starting = null;
+        if (myGeneration === generation) starting = null;
         if (error) reject(error);
       };
 
@@ -377,11 +377,11 @@ export function createVpnAgent({
           message.type === "error"
         ) {
           log(
-            `evento ${message.type}` +
+            `event ${message.type}` +
               (message.room ? ` room=${message.room}` : "") +
-              (message.phase ? ` fase=${message.phase}` : "") +
+              (message.phase ? ` phase=${message.phase}` : "") +
               (message.relay === undefined ? "" : ` relay=${message.relay}`) +
-              (message.message ? ` erro=${message.message}` : ""),
+              (message.message ? ` error=${message.message}` : ""),
           );
           // `request("connect")` already resolved; helper/TAP failures only
           // appear here. Repair once and retry, so a fresh Windows install
@@ -412,13 +412,13 @@ export function createVpnAgent({
       });
 
       proc.on("error", (error) => {
-        log(`falha ao iniciar: ${error.message}`);
+        log(`failed to start: ${error.message}`);
         finish(error);
         emit({ type: "error", phase: "error", message: error.message });
       });
 
       proc.on("exit", (code) => {
-        log(`encerrou com código ${code ?? "?"}`);
+        log(`exited with code ${code ?? "?"}`);
         const isCurrent = child === proc;
         if (isCurrent) {
           child = null;
@@ -427,12 +427,12 @@ export function createVpnAgent({
         // Only reject requests belonging to this process; a request issued to
         // the replacement must survive the old process exiting.
         for (const [id, waiter] of pending) {
-          if (waiter.generation !== minhaGeracao) continue;
+          if (waiter.generation !== myGeneration) continue;
           pending.delete(id);
-          waiter.reject(new Error("o componente VPN encerrou"));
+          waiter.reject(new Error("the VPN component stopped"));
         }
-        if (minhaGeracao === generation) starting = null;
-        if (!settled) finish(new Error("o componente VPN encerrou ao iniciar"));
+        if (myGeneration === generation) starting = null;
+        if (!settled) finish(new Error("the VPN component stopped while starting"));
         if (isCurrent)
           emit({
             type: "status",
