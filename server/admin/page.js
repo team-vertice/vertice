@@ -1615,12 +1615,12 @@ export const PAGE = `<!doctype html>
     parts.status.textContent = statusOf(item);
     parts.status.className = "queue-status" + (item.status === "enviado" ? " ok" : item.status === "erro" ? " erro" : "");
     parts.status.title = item.status === "erro" ? (item.erro || "") : "";
-    parts.progresso.hidden = item.status !== "enviando";
-    parts.progresso.value = item.percentual || 0;
+    parts.progress.hidden = item.status !== "enviando";
+    parts.progress.value = item.percentual || 0;
     const blocked = sending || item.status === "enviado";
     parts.sistema.disabled = blocked;
     parts.rotulo.disabled = blocked;
-    parts.remover.disabled = sending;
+    parts.removeButton.disabled = sending;
   };
 
   const updateButtons = () => {

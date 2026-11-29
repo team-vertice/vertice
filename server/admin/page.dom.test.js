@@ -63,6 +63,22 @@ test("the admin page script initialises and switches every tab", async () => {
     false,
   );
   dom.window.document.getElementById("theme-editor-close").click();
+
+  const fileInput = dom.window.document.getElementById("f-file");
+  const file = new dom.window.File(["smoke"], "smoke.deb", {
+    type: "application/octet-stream",
+  });
+  Object.defineProperty(fileInput, "files", {
+    configurable: true,
+    value: [file],
+  });
+  fileInput.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(
+    dom.window.document.querySelectorAll("#queue .queue-item").length,
+    1,
+  );
+
   assert.equal(errors.length, 0, errors.map(String).join("\n"));
   dom.window.close();
 });
