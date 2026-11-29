@@ -15,7 +15,7 @@ import { ThemeError } from "../themes/store.js";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 // Visible on every response, including 401: lets an operator check whether the
 // container was actually recreated after an update.
-const ADMIN_BUILD = "2026-11-25-live1";
+const ADMIN_BUILD = "2026-11-29-admin1";
 const digest = (text) => createHash("sha256").update(String(text)).digest();
 const equal = (a, b) => timingSafeEqual(digest(a), digest(b));
 

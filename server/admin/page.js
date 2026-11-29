@@ -121,7 +121,7 @@ export const PAGE = `<!doctype html>
   @media (max-width: 760px) { .theme-editor__body { grid-template-columns:1fr; } .theme-editor__preview-col { position:static; } .theme-sound { grid-template-columns:1fr 1fr; } .theme-sound__value { grid-column:1 / -1; } }
 </style>
 </head>
-<body data-admin-build="2026-11-25-live1">
+<body data-admin-build="2026-11-29-admin1">
 <header>
   <h1><span>Vértice</span> · <span data-i18n="brand">painel</span></h1>
   <nav>

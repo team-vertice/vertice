@@ -109,7 +109,7 @@ describe("admin panel", () => {
     const { base, request } = await start();
     const without = await fetch(base + "/");
     assert.equal(without.status, 401);
-    assert.equal(without.headers.get("x-vertice-admin-build"), "2026-11-25-live1");
+    assert.equal(without.headers.get("x-vertice-admin-build"), "2026-11-29-admin1");
     assert.match(without.headers.get("www-authenticate"), /Basic/);
     const errada = await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:outra").toString("base64") } });
     assert.equal(errada.status, 401);
