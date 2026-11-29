@@ -98,6 +98,24 @@ describe("who can see the channel", () => {
     assert.equal(porNome.visita.guest, true);
   });
 
+  it("translates the server-wide list to the same contract as the room", async () => {
+    owner.falar({ type: "server:people" });
+    const list = await owner.esperar(
+      (m) => m.type === "room:people" && m.code === "",
+    );
+    const dono = list.people.find((p) => p.userName === "dono");
+    assert.ok(dono, "the owner is in the server-wide list");
+    assert.equal(dono.displayName, "dono");
+    assert.equal(dono.usuario, undefined);
+    assert.equal(dono.exibicao, undefined);
+    assert.equal(dono.owner, true);
+    assert.equal(dono.role.name, "Dono");
+    assert.equal(
+      list.people.find((p) => p.userName === "visita")?.guest,
+      true,
+    );
+  });
+
   it("the status chosen by an account arrives in the people list", async () => {
     marina.falar({ type: "status", status: "invisible" });
     const atualizada = await owner.esperar(

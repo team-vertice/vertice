@@ -1998,11 +1998,13 @@ async function serverPeople() {
   const visibleOnline = (person) =>
     person.online && wireStatus(person.status) !== "invisible";
   const visibleName = (person) => person.exibicao ?? person.usuario;
-  return people.sort(
-    (a, b) =>
-      Number(visibleOnline(b)) - Number(visibleOnline(a)) ||
-      visibleName(a).localeCompare(visibleName(b), "pt-BR"),
-  );
+  return people
+    .sort(
+      (a, b) =>
+        Number(visibleOnline(b)) - Number(visibleOnline(a)) ||
+        visibleName(a).localeCompare(visibleName(b), "pt-BR"),
+    )
+    .map(publicPerson);
 }
 
 /** Domain person → the canonical English person the client sees. */
