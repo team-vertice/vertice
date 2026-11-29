@@ -282,6 +282,24 @@ try {
   );
   legacy.close();
 
+  // The pre-2.10 desktop pre-check connects without the `wire` query and reads
+  // the Portuguese aliases before the renderer asks for the legacy wire.
+  const legacyPrecheck = client(url);
+  await new Promise((resolve) => legacyPrecheck.socket.once("open", resolve));
+  const precheckHello = await legacyPrecheck.expect("vertice");
+  check(
+    "the legacy desktop pre-check can read the protocol aliases",
+    precheckHello?.protocolo === 1 && typeof precheckHello?.versao === "string",
+  );
+  legacyPrecheck.send({ type: "cliente", protocolo: 1, versao: "2.9.2" });
+  const precheckSession = await legacyPrecheck.expect("session");
+  const precheckRefusal = await legacyPrecheck.expect("incompatible", 300);
+  check(
+    "the legacy pre-check introduction is accepted too",
+    Boolean(precheckSession) && precheckRefusal === null,
+  );
+  legacyPrecheck.close();
+
   const fromFuture = client(url);
   await new Promise((resolve) => fromFuture.socket.once("open", resolve));
   fromFuture.send({ type: "client", protocol: 99, version: "9.9.9" });

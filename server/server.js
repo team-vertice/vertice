@@ -3913,9 +3913,11 @@ async function handleConnection(socket, request) {
     protocol: socket.legacyWire ? 1 : PROTOCOL,
     version: VERSION,
     minimumVersion: MIN_CLIENT_VERSION,
-    ...(socket.legacyWire
-      ? { wire: "en", protocolo: 1, versao: VERSION }
-      : {}),
+    // The pre-2.10 desktop checks `protocolo`/`versao` even before it has
+    // identified itself. New clients ignore the aliases.
+    protocolo: 1,
+    versao: VERSION,
+    ...(socket.legacyWire ? { wire: "en" } : {}),
   });
 
   socket.on("message", async (raw) => {
@@ -3926,9 +3928,15 @@ async function handleConnection(socket, request) {
     } catch {
       return send(socket, { type: "error", message: "Mensagem inválida." });
     }
-    if (socket.legacyWire && message.type === "cliente") {
+    if (
+      message.type === "cliente" ||
+      message.protocolo !== undefined ||
+      message.versao !== undefined
+    ) {
       // The pre-2.10 client uses the English wire but still spells the
-      // introduction in Portuguese. Normalise only this legacy alias.
+      // introduction in Portuguese. The desktop pre-check also sends it
+      // before the query marker exists, so recognise it on any connection.
+      socket.legacyWire = true;
       message.type = "client";
       if (message.protocolo !== undefined) message.protocol = message.protocolo;
       if (message.versao !== undefined) message.version = message.versao;
