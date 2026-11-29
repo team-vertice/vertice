@@ -69,13 +69,20 @@ export async function deleteAccountTheme(id: string): Promise<void> {
   await json(response);
 }
 
+export interface UploadedAccountAsset {
+  id: string;
+  url: string;
+  mime: string;
+  size: number;
+}
+
 export async function uploadAccountAsset(
   themeId: string,
   kind: "background" | "sound",
   slot: string | null,
   blob: Blob,
   mime: string,
-): Promise<void> {
+): Promise<UploadedAccountAsset> {
   const query = new URLSearchParams({ kind });
   if (slot) query.set("slot", slot);
   const response = await fetch(
@@ -86,7 +93,10 @@ export async function uploadAccountAsset(
       body: blob,
     },
   );
-  await json(response);
+  const body = await json<{ asset?: UploadedAccountAsset }>(response);
+  if (!body.asset?.url)
+    throw new Error("The server did not return the uploaded file.");
+  return body.asset;
 }
 
 export async function downloadAccountAsset(url: string): Promise<Blob> {

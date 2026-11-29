@@ -404,6 +404,93 @@ describe("theme store", () => {
     vi.unstubAllGlobals();
   });
 
+  it("keeps the wallpaper and sounds when moving a theme to the account", async () => {
+    session.token = "token";
+    useCall.setState({ profile: { id: "user-a" } as never });
+    await useTheme.getState().setOwner("user-a");
+    const theme = await useTheme.getState().saveTheme(
+      { ...baseDraft, backgroundKind: "media", name: "Wallpaper" },
+      {
+        background: new File([new Uint8Array([1, 2, 3, 4])], "wall.png", {
+          type: "image/png",
+        }),
+        sounds: {
+          join: new File([new Uint8Array([5, 6, 7])], "join.mp3", {
+            type: "audio/mpeg",
+          }),
+        },
+      },
+    );
+    const remote = {
+      id: "remote-wall",
+      name: "Wallpaper",
+      origin: "account",
+      // The create response names the media type but not the uploaded file.
+      background: { kind: "media" as const, mime: "image/png" },
+      overlay: 20,
+      blur: 2,
+      fit: "cover" as const,
+      position: "center",
+      palette: DEFAULT_PALETTE,
+      soundOverrides: {},
+      sync: { state: "synced" as const, remoteId: "remote-wall", version: 1 },
+    };
+    const assetUploads: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        const parsed = new URL(url);
+        if (parsed.pathname.endsWith("/asset")) {
+          assetUploads.push(parsed.search);
+          const kind = parsed.searchParams.get("kind");
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              asset: {
+                id: `asset-${kind}`,
+                url: `${parsed.origin}${parsed.pathname}/asset-${kind}`,
+                mime: kind === "background" ? "image/png" : "audio/mpeg",
+                size: kind === "background" ? 4 : 3,
+              },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ theme: remote }),
+        };
+      }),
+    );
+
+    await useTheme.getState().moveThemeToAccount(theme.id);
+
+    expect(useTheme.getState().themes).toEqual([]);
+    expect(assetUploads.sort()).toEqual([
+      "?kind=background",
+      "?kind=sound&slot=join",
+    ]);
+    const account = useTheme.getState().accountThemes[0];
+    expect(account?.background.kind).toBe("media");
+    if (account?.background.kind !== "media") throw new Error("no background");
+    expect(account.background.assetId).toMatch(/^account-cache:/);
+    const cachedBackground = await readThemeAsset(account.background.assetId!);
+    expect(
+      [...new Uint8Array(await cachedBackground!.blob.arrayBuffer())],
+    ).toEqual([1, 2, 3, 4]);
+    const join = account.soundOverrides?.join;
+    expect(join?.kind).toBe("asset");
+    if (join?.kind !== "asset") throw new Error("no sound");
+    expect(join.assetId).toMatch(/^account-cache:/);
+    const cachedSound = await readThemeAsset(join.assetId);
+    expect([...new Uint8Array(await cachedSound!.blob.arrayBuffer())]).toEqual([
+      5, 6, 7,
+    ]);
+    vi.unstubAllGlobals();
+  });
+
   it("copies an account theme to the device without removing it from the account", async () => {
     const accountTheme = {
       id: "remote-copy",

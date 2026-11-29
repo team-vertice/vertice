@@ -58,6 +58,7 @@ import type {
   ThemePalette,
   ThemePreferences,
 } from "@/types/theme";
+import { SOUND_SLOTS } from "@/types/theme";
 
 export interface ThemeDraft {
   id?: string;
@@ -646,6 +647,25 @@ export const useTheme = create<ThemeStore>((set, get) => {
     return saveThemeAsset(asset.blob, { name: asset.name, mime: asset.mime });
   };
 
+  /**
+   * Account themes need a local copy of every uploaded file: the create/update
+   * response only names the asset, so without this the theme preview loses the
+   * background as soon as the device copy is moved or deleted.
+   */
+  const cacheAccountAsset = async (
+    blob: Blob,
+    saved: { url: string; mime?: string },
+    name: string,
+  ): Promise<{ assetId?: string; url?: string; mime: string }> => {
+    const mime = saved.mime || blob.type || "application/octet-stream";
+    try {
+      const assetId = await saveAccountThemeAsset(blob, { name, mime });
+      return { assetId, mime };
+    } catch {
+      return { url: saved.url, mime };
+    }
+  };
+
   const copyToDevice = async (
     source: Theme,
     name = source.name,
@@ -932,31 +952,70 @@ export const useTheme = create<ThemeStore>((set, get) => {
           ? await updateAccountTheme(link.remoteId, metadata)
           : await createAccountTheme(metadata);
         const remoteId = remote.id;
+        const previous = get().accountThemes.find(
+          (item) => item.sync?.remoteId === remoteId,
+        );
+        let background: ThemeBackground = remote.background;
+        let uploadedBackground = false;
         if (theme.background.kind === "media" && theme.background.assetId) {
           const asset = await readThemeAsset(theme.background.assetId);
-          if (asset)
-            await uploadAccountAsset(
+          if (asset) {
+            const saved = await uploadAccountAsset(
               remoteId,
               "background",
               null,
               asset.blob,
               asset.mime,
             );
+            const cached = await cacheAccountAsset(
+              asset.blob,
+              saved,
+              `${theme.name}-background`,
+            );
+            background = { kind: "media", ...cached };
+            uploadedBackground = true;
+          }
         }
-        for (const [slot, source] of Object.entries(
-          theme.soundOverrides ?? {},
-        )) {
-          if (source.kind !== "asset") continue;
-          const asset = await readThemeAsset(source.assetId);
-          if (asset)
-            await uploadAccountAsset(
+        if (
+          !uploadedBackground &&
+          previous?.background.kind === "media" &&
+          previous.background.assetId?.startsWith(ACCOUNT_ASSET_PREFIX)
+        )
+          background = previous.background;
+
+        const soundOverrides: Partial<Record<SoundSlot, SoundSource>> = {
+          ...(remote.soundOverrides ?? {}),
+        };
+        for (const slot of SOUND_SLOTS) {
+          const source = theme.soundOverrides?.[slot];
+          if (source?.kind === "asset") {
+            const asset = await readThemeAsset(source.assetId);
+            if (!asset) continue;
+            const saved = await uploadAccountAsset(
               remoteId,
               "sound",
               slot,
               asset.blob,
               asset.mime,
             );
+            const cached = await cacheAccountAsset(
+              asset.blob,
+              saved,
+              `${theme.name}-${slot}`,
+            );
+            soundOverrides[slot] = cached.assetId
+              ? { kind: "asset", assetId: cached.assetId }
+              : { kind: "url", url: cached.url! };
+          } else if (!source) {
+            const cached = previous?.soundOverrides?.[slot];
+            if (
+              cached?.kind === "asset" &&
+              cached.assetId.startsWith(ACCOUNT_ASSET_PREFIX)
+            )
+              soundOverrides[slot] = cached;
+          }
         }
+
         const accountLinks = {
           ...get().accountLinks,
           [id]: {
@@ -971,6 +1030,8 @@ export const useTheme = create<ThemeStore>((set, get) => {
           {
             ...remote,
             origin: "account" as const,
+            background,
+            soundOverrides,
             sync: {
               state: "downloaded" as const,
               remoteId,
@@ -980,7 +1041,9 @@ export const useTheme = create<ThemeStore>((set, get) => {
               downloadedAt: Date.now(),
             },
           },
-          ...get().accountThemes.filter((item) => item.id !== remoteId),
+          ...get().accountThemes.filter(
+            (item) => item.sync?.remoteId !== remoteId && item.id !== remoteId,
+          ),
         ];
         set({ accountLinks, accountThemes });
         await savePreferences(get());
