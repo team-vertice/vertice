@@ -1474,15 +1474,15 @@ export const PAGE = `<!doctype html>
   applyLanguage();
 
   // ---- tabs
-  const tabs = { logs: ["aba-logs", "logs-tab"], instaladores: ["aba-instaladores", "instaladores-aba"], temas: ["aba-temas", "themes-tab"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
+  const tabs = { logs: ["tab-logs", "logs-tab"], instaladores: ["tab-installers", "installers-tab"], temas: ["tab-themes", "themes-tab"], usuarios: ["tab-users", "users-tab"], bots: ["tab-bots", "bots-tab"], rede: ["tab-network", "network-tab"] };
   for (const [name, [button, section]] of Object.entries(tabs))
     $(button).onclick = () => {
       for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("active", b === button); $(s).hidden = s !== section; }
       if (name === "instaladores") listInstallers();
-      if (displayName === "temas") { listThemes(); listPacks(); }
+      if (name === "temas") { listThemes(); listPacks(); }
       if (name === "usuarios") listUsers();
       if (name === "bots") listBots();
-      if (displayName === "rede") listBans();
+      if (name === "rede") listBans();
     };
 
   // ---- logs
@@ -2386,7 +2386,7 @@ export const PAGE = `<!doctype html>
     $("te-wallpaper-name").textContent = themeBackgroundFile ? themeBackgroundFile.name : "";
     updateThemePreview();
   };
-  for (const id of ["te-color","te-from","te-to","te-angulo","te-accent","te-ink","te-ink-light","te-muted","te-canvas","te-panel","te-panel-soft","te-danger","te-warning","te-online","te-away","te-busy","te-offline","te-avatar-a","te-avatar-b","te-avatar-c","te-avatar-d","te-bot","te-mention","te-link","te-command-prefix","te-command-name","te-attachment","te-preview","te-overlay","te-blur","te-fit","te-position"])
+  for (const id of ["te-color","te-from","te-to","te-angle","te-accent","te-ink","te-ink-light","te-muted","te-canvas","te-panel","te-panel-soft","te-danger","te-warning","te-online","te-away","te-busy","te-offline","te-avatar-a","te-avatar-b","te-avatar-c","te-avatar-d","te-bot","te-mention","te-link","te-command-prefix","te-command-name","te-attachment","te-preview","te-overlay","te-blur","te-fit","te-position"])
     $(id).oninput = updateThemePreview;
   $("pack-create").onclick = async () => {
     const name = $("pack-name").value.trim();
@@ -2578,8 +2578,8 @@ export const PAGE = `<!doctype html>
       }
     };
   };
-  toggleAll("b-texto", "b-texto-todos");
-  toggleAll("b-voz", "b-voz-todos");
+  toggleAll("b-text", "b-text-all");
+  toggleAll("b-voice", "b-voice-all");
   /** Channels to send to: the asterisk when "all" is checked. */
   const selectedChannels = (boxId, allId) =>
     $(allId).checked ? ["*"] : selected($(boxId));
@@ -2717,10 +2717,10 @@ export const PAGE = `<!doctype html>
 
   $("b-create").onclick = async () => {
     const intents = [...document.querySelectorAll(".b-intent:checked")].map((i) => i.value);
-    const textChannels = selectedChannels("b-texto", "b-texto-todos").map((code) => ({ code, escutar: true, falar: true, prefix: $("b-prefix").value.trim() || null }));
+    const textChannels = selectedChannels("b-text", "b-text-all").map((code) => ({ code, escutar: true, falar: true, prefix: $("b-prefix").value.trim() || null }));
     const body = {
       nome: $("b-name").value, exibicao: $("b-display").value, usuario: $("b-username").value,
-      prefix: $("b-prefix").value, intents, canaisTexto: textChannels, canaisVoz: selectedChannels("b-voz", "b-voz-todos"),
+      prefix: $("b-prefix").value, intents, canaisTexto: textChannels, canaisVoz: selectedChannels("b-voice", "b-voice-all"),
     };
     const response = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...HEADERS }, body: JSON.stringify(body) });
     const data = await response.json();
