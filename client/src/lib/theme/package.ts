@@ -1,4 +1,4 @@
-import { readThemeAsset, saveThemeAsset } from "./storage";
+import { readThemeAsset, saveThemeAsset } from "./local-library";
 import type {
   SoundSlot,
   SoundSource,

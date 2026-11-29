@@ -58,6 +58,32 @@ describe("theme store modal", () => {
     expect(useTheme.getState().themes[0]?.name).toBe("Blue");
   });
 
+
+  it("keeps account themes in their own tab", async () => {
+    useCall.setState({ profile: { id: "user-a" } as never, mode: "local" });
+    useTheme.setState({
+      accountThemes: [
+        {
+          id: "remote-account",
+          name: "Account Theme",
+          origin: "account",
+          background: { kind: "solid", color: "#112233" },
+          overlay: 0,
+          blur: 0,
+          fit: "cover",
+          position: "center",
+          soundOverrides: {},
+          sync: { state: "downloaded", remoteId: "remote-account" },
+        },
+      ],
+    });
+    render(<ThemeStore open onClose={() => {}} />);
+    expect(screen.getByTestId("theme-tab-account")).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("theme-tab-account"));
+    expect(screen.getByText("Account Theme")).toBeInTheDocument();
+    expect(screen.queryByText("Account Theme")).toBeInTheDocument();
+  });
+
   it("applies a preset from the presets tab", async () => {
     render(<ThemeStore open onClose={() => {}} />);
     fireEvent.click(screen.getByTestId("theme-tab-presets"));

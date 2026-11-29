@@ -182,6 +182,7 @@ export function App() {
   }, []);
 
   const profileId = useCall((state) => state.profile?.id ?? null);
+  const accountMode = useCall((state) => state.mode);
   useEffect(() => {
     let alive = true;
     const refresh = () => {
@@ -198,7 +199,7 @@ export function App() {
       alive = false;
       clearInterval(timer);
     };
-  }, [profileId]);
+  }, [profileId, accountMode]);
 
   useEffect(() => {
     if (!localVpnReady) return;

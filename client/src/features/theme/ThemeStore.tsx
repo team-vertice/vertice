@@ -20,7 +20,7 @@ import { SoundPackEditor } from "./SoundPackEditor";
 import { ThemePreview } from "./ThemePreview";
 import "./theme.css";
 
-type Tab = "mine" | "server" | "packs" | "presets";
+type Tab = "mine" | "account" | "server" | "packs" | "presets";
 
 function originLabel(origin: Theme["origin"], t: (key: string) => string): string {
   switch (origin) {
@@ -45,22 +45,30 @@ function ThemeCard({
   onDuplicate,
   onDelete,
   onUpload,
+  onMoveToAccount,
+  onCopyToDevice,
+  onMoveToDevice,
   onRemoveAccount,
   onPublish,
   onUnpublish,
   onExport,
+  accountLinked,
 }: {
   theme: Theme;
   active: boolean;
   onApply: () => void;
   onEdit?: () => void;
-  onDuplicate: () => void;
+  onDuplicate?: () => void;
   onDelete?: () => void;
   onUpload?: () => void;
+  onMoveToAccount?: () => void;
+  onCopyToDevice?: () => void;
+  onMoveToDevice?: () => void;
   onRemoveAccount?: () => void;
   onPublish?: (forced: boolean) => void;
   onUnpublish?: () => void;
   onExport?: () => void;
+  accountLinked?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const translate = t as (key: string) => string;
@@ -101,6 +109,11 @@ function ThemeCard({
           {theme.sync?.state === "dirty" && (
             <span className="theme-badge is-forced">{t("theme.store.pending")}</span>
           )}
+          {accountLinked && (
+            <span className="theme-badge is-synced">
+              {t("theme.store.inAccount")}
+            </span>
+          )}
           {theme.published && (
             <span className="theme-badge">{t("theme.store.published")}</span>
           )}
@@ -125,12 +138,43 @@ function ThemeCard({
               {t("theme.store.edit")}
             </button>
           )}
-          <button type="button" className="theme-button" onClick={onDuplicate}>
-            {t("theme.store.duplicate")}
-          </button>
+          {onDuplicate && (
+            <button type="button" className="theme-button" onClick={onDuplicate}>
+              {t("theme.store.duplicate")}
+            </button>
+          )}
           {onUpload && (
             <button type="button" className="theme-button" onClick={onUpload}>
-              {t("theme.account.send")}
+              {accountLinked
+                ? t("theme.store.updateAccount")
+                : t("theme.account.send")}
+            </button>
+          )}
+          {onMoveToAccount && (
+            <button
+              type="button"
+              className="theme-button"
+              onClick={onMoveToAccount}
+            >
+              {t("theme.store.moveToAccount")}
+            </button>
+          )}
+          {onCopyToDevice && (
+            <button
+              type="button"
+              className="theme-button"
+              onClick={onCopyToDevice}
+            >
+              {t("theme.store.copyToDevice")}
+            </button>
+          )}
+          {onMoveToDevice && (
+            <button
+              type="button"
+              className="theme-button"
+              onClick={onMoveToDevice}
+            >
+              {t("theme.store.moveToDevice")}
             </button>
           )}
           {onRemoveAccount && (
@@ -271,6 +315,8 @@ export function ThemeStore({
   const [editingPack, setEditingPack] = useState<SoundPack | null | undefined>();
   const localThemes = useTheme((state) => state.themes);
   const serverThemes = useTheme((state) => state.serverThemes);
+  const accountThemes = useTheme((state) => state.accountThemes);
+  const accountLinks = useTheme((state) => state.accountLinks);
   const localPacks = useTheme((state) => state.packs);
   const serverPacks = useTheme((state) => state.serverPacks);
   const activeId = useTheme((state) => state.activeId);
@@ -285,6 +331,13 @@ export function ThemeStore({
   const syncAccount = useTheme((state) => state.syncAccount);
   const loadServerThemes = useTheme((state) => state.loadServerThemes);
   const uploadTheme = useTheme((state) => state.uploadTheme);
+  const moveThemeToAccount = useTheme((state) => state.moveThemeToAccount);
+  const copyAccountThemeToDevice = useTheme(
+    (state) => state.copyAccountThemeToDevice,
+  );
+  const moveAccountThemeToDevice = useTheme(
+    (state) => state.moveAccountThemeToDevice,
+  );
   const removeThemeFromAccount = useTheme((state) => state.removeThemeFromAccount);
   const exportTheme = useTheme((state) => state.exportTheme);
   const importTheme = useTheme((state) => state.importTheme);
@@ -325,6 +378,9 @@ export function ThemeStore({
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "mine", label: t("theme.tabs.mine") },
+    ...(accountId
+      ? [{ id: "account" as const, label: t("theme.tabs.account") }]
+      : []),
     { id: "server", label: t("theme.tabs.server") },
     { id: "packs", label: t("theme.tabs.packs") },
     { id: "presets", label: t("theme.tabs.presets") },
@@ -375,6 +431,15 @@ export function ThemeStore({
     if (!window.confirm(t("theme.store.deletePackConfirm", { name: pack.name })))
       return;
     await deleteSoundPack(pack.id);
+  };
+
+  const runAccountAction = (task: Promise<unknown>) => {
+    setHostError(null);
+    void task.catch((error) =>
+      setHostError(
+        `${t("theme.host.error")} ${String((error as Error)?.message ?? error)}`,
+      ),
+    );
   };
 
   return createPortal(
@@ -449,19 +514,6 @@ export function ThemeStore({
                 >
                   {t("theme.store.newTheme")}
                 </button>
-                {accountId && (
-                  <button
-                    type="button"
-                    className="theme-button"
-                    disabled={accountBusy}
-                    data-testid="theme-sync-account"
-                    onClick={() => void syncAccount()}
-                  >
-                    {accountBusy
-                      ? t("theme.account.sending")
-                      : t("theme.account.sync")}
-                  </button>
-                )}
                 <label className="theme-button">
                   <input
                     type="file"
@@ -478,6 +530,7 @@ export function ThemeStore({
                     : t("theme.store.import")}
                 </label>
               </div>
+              <p className="theme-hint">{t("theme.store.localLibraryHint")}</p>
               {(accountError || hostError) && (
                 <p className="theme-error" role="alert">
                   {hostError ?? accountError}
@@ -496,14 +549,25 @@ export function ThemeStore({
                       onEdit={() => setEditingTheme(theme)}
                       onDuplicate={() => void duplicate(theme)}
                       onDelete={() => void confirmDeleteTheme(theme)}
+                      accountLinked={Boolean(accountLinks[theme.id])}
                       onUpload={
                         accountId
                           ? () => void uploadTheme(theme.id)
                           : undefined
                       }
-                      onRemoveAccount={
-                        accountId && theme.sync?.remoteId
-                          ? () => void removeThemeFromAccount(theme.id)
+                      onMoveToAccount={
+                        accountId
+                          ? () => {
+                              if (
+                                !window.confirm(
+                                  t("theme.store.moveToAccountConfirm", {
+                                    name: theme.name,
+                                  }),
+                                )
+                              )
+                                return;
+                              runAccountAction(moveThemeToAccount(theme.id));
+                            }
                           : undefined
                       }
                       onPublish={
@@ -535,6 +599,70 @@ export function ThemeStore({
                             }
                           : undefined
                       }
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === "account" && (
+            <>
+              <div className="theme-store__toolbar">
+                <button
+                  type="button"
+                  className="theme-button"
+                  disabled={accountBusy}
+                  data-testid="theme-sync-account"
+                  onClick={() => void syncAccount()}
+                >
+                  {accountBusy
+                    ? t("theme.account.sending")
+                    : t("theme.account.sync")}
+                </button>
+              </div>
+              {accountError && (
+                <p className="theme-error" role="alert">
+                  {accountError}
+                </p>
+              )}
+              <p className="theme-hint">{t("theme.store.accountLibraryHint")}</p>
+              {accountThemes.length === 0 ? (
+                <p className="theme-empty">{t("theme.store.emptyAccount")}</p>
+              ) : (
+                <div className="theme-grid">
+                  {accountThemes.map((theme) => (
+                    <ThemeCard
+                      key={theme.id}
+                      theme={theme}
+                      active={activeId === theme.id}
+                      onApply={() => applyTheme(theme.id)}
+                      onCopyToDevice={() => {
+                        runAccountAction(copyAccountThemeToDevice(theme.id));
+                      }}
+                      onMoveToDevice={() => {
+                        if (
+                          !window.confirm(
+                            t("theme.store.moveToDeviceConfirm", {
+                              name: theme.name,
+                            }),
+                          )
+                        )
+                          return;
+                        runAccountAction(moveAccountThemeToDevice(theme.id));
+                      }}
+                      onRemoveAccount={() => {
+                        if (
+                          !window.confirm(
+                            t("theme.account.removeConfirm", {
+                              name: theme.name,
+                            }),
+                          )
+                        )
+                          return;
+                        runAccountAction(removeThemeFromAccount(theme.id));
+                      }}
+                      onExport={() => void download(theme)}
                     />
                   ))}
                 </div>

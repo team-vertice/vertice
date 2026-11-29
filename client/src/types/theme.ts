@@ -143,6 +143,39 @@ export interface ServerThemeCache {
   savedAt?: number;
 }
 
+export interface AccountThemeLink {
+  localId: string;
+  remoteId: string;
+  serverUrl: string;
+  state: "synced" | "dirty";
+  version?: number;
+}
+
+export interface ThemePreferences {
+  version: 1;
+  activeId: string;
+  selectedPackId: string | null;
+  dismissedForced: string[];
+  baselineId: string | null;
+  forced: ForcedTheme | null;
+  pendingDeletes: Array<{ remoteId: string; serverUrl?: string }>;
+  accountLinks: Record<string, AccountThemeLink>;
+  /** Last server whose public catalog fed this account on this device. */
+  serverUrl: string | null;
+}
+
+/** Device-wide library shared by every account on this computer. */
+export interface DeviceThemeLibraryState {
+  version: 1;
+  themes: Theme[];
+  packs: SoundPack[];
+}
+
+export interface AccountThemeCache {
+  version: 1;
+  themes: Theme[];
+}
+
 export interface PersistedThemeState {
   version: 1;
   activeId: string;

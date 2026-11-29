@@ -283,6 +283,7 @@ export function ThemeEditor({
                 key={value}
                 type="button"
                 className={kind === value ? "is-active" : ""}
+                data-testid={`theme-background-${value}`}
                 onClick={() => setKind(value)}
               >
                 {translate(`theme.editor.${value}`)}

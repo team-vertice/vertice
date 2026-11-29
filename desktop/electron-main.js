@@ -8,6 +8,7 @@ import {
   Menu,
   nativeImage,
   powerSaveBlocker,
+  protocol,
   screen,
   session,
   shell,
@@ -22,6 +23,7 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
+import { createThemeLibrary } from "./theme-library.js";
 import { createPassiveListener, isValidGlobalShortcut } from "./shortcuts.js";
 import { createTray } from "./tray.js";
 import { desktopLanguage, normalizeLanguage, translate } from "./i18n.js";
@@ -37,6 +39,25 @@ import {
 } from "./updater.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
+
+// The device theme library is served through its own scheme so assets keep
+// working when the app is loaded from a remote server or when the embedded
+// server changes ports.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "vertice-tema",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true,
+    },
+  },
+]);
+
+/** Local theme library, created once the app knows its userData folder. */
+let themeLibrary = null;
 
 // Windows: one job object owns the VPN agent and the audio helper. It is
 // started before any of them (in `whenReady`) so neither survives the app.
@@ -620,6 +641,92 @@ function fromAppWindow(event) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Local theme library: metadata, assets and per-user preferences in userData.
+ * The page talks to it through the preload bridge; rendering reads assets from
+ * the `vertice-tema://asset/<id>` scheme below.
+ */
+function registerThemeLibrary() {
+  themeLibrary = createThemeLibrary({
+    folder: join(app.getPath("userData"), "themes"),
+  });
+
+  const handle = (channel, task) => {
+    ipcMain.handle(channel, async (event, ...args) => {
+      if (!fromAppWindow(event)) throw new Error("unauthorized origin");
+      return task(...args);
+    });
+  };
+
+  handle("vertice:themes-local-load", () => themeLibrary.loadLibrary());
+  handle("vertice:themes-local-save", (library) =>
+    themeLibrary.saveLibrary(library),
+  );
+  handle("vertice:themes-local-save-asset", (input) =>
+    themeLibrary.saveAsset(input),
+  );
+  handle("vertice:themes-local-read-asset", (id) =>
+    themeLibrary.readAsset(id),
+  );
+  handle("vertice:themes-local-delete-asset", (id) =>
+    themeLibrary.deleteAsset(id),
+  );
+  handle("vertice:themes-local-load-preferences", (scope) =>
+    themeLibrary.loadPreferences(scope),
+  );
+  handle("vertice:themes-local-save-preferences", (scope, value) =>
+    themeLibrary.savePreferences(scope, value),
+  );
+  handle("vertice:themes-local-migration-state", () =>
+    themeLibrary.migrationState(),
+  );
+  handle("vertice:themes-local-mark-migrated", (version) =>
+    themeLibrary.markMigrated(version),
+  );
+
+  protocol.handle("vertice-tema", async (request) => {
+    try {
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return new Response(null, {
+          status: 405,
+          headers: { Allow: "GET, HEAD" },
+        });
+      const url = new URL(request.url);
+      if (url.host !== "asset")
+        return new Response(null, { status: 404 });
+      const id = decodeURIComponent(url.pathname.replace(/^\/+/, ""));
+      const opened = await themeLibrary.openAsset(
+        id,
+        request.headers.get("range"),
+      );
+      if (!opened) return new Response(null, { status: 404 });
+      const headers = {
+        "Content-Type": opened.mime || "application/octet-stream",
+        "Accept-Ranges": "bytes",
+        "Access-Control-Allow-Origin": "*",
+        "Cross-Origin-Resource-Policy": "cross-origin",
+        "Cache-Control": "private, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+      };
+      if (opened.status === 416) {
+        headers["Content-Range"] = `bytes */${opened.size}`;
+        return new Response(null, { status: 416, headers });
+      }
+      if (opened.status === 206)
+        headers["Content-Range"] =
+          `bytes ${opened.start}-${opened.end}/${opened.size}`;
+      headers["Content-Length"] = String(opened.bytes.length);
+      return new Response(request.method === "HEAD" ? null : opened.bytes, {
+        status: opened.status,
+        headers,
+      });
+    } catch (error) {
+      log(`theme asset failed: ${error?.message || error}`);
+      return new Response(null, { status: 500 });
+    }
+  });
 }
 
 // Global shortcuts requested by the page. The format is Electron's
@@ -1471,6 +1578,7 @@ app.whenReady().then(async () => {
     // title bar has no menus. On macOS the system menu remains — that is
     // where Cmd+Q and copy/paste come from.
     if (FRAMELESS) Menu.setApplicationMenu(null);
+    registerThemeLibrary();
     registerBridge();
     if (needsSetup() && !(await openInitialSetup())) {
       app.exit(0);

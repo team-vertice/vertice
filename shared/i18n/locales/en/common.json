@@ -1239,7 +1239,8 @@
   },
   "theme": {
     "tabs": {
-      "mine": "Your themes",
+      "mine": "Your local themes",
+      "account": "Account themes",
       "server": "From the server",
       "packs": "Sound packs",
       "presets": "Presets"
@@ -1250,7 +1251,17 @@
       "subtitle": "Pick a look, customize the background and the interface sounds.",
       "newTheme": "Create theme",
       "newPack": "Create sound pack",
-      "emptyMine": "You have not created a theme yet.",
+      "emptyMine": "You have not created a local theme yet.",
+      "emptyAccount": "No themes in this account yet.",
+      "localLibraryHint": "Available to every account on this device.",
+      "accountLibraryHint": "Themes saved in your account. Copy or move them to the device to use them offline.",
+      "inAccount": "In account",
+      "updateAccount": "Update in account",
+      "moveToAccount": "Move to account",
+      "moveToAccountConfirm": "Move \"{{name}}\" to your account and remove it from this device? It will disappear for every account on this computer.",
+      "copyToDevice": "Copy to device",
+      "moveToDevice": "Move to device",
+      "moveToDeviceConfirm": "Move \"{{name}}\" to this device and remove it from your account?",
       "emptyServer": "This server has no published themes right now.",
       "active": "Active",
       "applied": "Applied",
@@ -1381,6 +1392,7 @@
       "syncHint": "Download your account themes and upload new ones.",
       "send": "Save to account",
       "remove": "Delete from account",
+      "removeConfirm": "Remove \"{{name}}\" from your account? The local copy is kept.",
       "sending": "Saving…",
       "signedOut": "Sign in to sync themes.",
       "offline": "Could not reach the server."

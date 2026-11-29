@@ -4,7 +4,7 @@
 import { AUDIO } from "@/config";
 import type { SoundNotice } from "@/types/domain";
 import type { SoundSlot, SoundSource } from "@/types/theme";
-import { themeAssetUrl } from "@/lib/theme/storage";
+import { themeAssetUrl } from "@/lib/theme/local-library";
 import { absoluteThemeUrl } from "@/lib/theme/url";
 import { getContext, getMaster } from "./graph";
 import { sourceForSlot } from "./sound-packs";

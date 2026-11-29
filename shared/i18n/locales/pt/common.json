@@ -1239,7 +1239,8 @@
   },
   "theme": {
     "tabs": {
-      "mine": "Seus temas",
+      "mine": "Seus temas locais",
+      "account": "Temas da conta",
       "server": "Do servidor",
       "packs": "Pacotes de som",
       "presets": "Predefinidos"
@@ -1250,7 +1251,17 @@
       "subtitle": "Escolha um visual, personalize o fundo e os sons da interface.",
       "newTheme": "Criar tema",
       "newPack": "Criar pacote de som",
-      "emptyMine": "Você ainda não criou nenhum tema.",
+      "emptyMine": "Você ainda não criou nenhum tema local.",
+      "emptyAccount": "Nenhum tema nesta conta ainda.",
+      "localLibraryHint": "Disponível para todas as contas deste dispositivo.",
+      "accountLibraryHint": "Temas salvos na sua conta. Copie ou mova para o dispositivo para usar offline.",
+      "inAccount": "Na conta",
+      "updateAccount": "Atualizar na conta",
+      "moveToAccount": "Mover para a conta",
+      "moveToAccountConfirm": "Mover \"{{name}}\" para a conta e remover deste dispositivo? Ele deixará de aparecer para todas as contas deste computador.",
+      "copyToDevice": "Copiar para o dispositivo",
+      "moveToDevice": "Mover para o dispositivo",
+      "moveToDeviceConfirm": "Mover \"{{name}}\" para este dispositivo e remover da conta?",
       "emptyServer": "Nenhum tema publicado por este servidor agora.",
       "active": "Ativo",
       "applied": "Aplicado",
@@ -1381,6 +1392,7 @@
       "syncHint": "Baixe seus temas da conta e envie os novos.",
       "send": "Enviar para a conta",
       "remove": "Excluir da conta",
+      "removeConfirm": "Remover \"{{name}}\" da conta? A cópia local é mantida.",
       "sending": "Enviando…",
       "signedOut": "Entre na conta para sincronizar temas.",
       "offline": "Não foi possível falar com o servidor."

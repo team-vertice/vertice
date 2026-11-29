@@ -24,6 +24,30 @@ contextBridge.exposeInMainWorld("vertice", {
   themes: {
     publish: (input) => ipcRenderer.invoke("vertice:themes-publish", input),
     unpublish: (id) => ipcRenderer.invoke("vertice:themes-unpublish", id),
+    // Device-wide library, persisted in userData by the main process.
+    local: {
+      load: () => ipcRenderer.invoke("vertice:themes-local-load"),
+      save: (library) =>
+        ipcRenderer.invoke("vertice:themes-local-save", library),
+      saveAsset: (input) =>
+        ipcRenderer.invoke("vertice:themes-local-save-asset", input),
+      readAsset: (id) =>
+        ipcRenderer.invoke("vertice:themes-local-read-asset", id),
+      deleteAsset: (id) =>
+        ipcRenderer.invoke("vertice:themes-local-delete-asset", id),
+      loadPreferences: (scope) =>
+        ipcRenderer.invoke("vertice:themes-local-load-preferences", scope),
+      savePreferences: (scope, value) =>
+        ipcRenderer.invoke(
+          "vertice:themes-local-save-preferences",
+          scope,
+          value,
+        ),
+      migrationState: () =>
+        ipcRenderer.invoke("vertice:themes-local-migration-state"),
+      markMigrated: (version) =>
+        ipcRenderer.invoke("vertice:themes-local-mark-migrated", version),
+    },
   },
   // Virtual LAN agent (Nuuvia). The renderer never talks to the agent
   // directly: this is a small JSON-over-IPC bridge.

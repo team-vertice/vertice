@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { STORAGE } from "@/config";
 import { sourceForSlot } from "@/lib/audio/sound-packs";
 import { DEFAULT_PALETTE } from "@/lib/theme/presets";
+import {
+  DEVICE_LIBRARY_KEY,
+  DEVICE_PREFERENCES_PREFIX,
+} from "@/lib/theme/local-library";
+import { saveThemeAsset as saveLegacyAsset, themeStorageKey } from "@/lib/theme/storage";
+import { readThemeAsset } from "@/lib/theme/local-library";
 import { useTheme } from "./theme";
 import { useCall } from "./call";
 
+const session = vi.hoisted(() => ({ token: null as string | null }));
 vi.mock("@/lib/runtime", () => ({
-  signalingChannel: () => ({ token: null }),
+  signalingChannel: () => session,
 }));
 
 const baseDraft = {
@@ -27,11 +33,15 @@ const baseDraft = {
 describe("theme store", () => {
   beforeEach(async () => {
     localStorage.clear();
+    session.token = null;
     useCall.setState({ profile: null });
     useTheme.setState({
       ready: false,
       themes: [],
       packs: [],
+      accountThemes: [],
+      scope: "local",
+      accountLinks: {},
       serverThemes: [],
       serverPacks: [],
       serverUrl: null,
@@ -54,14 +64,21 @@ describe("theme store", () => {
       name: "Blue",
     });
     expect(theme.origin).toBe("device");
-    expect(theme.sync?.state).toBe("local");
+    expect(theme.sync).toBeUndefined();
     expect(useTheme.getState().themes).toHaveLength(1);
 
     useTheme.getState().applyTheme(theme.id);
     expect(useTheme.getState().activeId).toBe(theme.id);
-    const stored = JSON.parse(localStorage.getItem(STORAGE.themes) ?? "{}");
-    expect(stored.activeId).toBe(theme.id);
-    expect(stored.themes[0].name).toBe("Blue");
+    const preferences = JSON.parse(
+      localStorage.getItem(
+        `${DEVICE_PREFERENCES_PREFIX}${encodeURIComponent("local|guest")}`,
+      ) ?? "{}",
+    );
+    expect(preferences.activeId).toBe(theme.id);
+    const library = JSON.parse(
+      localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}",
+    );
+    expect(library.themes[0].name).toBe("Blue");
   });
 
   it("applies the theme palette to the whole app", async () => {
@@ -78,6 +95,7 @@ describe("theme store", () => {
         muted: "#ccaaaa",
         danger: "#ff3300",
         warning: "#ffcc00",
+        avatarA: "#ff0000",
       },
     });
     useTheme.getState().applyTheme(theme.id);
@@ -190,23 +208,338 @@ describe("theme store", () => {
     useTheme.getState().selectSoundPack(null);
   });
 
-  it("keeps themes in the namespace of each account", async () => {
+  it("shares the device library with every account", async () => {
     await useTheme.getState().saveTheme({ ...baseDraft, name: "From guest" });
+    const guestTheme = useTheme.getState().themes[0]!;
+    useTheme.getState().applyTheme(guestTheme.id);
+
     await useTheme.getState().setOwner("user-a");
     expect(useTheme.getState().themes.map((theme) => theme.name)).toEqual([
       "From guest",
     ]);
+    expect(useTheme.getState().activeId).toBe("preset-vertice");
     await useTheme.getState().saveTheme({ ...baseDraft, name: "Only A" });
 
     await useTheme.getState().setOwner("user-b");
-    expect(useTheme.getState().themes).toHaveLength(0);
+    expect(
+      useTheme.getState().themes.map((theme) => theme.name).sort(),
+    ).toEqual(["From guest", "Only A"]);
     await useTheme.getState().saveTheme({ ...baseDraft, name: "Only B" });
 
     await useTheme.getState().setOwner("user-a");
-    expect(useTheme.getState().themes.map((theme) => theme.name).sort()).toEqual([
-      "From guest",
-      "Only A",
+    expect(
+      useTheme.getState().themes.map((theme) => theme.name).sort(),
+    ).toEqual(["From guest", "Only A", "Only B"]);
+  });
+
+
+  it("migrates old per-account themes to the shared device library", async () => {
+    localStorage.clear();
+    const oldTheme = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      name,
+      origin: "device",
+      background: { kind: "solid", color: "#001122" },
+      overlay: 0,
+      blur: 0,
+      fit: "cover",
+      position: "center",
+      palette: DEFAULT_PALETTE,
+      soundOverrides: {},
+      ...extra,
+    });
+    const state = (
+      activeId: string,
+      themes: unknown[],
+      packs: unknown[] = [],
+    ) =>
+      JSON.stringify({
+        version: 1,
+        activeId,
+        themes,
+        packs,
+        selectedPackId: null,
+        dismissedForced: [],
+        baselineId: null,
+        forced: null,
+        pendingDeletes: [],
+      });
+    localStorage.setItem(
+      themeStorageKey(null),
+      state("guest-theme", [oldTheme("guest-theme", "From guest")]),
+    );
+    localStorage.setItem(
+      themeStorageKey("user-a"),
+      state(
+        "remote-theme",
+        [
+          oldTheme("user-theme", "Only A"),
+          oldTheme("uploaded", "Uploaded", {
+            sync: {
+              state: "synced",
+              remoteId: "remote-uploaded",
+              serverUrl: "http://local",
+            },
+          }),
+          oldTheme("remote-theme", "Remote", {
+            origin: "account",
+            sync: { state: "downloaded", remoteId: "remote-theme" },
+          }),
+        ],
+      ),
+    );
+    useTheme.setState({
+      ready: false,
+      themes: [],
+      packs: [],
+      accountThemes: [],
+      serverThemes: [],
+      serverPacks: [],
+      serverUrl: null,
+      serverCache: {},
+      activeId: "preset-vertice",
+      selectedPackId: null,
+      dismissedForced: [],
+      baselineId: null,
+      forced: null,
+      pendingDeletes: [],
+      accountLinks: {},
+      ownerId: null,
+      scope: "local",
+      accountBusy: false,
+      accountError: null,
+    });
+    await useTheme.getState().load();
+
+    expect(
+      useTheme.getState().themes.map((theme) => theme.name).sort(),
+    ).toEqual(["From guest", "Only A", "Uploaded"]);
+    expect(useTheme.getState().themes.every((theme) => !theme.sync)).toBe(true);
+    expect(useTheme.getState().activeId).toBe("guest-theme");
+
+    await useTheme.getState().setOwner("user-a");
+    expect(
+      useTheme.getState().themes.map((theme) => theme.name).sort(),
+    ).toEqual(["From guest", "Only A", "Uploaded"]);
+    expect(useTheme.getState().accountThemes.map((theme) => theme.name)).toEqual([
+      "Remote",
     ]);
+    expect(useTheme.getState().accountLinks.uploaded?.remoteId).toBe(
+      "remote-uploaded",
+    );
+    expect(useTheme.getState().activeId).toBe("remote-theme");
+    // The old keys are kept as a backup during the migration window.
+    expect(localStorage.getItem(themeStorageKey("user-a"))).not.toBeNull();
+  });
+
+
+  it("keeps account themes separate from the device library", async () => {
+    session.token = "token";
+    useCall.setState({ profile: { id: "user-a" } as never });
+    await useTheme.getState().setOwner("user-a");
+    const remote = {
+      id: "remote-1",
+      name: "Remote",
+      origin: "account",
+      background: { kind: "solid", color: "#112233" },
+      overlay: 0,
+      blur: 0,
+      fit: "cover",
+      position: "center",
+      palette: DEFAULT_PALETTE,
+      soundOverrides: {},
+      sync: { state: "synced", remoteId: "remote-1", version: 1 },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ themes: [remote] }),
+      })),
+    );
+    await useTheme.getState().syncAccount();
+    expect(useTheme.getState().themes).toEqual([]);
+    expect(useTheme.getState().accountThemes.map((theme) => theme.name)).toEqual([
+      "Remote",
+    ]);
+    vi.unstubAllGlobals();
+  });
+
+  it("uploads a copy without marking the shared local theme as account-owned", async () => {
+    session.token = "token";
+    useCall.setState({ profile: { id: "user-a" } as never });
+    await useTheme.getState().setOwner("user-a");
+    const theme = await useTheme.getState().saveTheme({
+      ...baseDraft,
+      name: "Local",
+    });
+    const remote = {
+      id: "remote-local",
+      name: "Local",
+      origin: "account",
+      background: { kind: "solid", color: "#123456" },
+      overlay: 20,
+      blur: 2,
+      fit: "cover",
+      position: "center",
+      palette: DEFAULT_PALETTE,
+      soundOverrides: {},
+      sync: { state: "synced", remoteId: "remote-local", version: 1 },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ theme: remote }),
+      })),
+    );
+    await useTheme.getState().uploadTheme(theme.id);
+    expect(useTheme.getState().themes[0]?.sync).toBeUndefined();
+    expect(useTheme.getState().accountLinks[theme.id]?.remoteId).toBe(
+      "remote-local",
+    );
+    expect(useTheme.getState().accountThemes[0]?.id).toBe("remote-local");
+    vi.unstubAllGlobals();
+  });
+
+  it("copies an account theme to the device without removing it from the account", async () => {
+    const accountTheme = {
+      id: "remote-copy",
+      name: "Remote copy",
+      origin: "account" as const,
+      background: { kind: "solid" as const, color: "#112233" },
+      overlay: 0,
+      blur: 0,
+      fit: "cover" as const,
+      position: "center",
+      palette: DEFAULT_PALETTE,
+      soundOverrides: {},
+      sync: { state: "downloaded" as const, remoteId: "remote-copy" },
+    };
+    useTheme.setState({ accountThemes: [accountTheme] });
+    const copied = await useTheme.getState().copyAccountThemeToDevice(accountTheme.id);
+    expect(copied?.origin).toBe("device");
+    expect(useTheme.getState().themes).toHaveLength(1);
+    expect(useTheme.getState().accountThemes).toHaveLength(1);
+  });
+
+  it("removes an account theme without touching the local library", async () => {
+    session.token = "token";
+    useCall.setState({ profile: { id: "user-a" } as never });
+    await useTheme.getState().setOwner("user-a");
+    const theme = await useTheme.getState().saveTheme({
+      ...baseDraft,
+      name: "Local",
+    });
+    useTheme.setState({
+      accountLinks: {
+        [theme.id]: {
+          localId: theme.id,
+          remoteId: "remote-remove",
+          serverUrl: "http://localhost",
+          state: "synced",
+        },
+      },
+      accountThemes: [
+        {
+          id: "remote-remove",
+          name: "Remote",
+          origin: "account",
+          background: { kind: "solid", color: "#112233" },
+          overlay: 0,
+          blur: 0,
+          fit: "cover",
+          position: "center",
+          soundOverrides: {},
+          sync: { state: "downloaded", remoteId: "remote-remove" },
+        },
+      ],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ removed: true }),
+      })),
+    );
+    await useTheme.getState().removeThemeFromAccount(theme.id);
+    expect(useTheme.getState().themes.map((item) => item.name)).toEqual([
+      "Local",
+    ]);
+    expect(useTheme.getState().accountThemes).toEqual([]);
+    expect(useTheme.getState().accountLinks[theme.id]).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+
+
+  it("migrates legacy device assets to the local library", async () => {
+    localStorage.clear();
+    const assetId = await saveLegacyAsset(
+      new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" }),
+      { name: "legacy.png", mime: "image/png" },
+    );
+    localStorage.setItem(
+      themeStorageKey(null),
+      JSON.stringify({
+        version: 1,
+        activeId: "legacy",
+        themes: [
+          {
+            id: "legacy",
+            name: "Legacy",
+            origin: "device",
+            background: { kind: "media", assetId, mime: "image/png" },
+            overlay: 0,
+            blur: 0,
+            fit: "cover",
+            position: "center",
+            soundOverrides: {},
+          },
+        ],
+        packs: [],
+        selectedPackId: null,
+        dismissedForced: [],
+        baselineId: null,
+        forced: null,
+      }),
+    );
+    useTheme.setState({
+      ready: false,
+      themes: [],
+      packs: [],
+      accountThemes: [],
+      serverThemes: [],
+      serverPacks: [],
+      serverUrl: null,
+      serverCache: {},
+      activeId: "preset-vertice",
+      selectedPackId: null,
+      dismissedForced: [],
+      baselineId: null,
+      forced: null,
+      pendingDeletes: [],
+      accountLinks: {},
+      ownerId: null,
+      scope: "local",
+      accountBusy: false,
+      accountError: null,
+    });
+    await useTheme.getState().load();
+    const migrated = useTheme.getState().themes.find(
+      (item) => item.name === "Legacy",
+    );
+    const migratedId =
+      migrated?.background.kind === "media"
+        ? migrated.background.assetId
+        : undefined;
+    expect(migratedId).toBeTruthy();
+    expect(migratedId).not.toBe(assetId);
+    const asset = await readThemeAsset(migratedId!);
+    expect(asset?.mime).toBe("image/png");
+    expect(asset?.blob.size).toBe(3);
   });
 
   it("keeps a separate cache for each server address", async () => {
@@ -391,6 +724,9 @@ describe("theme store", () => {
     useTheme.setState({
       themes: [],
       packs: [],
+      accountThemes: [],
+      scope: "local",
+      accountLinks: {},
       serverThemes: [],
       serverPacks: [],
       serverUrl: null,

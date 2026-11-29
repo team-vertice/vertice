@@ -2,7 +2,7 @@
 // browser it does not exist, and it is this absence that decides between the selector
 // screen and native Chrome.
 import type { CaptureSource, AudioOutput } from "@/types/domain";
-import type { Theme } from "@/types/theme";
+import type { SoundPack, Theme } from "@/types/theme";
 
 interface RespostaDeFontes {
   sources?: CaptureSource[];
@@ -148,6 +148,50 @@ export interface LocalThemeAsset {
   name: string;
 }
 
+export interface DeviceThemeLibrary {
+  version: 1;
+  themes: Theme[];
+  packs: SoundPack[];
+}
+
+export interface DeviceThemeAsset {
+  id: string;
+  url: string;
+  mime: string;
+  name: string;
+  size: number;
+}
+
+export interface DeviceThemeAssetBytes {
+  id: string;
+  bytes: Uint8Array;
+  mime: string;
+  name: string;
+  size: number;
+}
+
+export interface DeviceThemePreferencesBridge {
+  load(scope: string): Promise<unknown | null>;
+  save(scope: string, value: unknown): Promise<void>;
+}
+
+export interface DeviceThemeLibraryBridge {
+  load(): Promise<DeviceThemeLibrary>;
+  save(library: DeviceThemeLibrary): Promise<DeviceThemeLibrary>;
+  saveAsset(input: {
+    bytes: Uint8Array;
+    mime: string;
+    name: string;
+    kind: "background" | "sound";
+  }): Promise<DeviceThemeAsset>;
+  readAsset(id: string): Promise<DeviceThemeAssetBytes | null>;
+  deleteAsset(id: string): Promise<boolean>;
+  loadPreferences(scope: string): Promise<unknown | null>;
+  savePreferences(scope: string, value: unknown): Promise<void>;
+  migrationState(): Promise<number>;
+  markMigrated(version?: number): Promise<number>;
+}
+
 export interface LocalThemeBridge {
   publish(input: {
     publishedId?: string;
@@ -160,6 +204,8 @@ export interface LocalThemeBridge {
     endsAt?: number;
   }): Promise<{ ok?: boolean; id?: string; error?: string }>;
   unpublish(id: string): Promise<{ ok?: boolean; error?: string }>;
+  /** Device-wide library stored in userData (Electron only). */
+  local?: DeviceThemeLibraryBridge;
 }
 
 export interface PonteDoDesktop {

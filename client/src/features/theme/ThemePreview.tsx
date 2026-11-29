@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { themeAssetUrl } from "@/lib/theme/storage";
+import { themeAssetUrl } from "@/lib/theme/local-library";
 import { absoluteThemeUrl } from "@/lib/theme/url";
 import { resolvePalette } from "@/stores/theme";
 import type { ResolvedThemePalette, Theme } from "@/types/theme";
@@ -39,17 +39,21 @@ function useBackgroundUrl(theme: Theme): string | null {
       setUrl(null);
       return;
     }
+    if (theme.background.assetId) {
+      void themeAssetUrl(theme.background.assetId).then((resolved) => {
+        if (!alive) return;
+        if (resolved) setUrl(resolved);
+        else if (theme.background.kind === "media" && theme.background.url)
+          setUrl(absoluteThemeUrl(theme.background.url));
+        else setUrl(null);
+      });
+      return;
+    }
     if (theme.background.url) {
       setUrl(absoluteThemeUrl(theme.background.url));
       return;
     }
-    if (!theme.background.assetId) {
-      setUrl(null);
-      return;
-    }
-    void themeAssetUrl(theme.background.assetId).then((resolved) => {
-      if (alive) setUrl(resolved);
-    });
+    setUrl(null);
     return () => {
       alive = false;
     };

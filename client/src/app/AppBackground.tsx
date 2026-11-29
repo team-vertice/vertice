@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { BUILTIN_THEMES, findBuiltinTheme } from "@/lib/theme/presets";
-import { themeAssetUrl } from "@/lib/theme/storage";
+import { themeAssetUrl } from "@/lib/theme/local-library";
 import { useTheme } from "@/stores/theme";
 import type { Theme } from "@/types/theme";
 
