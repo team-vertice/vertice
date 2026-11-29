@@ -44,6 +44,8 @@ execFileSync(
     "server/accounts",
     "server/config",
     "server/rooms",
+    "server/themes",
+    "shared",
     "client/dist",
   ],
   { stdio: "inherit" },

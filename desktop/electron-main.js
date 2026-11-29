@@ -283,11 +283,9 @@ function verifyServer(origin, timeoutMs = 8000) {
       return finish({ error: explainFailure(origin, failure) });
     }
 
-    socket.on("open", () =>
-      socket.send(
-        JSON.stringify({ type: "client", protocol: PROTOCOL, version: VERSION }),
-      ),
-    );
+    // Do not present the client here. The handshake is enough to prove that the
+    // address is a Vértice server; presenting it would make an old client fail
+    // in the setup screen instead of reaching the in-app update notice.
     socket.on("error", (error) => finish({ error: explainFailure(origin, error) }));
     socket.on("close", () =>
       finish({

@@ -212,7 +212,13 @@
     "retry": "Tentar de novo",
     "browserHint": "Abra o endereço de um servidor Vértice no navegador.",
     "ariaLabel": "Servidor incompatível",
-    "versionMismatch": "O servidor está na versão {{versaoServidor}} (protocolo {{protocoloServidor}}) e este aplicativo na {{versaoApp}} (protocolo {{protocoloApp}}). Atualize o lado mais antigo."
+    "versionMismatch": "O servidor está na versão {{versaoServidor}} (protocolo {{protocoloServidor}}) e este aplicativo na {{versaoApp}} (protocolo {{protocoloApp}}). Atualize o lado mais antigo.",
+    "clientTooOld": "Este aplicativo está na versão {{versaoApp}}, mas o servidor exige {{versaoMinima}} ou mais recente. Atualize o aplicativo para continuar.",
+    "update": "Atualizar agora",
+    "updateRestart": "Atualizar e reiniciar",
+    "updating": "Baixando atualização…",
+    "updateReady": "A atualização {{versao}} está pronta para instalar.",
+    "updateError": "Não consegui atualizar: {{motivo}}"
   },
   "connection": {
     "eyebrow": "conexão",

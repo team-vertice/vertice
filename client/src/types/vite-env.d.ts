@@ -26,3 +26,8 @@ interface Window {
  * Package version, injected by Vite in the build.
  */
 declare const __VERSAO__: string;
+
+/**
+ * Oldest app version accepted by the server, injected by Vite.
+ */
+declare const __MIN_VERSION__: string;

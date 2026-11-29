@@ -47,6 +47,7 @@ import { createPreviewFetcher } from "./chat/preview.js";
 import { parseByteRange, serveCatalogUpdate } from "./updates.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
+import { versionAtLeast } from "../shared/version.js";
 
 // Containers often get IPv6 records from DNS without a working IPv6 route.
 // Node's fetch then fails before trying IPv4; this makes IPv4 come first.
@@ -905,6 +906,24 @@ const VERSION = (() => {
     }
   }
   return "unknown";
+})();
+
+// The server accepts clients from this version onwards. It travels in the
+// handshake so a current client can show the update screen before presenting
+// itself; the validation below still protects against older clients that do
+// not read the new field.
+const MIN_CLIENT_VERSION = (() => {
+  for (const path of ["../package.json", "./package.json"]) {
+    try {
+      const { minimumVersion } = JSON.parse(
+        readFileSync(new URL(path, import.meta.url), "utf8"),
+      );
+      if (minimumVersion) return String(minimumVersion);
+    } catch {
+      /* try the next one */
+    }
+  }
+  return "2.10.0";
 })();
 
 const MAX_ROOM_NAME = 40;
@@ -3819,6 +3838,7 @@ function reject(socket, reason) {
     message: reason,
     protocol: PROTOCOL,
     version: VERSION,
+    minimumVersion: MIN_CLIENT_VERSION,
   });
   setTimeout(() => {
     try {
@@ -3839,6 +3859,7 @@ async function handleConnection(socket, request) {
       type: "vertice",
       protocol: PROTOCOL,
       version: VERSION,
+      minimumVersion: MIN_CLIENT_VERSION,
     });
     send(socket, {
       type: "banido",
@@ -3874,6 +3895,7 @@ async function handleConnection(socket, request) {
     type: "vertice",
     protocol: PROTOCOL,
     version: VERSION,
+    minimumVersion: MIN_CLIENT_VERSION,
   });
 
   socket.on("message", async (raw) => {
@@ -3910,6 +3932,12 @@ async function handleConnection(socket, request) {
             socket,
             `Cliente na versão ${message.version ?? "desconhecida"} (protocolo ${message.protocol}) ` +
               `e servidor na ${VERSION} (protocolo ${PROTOCOL}). Atualize o aplicativo.`,
+          );
+        if (!versionAtLeast(message.version, MIN_CLIENT_VERSION))
+          return reject(
+            socket,
+            `Cliente na versão ${message.version ?? "desconhecida"}; ` +
+              `a versão mínima é ${MIN_CLIENT_VERSION}. Atualize o aplicativo.`,
           );
         socket.presented = true;
         log.info("conexao", "client introduced", {

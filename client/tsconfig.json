@@ -19,5 +19,10 @@
       "@shared/*": ["../shared/*"]
     }
   },
-  "include": ["src", "vite.config.ts", "../shared/**/*.json"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "../shared/**/*.json",
+    "../shared/**/*.d.ts"
+  ]
 }

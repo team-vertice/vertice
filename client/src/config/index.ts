@@ -10,6 +10,7 @@ export const PROTOCOL = 2;
 
 /** Injected at build time from package.json. */
 export const VERSION = __VERSAO__;
+export const MIN_VERSION = __MIN_VERSION__;
 
 export const CONNECTION = {
   /**

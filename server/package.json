@@ -1,6 +1,7 @@
 {
   "name": "vertice-server",
   "version": "1.3.1",
+  "minimumVersion": "2.10.0",
   "private": true,
   "description": "Servidor de sinalização, chat e estáticos do Vértice",
   "type": "module",

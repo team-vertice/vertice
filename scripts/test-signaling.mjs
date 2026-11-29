@@ -25,7 +25,7 @@ function client(url) {
       new Promise((resolve, reject) => {
         socket.once("open", () => {
           socket.send(
-            JSON.stringify({ type: "client", protocol: 2, version: "test" }),
+            JSON.stringify({ type: "client", protocol: 2, version: "2.10.0" }),
           );
           resolve();
         });
@@ -256,6 +256,10 @@ try {
   const presentation = await rawClient.expect("vertice");
   check("the server identifies itself in the first message", presentation?.protocol === 2);
   check("and says which version it is", typeof presentation?.version === "string");
+  check(
+    "and which minimum client version it accepts",
+    presentation?.minimumVersion === "2.10.0",
+  );
   // Without presenting yourself, nothing is released.
   rawClient.send({ type: "join-room", code: "PATIO" });
   const withoutHello = await rawClient.expect("incompatible");
@@ -272,6 +276,17 @@ try {
       versionRefusal?.message?.includes("protocolo"),
   );
   fromFuture.close();
+
+  const oldVersion = client(url);
+  await new Promise((resolve) => oldVersion.socket.once("open", resolve));
+  oldVersion.send({ type: "client", protocol: 2, version: "2.9.2" });
+  const oldRefusal = await oldVersion.expect("incompatible");
+  check(
+    "a client below the minimum version is rejected",
+    oldRefusal?.message?.includes("2.10.0") &&
+      oldRefusal?.minimumVersion === "2.10.0",
+  );
+  oldVersion.close();
 
   // 10. Leaving the room notifies the other participants.
   bob.drain();

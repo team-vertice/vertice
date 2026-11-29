@@ -4,7 +4,8 @@
 // refactoring: (1) WebSocket dropping does NOT drop media connections, which
 // remain alive; (2) when reconnecting, an attempt is made to resume the same seat, and only
 // when that fails do you start again from scratch.
-import { CONNECTION, PROTOCOL, VERSION } from "@/config";
+import { CONNECTION, MIN_VERSION, PROTOCOL, VERSION } from "@/config";
+import { versionAtLeast } from "@shared/version.js";
 import { savedServer } from "@/lib/server-url";
 import { i18n } from "@/i18n";
 import { translateServerMessage } from "@/lib/serverMessages";
@@ -156,6 +157,7 @@ export class SignalingClient {
       }
       if (message.type === "vertice") {
         this.server = { protocol: message.protocol, version: message.version };
+        const minimum = message.minimumVersion ?? MIN_VERSION;
         this.presented = message.protocol === PROTOCOL;
         if (!this.presented) {
           this.refuse(
@@ -164,6 +166,15 @@ export class SignalingClient {
               protocoloServidor: message.protocol,
               versaoApp: VERSION,
               protocoloApp: PROTOCOL,
+            }),
+          );
+          return;
+        }
+        if (!versionAtLeast(VERSION, minimum)) {
+          this.refuse(
+            i18n.t("incompatibility.clientTooOld", {
+              versaoApp: VERSION,
+              versaoMinima: minimum,
             }),
           );
           return;

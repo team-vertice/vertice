@@ -212,7 +212,13 @@
     "retry": "Try again",
     "browserHint": "Open a Vértice server address in the browser.",
     "ariaLabel": "Incompatible server",
-    "versionMismatch": "The server is on version {{versaoServidor}} (protocol {{protocoloServidor}}) and this app is on {{versaoApp}} (protocol {{protocoloApp}}). Update the older side."
+    "versionMismatch": "The server is on version {{versaoServidor}} (protocol {{protocoloServidor}}) and this app is on {{versaoApp}} (protocol {{protocoloApp}}). Update the older side.",
+    "clientTooOld": "This app is on version {{versaoApp}}, but the server requires {{versaoMinima}} or newer. Update the app to continue.",
+    "update": "Update now",
+    "updateRestart": "Update and restart",
+    "updating": "Downloading update…",
+    "updateReady": "Update {{versao}} is ready to install.",
+    "updateError": "Could not update: {{motivo}}"
   },
   "connection": {
     "eyebrow": "connection",
