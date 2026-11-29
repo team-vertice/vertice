@@ -95,20 +95,20 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.people-state[data-status="disponivel"] {
-  color: var(--lime-text);
+.people-state[data-status="online"] {
+  color: var(--status-online);
 }
-.people-state[data-status="ausente"] {
-  color: var(--yellow);
+.people-state[data-status="away"] {
+  color: var(--status-away);
 }
-.people-state[data-status="ocupado"] {
-  color: var(--coral);
+.people-state[data-status="busy"] {
+  color: var(--status-busy);
 }
-.people-state[data-status="invisivel"] {
-  color: var(--faint);
+.people-state[data-status="invisible"] {
+  color: var(--status-offline);
 }
 .people-state[data-status="offline"] {
-  color: var(--muted);
+  color: var(--status-offline);
 }
 .people-dot {
   width: 7px;
@@ -116,10 +116,11 @@
   border-radius: 50%;
   background: currentColor;
 }
-.people-state[data-status="disponivel"] .people-dot {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 16%, transparent);
+.people-state[data-status="online"] .people-dot {
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--status-online) 16%, transparent);
 }
-.people-state[data-status="invisivel"] .people-dot {
+.people-state[data-status="invisible"] .people-dot {
   border: 1px solid currentColor;
   background: transparent;
 }

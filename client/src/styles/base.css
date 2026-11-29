@@ -464,15 +464,21 @@ button {
   border-radius: 50%;
   background: var(--status-online);
 }
-.status-dot--ausente {
+.status-dot--online {
+  background: var(--status-online);
+}
+.status-dot--away {
   background: var(--status-away);
 }
-.status-dot--ocupado {
+.status-dot--busy {
   background: var(--status-busy);
 }
-.status-dot--invisivel {
+.status-dot--invisible {
   border: 1px solid var(--status-offline);
   background: transparent;
+}
+.status-dot--offline {
+  background: var(--status-offline);
 }
 .main-content {
   position: relative;
