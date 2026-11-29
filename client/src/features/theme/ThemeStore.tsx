@@ -22,6 +22,8 @@ import "./theme.css";
 
 type Tab = "mine" | "account" | "server" | "packs" | "presets";
 
+type Notice = { kind: "busy" | "ok" | "error"; text: string };
+
 function originLabel(origin: Theme["origin"], t: (key: string) => string): string {
   switch (origin) {
     case "builtin":
@@ -40,6 +42,7 @@ function originLabel(origin: Theme["origin"], t: (key: string) => string): strin
 function ThemeCard({
   theme,
   active,
+  busy,
   onApply,
   onEdit,
   onDuplicate,
@@ -56,6 +59,7 @@ function ThemeCard({
 }: {
   theme: Theme;
   active: boolean;
+  busy?: boolean;
   onApply: () => void;
   onEdit?: () => void;
   onDuplicate?: () => void;
@@ -129,22 +133,38 @@ function ThemeCard({
           <button
             type="button"
             className="theme-button theme-button--primary"
+            disabled={busy}
             onClick={onApply}
           >
             {active ? t("theme.store.applied") : t("theme.store.apply")}
           </button>
           {onEdit && (
-            <button type="button" className="theme-button" onClick={onEdit}>
+            <button
+              type="button"
+              className="theme-button"
+              disabled={busy}
+              onClick={onEdit}
+            >
               {t("theme.store.edit")}
             </button>
           )}
           {onDuplicate && (
-            <button type="button" className="theme-button" onClick={onDuplicate}>
+            <button
+              type="button"
+              className="theme-button"
+              disabled={busy}
+              onClick={onDuplicate}
+            >
               {t("theme.store.duplicate")}
             </button>
           )}
           {onUpload && (
-            <button type="button" className="theme-button" onClick={onUpload}>
+            <button
+              type="button"
+              className="theme-button"
+              disabled={busy}
+              onClick={onUpload}
+            >
               {accountLinked
                 ? t("theme.store.updateAccount")
                 : t("theme.account.send")}
@@ -154,6 +174,7 @@ function ThemeCard({
             <button
               type="button"
               className="theme-button"
+              disabled={busy}
               onClick={onMoveToAccount}
             >
               {t("theme.store.moveToAccount")}
@@ -163,6 +184,7 @@ function ThemeCard({
             <button
               type="button"
               className="theme-button"
+              disabled={busy}
               onClick={onCopyToDevice}
             >
               {t("theme.store.copyToDevice")}
@@ -172,6 +194,7 @@ function ThemeCard({
             <button
               type="button"
               className="theme-button"
+              disabled={busy}
               onClick={onMoveToDevice}
             >
               {t("theme.store.moveToDevice")}
@@ -181,6 +204,7 @@ function ThemeCard({
             <button
               type="button"
               className="theme-button"
+              disabled={busy}
               onClick={onRemoveAccount}
             >
               {t("theme.account.remove")}
@@ -191,6 +215,7 @@ function ThemeCard({
               <button
                 type="button"
                 className="theme-button"
+                disabled={busy}
                 onClick={() => onPublish(false)}
               >
                 {t("theme.host.publish")}
@@ -198,6 +223,7 @@ function ThemeCard({
               <button
                 type="button"
                 className="theme-button"
+                disabled={busy}
                 onClick={() => onPublish(true)}
               >
                 {t("theme.host.force")}
@@ -205,12 +231,22 @@ function ThemeCard({
             </>
           )}
           {onUnpublish && (
-            <button type="button" className="theme-button" onClick={onUnpublish}>
+            <button
+              type="button"
+              className="theme-button"
+              disabled={busy}
+              onClick={onUnpublish}
+            >
               {t("theme.host.unpublish")}
             </button>
           )}
           {onExport && (
-            <button type="button" className="theme-button" onClick={onExport}>
+            <button
+              type="button"
+              className="theme-button"
+              disabled={busy}
+              onClick={onExport}
+            >
               {t("theme.store.export")}
             </button>
           )}
@@ -218,6 +254,7 @@ function ThemeCard({
             <button
               type="button"
               className="theme-button theme-button--danger"
+              disabled={busy}
               onClick={onDelete}
             >
               {t("theme.store.delete")}
@@ -232,12 +269,14 @@ function ThemeCard({
 function PackCard({
   pack,
   selected,
+  busy,
   onUse,
   onEdit,
   onDelete,
 }: {
   pack: SoundPack;
   selected: boolean;
+  busy?: boolean;
   onUse: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -265,11 +304,21 @@ function PackCard({
           </div>
         </div>
         <div className="theme-card__actions">
-          <button type="button" className="theme-button" onClick={onUse}>
+          <button
+            type="button"
+            className="theme-button"
+            disabled={busy}
+            onClick={onUse}
+          >
             {selected ? t("theme.store.currentPack") : t("theme.store.usePack")}
           </button>
           {onEdit && (
-            <button type="button" className="theme-button" onClick={onEdit}>
+            <button
+              type="button"
+              className="theme-button"
+              disabled={busy}
+              onClick={onEdit}
+            >
               {t("theme.store.edit")}
             </button>
           )}
@@ -277,6 +326,7 @@ function PackCard({
             <button
               type="button"
               className="theme-button theme-button--danger"
+              disabled={busy}
               onClick={onDelete}
             >
               {t("theme.store.delete")}
@@ -344,11 +394,10 @@ export function ThemeStore({
   const publishTheme = useTheme((state) => state.publishTheme);
   const unpublishTheme = useTheme((state) => state.unpublishTheme);
   const accountBusy = useTheme((state) => state.accountBusy);
-  const accountError = useTheme((state) => state.accountError);
   const accountId = useCall((state) => state.profile?.id ?? null);
   const modo = useCall((state) => state.mode);
-  const [hostError, setHostError] = useState<string | null>(null);
-  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [runningAction, setRunningAction] = useState<string | null>(null);
   const canPublish = modo === "local" && Boolean(getDesktopBridge()?.themes);
 
   const allPacks = useMemo(
@@ -374,6 +423,13 @@ export function ThemeStore({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  // Success is transient; errors and the progress line stay until the next action.
+  useEffect(() => {
+    if (notice?.kind !== "ok") return;
+    const timer = window.setTimeout(() => setNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   if (!open) return null;
 
   const tabs: { id: Tab; label: string }[] = [
@@ -386,59 +442,97 @@ export function ThemeStore({
     { id: "presets", label: t("theme.tabs.presets") },
   ];
 
-  const duplicate = async (theme: Theme) => {
-    await duplicateTheme(theme.id);
+  const runAction = async (
+    key: string,
+    task: () => Promise<unknown>,
+    messages: { busy: string; done: string },
+  ) => {
+    setRunningAction(key);
+    setNotice({ kind: "busy", text: messages.busy });
+    try {
+      await task();
+      setNotice({ kind: "ok", text: messages.done });
+    } catch (error) {
+      const detail = String((error as Error)?.message ?? error ?? "").trim();
+      setNotice({
+        kind: "error",
+        text: detail
+          ? `${t("theme.store.actionFailed")} ${detail}`
+          : t("theme.store.actionFailed"),
+      });
+    } finally {
+      setRunningAction(null);
+    }
   };
 
-  const confirmDeleteTheme = async (theme: Theme) => {
+  const duplicate = (theme: Theme) => {
+    void runAction(
+      `duplicate:${theme.id}`,
+      () => duplicateTheme(theme.id),
+      {
+        busy: t("theme.store.duplicating"),
+        done: t("theme.store.duplicated"),
+      },
+    );
+  };
+
+  const confirmDeleteTheme = (theme: Theme) => {
     if (!window.confirm(t("theme.store.deleteThemeConfirm", { name: theme.name })))
       return;
-    await deleteTheme(theme.id);
+    void runAction(`delete:${theme.id}`, () => deleteTheme(theme.id), {
+      busy: t("theme.store.deletingTheme"),
+      done: t("theme.store.themeDeleted"),
+    });
   };
 
-  const download = async (theme: Theme) => {
-    try {
-      const blob = await exportTheme(theme.id);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${theme.name.replace(/[^\w .-]+/g, "_")}.vertice-theme`;
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch (error) {
-      setHostError(
-        `${t("theme.store.exportFailed")} ${String((error as Error)?.message ?? error)}`,
-      );
-    }
+  const download = (theme: Theme) => {
+    void runAction(
+      `export:${theme.id}`,
+      async () => {
+        const blob = await exportTheme(theme.id);
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = `${theme.name.replace(/[^\w .-]+/g, "_")}.vertice-theme`;
+        anchor.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      },
+      {
+        busy: t("theme.store.exporting"),
+        done: t("theme.store.exported"),
+      },
+    );
   };
 
-  const importFile = async (file: File | undefined) => {
+  const importFile = (file: File | undefined) => {
     if (!file) return;
-    setImporting(true);
-    setHostError(null);
-    try {
-      await importTheme(file);
-    } catch (error) {
-      setHostError(
-        `${t("theme.store.importFailed")} ${String((error as Error)?.message ?? error)}`,
-      );
-    } finally {
-      setImporting(false);
-    }
+    void runAction("import", () => importTheme(file), {
+      busy: t("theme.store.importing"),
+      done: t("theme.store.imported"),
+    });
   };
 
-  const confirmDeletePack = async (pack: SoundPack) => {
+  const confirmDeletePack = (pack: SoundPack) => {
     if (!window.confirm(t("theme.store.deletePackConfirm", { name: pack.name })))
       return;
-    await deleteSoundPack(pack.id);
+    void runAction(`delete-pack:${pack.id}`, () => deleteSoundPack(pack.id), {
+      busy: t("theme.store.deletingPack"),
+      done: t("theme.store.packDeleted"),
+    });
   };
 
-  const runAccountAction = (task: Promise<unknown>) => {
-    setHostError(null);
-    void task.catch((error) =>
-      setHostError(
-        `${t("theme.host.error")} ${String((error as Error)?.message ?? error)}`,
-      ),
+  const sync = () => {
+    void runAction(
+      "sync",
+      async () => {
+        await syncAccount();
+        const failure = useTheme.getState().accountError;
+        if (failure) throw new Error(failure);
+      },
+      {
+        busy: t("theme.account.syncing"),
+        done: t("theme.account.synced"),
+      },
     );
   };
 
@@ -486,6 +580,27 @@ export function ThemeStore({
           </div>
         )}
 
+        {notice && (
+          <div
+            className={`theme-notice is-${notice.kind}`}
+            role={notice.kind === "error" ? "alert" : "status"}
+            data-testid="theme-notice"
+          >
+            <span>{notice.text}</span>
+            {notice.kind !== "busy" && (
+              <button
+                type="button"
+                className="theme-notice__close"
+                aria-label={t("theme.store.closeNotice")}
+                title={t("theme.store.closeNotice")}
+                onClick={() => setNotice(null)}
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
+
         <nav className="theme-store__tabs" role="tablist">
           {tabs.map((item) => (
             <button
@@ -525,82 +640,101 @@ export function ThemeStore({
                       event.target.value = "";
                     }}
                   />
-                  {importing
-                    ? t("theme.account.sending")
+                  {runningAction === "import"
+                    ? t("theme.store.importing")
                     : t("theme.store.import")}
                 </label>
               </div>
               <p className="theme-hint">{t("theme.store.localLibraryHint")}</p>
-              {(accountError || hostError) && (
-                <p className="theme-error" role="alert">
-                  {hostError ?? accountError}
-                </p>
-              )}
               {localThemes.length === 0 ? (
                 <p className="theme-empty">{t("theme.store.emptyMine")}</p>
               ) : (
                 <div className="theme-grid">
-                  {localThemes.map((theme) => (
-                    <ThemeCard
-                      key={theme.id}
-                      theme={theme}
-                      active={activeId === theme.id}
-                      onApply={() => applyTheme(theme.id)}
-                      onEdit={() => setEditingTheme(theme)}
-                      onDuplicate={() => void duplicate(theme)}
-                      onDelete={() => void confirmDeleteTheme(theme)}
-                      accountLinked={Boolean(accountLinks[theme.id])}
-                      onUpload={
-                        accountId
-                          ? () => void uploadTheme(theme.id)
-                          : undefined
-                      }
-                      onMoveToAccount={
-                        accountId
-                          ? () => {
-                              if (
-                                !window.confirm(
-                                  t("theme.store.moveToAccountConfirm", {
-                                    name: theme.name,
-                                  }),
+                  {localThemes.map((theme) => {
+                    const linked = Boolean(accountLinks[theme.id]);
+                    return (
+                      <ThemeCard
+                        key={theme.id}
+                        theme={theme}
+                        active={activeId === theme.id}
+                        busy={runningAction !== null}
+                        onApply={() => applyTheme(theme.id)}
+                        onEdit={() => setEditingTheme(theme)}
+                        onDuplicate={() => duplicate(theme)}
+                        onDelete={() => confirmDeleteTheme(theme)}
+                        accountLinked={linked}
+                        onUpload={
+                          accountId
+                            ? () => {
+                                void runAction(
+                                  `upload:${theme.id}`,
+                                  () => uploadTheme(theme.id),
+                                  {
+                                    busy: linked
+                                      ? t("theme.account.updating")
+                                      : t("theme.account.uploading"),
+                                    done: linked
+                                      ? t("theme.account.updated")
+                                      : t("theme.account.uploaded"),
+                                  },
+                                );
+                              }
+                            : undefined
+                        }
+                        onMoveToAccount={
+                          accountId
+                            ? () => {
+                                if (
+                                  !window.confirm(
+                                    t("theme.store.moveToAccountConfirm", {
+                                      name: theme.name,
+                                    }),
+                                  )
                                 )
-                              )
-                                return;
-                              runAccountAction(moveThemeToAccount(theme.id));
-                            }
-                          : undefined
-                      }
-                      onPublish={
-                        canPublish && theme.origin === "device"
-                          ? (forced) => {
-                              setHostError(null);
-                              void publishTheme(theme.id, forced).catch((error) =>
-                                setHostError(
-                                  `${t("theme.host.error")} ${String(
-                                    (error as Error)?.message ?? error,
-                                  )}`,
-                                ),
-                              );
-                            }
-                          : undefined
-                      }
-                      onExport={() => void download(theme)}
-                      onUnpublish={
-                        canPublish && theme.publishedId
-                          ? () => {
-                              setHostError(null);
-                              void unpublishTheme(theme.id).catch((error) =>
-                                setHostError(
-                                  `${t("theme.host.error")} ${String(
-                                    (error as Error)?.message ?? error,
-                                  )}`,
-                                ),
-                              );
-                            }
-                          : undefined
-                      }
-                    />
-                  ))}
+                                  return;
+                                void runAction(
+                                  `move-account:${theme.id}`,
+                                  () => moveThemeToAccount(theme.id),
+                                  {
+                                    busy: t("theme.account.movingToAccount"),
+                                    done: t("theme.account.movedToAccount"),
+                                  },
+                                );
+                              }
+                            : undefined
+                        }
+                        onPublish={
+                          canPublish && theme.origin === "device"
+                            ? (forced) => {
+                                void runAction(
+                                  `publish:${theme.id}`,
+                                  () => publishTheme(theme.id, forced),
+                                  {
+                                    busy: t("theme.store.publishing"),
+                                    done: t("theme.store.publishedTheme"),
+                                  },
+                                );
+                              }
+                            : undefined
+                        }
+                        onExport={() => download(theme)}
+                        onUnpublish={
+                          canPublish && theme.publishedId
+                            ? () => {
+                                void runAction(
+                                  `unpublish:${theme.id}`,
+                                  () => unpublishTheme(theme.id),
+                                  {
+                                    busy: t("theme.store.unpublishing"),
+                                    done: t("theme.store.unpublishedTheme"),
+                                  },
+                                );
+                              }
+                            : undefined
+                        }
+                      />
+                    );
+                  })}
                 </div>
               )}
             </>
@@ -612,20 +746,15 @@ export function ThemeStore({
                 <button
                   type="button"
                   className="theme-button"
-                  disabled={accountBusy}
+                  disabled={accountBusy || runningAction !== null}
                   data-testid="theme-sync-account"
-                  onClick={() => void syncAccount()}
+                  onClick={sync}
                 >
-                  {accountBusy
-                    ? t("theme.account.sending")
+                  {accountBusy || runningAction === "sync"
+                    ? t("theme.account.syncing")
                     : t("theme.account.sync")}
                 </button>
               </div>
-              {accountError && (
-                <p className="theme-error" role="alert">
-                  {accountError}
-                </p>
-              )}
               <p className="theme-hint">{t("theme.store.accountLibraryHint")}</p>
               {accountThemes.length === 0 ? (
                 <p className="theme-empty">{t("theme.store.emptyAccount")}</p>
@@ -636,9 +765,17 @@ export function ThemeStore({
                       key={theme.id}
                       theme={theme}
                       active={activeId === theme.id}
+                      busy={runningAction !== null}
                       onApply={() => applyTheme(theme.id)}
                       onCopyToDevice={() => {
-                        runAccountAction(copyAccountThemeToDevice(theme.id));
+                        void runAction(
+                          `copy-device:${theme.id}`,
+                          () => copyAccountThemeToDevice(theme.id),
+                          {
+                            busy: t("theme.account.copyingToDevice"),
+                            done: t("theme.account.copiedToDevice"),
+                          },
+                        );
                       }}
                       onMoveToDevice={() => {
                         if (
@@ -649,7 +786,14 @@ export function ThemeStore({
                           )
                         )
                           return;
-                        runAccountAction(moveAccountThemeToDevice(theme.id));
+                        void runAction(
+                          `move-device:${theme.id}`,
+                          () => moveAccountThemeToDevice(theme.id),
+                          {
+                            busy: t("theme.account.movingToDevice"),
+                            done: t("theme.account.movedToDevice"),
+                          },
+                        );
                       }}
                       onRemoveAccount={() => {
                         if (
@@ -660,9 +804,16 @@ export function ThemeStore({
                           )
                         )
                           return;
-                        runAccountAction(removeThemeFromAccount(theme.id));
+                        void runAction(
+                          `remove-account:${theme.id}`,
+                          () => removeThemeFromAccount(theme.id),
+                          {
+                            busy: t("theme.account.removing"),
+                            done: t("theme.account.removed"),
+                          },
+                        );
                       }}
-                      onExport={() => void download(theme)}
+                      onExport={() => download(theme)}
                     />
                   ))}
                 </div>
@@ -681,8 +832,9 @@ export function ThemeStore({
                       key={theme.id}
                       theme={theme}
                       active={activeId === theme.id}
+                      busy={runningAction !== null}
                       onApply={() => applyTheme(theme.id)}
-                      onDuplicate={() => void duplicate(theme)}
+                      onDuplicate={() => duplicate(theme)}
                     />
                   ))}
                 </div>
@@ -714,11 +866,12 @@ export function ThemeStore({
                         key={pack.id}
                         pack={pack}
                         selected={selectedPackId === pack.id}
+                        busy={runningAction !== null}
                         onUse={() => selectSoundPack(pack.id)}
                         onEdit={editable ? () => setEditingPack(pack) : undefined}
                         onDelete={
                           pack.origin === "device"
-                            ? () => void confirmDeletePack(pack)
+                            ? () => confirmDeletePack(pack)
                             : undefined
                         }
                       />
@@ -736,8 +889,9 @@ export function ThemeStore({
                   key={theme.id}
                   theme={theme}
                   active={activeId === theme.id}
+                  busy={runningAction !== null}
                   onApply={() => applyTheme(theme.id)}
-                  onDuplicate={() => void duplicate(theme)}
+                  onDuplicate={() => duplicate(theme)}
                 />
               ))}
             </div>
