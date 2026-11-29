@@ -3849,17 +3849,34 @@ function reject(socket, reason) {
   }, 50);
 }
 
+/** The pre-2.10 client identifies itself with `?wire=en`. */
+function isLegacyWire(request) {
+  if (!request) return false;
+  try {
+    return (
+      new URL(request.url ?? "/", "http://local").searchParams.get("wire") ===
+      "en"
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function handleConnection(socket, request) {
   socket.id = randomUUID();
+  socket.legacyWire = isLegacyWire(request);
   socket.ip = request ? requestIp(request) : "?";
   const blocked = await bans.active(socket.ip);
   if (blocked) {
     log.warning("conexao", "blocked IP", { id: socket.id, ip: socket.ip });
     send(socket, {
       type: "vertice",
-      protocol: PROTOCOL,
+      protocol: socket.legacyWire ? 1 : PROTOCOL,
       version: VERSION,
       minimumVersion: MIN_CLIENT_VERSION,
+      ...(socket.legacyWire
+        ? { wire: "en", protocolo: 1, versao: VERSION }
+        : {}),
     });
     send(socket, {
       type: "banido",
@@ -3893,9 +3910,12 @@ async function handleConnection(socket, request) {
   // Vértice server, and not some random site that answered the connection.
   send(socket, {
     type: "vertice",
-    protocol: PROTOCOL,
+    protocol: socket.legacyWire ? 1 : PROTOCOL,
     version: VERSION,
     minimumVersion: MIN_CLIENT_VERSION,
+    ...(socket.legacyWire
+      ? { wire: "en", protocolo: 1, versao: VERSION }
+      : {}),
   });
 
   socket.on("message", async (raw) => {
@@ -3905,6 +3925,13 @@ async function handleConnection(socket, request) {
       message = JSON.parse(raw.toString());
     } catch {
       return send(socket, { type: "error", message: "Mensagem inválida." });
+    }
+    if (socket.legacyWire && message.type === "cliente") {
+      // The pre-2.10 client uses the English wire but still spells the
+      // introduction in Portuguese. Normalise only this legacy alias.
+      message.type = "client";
+      if (message.protocolo !== undefined) message.protocol = message.protocolo;
+      if (message.versao !== undefined) message.version = message.versao;
     }
     // A malformed message must not take down the whole server.
     try {
@@ -3927,13 +3954,19 @@ async function handleConnection(socket, request) {
             socket,
             "Este servidor precisa de um cliente Vértice atualizado.",
           );
-        if (message.protocol !== PROTOCOL)
+        const acceptedProtocol = socket.legacyWire ? 1 : PROTOCOL;
+        if (message.protocol !== acceptedProtocol)
           return reject(
             socket,
             `Cliente na versão ${message.version ?? "desconhecida"} (protocolo ${message.protocol}) ` +
-              `e servidor na ${VERSION} (protocolo ${PROTOCOL}). Atualize o aplicativo.`,
+              `e servidor na ${VERSION} (protocolo ${acceptedProtocol}). Atualize o aplicativo.`,
           );
-        if (!versionAtLeast(message.version, MIN_CLIENT_VERSION))
+        // The legacy connection exists only to let the old client reach the
+        // update feed. It is not subject to the new minimum-version gate.
+        if (
+          !socket.legacyWire &&
+          !versionAtLeast(message.version, MIN_CLIENT_VERSION)
+        )
           return reject(
             socket,
             `Cliente na versão ${message.version ?? "desconhecida"}; ` +

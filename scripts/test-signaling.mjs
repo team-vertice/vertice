@@ -266,6 +266,22 @@ try {
   check("those who do not introduce themselves are rejected", Boolean(withoutHello?.message));
   rawClient.close();
 
+  const legacy = client(`${url}?wire=en`);
+  await new Promise((resolve) => legacy.socket.once("open", resolve));
+  const legacyHello = await legacy.expect("vertice");
+  check(
+    "the legacy wire receives protocol 1 and the English marker",
+    legacyHello?.protocol === 1 && legacyHello?.wire === "en",
+  );
+  legacy.send({ type: "cliente", protocolo: 1, versao: "2.9.2" });
+  const legacySession = await legacy.expect("session");
+  const legacyRefusal = await legacy.expect("incompatible", 300);
+  check(
+    "a legacy client can still introduce itself and receive a seat",
+    Boolean(legacySession) && legacyRefusal === null,
+  );
+  legacy.close();
+
   const fromFuture = client(url);
   await new Promise((resolve) => fromFuture.socket.once("open", resolve));
   fromFuture.send({ type: "client", protocol: 99, version: "9.9.9" });
