@@ -9,6 +9,7 @@ files:
   - server/
   - "!server/**/*.test.js"
   - "!server/**/*.integration.test.js"
+  - shared/
   - client/dist/
   - package.json
   # Mobile-only packages. The desktop app never loads them, and the Android
