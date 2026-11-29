@@ -78,6 +78,48 @@ describe("list of who views the channel", () => {
     expect(usePeople.getState().lists.MURAL).toEqual([{ userName: "ana", online: false }]);
   });
 
+  it("accepts the server-wide list from older servers", () => {
+    channel.deliver({
+      type: "room:people",
+      code: "",
+      people: [
+        {
+          usuario: "ana",
+          exibicao: "Ana Maria",
+          online: true,
+          status: "online",
+          avatar: "/avatar/ana.png",
+        },
+        {
+          contaId: "acc-zeca",
+          usuario: "zeca",
+          exibicao: "Zeca",
+          dono: true,
+          cargo: { id: "dono", nome: "Dono", cor: "#f0c674", dono: true },
+          online: false,
+          status: null,
+        },
+      ],
+    } as unknown as ServerMessage);
+
+    const list = usePeople.getState().lists[""];
+    expect(list?.[0]).toMatchObject({
+      userName: "ana",
+      displayName: "Ana Maria",
+      online: true,
+      status: "online",
+      avatar: "/avatar/ana.png",
+    });
+    expect(list?.[1]).toMatchObject({
+      accountId: "acc-zeca",
+      userName: "zeca",
+      displayName: "Zeca",
+      owner: true,
+      online: false,
+      role: { id: "dono", name: "Dono", color: "#f0c674", owner: true },
+    });
+  });
+
   it("error is saved and the next request tries again", () => {
     channel.deliver({ type: "room:people", code: "MURAL", people: [], error: "falhou" });
     expect(usePeople.getState().error.MURAL).toBe("falhou");
