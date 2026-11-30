@@ -22,7 +22,9 @@
   ui.clicar("confirm-new-room");
   await waitFor(() => state.room?.code === "COFRE", 60);
   r.joinedCreatedRoom = state.room?.code === "COFRE";
-  r.lockInList = ui.existe("lock-COFRE");
+  // The room list is sent separately; joining the room does not guarantee that
+  // the sidebar has already received/rendered the lock.
+  r.lockInList = await waitFor(() => ui.existe("lock-COFRE"), 40);
 
   // Reports right away: the orchestrator kills this client as soon as the guest
   // finishes, and waiting for the end would lose the report.
