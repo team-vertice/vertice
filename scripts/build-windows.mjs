@@ -59,9 +59,11 @@ const argumentos =
     ? [
         join(projectRoot, "node_modules", "electron-builder", "cli.js"),
         "--win",
+        "--publish",
+        "never",
         ...process.argv.slice(2),
       ]
-    : ["--win", ...process.argv.slice(2)];
+    : ["--win", "--publish", "never", ...process.argv.slice(2)];
 const result = spawnSync(comando, argumentos, {
   cwd: projectRoot,
   stdio: "inherit",
