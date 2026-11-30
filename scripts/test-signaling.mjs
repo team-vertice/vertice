@@ -41,6 +41,18 @@ function client(url) {
       }
       return null;
     },
+    // Same as `expect`, but the message itself has to match. Used when an
+    // older list may already be in the inbox: waiting for the first message of
+    // the type would read the stale one and fail on a timing race.
+    expectWhere: async (predicate, timeout = 1500) => {
+      const deadline = Date.now() + timeout;
+      while (Date.now() < deadline) {
+        const found = inbox.find(predicate);
+        if (found) return found;
+        await wait(20);
+      }
+      return null;
+    },
     drain: () => inbox.splice(0, inbox.length),
     close: () => socket.close(),
   };
@@ -174,7 +186,11 @@ try {
     const spy = await login(url, "spy");
     spy.drain();
     spy.send({ type: "status", status: "online" });
-    const listValue = await spy.expect("rooms");
+    const listValue = await spy.expectWhere(
+      (message) =>
+        message.type === "rooms" &&
+        message.rooms?.some((room) => room.code === "COFRE"),
+    );
     spy.close();
     return listValue;
   })();
@@ -182,6 +198,9 @@ try {
     "the list shows that the room requires a password, without revealing it",
     listWithVault?.rooms.some((room) => room.code === "COFRE" && room.protected) &&
       !JSON.stringify(listWithVault).includes("segredo"),
+    listWithVault
+      ? `rooms=${listWithVault.rooms.map((room) => `${room.code}:${Boolean(room.protected)}`).join(",")}`
+      : "no rooms message with COFRE",
   );
 
   const intruder = await login(url, "intruder");

@@ -8,12 +8,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # The end-to-end suite starts Electron once per script. A stuck test
     # cannot consume the job's default six hours.
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-project
       - name: Install desktop test dependencies
         run: |
