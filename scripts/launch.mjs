@@ -51,6 +51,14 @@ if (process.platform === "win32" && !existsSync(join(projectRoot, "desktop", "Ve
 // Without this, Electron starts as Node and no windows open.
 delete env.ELECTRON_RUN_AS_NODE;
 
+// E2E scripts run under Xvfb. Enumerating windows through the Linux portal can
+// hang there; the tests only need a screen, and a slow portal deserves more
+// than the production 8s timeout. Both can still be overridden by the caller.
+if (env.VERTICE_TEST_SCRIPT) {
+  env.VERTICE_TEST_SCREEN_ONLY ??= "1";
+  env.VERTICE_TEST_SCREEN_TIMEOUT_MS ??= "20000";
+}
+
 const forwarded = process.argv.slice(2);
 const dev = !forwarded.includes("--no-dev");
 if (dev) env.NODE_ENV = env.NODE_ENV || "development";

@@ -87,6 +87,8 @@ const host = spawn(
       PORT: port,
       VERTICE_CHAT_DADOS: dataDir,
       VERTICE_TEST_KEEPALIVE: "1",
+      VERTICE_TEST_SCREEN_ONLY: "1",
+      VERTICE_TEST_SCREEN_TIMEOUT_MS: "20000",
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-share-audio.js"),
     },
     // Own group: killing only the launcher would leave the Electron son alive holding the port

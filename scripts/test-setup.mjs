@@ -65,6 +65,7 @@ const app = spawn(
       VERTICE_SETUP_SCRIPT: join(projectRoot, "scripts", "drive-setup.js"),
       VERTICE_SETUP_URL: url,
       VERTICE_IMPOSTOR: `http://localhost:${impostorPort}`,
+      VERTICE_TEST_EMPTY_SCREENS: "1",
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-hosted.js"),
     },
     detached: true,

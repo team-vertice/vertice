@@ -1075,11 +1075,34 @@ function registerBridge() {
   ipcMain.handle(
     "vertice:sources",
     guard(async () => {
-      const sources = await desktopCapturer.getSources({
-        types: ["screen", "window"],
-        thumbnailSize: { width: 320, height: 180 },
-        fetchWindowIcons: true,
-      });
+      // Headless end-to-end tests have no desktop portal. Electron's Linux
+      // implementation can block the main process enumerating screens there,
+      // so the bridge answers with an empty catalogue instead of hanging.
+      if (process.env.VERTICE_TEST_EMPTY_SCREENS === "1") return { sources: [] };
+      const screenOnly = process.env.VERTICE_TEST_SCREEN_ONLY === "1";
+      const timeoutMs = Number(process.env.VERTICE_TEST_SCREEN_TIMEOUT_MS) || 8000;
+      let sources;
+      try {
+        sources = await Promise.race([
+          desktopCapturer.getSources({
+            types: screenOnly ? ["screen"] : ["screen", "window"],
+            thumbnailSize: { width: 320, height: 180 },
+            fetchWindowIcons: !screenOnly,
+          }),
+          new Promise((_, reject) => {
+            const timer = setTimeout(
+              () => reject(new Error("could not list screens in time")),
+              timeoutMs,
+            );
+            timer.unref?.();
+          }),
+        ]);
+      } catch (error) {
+        // A portal without a screen picker must not leave the selector
+        // spinning forever; the interface treats an empty list as "none".
+        console.error("[vertice] could not list screens:", error.message);
+        return { sources: [], error: "sources-unavailable" };
+      }
       cachedSources = sources;
       return {
         sources: sources.map((source) => ({

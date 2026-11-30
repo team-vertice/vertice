@@ -51,6 +51,7 @@ const app = spawn(
     env: {
       ...env,
       VERTICE_SERVER: `http://localhost:${port}`,
+      VERTICE_TEST_EMPTY_SCREENS: "1",
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-hosted.js"),
     },
     detached: true,
