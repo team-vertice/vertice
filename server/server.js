@@ -3719,7 +3719,7 @@ const requestHandler = async (request, response) => {
           : requestUrl.pathname === "/updates/latest-mac.yml"
             ? "macos"
             : null;
-    // The admin catalogue is the single source for the feed.
+    // Legacy self-hosted feed: current clients use the official release feed.
     if (
       channel &&
       (await serveCatalogUpdate({

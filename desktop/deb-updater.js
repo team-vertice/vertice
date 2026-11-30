@@ -1,12 +1,15 @@
 // Auto-update for the Linux .deb installation.
 //
 // electron-updater only replaces AppImages. For .deb we do the simplest safe
-// flow: read /updates/latest-linux.yml, download the newest .deb, verify SHA-512, and ask
-// the system (pkexec/polkit) to install it. The app never sees the password.
+// flow: read the official latest-linux.yml, download the newest .deb, verify
+// SHA-512, and ask the system (pkexec/polkit) to install it. The app never sees
+// the password. Like the AppImage/Windows updater, this feed is the official
+// release channel, not the server the person is connected to.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { officialUpdateUrl, OFFICIAL_UPDATE_URL } from "./update-source.js";
 
 const DEFAULT_INTERVAL = 4 * 60 * 60 * 1000;
 const INITIAL_WAIT = 2500;
@@ -52,13 +55,15 @@ export function createDebUpdater({
   tempDir = app.getPath("temp"),
   interval = DEFAULT_INTERVAL,
   initialWait = INITIAL_WAIT,
+  arch = process.arch,
 }) {
   let state = {
     estado: "indisponivel",
     motivo: "sem-feed",
     versaoAtual: app.getVersion(),
   };
-  let base = null;
+  const channel =
+    arch === "arm64" ? "latest-linux-arm64.yml" : "latest-linux.yml";
   let timer = null;
   let inicial = null;
   let busy = false;
@@ -78,7 +83,7 @@ export function createDebUpdater({
   };
 
   const check = async () => {
-    if (!base || busy) return state;
+    if (busy) return state;
     if (
       state.estado === "baixando" ||
       state.estado === "instalando" ||
@@ -88,10 +93,9 @@ export function createDebUpdater({
     busy = true;
     publish({ estado: "verificando", erro: undefined });
     try {
-      const response = await fetchFeed(
-        new URL("/updates/latest-linux.yml", base).href,
-        { cache: "no-store" },
-      );
+      const response = await fetchFeed(officialUpdateUrl(channel), {
+        cache: "no-store",
+      });
       if (response.status === 404)
         return publish({
           estado: "indisponivel",
@@ -120,7 +124,9 @@ export function createDebUpdater({
         motivo: "deb",
         erro: undefined,
       });
-      const url = new URL(pkg.url, base).href;
+      const url = /^https?:\/\//i.test(pkg.url)
+        ? pkg.url
+        : new URL(pkg.url, `${OFFICIAL_UPDATE_URL}/`).href;
       const download = await fetchFeed(url, { cache: "no-store" });
       if (!download.ok) throw new Error(`HTTP ${download.status}`);
       publish({ estado: "baixando", percentual: 0 });
@@ -287,8 +293,7 @@ exit 1
     return { error: message };
   };
 
-  const start = (origin) => {
-    base = origin;
+  const start = () => {
     if (timer) return state;
     inicial = setTimeout(() => {
       inicial = null;

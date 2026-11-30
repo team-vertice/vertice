@@ -1,12 +1,15 @@
-// Auto-update through the configured Vértice server.
+// Auto-update through the official Vértice release feed.
 //
 // electron-updater is deliberately injected: the main process decides when it
 // is safe to load it, and the tests here can exercise the state machine without
 // opening an Electron window.
 //
-// The feed is always `<server>/updates`, served by the same Vértice instance
-// the client is talking to. The update is downloaded in the background and
-// installed when the app closes; the interface may also offer "restart now".
+// The feed is the GitHub Releases channel of this repository, never the server
+// the person is connected to. A self-hosted server must not be able to push
+// executable updates. The update is downloaded in the background and installed
+// when the app closes; the interface may also offer "restart now".
+import { OFFICIAL_UPDATE_URL } from "./update-source.js";
+
 export const UPDATE_EVENT = "vertice:atualizacao";
 
 const DEFAULT_INTERVAL = 4 * 60 * 60 * 1000;
@@ -30,7 +33,6 @@ export function createUpdater({
     : unavailableState("desenvolvimento", app.getVersion());
   let timer = null;
   let initialTimer = null;
-  let feed = null;
   let started = false;
   let checking = false;
 
@@ -106,23 +108,20 @@ export function createUpdater({
   );
   autoUpdater.on("error", (error) => {
     const detail = String(error?.message || error || "");
-    // A server without an /updates folder is not a broken client: it simply
-    // does not publish desktop builds.
+    // A release without the feed asset is not a broken client: it simply has
+    // no build for this platform yet.
     if (/404|not found|ENOENT/i.test(detail))
       return publish({ estado: "indisponivel", motivo: "sem-feed", erro: detail });
     publish({ estado: "erro", erro: detail });
   });
 
-  const configure = (base) => {
-    const url = `${String(base).replace(/\/+$/, "")}/updates`;
-    if (url === feed) return;
-    feed = url;
-    autoUpdater.setFeedURL({ provider: "generic", url });
-    console.log(`[update] feed: ${url}`);
+  const configure = () => {
+    autoUpdater.setFeedURL({ provider: "generic", url: OFFICIAL_UPDATE_URL });
+    console.log(`[update] feed: ${OFFICIAL_UPDATE_URL}`);
   };
 
   const check = async () => {
-    if (!feed || checking) return state;
+    if (!started || checking) return state;
     if (state.estado === "baixando" || state.estado === "pronta")
       return state;
     checking = true;
@@ -139,10 +138,10 @@ export function createUpdater({
     return state;
   };
 
-  const start = (base) => {
+  const start = () => {
     if (started) return state;
     started = true;
-    configure(base);
+    configure();
     initialTimer = setTimeout(() => {
       initialTimer = null;
       void check();

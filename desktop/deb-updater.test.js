@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
 import { createDebUpdater } from "./deb-updater.js";
+import { OFFICIAL_UPDATE_URL } from "./update-source.js";
 
 const BYTES = Buffer.from("fake deb package");
 const SHA = createHash("sha512").update(BYTES).digest("base64");
@@ -48,17 +49,17 @@ function feed(version = "2.5.2", { deb = true } = {}) {
   return [
     `version: "${version}"`,
     "files:",
-    '  - url: "/baixar/app-1/Vertice-' + version + '-x86_64.AppImage"',
+    '  - url: "Vertice-' + version + '-x86_64.AppImage"',
     '    sha512: "hash-do-appimage"',
     "    size: 10",
     ...(deb
       ? [
-          '  - url: "/baixar/deb-1/Vertice-' + version + '-amd64.deb"',
+          '  - url: "Vertice-' + version + '-amd64.deb"',
           `    sha512: "${SHA}"`,
           `    size: ${BYTES.length}`,
         ]
       : []),
-    'path: "/baixar/app-1/Vertice-' + version + '-x86_64.AppImage"',
+    'path: "Vertice-' + version + '-x86_64.AppImage"',
     "",
   ].join("\n");
 }
@@ -67,7 +68,7 @@ function fakeFetch(text = feed()) {
   const calls = [];
   const impl = async (url) => {
     calls.push(String(url));
-    if (String(url).includes("/updates/latest-linux.yml"))
+    if (/latest-linux(?:-arm64)?\.yml$/.test(String(url)))
       return new Response(text, { status: 200 });
     return new Response(BYTES, { status: 200 });
   };
@@ -128,16 +129,20 @@ function setup({
     initialWait: 60_000,
     interval: 60_000,
   });
-  updater.start("https://vertice.test");
+  updater.start();
   active.push(updater);
   return { application, fetchFeed, run, updater };
 }
 
 describe(".deb updater", () => {
   it("downloads, verifies SHA-512 and installs with pkexec", async () => {
-    const { application, run, updater } = setup();
+    const { application, fetchFeed, run, updater } = setup();
     const status = await updater.check();
 
+    assert.equal(
+      fetchFeed.calls[0],
+      `${OFFICIAL_UPDATE_URL}/latest-linux.yml`,
+    );
     assert.equal(status.estado, "pronta");
     assert.equal(status.versao, "2.5.2");
     assert.equal(status.percentual, 100);

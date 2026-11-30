@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { describe, it } from "node:test";
+import { OFFICIAL_UPDATE_URL } from "./update-source.js";
 import { createUpdater, unavailableState } from "./updater.js";
 
 function fakeUpdater() {
@@ -38,19 +39,20 @@ describe("updater", () => {
     assert.equal(autoUpdater.feed, undefined);
   });
 
-  it("uses the configured server as the generic feed", () => {
+  it("always uses the official release feed, not the connected server", () => {
     const { updater, autoUpdater } = setup();
+    // Extra arguments are ignored: old callers used to pass the server URL.
     updater.start("https://vertice.test/");
     assert.deepEqual(autoUpdater.feed, {
       provider: "generic",
-      url: "https://vertice.test/updates",
+      url: OFFICIAL_UPDATE_URL,
     });
     updater.stop();
   });
 
   it("tracks download and becomes installable only when ready", async () => {
     const { updater, autoUpdater } = setup();
-    updater.start("https://vertice.test");
+    updater.start();
 
     autoUpdater.emit("checking-for-update");
     assert.equal(updater.status().estado, "verificando");
@@ -78,7 +80,7 @@ describe("updater", () => {
 
   it("maps a missing feed to unavailable instead of a scary error", () => {
     const { updater, autoUpdater } = setup();
-    updater.start("https://vertice.test");
+    updater.start();
     autoUpdater.emit("error", new Error("404 Not Found"));
     assert.equal(updater.status().estado, "indisponivel");
     assert.equal(updater.status().motivo, "sem-feed");

@@ -157,16 +157,24 @@ current mesh (see Open issues in the development guide).
 
 **Desktop updates**
 
-The packaged app checks `<servidor>/updates/latest-linux.yml` (AppImage/`.deb`)
-or `<servidor>/updates/latest.yml` (Windows). The download runs in the
-background; the update is installed when the app quits, and the account
-settings show its status.
+The packaged app checks the official release feed of the
+`team-vertice/vertice` GitHub repository:
 
-The **admin panel is the only source**: upload the AppImage, `.deb` and
-`.exe` in the **Instaladores** tab; `latest*.yml` is generated from that
-catalogue and the files are downloaded through `/baixar/…`. Re-uploading with
-the same system and label replaces the previous version. On Linux, upload the
-AppImage and the `.deb` with different labels so both are published.
+```text
+https://github.com/team-vertice/vertice/releases/latest/download/latest-linux.yml
+https://github.com/team-vertice/vertice/releases/latest/download/latest.yml
+```
+
+The download runs in the background; the update is installed when the app
+quits, and the account settings show its status.
+
+This feed is **fixed in the client** and is never derived from the connected
+server. A self-hosted (or compromised) Vértice server cannot push an executable
+update to its clients. The admin panel still hosts installers for the website
+download catalogue, but it no longer feeds automatic updates.
+
+The repository or its release assets must be publicly downloadable: the client
+checks and downloads updates anonymously and must never carry a GitHub token.
 
 AppImage updates replace the AppImage itself; on Windows the NSIS installer
 handles it **silently**, per-user (under `%LOCALAPPDATA%\Programs`), so there is

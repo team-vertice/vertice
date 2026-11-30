@@ -1505,11 +1505,8 @@ async function startUpdater() {
     if (mainWindow && !mainWindow.isDestroyed())
       mainWindow.webContents.send(UPDATE_EVENT, estado);
   };
-  // The update feed belongs to the server this installation was configured to
-  // use, not to the temporary local fallback. Without this, a configured
-  // server that is momentarily down makes the app check
-  // http://localhost:8080/updates and report "no feed" until the next launch.
-  const feed = configuredServer() ?? appUrl;
+  // Updates always come from the official release feed, never from the server
+  // this installation is connected to. The feed is fixed in update-source.js.
   // On Linux the AppImage replaces itself silently. The .deb cannot do that
   // without root, so the simplest safe flow downloads the package and asks the
   // system (pkexec/polkit) to install it.
@@ -1517,7 +1514,7 @@ async function startUpdater() {
     try {
       const { createDebUpdater } = await import("./deb-updater.js");
       updater = createDebUpdater({ app, onChange: notifyInterface });
-      updater.start(feed);
+      updater.start();
     } catch (error) {
       unavailableReason = "falha";
       console.error("[vertice] deb updater unavailable:", error);
@@ -1536,7 +1533,7 @@ async function startUpdater() {
       env: process.env,
       onChange: notifyInterface,
     });
-    updater.start(feed);
+    updater.start();
   } catch (error) {
     unavailableReason = "falha";
     console.error("[vertice] updater unavailable:", error);

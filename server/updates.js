@@ -1,7 +1,8 @@
-// Public update feed for the desktop app.
+// Legacy self-hosted update feed.
 //
-// The admin panel is the single source: the installers uploaded there feed
-// latest*.yml, and electron-updater downloads them through /baixar/<id>/<name>.
+// Current desktop clients (2.10.0+) verify the fixed official GitHub Releases
+// feed and never trust this endpoint. It remains for older clients and for the
+// website download catalogue, which is fed by the admin panel.
 import { compareVersions } from "./admin/installers.js";
 
 const PLATFORM_FILES = {
