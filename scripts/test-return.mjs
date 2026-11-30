@@ -177,6 +177,12 @@ if (!measurements.every(Number.isFinite)) {
 
 // Measures feedback against the reproduced voice itself: the level of another app varies
 // depending on the audio device and is not a stable reference.
+// The CI runner uses a null sink with a remapped monitor. There is no
+// acoustic delay for the adaptive canceller to lock onto, so that check would
+// measure the harness, not the app; the mix-minus unit tests cover the filter.
+const virtualSink =
+  process.env.CI === "true" && /ci_null/.test(process.env.PULSE_SINK ?? "");
+
 const checks = exclusiveMode
   ? [
       // Linux with pw-link: the capture doesn't even see the app's sound, so the return it has
@@ -191,10 +197,14 @@ const checks = exclusiveMode
       // that the protection has acted and that the sound of other apps continued passing. The
       // absolute level of return depends on the device — in a virtual sink there is no
       // acoustic path to measure.
-      ["the canceller reduced the return",
-        cancelledEnough || gateClosed || returnInaudible],
+      ...(virtualSink
+        ? []
+        : [["the canceller reduced the return",
+            cancelledEnough || gateClosed || returnInaudible]]),
       ["the shared sound keeps passing", dB(r.otherAppDb) > -70],
     ];
+if (virtualSink && !exclusiveMode)
+  console.log("Skipped: canceller check on the CI virtual sink (no acoustic return path).");
 let failures = 0;
 for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
