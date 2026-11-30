@@ -34,5 +34,7 @@ jobs:
       - build-windows
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
-      contents: write
+      contents: read
     uses: ./.github/workflows/release.yml
+    secrets:
+      RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}

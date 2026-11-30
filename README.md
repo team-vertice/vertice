@@ -158,11 +158,11 @@ current mesh (see Open issues in the development guide).
 **Desktop updates**
 
 The packaged app checks the official release feed of the
-`team-vertice/vertice` GitHub repository:
+`team-vertice/vertice-releases` GitHub repository:
 
 ```text
-https://github.com/team-vertice/vertice/releases/latest/download/latest-linux.yml
-https://github.com/team-vertice/vertice/releases/latest/download/latest.yml
+https://github.com/team-vertice/vertice-releases/releases/latest/download/latest-linux.yml
+https://github.com/team-vertice/vertice-releases/releases/latest/download/latest.yml
 ```
 
 The download runs in the background; the update is installed when the app
@@ -173,8 +173,9 @@ server. A self-hosted (or compromised) Vértice server cannot push an executable
 update to its clients. The admin panel still hosts installers for the website
 download catalogue, but it no longer feeds automatic updates.
 
-The repository or its release assets must be publicly downloadable: the client
-checks and downloads updates anonymously and must never carry a GitHub token.
+The source repository can stay private. Only the release-only repository is
+public: it contains no source code, just the installers and the `latest*.yml`
+files. The client downloads anonymously and must never carry a GitHub token.
 
 AppImage updates replace the AppImage itself; on Windows the NSIS installer
 handles it **silently**, per-user (under `%LOCALAPPDATA%\Programs`), so there is
@@ -194,9 +195,16 @@ The tests open real windows, so they need a graphical session
 GitHub Actions runs `pnpm check` and the test suite on pull requests and on
 pushes to `main`. On pushes to `main` and on version tags (`v*`), it also builds
 the Linux packages and the Windows installer as workflow artifacts. To publish a
-GitHub Release, create a tag matching the version in `package.json` (for example
-`v1.4.6`); the release includes the Linux packages, the Windows installer and
-the `latest*.yml`/blockmap files used by the desktop update feed.
+release, create a tag matching the version in `package.json` (for example
+`v1.4.6`). The workflow copies the Linux packages, the Windows installer and
+the `latest*.yml`/blockmap files to the public release-only repository
+`team-vertice/vertice-releases`; the desktop updater reads from there. The
+source repository itself can stay private.
+
+The `release.yml` workflow needs a repository secret `RELEASES_TOKEN`: a
+fine-grained PAT with **Contents: read and write** on
+`team-vertice/vertice-releases` only. The public repository must have at least
+one commit/branch (a README is enough) so GitHub can create the release tag.
 
 A comfortable front-end workflow: run `pnpm dev:server` in one terminal and
 `pnpm dev:client` in another, then open http://localhost:5173 — Vite applies
