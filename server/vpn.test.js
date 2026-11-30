@@ -85,7 +85,7 @@ describe("room virtual LAN", () => {
     assert.equal(publicCredentials.secretMode, "internal");
     assert.ok(publicCredentials.secret);
 
-    const privateRoom = roomWith([], { senha: { sal: Buffer.alloc(1), chave: Buffer.alloc(1) } });
+    const privateRoom = roomWith([], { senha: { sal: Buffer.alloc(1), key: Buffer.alloc(1) } });
     const privateCredentials = networkCredentials(privateRoom);
     assert.equal(privateCredentials.secretMode, "room-password");
     assert.equal(privateCredentials.secret, undefined);

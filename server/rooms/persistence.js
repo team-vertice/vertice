@@ -23,7 +23,7 @@ export function toRoom(row) {
       row.password_salt && row.password_hash
         ? {
             sal: Buffer.from(row.password_salt, "base64"),
-            chave: Buffer.from(row.password_hash, "base64"),
+            key: Buffer.from(row.password_hash, "base64"),
           }
         : null,
     owner: row.owner_account_id ?? null,
@@ -47,7 +47,7 @@ export function toRow(room, now = Date.now()) {
       ? Buffer.from(room.senha.sal).toString("base64")
       : null,
     password_hash: room.senha
-      ? Buffer.from(room.senha.chave).toString("base64")
+      ? Buffer.from(room.senha.key).toString("base64")
       : null,
     owner_account_id: room.owner ?? null,
     permanent: room.permanente ? 1 : 0,
@@ -113,7 +113,7 @@ export async function createRoomPersistence({
           : null;
       if (fields.senha !== undefined)
         row.password_hash = fields.senha
-          ? Buffer.from(fields.senha.chave).toString("base64")
+          ? Buffer.from(fields.senha.key).toString("base64")
           : null;
       if (Object.keys(row).length > 0)
         await db
