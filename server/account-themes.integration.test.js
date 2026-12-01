@@ -30,7 +30,7 @@ before(async () => {
   const messages = [];
   ws.on("message", (raw) => messages.push(JSON.parse(String(raw))));
   await new Promise((resolve) => ws.once("open", resolve));
-  ws.send(JSON.stringify({ type: "client", protocol: 2, version: "1.10.1" }));
+  ws.send(JSON.stringify({ type: "client", protocol: 2, version: "2.10.1" }));
   ws.send(
     JSON.stringify({
       type: "register",

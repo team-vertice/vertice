@@ -43,7 +43,7 @@ async function client(name) {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocol: 2, version: "1.10.1" });
+  speak({ type: "client", protocol: 2, version: "2.10.1" });
   await esperar((m) => m.type === "auth-config");
   speak({ type: "guest", guestName: name });
   await esperar((m) => m.type === "authenticated");

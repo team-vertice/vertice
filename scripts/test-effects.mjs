@@ -33,7 +33,7 @@ async function login(url, name) {
     close: () => socket.close(),
   };
   await new Promise((r) => socket.once("open", r));
-  user.send({ type: "client", protocol: 2, version: "1.10.1" });
+  user.send({ type: "client", protocol: 2, version: "2.10.1" });
   user.session = await user.expect("session");
   user.send({ type: "guest", guestName: name });
   await user.expect("authenticated");

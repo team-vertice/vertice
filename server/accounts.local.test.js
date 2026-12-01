@@ -47,7 +47,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocol: 2, version: "1.10.1" });
+  speak({ type: "client", protocol: 2, version: "2.10.1" });
   return { falar: speak, esperar, recebidas: received };
 }
 

@@ -79,7 +79,7 @@ async function client() {
     await new Promise((r) => setTimeout(r, ms));
     return !received.slice(start).some(teste);
   };
-  speak({ type: "client", protocol: 2, version: "1.10.1" });
+  speak({ type: "client", protocol: 2, version: "2.10.1" });
   await esperar((m) => m.type === "auth-config");
   return {
     ws,

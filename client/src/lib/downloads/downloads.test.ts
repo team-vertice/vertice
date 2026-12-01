@@ -28,21 +28,21 @@ describe("official GitHub release", () => {
     const fetchMock = vi.fn(async (_input?: unknown) =>
       new Response(
         JSON.stringify({
-          tag_name: "v1.10.1",
+          tag_name: "v2.10.1",
           assets: [
             {
-              name: "Vertice-Setup-1.10.1.exe",
-              browser_download_url: "https://github.com/team-vertice/vertice-releases/releases/download/v1.10.1/Vertice-Setup-1.10.1.exe",
+              name: "Vertice-Setup-2.10.1.exe",
+              browser_download_url: "https://github.com/team-vertice/vertice-releases/releases/download/v2.10.1/Vertice-Setup-2.10.1.exe",
               digest: "sha256:abc123",
             },
             {
-              name: "Vertice-1.10.1-amd64.deb",
-              browser_download_url: "https://github.com/team-vertice/vertice-releases/releases/download/v1.10.1/Vertice-1.10.1-amd64.deb",
+              name: "Vertice-2.10.1-amd64.deb",
+              browser_download_url: "https://github.com/team-vertice/vertice-releases/releases/download/v2.10.1/Vertice-2.10.1-amd64.deb",
               digest: "sha256:def456",
             },
             {
-              name: "Vertice-Setup-1.10.1.exe.blockmap",
-              browser_download_url: "https://github.com/team-vertice/vertice-releases/releases/download/v1.10.1/Vertice-Setup-1.10.1.exe.blockmap",
+              name: "Vertice-Setup-2.10.1.exe.blockmap",
+              browser_download_url: "https://github.com/team-vertice/vertice-releases/releases/download/v2.10.1/Vertice-Setup-2.10.1.exe.blockmap",
               digest: null,
             },
           ],
@@ -56,7 +56,7 @@ describe("official GitHub release", () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
       "api.github.com/repos/team-vertice/vertice-releases/releases/latest",
     );
-    expect(downloads?.version).toBe("1.10.1");
+    expect(downloads?.version).toBe("2.10.1");
     expect(downloads?.links).toEqual([
       expect.objectContaining({
         id: "windows",
