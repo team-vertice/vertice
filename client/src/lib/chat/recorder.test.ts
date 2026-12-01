@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startRecording } from "./recorder";
 
-class GravadorFalso {
-  static isTypeSupported = (formato: string) => formato === "audio/webm;codecs=opus";
+class FakeRecorder {
+  static isTypeSupported = (format: string) => format === "audio/webm;codecs=opus";
   state: RecordingState = "inactive";
   mimeType: string;
   ondataavailable: ((e: { data: Blob }) => void) | null = null;
   onstop: (() => void) | null = null;
-  constructor(_fluxo: MediaStream, opcoes?: { mimeType?: string }) {
-    this.mimeType = opcoes?.mimeType ?? "";
+  constructor(_fluxo: MediaStream, options?: { mimeType?: string }) {
+    this.mimeType = options?.mimeType ?? "";
   }
   start() {
     this.state = "recording";
@@ -20,30 +20,30 @@ class GravadorFalso {
   }
 }
 
-function microfoneFalso() {
-  const trilha = { stop: vi.fn() };
-  return { trilha, fluxo: { getTracks: () => [trilha] } as unknown as MediaStream };
+function fakeMicrophone() {
+  const track = { stop: vi.fn() };
+  return { track, stream: { getTracks: () => [track] } as unknown as MediaStream };
 }
 
 describe("voice recording", () => {
-  beforeEach(() => vi.stubGlobal("MediaRecorder", GravadorFalso));
+  beforeEach(() => vi.stubGlobal("MediaRecorder", FakeRecorder));
   afterEach(() => vi.unstubAllGlobals());
 
   it("records in Opus and returns the audio when stopped", async () => {
-    const { fluxo } = microfoneFalso();
-    const gravacao = await startRecording(async () => fluxo);
-    const audio = await gravacao.stop();
+    const { stream } = fakeMicrophone();
+    const recording = await startRecording(async () => stream);
+    const audio = await recording.stop();
     expect(audio.type).toBe("audio/webm;codecs=opus");
     expect(audio.size).toBeGreaterThan(0);
   });
 
   it("closes the microphone when stopping and canceling", async () => {
-    const parado = microfoneFalso();
-    await (await startRecording(async () => parado.fluxo)).stop();
-    expect(parado.trilha.stop).toHaveBeenCalled();
+    const stopped = fakeMicrophone();
+    await (await startRecording(async () => stopped.stream)).stop();
+    expect(stopped.track.stop).toHaveBeenCalled();
 
-    const cancelado = microfoneFalso();
-    (await startRecording(async () => cancelado.fluxo)).cancel();
-    expect(cancelado.trilha.stop).toHaveBeenCalled();
+    const cancelled = fakeMicrophone();
+    (await startRecording(async () => cancelled.stream)).cancel();
+    expect(cancelled.track.stop).toHaveBeenCalled();
   });
 });

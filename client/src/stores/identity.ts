@@ -1,25 +1,25 @@
-// State of the Account tab when it is recording: this alone needs to trigger
-// render. The profile (login, nickname, term) comes from the server and lives in
-// stores/call — duplicating here would give two truths.
+// State of the Account tab while it is saving: this alone needs to trigger
+// rendering. The profile (login, nickname, term) comes from the server and lives in
+// stores/call — duplicating it here would create two sources of truth.
 import { create } from "zustand";
 
 interface IdentityState {
-  salvando: boolean;
-  erro: string | null;
+  saving: boolean;
+  error: string | null;
 
-  definirSalvando: (salvando: boolean) => void;
-  definirErro: (erro: string | null) => void;
+  setSaving: (saving: boolean) => void;
+  setError: (error: string | null) => void;
   /**
- * End of session: the next person does not see the previous person's error.
- */
-  limpar: () => void;
+   * End of session: the next person does not see the previous person's error.
+   */
+  clear: () => void;
 }
 
 export const useIdentity = create<IdentityState>((set) => ({
-  salvando: false,
-  erro: null,
+  saving: false,
+  error: null,
 
-  definirSalvando: (salvando) => set({ salvando }),
-  definirErro: (error) => set({ erro: error }),
-  limpar: () => set({ salvando: false, erro: null }),
+  setSaving: (saving) => set({ saving }),
+  setError: (error) => set({ error }),
+  clear: () => set({ saving: false, error: null }),
 }));

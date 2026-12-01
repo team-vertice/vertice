@@ -4,15 +4,15 @@ import { useTranslation } from "react-i18next";
 
 /**
  * YouTube video in chat. Starts as a thumbnail with play: one iframe per link
- * It would make the history heavy. The player only loads on click.
+ * would make the history heavy. The player only loads on click.
  *
- * The iframe does NOT receive a microphone or camera (the list `allow` does not include them), and the
+ * The iframe does NOT receive a microphone or camera (the `allow` list does not include them), and the
  * domain is "nocookie", which does not record a tracking cookie before play.
  */
-export function EmbedDoYoutube({ id }: { id: string }) {
+export function YouTubeEmbed({ id }: { id: string }) {
   const { t } = useTranslation();
-  const [tocando, setTocando] = useState(false);
-  if (tocando)
+  const [playing, setPlaying] = useState(false);
+  if (playing)
     return (
       <div className="chat-embed chat-embed-video">
         <iframe
@@ -30,8 +30,8 @@ export function EmbedDoYoutube({ id }: { id: string }) {
       type="button"
       className="chat-embed chat-embed-video chat-embed-capa"
       aria-label={t("chat.youtube.play")}
-      data-testid={`capa-youtube-${id}`}
-      onClick={() => setTocando(true)}
+      data-testid={`youtube-cover-${id}`}
+      onClick={() => setPlaying(true)}
     >
       <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />
       <span className="chat-embed-play" aria-hidden="true">▶</span>

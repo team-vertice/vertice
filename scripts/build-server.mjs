@@ -13,10 +13,10 @@ const versao = JSON.parse(
 // package without a front-end (or with a stale build).
 execFileSync("npm", ["run", "build:client"], { cwd: projectRoot, stdio: "inherit" });
 
-const destino = join(projectRoot, "dist");
-mkdirSync(destino, { recursive: true });
+const destination = join(projectRoot, "dist");
+mkdirSync(destination, { recursive: true });
 
-const file = join(destino, `vertice-server-${versao}.tar.gz`);
+const file = join(destination, `vertice-server-${versao}.tar.gz`);
 execFileSync(
   "tar",
   [
@@ -44,6 +44,8 @@ execFileSync(
     "server/accounts",
     "server/config",
     "server/rooms",
+    "server/themes",
+    "shared",
     "client/dist",
   ],
   { stdio: "inherit" },

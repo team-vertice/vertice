@@ -36,14 +36,14 @@ before(async () => {
     databaseFile: ":memory:",
     secret: SECRET,
     googleClientId: "cliente-de-teste.apps.googleusercontent.com",
-    googleVerifier: async (credential, { nonceEsperado: expectedNonce }) => {
-      if (credential !== "credencial-valida") throw new Error("inválida");
+    googleVerifier: async (credential, { expectedNonce }) => {
+      if (credential !== "credencial-valida") throw new Error("invalid");
       if (!String(expectedNonce).startsWith("nonce-de-teste-"))
         throw new Error("nonce");
       return {
-        sujeito: "google-123",
+        subject: "google-123",
         email: "gabi@exemplo.com",
-        nome: "Gabi",
+        name: "Gabi",
       };
     },
   });
@@ -60,57 +60,57 @@ describe("login Google", () => {
   it("records the nonce and creates the account on first entry", async () => {
     const s = socket("google-1");
     await send(s, {
-      type: "google:desafio",
+      type: "google:challenge",
       nonce: "nonce-de-teste-123456",
     });
     assert.equal(
-      last(s, "google:desafio").desafio,
+      last(s, "google:challenge").challenge,
       "nonce-de-teste-123456",
     );
 
     await send(s, {
       type: "login:google",
-      credencial: "credencial-valida",
-      desafio: "nonce-de-teste-123456",
+      credential: "credencial-valida",
+      challenge: "nonce-de-teste-123456",
     });
     const auth = last(s, "auth");
-    assert.equal(auth.perfil.email, "gabi@exemplo.com");
-    assert.equal(auth.perfil.usuario, "gabi");
-    assert.ok(auth.perfil.id);
+    assert.equal(auth.profile.email, "gabi@exemplo.com");
+    assert.equal(auth.profile.userName, "gabi");
+    assert.ok(auth.profile.id);
     assert.equal(s.name, "gabi");
-    accountId = auth.perfil.id;
+    accountId = auth.profile.id;
   });
 
   it("the second entry reuses the same account", async () => {
     const s = socket("google-2");
     await send(s, {
-      type: "google:desafio",
+      type: "google:challenge",
       nonce: "nonce-de-teste-654321",
     });
     await send(s, {
       type: "login:google",
-      credencial: "credencial-valida",
-      desafio: "nonce-de-teste-654321",
+      credential: "credencial-valida",
+      challenge: "nonce-de-teste-654321",
     });
     const auth = last(s, "auth");
-    assert.equal(auth.perfil.id, accountId);
+    assert.equal(auth.profile.id, accountId);
   });
 
   it("does not accept reusing the same nonce", async () => {
     const s = socket("google-3");
     await send(s, {
-      type: "google:desafio",
+      type: "google:challenge",
       nonce: "nonce-de-teste-999999",
     });
     await send(s, {
       type: "login:google",
-      credencial: "credencial-valida",
-      desafio: "nonce-de-teste-999999",
+      credential: "credencial-valida",
+      challenge: "nonce-de-teste-999999",
     });
     await send(s, {
       type: "login:google",
-      credencial: "credencial-valida",
-      desafio: "nonce-de-teste-999999",
+      credential: "credencial-valida",
+      challenge: "nonce-de-teste-999999",
     });
     assert.equal(
       last(s, "auth-error").message.includes("Google"),

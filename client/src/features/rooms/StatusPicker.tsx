@@ -1,7 +1,7 @@
 import "./StatusPicker.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { alterarStatus } from "@/lib/runtime";
+import { changeStatus } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { PRESENCE_STATUSES } from "@/types/presence";
 
@@ -9,7 +9,7 @@ import { PRESENCE_STATUSES } from "@/types/presence";
  * Own status in the sidebar footer. The store keeps the choice and the runtime
  * sends it to the server; the menu closes on click outside/Esc.
  */
-export function SeletorDeStatus() {
+export function StatusPicker() {
   const { t } = useTranslation();
   const status = useCall((state) => state.status);
   const [open, setOpen] = useState(false);
@@ -18,19 +18,19 @@ export function SeletorDeStatus() {
 
   useEffect(() => {
     if (!open) return;
-    const outside = (event: PointerEvent) => {
+    const onPointerDown = (event: PointerEvent) => {
       if (!box.current?.contains(event.target as Node)) setOpen(false);
     };
-    const escape = (event: KeyboardEvent) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpen(false);
       toggle.current?.focus();
     };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
 
@@ -67,7 +67,7 @@ export function SeletorDeStatus() {
                 className={`status-picker__option${status === option ? " is-active" : ""}`}
                 data-testid={`status-${option}`}
                 onClick={() => {
-                  alterarStatus(option);
+                  changeStatus(option);
                   setOpen(false);
                   toggle.current?.focus();
                 }}

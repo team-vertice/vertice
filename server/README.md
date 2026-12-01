@@ -80,6 +80,7 @@ Most-used variables (the full commented list is in `../.env.example`):
 | `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*` | chat and attachments |
 | `VERTICE_PING_MS`, `VERTICE_RETOMADA_MS` | heartbeat and seat-resume time |
 | `VERTICE_ADMIN_PORT`, `VERTICE_ADMIN_SENHA`, `VERTICE_LOG_DIAS` | admin panel |
+| `VERTICE_VPN_SECRET`, `VERTICE_VPN_RELAY`, `VERTICE_VPN_UDP`, `VERTICE_VPN_SUBNET` | virtual LAN: server key, relay URL, relay UDP endpoint and mesh /16 |
 
 ## Tests
 

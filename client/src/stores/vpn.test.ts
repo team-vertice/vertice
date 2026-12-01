@@ -1,0 +1,193 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useVpn } from "./vpn";
+
+vi.mock("@/lib/runtime", () => ({
+  joinRoomNetwork: vi.fn(),
+  reportNetworkConnection: vi.fn(),
+}));
+
+describe("vpn store", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useVpn.getState().clear();
+    useVpn.setState({
+      code: null,
+      networkId: null,
+      capacity: 0,
+      connected: 0,
+      secretMode: null,
+      credentials: null,
+      phase: "off",
+      error: null,
+      ownIp: null,
+      peerIps: {},
+      peerPings: {},
+    });
+  });
+
+  it("drops the stale tunnel and reconnects when the server changes the network id", async () => {
+    useVpn.setState({
+      code: "PATIO",
+      networkId: "vertice-velho-PATIO",
+      capacity: 8,
+      connected: 2,
+      phase: "connected",
+      credentials: {
+        code: "PATIO",
+        provider: "nuvia",
+        networkId: "vertice-velho-PATIO",
+        capacity: 8,
+        secretMode: "internal",
+      },
+    });
+
+    useVpn.getState().updateState({
+      code: "PATIO",
+      enabled: true,
+      capacity: 8,
+      networkId: "vertice-novo-PATIO",
+      connected: 0,
+      provider: "nuvia",
+    });
+
+    const estado = useVpn.getState();
+    expect(estado.phase).toBe("connecting");
+    expect(estado.networkId).toBe("vertice-novo-PATIO");
+    expect(estado.credentials).toBeNull();
+
+    await vi.waitFor(async () => {
+      const { joinRoomNetwork } = await import("@/lib/runtime");
+      expect(joinRoomNetwork).toHaveBeenCalledWith("PATIO");
+    });
+  });
+
+  it("does not reconnect when the network id is the same", () => {
+    useVpn.setState({
+      code: "PATIO",
+      networkId: "vertice-igual-PATIO",
+      phase: "connected",
+    });
+
+    useVpn.getState().updateState({
+      code: "PATIO",
+      enabled: true,
+      capacity: 8,
+      networkId: "vertice-igual-PATIO",
+      connected: 3,
+      provider: "nuvia",
+    });
+
+    expect(useVpn.getState().phase).toBe("connected");
+    expect(useVpn.getState().connected).toBe(3);
+  });
+
+  it("hands the relay, UDP endpoint and subnet to the agent", async () => {
+    const connect = vi.fn(async () => ({ ok: true }));
+    (window as unknown as { vertice?: unknown }).vertice = {
+      desktop: true,
+      platform: "linux",
+      vpn: {
+        disponivel: vi.fn(async () => true),
+        status: vi.fn(async () => ({ installed: true })),
+        connect,
+        setFirewall: vi.fn(),
+        onStatus: () => () => {},
+        disconnect: vi.fn(),
+      },
+    };
+    useVpn.getState().receiveCredentials({
+      code: "PATIO",
+      provider: "nuvia",
+      networkId: "vertice-abc-PATIO",
+      capacity: 8,
+      secretMode: "internal",
+      secret: "segredo",
+      server: "https://relay.example",
+      serverUdp: "relay.example:443",
+      subnet: "10.99.0.0/16",
+    });
+
+    await vi.waitFor(() => expect(connect).toHaveBeenCalled());
+    expect(connect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        server: "https://relay.example",
+        serverUdp: "relay.example:443",
+        subnet: "10.99.0.0/16",
+        secret: "segredo",
+      }),
+    );
+    delete (window as unknown as { vertice?: unknown }).vertice;
+  });
+
+  it("stops reconnecting when the network id keeps changing", () => {
+    useVpn.setState({
+      code: "PATIO",
+      networkId: "vertice-a-PATIO",
+      phase: "connected",
+    });
+    useVpn.getState().updateState({
+      code: "PATIO",
+      enabled: true,
+      capacity: 8,
+      networkId: "vertice-b-PATIO",
+      connected: 0,
+    });
+    expect(useVpn.getState().phase).toBe("connecting");
+
+    useVpn.getState().updateState({
+      code: "PATIO",
+      enabled: true,
+      capacity: 8,
+      networkId: "vertice-c-PATIO",
+      connected: 0,
+    });
+    expect(useVpn.getState().phase).toBe("error");
+    expect(useVpn.getState().error).toBe("vpn.networkFlapping");
+  });
+
+  it("reports the disconnect only once while the server repeats the inactive state", async () => {
+    const { reportNetworkConnection } = await import("@/lib/runtime");
+    // `relatarEstado` resolves the runtime through a dynamic import; let the
+    // previous test's report land before counting this one.
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    vi.clearAllMocks();
+    (window as unknown as { vertice?: unknown }).vertice = {
+      desktop: true,
+      platform: "linux",
+      vpn: { disconnect: vi.fn(async () => ({ ok: true })) },
+    };
+    useVpn.setState({
+      code: "PATIO",
+      networkId: "vertice-x-PATIO",
+      phase: "connected",
+    });
+    const inativo = { code: "PATIO", enabled: false, capacity: 0 };
+    useVpn.getState().updateState(inativo);
+    useVpn.getState().updateState(inativo);
+    useVpn.getState().updateState(inativo);
+    await vi.waitFor(() =>
+      expect(reportNetworkConnection).toHaveBeenCalledTimes(1),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(reportNetworkConnection).toHaveBeenCalledTimes(1);
+    delete (window as unknown as { vertice?: unknown }).vertice;
+  });
+
+  it("clears the tunnel when the network is turned off", () => {
+    useVpn.setState({
+      code: "PATIO",
+      networkId: "vertice-x-PATIO",
+      phase: "connected",
+    });
+
+    useVpn.getState().updateState({
+      code: "PATIO",
+      enabled: false,
+      capacity: 0,
+    });
+
+    expect(useVpn.getState().phase).toBe("off");
+    expect(useVpn.getState().code).toBe("PATIO");
+    expect(useVpn.getState().networkId).toBeNull();
+  });
+});

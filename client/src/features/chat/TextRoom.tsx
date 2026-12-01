@@ -1,61 +1,62 @@
 import "./TextRoom.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
+import { TabBar } from "@/components/TabBar";
 import { closeTextRoom } from "@/lib/chat/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { Compositor } from "./Composer";
-import { Fixados, Mensagens } from "./ChatList";
-import { VisualizadorDeImagem } from "./ImageViewer";
+import { Composer } from "./Composer";
+import { PinnedMessages, Messages } from "./ChatList";
+import { ImageViewer } from "./ImageViewer";
 import { useFileDrag } from "./useFileDrag";
 
 /**
  * Text-only room: the chat takes center stage instead of the voice stage. The conversation
  * is the same as the drawer (same store, same history) and the room permissions
- * are still valid — `conversar` negated hides the composer in `Compositor`.
+ * are still valid — `conversar` negated hides the composer in `Composer`.
  *
  * The little ball in the corner opens whoever views the channel to a drawer similar to the chat box.
  */
-export function SalaDeTexto() {
+export function TextRoom() {
   const { t } = useTranslation();
-  const room = useCall((state) => state.salaDeTexto);
-  const aba = useChat((state) => state.aba);
-  const quantosFixados = useChat((state) => state.fixados.length);
-  const notice = useChat((state) => state.aviso);
-  const { escolherAba, definirAviso } = useChat.getState();
-  const { arrastando, props } = useFileDrag();
+  const room = useCall((state) => state.textRoom);
+  const tab = useChat((state) => state.tab);
+  const pinnedCount = useChat((state) => state.pinned.length);
+  const notice = useChat((state) => state.notice);
+  const { selectTab, setNotice } = useChat.getState();
+  const { dragging, handlers } = useFileDrag();
   const area = useRef<HTMLElement>(null);
   // The chat is shared with the drawer: "people" only exists there, so here the
   // conversation remains the default tab.
-  const abaDaSala = aba === "fixados" ? "fixados" : "mensagens";
+  const roomTab = tab === "pinned" ? "pinned" : "messages";
   // The viewer opens in the document from here (in the highlighted window is another).
-  const [documento, setDocumento] = useState<Document | null>(null);
-  useLayoutEffect(() => setDocumento(area.current?.ownerDocument ?? document), []);
+  const [targetDocument, setTargetDocument] = useState<Document | null>(null);
+  useLayoutEffect(() => setTargetDocument(area.current?.ownerDocument ?? document), []);
 
   useEffect(() => {
     if (!notice) return;
-    const relogio = window.setTimeout(() => definirAviso(null), 4000);
-    return () => clearTimeout(relogio);
-  }, [notice, definirAviso]);
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice, setNotice]);
 
   if (!room) return null;
 
   return (
     <section
       ref={area}
-      className="sala-texto-area"
-      aria-label={t("chat.textRoom.aria", { nome: room.name })}
-      data-testid="sala-de-texto"
-      {...props}
+      className="text-room-area"
+      aria-label={t("chat.textRoom.aria", { nome: room.roomName })}
+      data-testid="text-room"
+      {...handlers}
     >
-      <div className="sala-texto">
-        <header className="sala-texto__topo">
-          <span className="sala-texto__icone" aria-hidden="true">
+      <div className="text-room">
+        <header className="text-room__top">
+          <span className="text-room__icon" aria-hidden="true">
             ✎
           </span>
-          <div className="sala-texto__identidade">
-            <strong>{room.name}</strong>
+          <div className="text-room__identity">
+            <strong>{room.roomName}</strong>
             <small>
               {t("chat.textRoom.subtitle")} · <code>{room.code}</code>
             </small>
@@ -65,35 +66,35 @@ export function SalaDeTexto() {
             className="chat-icon-button"
             title={t("chat.textRoom.close")}
             aria-label={t("chat.textRoom.close")}
-            data-testid="fechar-sala-de-texto"
+            data-testid="close-text-room"
             onClick={() => closeTextRoom()}
           >
-            <Icone nome="fechar" tamanho={18} />
+            <Icon name="close" size={18} />
           </button>
         </header>
 
-        <div className="sala-texto__abas">
-          <div className="chat-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={abaDaSala === "mensagens"}
-              data-testid="aba-mensagens"
-              onClick={() => escolherAba("mensagens")}
-            >
-              {t("chat.textRoom.messages")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={abaDaSala === "fixados"}
-              data-testid="aba-fixados"
-              onClick={() => escolherAba("fixados")}
-            >
-              {t("chat.textRoom.pinned")}
-              {quantosFixados ? ` · ${quantosFixados}` : ""}
-            </button>
-          </div>
+        <div className="text-room__tabs">
+          <TabBar
+            items={[
+              {
+                id: "messages" as const,
+                label: t("chat.textRoom.messages"),
+                testId: "tab-messages",
+              },
+              {
+                id: "pinned" as const,
+                label: (
+                  <>
+                    {t("chat.textRoom.pinned")}
+                    {pinnedCount ? ` · ${pinnedCount}` : ""}
+                  </>
+                ),
+                testId: "tab-pinned",
+              },
+            ]}
+            value={roomTab}
+            onChange={selectTab}
+          />
         </div>
 
         {notice && (
@@ -102,13 +103,13 @@ export function SalaDeTexto() {
           </p>
         )}
 
-        {abaDaSala === "mensagens" ? <Mensagens /> : <Fixados />}
-        {abaDaSala === "mensagens" && <Compositor />}
+        {roomTab === "messages" ? <Messages /> : <PinnedMessages />}
+        {roomTab === "messages" && <Composer />}
 
-        {arrastando && (
+        {dragging && (
           <div className="chat-drop">{t("chat.textRoom.drop")}</div>
         )}
-        {documento && <VisualizadorDeImagem documento={documento} />}
+        {targetDocument && <ImageViewer targetDocument={targetDocument} />}
       </div>
 
     </section>

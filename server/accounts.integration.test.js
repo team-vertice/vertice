@@ -55,7 +55,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 2, version: "2.10.1" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -72,19 +72,19 @@ describe("published server", () => {
   it("announces server mode with Google off due to missing client id", async () => {
     const c = await client();
     const config = c.recebidas.find((m) => m.type === "auth-config");
-    assert.equal(config.modo, "servidor");
-    assert.equal(config.cargos, true);
+    assert.equal(config.mode, "server");
+    assert.equal(config.roles, true);
     assert.equal(config.google, false);
-    assert.equal(config.convidados, true);
+    assert.equal(config.guests, true);
   });
 
   it("first account is Owner; the second starts as Member", async () => {
     const owner = await registrar("dono");
-    assert.equal(owner.auth.perfil.dono, true);
+    assert.equal(owner.auth.profile.owner, true);
     const marina = await registrar("marina");
-    assert.equal(marina.auth.perfil.dono, false);
+    assert.equal(marina.auth.profile.owner, false);
     assert.deepEqual(
-      marina.auth.perfil.cargos.map((role) => role.id),
+      marina.auth.profile.roles.map((role) => role.id),
       ["membro"],
     );
   });
@@ -102,32 +102,32 @@ describe("published server", () => {
     const authMarina = await marina.esperar((m) => m.type === "auth");
 
     owner.falar({
-      type: "cargo:criar",
-      nome: "DJ",
-      cor: "#c7f277",
-      permissoes: ["moderar_chat"],
+      type: "role:create",
+      name: "DJ",
+      color: "#c7f277",
+      permissions: ["moderar_chat"],
     });
     const list = await owner.esperar(
-      (m) => m.type === "cargo:lista" && m.cargos.some((c) => c.nome === "DJ"),
+      (m) => m.type === "role:listed" && m.roles.some((c) => c.name === "DJ"),
     );
-    const dj = list.cargos.find((c) => c.nome === "DJ");
+    const dj = list.roles.find((c) => c.name === "DJ");
 
     owner.falar({
-      type: "membro:atribuir",
-      contaId: authMarina.perfil.id,
-      cargoId: dj.id,
+      type: "member:assign",
+      accountId: authMarina.profile.id,
+      roleId: dj.id,
     });
     const perfil = await marina.esperar(
       (m) =>
-        m.type === "conta:perfil" &&
-        m.perfil.permissoes.includes("moderar_chat"),
+        m.type === "account:profile" &&
+        m.profile.permissions.includes("moderar_chat"),
     );
-    assert.equal(perfil.perfil.cargos[0].nome, "DJ");
+    assert.equal(perfil.profile.roles[0].name, "DJ");
 
     // The Owner's JWT remains valid and so does Marina's (permissions are resolved on the
     // server, not in the token).
-    assert.ok(authDono.acesso);
-    assert.ok(authMarina.acesso);
+    assert.ok(authDono.access);
+    assert.ok(authMarina.access);
   });
 
   it("those without permission receive conta:erro", async () => {
@@ -139,11 +139,11 @@ describe("published server", () => {
     });
     await marina.esperar((m) => m.type === "auth");
     marina.falar({
-      type: "cargo:remover",
+      type: "role:remove",
       id: "administrador",
     });
-    const error = await marina.esperar((m) => m.type === "conta:erro");
-    assert.equal(error.codigo, "permissao");
+    const error = await marina.esperar((m) => m.type === "account:error");
+    assert.equal(error.errorCode, "permissao");
   });
 
   it("HTTP: upload without JWT is 401; unknown /api is 404 JSON", async () => {
@@ -165,10 +165,6 @@ describe("published server", () => {
     const desconhecida = await fetch(`${base}/api/nao-existe`);
     assert.equal(desconhecida.status, 404);
     assert.match(desconhecida.headers.get("content-type"), /application\/json/);
-
-    const downloads = await fetch(`${base}/api/downloads`);
-    assert.equal(downloads.status, 200);
-    assert.equal(downloads.headers.get("access-control-allow-origin"), "*");
   });
 
   it("HTTP: a valid JWT passes upload authentication", async () => {
@@ -178,7 +174,7 @@ describe("published server", () => {
     const resposta = await fetch(`http://localhost:${server.port}/chat/arquivos`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${gabi.auth.acesso}`,
+        Authorization: `Bearer ${gabi.auth.access}`,
         "Content-Type": "text/plain",
         "X-Vertice-Nome": "teste.txt",
       },

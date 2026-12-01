@@ -2,68 +2,68 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/Modal";
 import { openTextRoom } from "@/lib/chat/client";
-import { entrarNaSala } from "@/lib/runtime";
+import { joinRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 
-export function SenhaDaSalaModal() {
+export function RoomPasswordModal() {
   const { t } = useTranslation();
-  const pedido = useCall((state) => state.salaPedindoSenha);
-  const close = useCall((state) => state.fecharPedidoDeSenha);
-  const rooms = useCall((state) => state.salas);
-  const [password, setSenha] = useState("");
+  const request = useCall((state) => state.roomAskingPassword);
+  const closePrompt = useCall((state) => state.closePasswordPrompt);
+  const rooms = useCall((state) => state.rooms);
+  const [password, setPassword] = useState("");
 
   // Each order starts with a clean field, even after making a mistake.
-  useEffect(() => setSenha(""), [pedido?.codigo, pedido?.tentativaErrada]);
+  useEffect(() => setPassword(""), [request?.code, request?.wrongAttempt]);
 
-  if (!pedido) return null;
+  if (!request) return null;
 
   const name =
-    rooms.find((room) => room.code === pedido.codigo)?.name ?? pedido.codigo;
+    rooms.find((room) => room.code === request.code)?.roomName ?? request.code;
 
   const join = (event: FormEvent) => {
     event.preventDefault();
     if (!password) return;
     // Text room is a channel: open to read and write, without joining the call.
-    if (pedido.texto) openTextRoom(pedido.codigo, password);
-    else entrarNaSala(pedido.codigo, password);
+    if (request.text) openTextRoom(request.code, password);
+    else joinRoom(request.code, password);
   };
 
   return (
     <Modal
-      titulo={t("rooms.password.title", { nome: name })}
+      title={t("rooms.password.title", { nome: name })}
       eyebrow={t("rooms.password.eyebrow")}
-      descricao={t("rooms.password.description")}
-      aberto
-      aoFechar={close}
-      testId="modal-senha-da-sala"
+      description={t("rooms.password.description")}
+      open
+      onClose={closePrompt}
+      testId="room-password-modal"
     >
       <form onSubmit={join}>
-        <label htmlFor="senhaParaEntrar">{t("rooms.password.label")}</label>
+        <label htmlFor="joinPassword">{t("rooms.password.label")}</label>
         <input
-          id="senhaParaEntrar"
+          id="joinPassword"
           type="password"
           autoFocus
           autoComplete="off"
           value={password}
-          data-testid="senha-para-entrar"
-          onChange={(event) => setSenha(event.target.value)}
+          data-testid="join-password"
+          onChange={(event) => setPassword(event.target.value)}
         />
-        {pedido.tentativaErrada && (
-          <p className="modal-hint" role="alert" data-testid="senha-incorreta">
+        {request.wrongAttempt && (
+          <p className="modal-hint" role="alert" data-testid="incorrect-password">
             {t("rooms.password.wrong")}
           </p>
         )}
         <div className="auth-actions">
-          <button type="button" className="secondary-button" onClick={close}>
+          <button type="button" className="secondary-button" onClick={closePrompt}>
             {t("common.cancel")}
           </button>
           <button
             type="submit"
             className="primary-button"
             disabled={!password}
-            data-testid="confirmar-senha-da-sala"
+            data-testid="confirm-room-password"
           >
-            {pedido.texto
+            {request.text
               ? t("rooms.password.open")
               : t("rooms.password.enter")}
           </button>

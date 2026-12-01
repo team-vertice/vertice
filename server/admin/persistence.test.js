@@ -19,12 +19,10 @@ async function setup(url) {
   const p = await openPersistence(url ? { url } : { file: ":memory:" });
   openConnections.push(p);
   await p.db.deleteFrom("admin_events").execute();
-  await p.db.deleteFrom("admin_installers").execute();
   return p;
 }
 
 const event = (id, extra = {}) => ({ id, quando: 1000 + id, nivel: "info", origem: "sala", mensagem: `m${id}`, dados: { n: id }, ...extra });
-const entry = (id, extra = {}) => ({ id, sistema: "linux", rotulo: "Linux (.deb)", versao: "1.4.3", nome: "v.deb", tamanho: 10, sha256: "a".repeat(64), enviadoEm: 5, ...extra });
 
 function contract(name, url) {
   describe(name, () => {
@@ -44,15 +42,6 @@ function contract(name, url) {
       assert.deepEqual((await logs.load(10)).map((e) => e.id), [2]);
     });
 
-    it("catalog: inserts, lists and removes", async () => {
-      const { catalog } = await setup(url);
-      await catalog.insert(entry("a"));
-      await catalog.insert(entry("b", { rotulo: "Windows", sistema: "windows" }));
-      assert.deepEqual((await catalog.list()).map((e) => e.id).sort(), ["a", "b"]);
-      assert.deepEqual((await catalog.list()).find((e) => e.id === "a"), entry("a"));
-      await catalog.remove(["a"]);
-      assert.deepEqual((await catalog.list()).map((e) => e.id), ["b"]);
-    });
   });
 }
 

@@ -1,37 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { dispositivoMovel } from "./device";
+import { isMobileDevice } from "./device";
 
-describe("dispositivoMovel", () => {
-  it("reconhece telefone e tablet pelos user agents mais comuns", () => {
+describe("isMobileDevice", () => {
+  it("recognizes phone and tablet from the most common user agents", () => {
     expect(
-      dispositivoMovel({ userAgent: "Mozilla/5.0 (Linux; Android 14) Mobile" }),
+      isMobileDevice({ userAgent: "Mozilla/5.0 (Linux; Android 14) Mobile" }),
     ).toBe(true);
     expect(
-      dispositivoMovel({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)" }),
+      isMobileDevice({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)" }),
     ).toBe(true);
     expect(
-      dispositivoMovel({
+      isMobileDevice({
         userAgent: "Mozilla/5.0 (Linux; Android 14; SM-X710)",
         maxTouchPoints: 5,
       }),
     ).toBe(true);
   });
 
-  it("usa userAgentData quando o navegador informa", () => {
+  it("uses userAgentData when the browser provides it", () => {
     expect(
-      dispositivoMovel({ userAgent: "Mozilla/5.0 (Linux; X11)", userAgentData: { mobile: true } }),
+      isMobileDevice({ userAgent: "Mozilla/5.0 (Linux; X11)", userAgentData: { mobile: true } }),
     ).toBe(true);
     expect(
-      dispositivoMovel({ userAgent: "Mozilla/5.0 (Windows NT 10.0)", userAgentData: { mobile: false } }),
+      isMobileDevice({ userAgent: "Mozilla/5.0 (Windows NT 10.0)", userAgentData: { mobile: false } }),
     ).toBe(false);
   });
 
-  it("não confunde um desktop comum com celular", () => {
+  it("does not mistake a regular desktop for a phone", () => {
     expect(
-      dispositivoMovel({ userAgent: "Mozilla/5.0 (X11; Linux x86_64)" }),
+      isMobileDevice({ userAgent: "Mozilla/5.0 (X11; Linux x86_64)" }),
     ).toBe(false);
     expect(
-      dispositivoMovel({
+      isMobileDevice({
         userAgent:
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15",
         maxTouchPoints: 0,
@@ -39,9 +39,9 @@ describe("dispositivoMovel", () => {
     ).toBe(false);
   });
 
-  it("reconhece iPad que se apresenta como Mac, mas tem toque", () => {
+  it("recognizes an iPad that presents itself as a Mac but has touch", () => {
     expect(
-      dispositivoMovel({
+      isMobileDevice({
         userAgent:
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15",
         maxTouchPoints: 5,

@@ -104,7 +104,7 @@ export const descoberta = {
   type: "object",
   required: ["contrato", "bot", "gateway", "canais", "intents", "iceServers", "limites"],
   properties: {
-    contrato: text("Contract version (changes only on a breaking change).", "2026-10"),
+    contrato: text("Contract version (changes only on a breaking change).", "2026-11"),
     bot: { $ref: "#/components/schemas/IdentidadeDoBot" },
     gateway: { $ref: "#/components/schemas/Gateway" },
     canais: {

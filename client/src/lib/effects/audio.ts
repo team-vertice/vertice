@@ -1,31 +1,37 @@
 // Preparing the audio for an effect: never exceeds 10 s or 1 MB.
-export const DURACAO_MAXIMA_S = 10;
-export const TAMANHO_MAXIMO = 1024 * 1024;
+export const MAX_DURATION_S = 10;
+export const MAX_SIZE = 1024 * 1024;
 
-const TAXA = 24_000;
+const SAMPLE_RATE = 24_000;
 
 /**
  * 16-bit PCM, mono, inside a WAV container.
  */
-function codificarWav(amostras: Float32Array, taxa: number): Blob {
-  const data = new DataView(new ArrayBuffer(44 + amostras.length * 2));
-  const text = (deslocamento: number, value: string) =>
-    [...value].forEach((c, i) => data.setUint8(deslocamento + i, c.charCodeAt(0)));
+function encodeWav(samples: Float32Array, sampleRate: number): Blob {
+  const data = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const text = (offset: number, value: string) =>
+    [...value].forEach((character, index) =>
+      data.setUint8(offset + index, character.charCodeAt(0)),
+    );
   text(0, "RIFF");
-  data.setUint32(4, 36 + amostras.length * 2, true);
+  data.setUint32(4, 36 + samples.length * 2, true);
   text(8, "WAVEfmt ");
   data.setUint32(16, 16, true);
   data.setUint16(20, 1, true); // PCM
   data.setUint16(22, 1, true); // mono
-  data.setUint32(24, taxa, true);
-  data.setUint32(28, taxa * 2, true);
+  data.setUint32(24, sampleRate, true);
+  data.setUint32(28, sampleRate * 2, true);
   data.setUint16(32, 2, true);
   data.setUint16(34, 16, true);
   text(36, "data");
-  data.setUint32(40, amostras.length * 2, true);
-  amostras.forEach((value, i) => {
-    const limitado = Math.max(-1, Math.min(1, value));
-    data.setInt16(44 + i * 2, limitado < 0 ? limitado * 0x8000 : limitado * 0x7fff, true);
+  data.setUint32(40, samples.length * 2, true);
+  samples.forEach((value, index) => {
+    const clamped = Math.max(-1, Math.min(1, value));
+    data.setInt16(
+      44 + index * 2,
+      clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff,
+      true,
+    );
   });
   return new Blob([data], { type: "audio/wav" });
 }
@@ -34,144 +40,144 @@ function codificarWav(amostras: Float32Array, taxa: number): Blob {
  * Image chosen as icon: cropped in the center and reduced to 64×64, to
  * fit into a few KB. Animations saw the first frame.
  */
-export async function ajustarImagem(file: Blob): Promise<string> {
-  const imagem = await createImageBitmap(file);
-  const lado = 64;
-  const screen = document.createElement("canvas");
-  screen.width = screen.height = lado;
-  const contexto = screen.getContext("2d");
-  if (!contexto) throw new Error("sem canvas");
-  const cut = Math.min(imagem.width, imagem.height);
-  contexto.drawImage(
-    imagem,
-    (imagem.width - cut) / 2,
-    (imagem.height - cut) / 2,
-    cut,
-    cut,
+export async function resizeImage(file: Blob): Promise<string> {
+  const image = await createImageBitmap(file);
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("no canvas");
+  const crop = Math.min(image.width, image.height);
+  context.drawImage(
+    image,
+    (image.width - crop) / 2,
+    (image.height - crop) / 2,
+    crop,
+    crop,
     0,
     0,
-    lado,
-    lado,
+    size,
+    size,
   );
-  imagem.close();
-  const webp = screen.toDataURL("image/webp", 0.85);
-  return webp.startsWith("data:image/webp") ? webp : screen.toDataURL("image/png");
+  image.close();
+  const webp = canvas.toDataURL("image/webp", 0.85);
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/png");
 }
 
 /**
  * Shortest excerpt that still makes sense as an effect.
  */
-export const TRECHO_MINIMO_S = 0.2;
+export const MIN_CLIP_S = 0.2;
 
 export interface Snippet {
-  inicio: number;
-  fim: number;
+  start: number;
+  end: number;
 }
 
 /**
  * Output, the first 10 s (or the entire audio, if shorter).
  */
-export const trechoInicial = (duracao: number): Snippet => ({
-  inicio: 0,
-  fim: Math.min(duracao, DURACAO_MAXIMA_S),
+export const initialClip = (duration: number): Snippet => ({
+  start: 0,
+  end: Math.min(duration, MAX_DURATION_S),
 });
 
-const entre = (value: number, minimo: number, maximo: number) =>
-  Math.min(Math.max(value, minimo), Math.max(minimo, maximo));
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), Math.max(min, max));
 
 /**
  * Drag the left handle: it never goes beyond 10 seconds of window or crosses to the right.
  */
-export const moverInicio = (value: number, fim: number): Snippet => ({
-  inicio: entre(value, Math.max(0, fim - DURACAO_MAXIMA_S), fim - TRECHO_MINIMO_S),
-  fim,
+export const moveStart = (value: number, end: number): Snippet => ({
+  start: clamp(value, Math.max(0, end - MAX_DURATION_S), end - MIN_CLIP_S),
+  end,
 });
 
 /**
  * Drag the right handle.
  */
-export const moverFim = (value: number, start: number, duracao: number): Snippet => ({
-  inicio: start,
-  fim: entre(value, start + TRECHO_MINIMO_S, Math.min(duracao, start + DURACAO_MAXIMA_S)),
+export const moveEnd = (value: number, start: number, duration: number): Snippet => ({
+  start,
+  end: clamp(value, start + MIN_CLIP_S, Math.min(duration, start + MAX_DURATION_S)),
 });
 
 /**
  * Slides the entire window, maintaining its size.
  */
-export function moverTrecho(trecho: Snippet, delta: number, duracao: number): Snippet {
-  const size = trecho.fim - trecho.inicio;
-  const start = entre(trecho.inicio + delta, 0, duracao - size);
-  return { inicio: start, fim: start + size };
+export function moveClip(clip: Snippet, delta: number, duration: number): Snippet {
+  const size = clip.end - clip.start;
+  const start = clamp(clip.start + delta, 0, duration - size);
+  return { start, end: start + size };
 }
 
-export async function decodificar(audio: Blob): Promise<AudioBuffer> {
-  const contexto = new AudioContext();
+export async function decodeAudio(audio: Blob): Promise<AudioBuffer> {
+  const context = new AudioContext();
   try {
-    return await contexto.decodeAudioData(await audio.arrayBuffer());
+    return await context.decodeAudioData(await audio.arrayBuffer());
   } finally {
-    void contexto.close();
+    void context.close();
   }
 }
 
 /**
- * Height (0 to 1) of `quantos` audio slices, to draw the waveform.
+ * Height (0 to 1) of `count` audio slices, to draw the waveform.
  */
-export function picos(buffer: AudioBuffer, quantos: number): Float32Array {
-  const resultado = new Float32Array(quantos);
-  const passo = buffer.length / quantos;
-  for (let canal = 0; canal < buffer.numberOfChannels; canal++) {
-    const data = buffer.getChannelData(canal);
-    for (let i = 0; i < quantos; i++) {
-      const de = Math.floor(i * passo);
-      const until = Math.min(buffer.length, Math.max(de + 1, Math.floor((i + 1) * passo)));
-      let maior = resultado[i] ?? 0;
-      for (let j = de; j < until; j++) maior = Math.max(maior, Math.abs(data[j] ?? 0));
-      resultado[i] = maior;
+export function peaks(buffer: AudioBuffer, count: number): Float32Array {
+  const result = new Float32Array(count);
+  const step = buffer.length / count;
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const data = buffer.getChannelData(channel);
+    for (let i = 0; i < count; i++) {
+      const from = Math.floor(i * step);
+      const to = Math.min(buffer.length, Math.max(from + 1, Math.floor((i + 1) * step)));
+      let largest = result[i] ?? 0;
+      for (let j = from; j < to; j++) largest = Math.max(largest, Math.abs(data[j] ?? 0));
+      result[i] = largest;
     }
   }
-  const topo = resultado.reduce((m, v) => Math.max(m, v), 0) || 1;
-  return resultado.map((v) => v / topo);
+  const top = result.reduce((max, value) => Math.max(max, value), 0) || 1;
+  return result.map((value) => value / top);
 }
 
 /**
  * The chosen section, such as WAV mono (the rendering already resamples and mixes channels).
  */
-export async function recortar(buffer: AudioBuffer, { inicio, fim }: Snippet): Promise<Blob> {
-  const duracao = fim - inicio;
-  const fora = new OfflineAudioContext(1, Math.ceil(duracao * TAXA), TAXA);
-  const fonte = fora.createBufferSource();
-  fonte.buffer = buffer;
-  fonte.connect(fora.destination);
-  fonte.start(0, inicio, duracao);
-  const pronto = await fora.startRendering();
-  return codificarWav(pronto.getChannelData(0), TAXA);
+export async function trimAudio(buffer: AudioBuffer, { start, end }: Snippet): Promise<Blob> {
+  const duration = end - start;
+  const offline = new OfflineAudioContext(1, Math.ceil(duration * SAMPLE_RATE), SAMPLE_RATE);
+  const source = offline.createBufferSource();
+  source.buffer = buffer;
+  source.connect(offline.destination);
+  source.start(0, start, duration);
+  const rendered = await offline.startRendering();
+  return encodeWav(rendered.getChannelData(0), SAMPLE_RATE);
 }
 
 /**
  * Only play the part (outside the call graph: it is a preview). Returns "stop".
  */
-export function playSnippet(buffer: AudioBuffer, { inicio, fim }: Snippet, aoTerminar: () => void) {
-  const contexto = new AudioContext();
-  const fonte = contexto.createBufferSource();
-  fonte.buffer = buffer;
-  fonte.connect(contexto.destination);
-  let encerrado = false;
-  const terminar = () => {
-    if (encerrado) return;
-    encerrado = true;
-    void contexto.close();
-    aoTerminar();
+export function playClip(buffer: AudioBuffer, { start, end }: Snippet, onEnd: () => void) {
+  const context = new AudioContext();
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(context.destination);
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    void context.close();
+    onEnd();
   };
-  fonte.onended = terminar;
-  fonte.start(0, inicio, fim - inicio);
+  source.onended = finish;
+  source.start(0, start, end - start);
   return () => {
     try {
-      fonte.stop();
+      source.stop();
     } catch {
       /*
- * had already stopped
- */
+       * had already stopped
+       */
     }
-    terminar();
+    finish();
   };
 }

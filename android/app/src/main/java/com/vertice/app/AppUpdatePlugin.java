@@ -69,11 +69,13 @@ public class AppUpdatePlugin extends Plugin {
             return;
         }
         String sha512 = call.getString("sha512");
+        String sha256 = call.getString("sha256");
         new Thread(
             () -> {
                 try {
                     File apk = new File(getContext().getCacheDir(), UPDATE_FILE);
-                    if (!validFile(apk, sha512)) download(url, apk, sha512);
+                    if (!validFile(apk, sha512, sha256))
+                        download(url, apk, sha512, sha256);
                     installApk(call, apk);
                 } catch (Exception error) {
                     reject(call, "Could not update: " + error.getMessage(), error);
@@ -116,8 +118,12 @@ public class AppUpdatePlugin extends Plugin {
         }
     }
 
-    private void download(String endereco, File destination, String sha512)
-        throws Exception {
+    private void download(
+        String endereco,
+        File destination,
+        String sha512,
+        String sha256
+    ) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(endereco).openConnection();
         connection.setConnectTimeout(30_000);
         connection.setReadTimeout(60_000);
@@ -128,7 +134,8 @@ public class AppUpdatePlugin extends Plugin {
             throw new IOException("HTTP " + status);
         }
         long total = connection.getContentLengthLong();
-        MessageDigest digest = MessageDigest.getInstance("SHA-512");
+        MessageDigest digest512 = MessageDigest.getInstance("SHA-512");
+        MessageDigest digest256 = MessageDigest.getInstance("SHA-256");
         if (destination.exists() && !destination.delete()) {
             throw new IOException("Could not replace the previous APK.");
         }
@@ -143,7 +150,8 @@ public class AppUpdatePlugin extends Plugin {
             int count;
             while ((count = input.read(buffer)) != -1) {
                 output.write(buffer, 0, count);
-                digest.update(buffer, 0, count);
+                digest512.update(buffer, 0, count);
+                digest256.update(buffer, 0, count);
                 read += count;
                 if (total > 0) {
                     int percent = (int) Math.min(100, (read * 100) / total);
@@ -157,27 +165,50 @@ public class AppUpdatePlugin extends Plugin {
             connection.disconnect();
         }
 
-        String actual = Base64.encodeToString(digest.digest(), Base64.NO_WRAP);
-        if (sha512 != null && !sha512.isEmpty() && !sha512.equals(actual)) {
+        String actual512 = Base64.encodeToString(digest512.digest(), Base64.NO_WRAP);
+        String actual256 = toHex(digest256.digest());
+        if (sha512 != null && !sha512.isEmpty() && !sha512.equals(actual512)) {
             destination.delete();
-            throw new IOException("The APK hash does not match.");
+            throw new IOException("The APK SHA-512 does not match.");
+        }
+        if (sha256 != null && !sha256.isEmpty() && !sha256.equalsIgnoreCase(actual256)) {
+            destination.delete();
+            throw new IOException("The APK SHA-256 does not match.");
         }
         emitProgress(100);
     }
 
-    private boolean validFile(File file, String sha512) {
+    private boolean validFile(File file, String sha512, String sha256) {
         if (!file.exists() || file.length() == 0) return false;
-        if (sha512 == null || sha512.isEmpty()) return true;
+        if ((sha512 == null || sha512.isEmpty()) && (sha256 == null || sha256.isEmpty()))
+            return true;
         try (InputStream input = new FileInputStream(file)) {
-            MessageDigest digest = MessageDigest.getInstance("SHA-512");
+            MessageDigest digest512 = MessageDigest.getInstance("SHA-512");
+            MessageDigest digest256 = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[16 * 1024];
             int count;
-            while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
-            String actual = Base64.encodeToString(digest.digest(), Base64.NO_WRAP);
-            return sha512.equals(actual);
+            while ((count = input.read(buffer)) != -1) {
+                digest512.update(buffer, 0, count);
+                digest256.update(buffer, 0, count);
+            }
+            if (sha512 != null && !sha512.isEmpty()) {
+                String actual = Base64.encodeToString(digest512.digest(), Base64.NO_WRAP);
+                if (!sha512.equals(actual)) return false;
+            }
+            if (sha256 != null && !sha256.isEmpty()) {
+                String actual = toHex(digest256.digest());
+                if (!sha256.equalsIgnoreCase(actual)) return false;
+            }
+            return true;
         } catch (Exception error) {
             return false;
         }
+    }
+
+    private static String toHex(byte[] bytes) {
+        StringBuilder text = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) text.append(String.format("%02x", value & 0xff));
+        return text.toString();
     }
 
     private void installApk(PluginCall call, File apk) {

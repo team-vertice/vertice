@@ -1,0 +1,177 @@
+/* Shared UI for the VPN badge (stage + room list) and the room button. */
+
+.room-heading-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.room-heading-top h1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vpn-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--lime) 30%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lime-text);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.vpn-button small {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.vpn-button:hover {
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
+}
+
+.vpn-button.is-on {
+  background: var(--lime);
+  color: var(--on-accent);
+}
+
+.vpn-button.is-on small {
+  color: var(--on-accent);
+  opacity: 0.72;
+}
+
+.vpn-button.is-connecting {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.vpn-button.is-error {
+  border-color: color-mix(in srgb, var(--coral) 50%, transparent);
+  color: var(--coral);
+}
+
+/* ---- badge ------------------------------------------------------------- */
+
+.participant-vpn {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+}
+
+.vpn-badge {
+  display: inline-flex;
+  flex: none;
+  outline: none;
+  cursor: default;
+}
+
+.vpn-badge__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--lime) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
+  color: var(--lime-text);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.vpn-badge:focus-visible .vpn-badge__badge {
+  border-color: var(--lime-text);
+}
+
+.room-member > .vpn-badge {
+  margin-left: -2px;
+}
+
+.vpn-badge__pop {
+  position: fixed;
+  z-index: 20000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 200px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  color: var(--ink-panel);
+  font-size: 11px;
+}
+
+.vpn-badge__title {
+  color: var(--lime-text);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.vpn-badge__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vpn-badge__row > span {
+  flex: none;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vpn-badge__row code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-panel);
+  font: 11px/1.3 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vpn-badge__row strong {
+  flex: 1;
+  font-size: 11px;
+  text-align: right;
+}
+
+.vpn-badge__row button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.vpn-badge__row button:hover {
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  color: var(--lime-text);
+}
+
+.vpn-badge__notice {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}

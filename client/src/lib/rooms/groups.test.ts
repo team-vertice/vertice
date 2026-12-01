@@ -2,88 +2,96 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { STORAGE } from "@/config";
 import type { RoomLayout } from "@/lib/rooms/layout";
 import { useGroups } from "@/stores/groups";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 import { connectGroups, requestGroups, saveGroups } from "./groups";
 
 /**
  * Fake channel: saves what was sent and lets the test "receive".
  */
-function canalFalso() {
+function fakeChannel() {
   let listener: ((m: ServerMessage) => void) | null = null;
   const sent: ClientMessage[] = [];
   return {
-    enviadas: sent,
-    aoReceber: (f: (m: ServerMessage) => void) => {
+    sent: sent,
+    onMessage: (f: (m: ServerMessage) => void) => {
       listener = f;
       return () => (listener = null);
     },
-    enviar: (m: ClientMessage) => sent.push(m),
-    chegar: (m: ServerMessage) => listener?.(m),
+    send: (m: ClientMessage) => sent.push(m),
+    deliver: (m: ServerMessage) => listener?.(m),
   };
 }
 
 const LAYOUT: RoomLayout = {
-  grupos: [{ id: "g1", nome: "Salas", salas: ["PATIO", "MURAL"] }],
-  soltas: ["ESTUDIO"],
+  groups: [{ id: "g1", groupName: "Salas", rooms: ["PATIO", "MURAL"] }],
+  loose: ["ESTUDIO"],
 };
 
-const cache = () => JSON.parse(localStorage.getItem(STORAGE.gruposDasSalas) ?? "null");
+const cache = () => JSON.parse(localStorage.getItem(STORAGE.roomGroups) ?? "null");
+const legacy = (layout: RoomLayout) => ({
+  grupos: layout.groups.map((group) => ({
+    id: group.id,
+    nome: group.groupName,
+    salas: group.rooms,
+  })),
+  soltas: layout.loose,
+});
 
 describe("groups by channel", () => {
-  let canal: ReturnType<typeof canalFalso>;
-  let desligar: () => void;
+  let channel: ReturnType<typeof fakeChannel>;
+  let disconnect: () => void;
 
   beforeAll(() => {
-    canal = canalFalso();
-    desligar = connectGroups({ canal });
+    channel = fakeChannel();
+    disconnect = connectGroups({ channel });
   });
   beforeEach(() => {
-    canal.enviadas.length = 0;
+    channel.sent.length = 0;
     localStorage.clear();
-    useGroups.setState({ layout: null, podeEditar: true, recebido: false });
+    useGroups.setState({ layout: null, canEdit: true, received: false });
   });
 
   it("saves the layout and the right to edit that the server sent", () => {
-    canal.chegar({ type: "sala:grupos", layout: LAYOUT, podeEditar: false });
+    channel.deliver({ type: "room:groups", layout: LAYOUT, canEdit: false });
     expect(useGroups.getState()).toMatchObject({
       layout: LAYOUT,
-      podeEditar: false,
-      recebido: true,
+      canEdit: false,
+      received: true,
     });
     // The cache leaves the next opening with the right groups.
-    expect(cache()).toEqual(LAYOUT);
+    expect(cache()).toEqual(legacy(LAYOUT));
   });
 
   it("server without groups does not clear cache", () => {
-    localStorage.setItem(STORAGE.gruposDasSalas, JSON.stringify(LAYOUT));
-    canal.chegar({ type: "sala:grupos", layout: null, podeEditar: true });
+    localStorage.setItem(STORAGE.roomGroups, JSON.stringify(legacy(LAYOUT)));
+    channel.deliver({ type: "room:groups", layout: null, canEdit: true });
     expect(useGroups.getState().layout).toBeNull();
-    expect(cache()).toEqual(LAYOUT);
+    expect(cache()).toEqual(legacy(LAYOUT));
   });
 
   it("asks the server for the layout", () => {
     requestGroups();
-    expect(canal.enviadas).toContainEqual({ type: "sala:grupos" });
+    expect(channel.sent).toContainEqual({ type: "room:groups" });
   });
 
   it("saving sends the entire layout and is already valid on the screen", () => {
     saveGroups(LAYOUT);
-    expect(canal.enviadas).toContainEqual({ type: "sala:grupos:salvar", layout: LAYOUT });
+    expect(channel.sent).toContainEqual({ type: "room:groups:save", layout: LAYOUT });
     expect(useGroups.getState().layout).toEqual(LAYOUT);
-    expect(cache()).toEqual(LAYOUT);
+    expect(cache()).toEqual(legacy(LAYOUT));
   });
 
   it("without permission, saving does nothing", () => {
-    useGroups.setState({ podeEditar: false });
+    useGroups.setState({ canEdit: false });
     saveGroups(LAYOUT);
-    expect(canal.enviadas).toHaveLength(0);
+    expect(channel.sent).toHaveLength(0);
     expect(useGroups.getState().layout).toBeNull();
     expect(cache()).toBeNull();
   });
 
   it("turning off stops listening", () => {
-    desligar();
-    canal.chegar({ type: "sala:grupos", layout: LAYOUT, podeEditar: true });
+    disconnect();
+    channel.deliver({ type: "room:groups", layout: LAYOUT, canEdit: true });
     expect(useGroups.getState().layout).toBeNull();
   });
 });

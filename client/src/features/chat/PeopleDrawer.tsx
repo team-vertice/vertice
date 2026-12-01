@@ -1,76 +1,93 @@
 import "./PeopleList.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
-import { ListaDePessoas, useOnlineInChannel } from "./PeopleList";
+import { Icon } from "@/components/Icon";
+import { TabBar } from "@/components/TabBar";
+import { usePeople } from "@/stores/people";
+import { PeopleList } from "./PeopleList";
 
 /**
  * Who sees the channel in a drawer like the chat: same width, same
  * snap to the edge, same animation and the same header (title instead of
  * tabs). In the text room it opens through the ball; inside a voice room, the
- * The same list appears in the People tab of `GavetaDoChat`.
+ * same list appears in the People tab of `ChatDrawer`.
  */
-export function GavetaDePessoas({
+export function PeopleDrawer({
   code,
-  aberta,
-  aoFechar,
+  open,
+  onClose,
 }: {
   code?: string;
-  aberta: boolean;
-  aoFechar: () => void;
+  open: boolean;
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const online = useOnlineInChannel(code ?? null);
+  const [tab, setTab] = useState<"all" | "users" | "bots">("all");
+  const people = usePeople((state) => state.lists[code ?? ""]) ?? [];
+  const users = people.filter((person) => !person.bot).length;
+  const bots = people.filter((person) => person.bot).length;
 
   // Like the chat drawer: pushes the room, rather than covering it, into the conversation
   // and call controls remain at hand.
   useEffect(() => {
-    document.body.classList.toggle("pessoas-aberto", aberta);
-    return () => document.body.classList.remove("pessoas-aberto");
-  }, [aberta]);
+    document.body.classList.toggle("people-open", open);
+    return () => document.body.classList.remove("people-open");
+  }, [open]);
 
   // Esc closes, just like the chat drawer.
   useEffect(() => {
-    if (!aberta) return;
-    const aoTeclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") aoFechar();
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
     };
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [aberta, aoFechar]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
   return (
     <aside
-      className={`chat-drawer lado-direita people-drawer${aberta ? " is-open" : ""}`}
+      className={`chat-drawer side-right people-drawer${open ? " is-open" : ""}`}
       aria-label={t("chat.people.drawerAria")}
-      aria-hidden={!aberta}
-      data-testid="pessoas-do-canal"
-      data-aberta={aberta}
+      aria-hidden={!open}
+      data-testid="channel-people"
+      data-open={open}
     >
       <header className="chat-header">
-        <div className="chat-tabs">
-          <span
-            className="people-drawer__titulo"
-            data-testid="titulo-quem-enxerga"
-          >
-            {t(code ? "chat.people.drawerTitle" : "chat.people.serverTitle")}
-            {online > 0 ? ` · ${online}` : ""}
-          </span>
-        </div>
+        <TabBar
+          items={[
+            {
+              id: "all" as const,
+              label: `${t("chat.people.todosTab")} · ${people.length}`,
+              testId: "tab-all",
+            },
+            {
+              id: "users" as const,
+              label: `${t("chat.people.usersTab")} · ${users}`,
+              testId: "tab-users",
+            },
+            {
+              id: "bots" as const,
+              label: `${t("chat.people.botsTab")} · ${bots}`,
+              testId: "tab-bots",
+            },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
         <div className="chat-header-actions">
           <button
             type="button"
             className="chat-icon-button"
             title={t("chat.people.closeTitle")}
             aria-label={t("chat.people.closeAria")}
-            data-testid="fechar-pessoas-do-canal"
-            onClick={aoFechar}
+            data-testid="close-channel-people"
+            onClick={onClose}
           >
-            <Icone nome="fechar" tamanho={18} />
+            <Icon name="close" size={18} />
           </button>
         </div>
       </header>
-      {aberta && <ListaDePessoas code={code} />}
+      {open && <PeopleList code={code} filter={tab} />}
     </aside>
   );
 }

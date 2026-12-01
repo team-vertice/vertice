@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8430";
+const port = process.env.PORT || "8430";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -25,7 +25,7 @@ const app = spawn(
     cwd: projectRoot,
     env: {
       ...env,
-      PORT: porta,
+      PORT: port,
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-sweep.js"),
     },
     detached: true,
@@ -33,14 +33,14 @@ const app = spawn(
   },
 );
 
-let saida = "";
-app.stdout.on("data", (c) => (saida += c));
-app.stderr.on("data", (c) => (saida += c));
+let output = "";
+app.stdout.on("data", (c) => (output += c));
+app.stderr.on("data", (c) => (output += c));
 
-const prazo = Date.now() + 300000;
-let linha = null;
-while (Date.now() < prazo && !linha) {
-  linha = saida.split("\n").find((l) => l.includes("RESULTADO "));
+const deadline = Date.now() + 300000;
+let line = null;
+while (Date.now() < deadline && !line) {
+  line = output.split("\n").find((l) => l.includes("RESULT "));
   await new Promise((r) => setTimeout(r, 400));
 }
 try {
@@ -49,41 +49,41 @@ try {
   app.kill("SIGKILL");
 }
 
-if (!linha) {
+if (!line) {
   console.error("Failed: the sweep did not finish.");
-  console.error(saida.slice(-2000));
+  console.error(output.slice(-2000));
   process.exit(1);
 }
 
-const r = JSON.parse(linha.split("RESULTADO ")[1]);
-const puladas = r.telas.filter((screen) => screen.pulado);
-const naoAbriram = r.telas.filter((screen) => !screen.abriu && !screen.pulado);
-const morreu = r.telas.filter((screen) => !screen.appVivo);
+const r = JSON.parse(line.split("RESULT ")[1]);
+const skippedScreens = r.screens.filter((screen) => screen.skipped);
+const notOpened = r.screens.filter((screen) => !screen.opened && !screen.skipped);
+const crashed = r.screens.filter((screen) => !screen.appAlive);
 
-console.log(`\n${r.telas.length} telas percorridas.`);
-for (const screen of r.telas)
+console.log(`\n${r.screens.length} screens visited.`);
+for (const screen of r.screens)
   console.log(
-    `${screen.pulado ? " pulei" : screen.abriu && screen.appVivo ? "  ok  " : " FAIL"} ${screen.tela}`,
+    `${screen.skipped ? " skipped" : screen.opened && screen.appAlive ? "  ok  " : " FAIL"} ${screen.screen}`,
   );
-if (puladas.length)
+if (skippedScreens.length)
   console.log(
-    `\nSkipped: ${puladas.map((screen) => screen.tela).join(", ")} — this machine has no microphone.`,
+    `\nSkipped: ${skippedScreens.map((screen) => screen.screen).join(", ")} — the microphone could not be opened on this machine.`,
   );
-if (r.erros.length) {
+if (r.errors.length) {
   console.log("\nErros registrados:");
-  for (const error of r.erros) console.log(`  ${error}`);
+  for (const error of r.errors) console.log(`  ${error}`);
 }
 
-const checagens = [
-  ["all screens opened", naoAbriram.length === 0],
-  ["the app stayed up the whole time", morreu.length === 0 && r.appVivo],
-  ["no JavaScript error appeared", r.erros.length === 0],
+const checks = [
+  ["all screens opened", notOpened.length === 0],
+  ["the app stayed up the whole time", crashed.length === 0 && r.appAlive],
+  ["no JavaScript error appeared", r.errors.length === 0],
 ];
 
-let falhas = 0;
-for (const [name, ok] of checagens) {
+let failures = 0;
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
-process.exit(falhas ? 1 : 0);
+console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+process.exit(failures ? 1 : 0);

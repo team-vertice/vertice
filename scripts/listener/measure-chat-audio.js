@@ -2,30 +2,31 @@
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
-  ui.definir("entrada-nome", "ouvinte");
-  ui.clicar("botao-visitante");
+  await waitFor(() => ui.existe("name-input"), 80);
+  ui.definir("name-input", "listener");
+  ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
-  await waitFor(() => ui.elemento("sala-PATIO"));
-  ui.clicar("sala-PATIO");
+  await waitFor(() => ui.elemento("room-PATIO"));
+  ui.clicar("room-PATIO");
   await waitFor(() => state.room);
-  await waitFor(() => Number(ui.texto("nao-lidas")) >= 2);
-  ui.clicar("botao-chat");
+  await waitFor(() => Number(ui.text("unread")) >= 2);
+  ui.clicar("chat-button");
   await waitFor(() => document.querySelectorAll(".chat-item").length >= 2);
   await wait(500);
-  const itens = [...document.querySelectorAll(".chat-item")];
+  const items = [...document.querySelectorAll(".chat-item")];
   const r = [];
-  for (const item of itens) {
+  for (const item of items) {
     const audio = item.querySelector("audio");
     const link = item.querySelector(".chat-file");
-    const info = { texto: item.innerText.replace(/\s+/g, " ").slice(0, 60), temPlayer: Boolean(audio), viraDownload: Boolean(link) };
+    const info = { text: item.innerText.replace(/\s+/g, " ").slice(0, 60), hasPlayer: Boolean(audio), becomesDownload: Boolean(link) };
     if (audio) {
       let error = null; audio.onerror = () => (error = audio.error?.code + " " + audio.error?.message);
       try { await audio.play(); } catch (e) { error = e.message; }
       await wait(1500);
-      info.tocou = audio.currentTime > 0.3;
-      info.duracao = audio.duration;
-      info.pulou = (() => { try { audio.currentTime = 0.5; return Math.abs(audio.currentTime - 0.5) < 0.2; } catch { return false; } })();
-      info.erro = error;
+      info.played = audio.currentTime > 0.3;
+      info.duration = audio.duration;
+      info.skipped = (() => { try { audio.currentTime = 0.5; return Math.abs(audio.currentTime - 0.5) < 0.2; } catch { return false; } })();
+      info.error = error;
       audio.pause();
     }
     r.push(info);

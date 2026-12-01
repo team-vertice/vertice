@@ -1,16 +1,16 @@
 // Accounts, roles and sessions module. Single entry point: the server assembles it
 // with `createAccounts` and talks only through these hooks:
 //
-//   aoMensagem(socket, message)   handles login, refresh, identity, roles and members
-//   aoDesconectar(socket)         forgets the socket from active sessions
-//   aoRetomar(socket)             returns the socket to the session after a disconnect
-//   socketPorAcesso(token)        validates the JWT on HTTP routes and finds the socket
-//   pode(socket, permissao)       query used by chat and effects
-//   cargoPrincipalDe(contaId)     label shown in the sidebar
-//   capacidades                   what the client needs to know to draw the screen
+//   onMessage(socket, message)   handles login, refresh, identity, roles and members
+//   onDisconnect(socket)         forgets the socket from active sessions
+//   onResume(socket)             returns the socket to the session after a disconnect
+//   socketByAccess(token)        validates the JWT on HTTP routes and finds the socket
+//   can(socket, permission)      query used by chat and effects
+//   mainRoleOf(accountId)        label shown in the sidebar
+//   capabilities                 what the client needs to know to draw the screen
 //
 // From the server, this module only knows the `connections` port (send, all,
-// aoDeslogar, aoTrocarNome, anunciarSalas, anunciarSalasPara). It does not import
+// onLogout, onNameChange, announceRooms, announceRoomsTo). It does not import
 // rooms, chat, effects or WebSocket.
 import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
 import { join } from "node:path";
@@ -31,23 +31,23 @@ const ACCOUNT_TYPES = new Set([
   "register",
   "login",
   "guest",
-  "autenticar",
-  "renovar",
-  "google:desafio",
+  "authenticate",
+  "renew",
+  "google:challenge",
   "login:google",
   "logout",
-  "conta:exibicao",
-  "conta:usuario",
-  "conta:idioma",
-  "cargo:listar",
-  "cargo:criar",
-  "cargo:editar",
-  "cargo:remover",
-  "cargo:reordenar",
-  "membro:listar",
-  "membro:cargos",
-  "membro:atribuir",
-  "membro:retirar",
+  "account:display",
+  "account:username",
+  "account:language",
+  "role:list",
+  "role:create",
+  "role:edit",
+  "role:remove",
+  "role:reorder",
+  "member:list",
+  "member:roles",
+  "member:assign",
+  "member:remove",
 ]);
 
 /**
@@ -73,7 +73,7 @@ export async function resolveSecret({ secret, dataDir, databaseUrl }) {
     const read = (await readFile(file, "utf8")).trim();
     if (read.length >= 32) return read;
   } catch {
-    /* primeira partida */
+    /* first run */
   }
   const newItem = randomBytes(48).toString("base64url");
   await mkdir(dataDir, { recursive: true });
@@ -92,7 +92,7 @@ export async function resolveSecret({ secret, dataDir, databaseUrl }) {
  * @param {string} [options.databaseUrl]
  * @param {string} [options.secret]
  * @param {string} [options.googleClientId]
- * @param {Function|null} [options.googleVerificador] alternative verifier (tests)
+ * @param {Function|null} [options.googleVerifier] alternative verifier (tests)
  */
 export async function createAccounts({
   connections,
@@ -162,17 +162,21 @@ export async function createAccounts({
   cleanupTimer.unref();
 
   const capabilities = {
-    modo: "servidor",
-    registro: "aberto",
-    senhaMinima: minPassword,
-    cargos: true,
-    convidados: guests,
+    mode: "server",
+    // Room VPN tunnels only exist on a deployed server (accounts module). The
+    // desktop's local mode has no persistent identity to enforce the room limit,
+    // so the client hides the feature and the server refuses it.
+    vpn: true,
+    registration: "open",
+    minPassword,
+    roles: true,
+    guests,
     google: Boolean(google),
     ...(googleClientId ? { googleClientId } : {}),
-    expiracaoAcessoMs: accessMinutes * 60_000,
-    expiracaoRefreshMs: refreshDays * 86_400_000,
-    expiracaoConvidadoMs: guestHours * 3_600_000,
-    trocaDeUsuarioDias: usernameChangeDays,
+    accessExpiryMs: accessMinutes * 60_000,
+    refreshExpiryMs: refreshDays * 86_400_000,
+    guestExpiryMs: guestHours * 3_600_000,
+    usernameChangeDays,
   };
 
   // ---- socket state --------------------------------------------------
@@ -226,9 +230,9 @@ export async function createAccounts({
     connections.announceRoomsTo?.(socket);
     connections.send(socket, {
       type: "authenticated",
-      name: profile.exibicao ?? profile.usuario,
+      userName: profile.exibicao ?? profile.usuario,
       account: Boolean(profile.id),
-      perfil: profile,
+      profile: wireProfile(profile),
     });
   }
 
@@ -237,15 +241,15 @@ export async function createAccounts({
     sendAuthenticated(socket, result.perfil);
     connections.send(socket, {
       type: "auth",
-      acesso: result.acesso,
-      expiraEm: result.expiraEm,
+      access: result.acesso,
+      expiresAt: result.expiraEm,
       ...(result.refresh
         ? {
             refresh: result.refresh,
-            refreshExpiraEm: result.refreshExpiraEm,
+            refreshExpiresAt: result.refreshExpiraEm,
           }
         : {}),
-      perfil: result.perfil,
+      profile: wireProfile(result.perfil),
     });
   }
 
@@ -255,13 +259,61 @@ export async function createAccounts({
     return service.currentProfile(socket.conta.id);
   }
 
+  const wireProfile = (profile) =>
+    profile && {
+      id: profile.id ?? null,
+      userName: profile.usuario,
+      displayName: profile.exibicao,
+      avatar: profile.avatar ?? null,
+      avatarMime: profile.avatarMime ?? null,
+      email: profile.email ?? null,
+      language: profile.idioma ?? null,
+      owner: Boolean(profile.dono),
+      guest: Boolean(profile.convidado),
+      hasPassword: Boolean(profile.comSenha),
+      ...(profile.troca
+        ? {
+            usernameChange: {
+              days: profile.troca.dias,
+              nextChangeAt: profile.troca.proximaEm,
+              daysLeft: profile.troca.faltamDias,
+            },
+          }
+        : {}),
+      roles: (profile.cargos ?? []).map(wireRole).filter(Boolean),
+      permissions: profile.permissoes ?? [],
+    };
+
+  const wireRole = (role) =>
+    role && {
+      id: role.id,
+      name: role.nome,
+      color: role.cor,
+      position: role.posicao,
+      permissions: role.permissoes,
+      system: Boolean(role.sistema),
+      ...(role.dono ? { owner: true } : {}),
+    };
+
+  const wireMember = (member) =>
+    member && {
+      accountId: member.contaId,
+      userName: member.usuario,
+      displayName: member.exibicao,
+      email: member.email ?? null,
+      owner: Boolean(member.dono),
+      avatar: member.avatar ?? null,
+      avatarMime: member.avatarMime ?? null,
+      roles: (member.cargos ?? []).map(wireRole).filter(Boolean),
+    };
+
   async function resyncProfiles() {
     for (const [accountId, set] of socketsByAccount) {
       const profile = await service.profileByAccountId(accountId);
       if (!profile) continue;
       for (const socket of set) {
         socket.conta = profile;
-        connections.send(socket, { type: "conta:perfil", perfil: profile });
+        connections.send(socket, { type: "account:profile", profile: wireProfile(profile) });
         connections.peerUpdated?.(socket);
       }
     }
@@ -275,9 +327,9 @@ export async function createAccounts({
     for (const socket of connections.all()) {
       if (!socket.conta) continue;
       connections.send(socket, {
-        type: "cargo:lista",
-        cargos: roles,
-        meuCargoMaximo: profilePosition(socket.conta),
+        type: "role:listed",
+        roles: roles.map(wireRole).filter(Boolean),
+        myMaxRole: profilePosition(socket.conta),
       });
     }
   }
@@ -296,7 +348,7 @@ export async function createAccounts({
       if (!managesMembers(socket.conta)) continue;
       try {
         const members = await service.listMembers(socket.conta);
-        connections.send(socket, { type: "membro:lista", membros: members });
+        connections.send(socket, { type: "member:listed", members: members.map(wireMember) });
       } catch {
         /*
          * role/permission changed midway: the next write corrects
@@ -312,22 +364,22 @@ export async function createAccounts({
       ? error.message
       : "Não consegui concluir; tente de novo.";
     if (
-      kind.startsWith("cargo:") ||
-      kind.startsWith("membro:") ||
-      kind.startsWith("conta:")
+      kind.startsWith("role:") ||
+      kind.startsWith("member:") ||
+      kind.startsWith("account:")
     ) {
       // `origem` lets each screen know which error is theirs: roles and identity share the
-      // same `conta:erro` event.
+      // same `account:error` event.
       connections.send(socket, {
-        type: "conta:erro",
-        message: message,
-        codigo: known ? error.code : "interno",
-        origem: kind,
+        type: "account:error",
+        message,
+        errorCode: known ? error.code : "interno",
+        origin: kind,
       });
       return;
     }
     connections.send(socket, { type: "auth-error", message: message });
-    if (kind === "renovar" || kind === "autenticar") {
+    if (kind === "renew" || kind === "authenticate") {
       // A refused refresh/access terminates the socket session as well: whoever ignores
       // the warning does not keep chatting with the old identity.
       connections.onLogout?.(socket);
@@ -338,14 +390,14 @@ export async function createAccounts({
       socket.sid = null;
       socket.token = null;
       connections.send(socket, {
-        type: "sessao-expirada",
-        motivo: known && error.codigo === "reuso" ? "reuso" : "expirada",
+        type: "session-expired",
+        reason: known && error.codigo === "reuso" ? "reuse" : "expired",
       });
     }
   }
 
 
-  // ---- mensagens ----------------------------------------------------------
+  // ---- messages ----------------------------------------------------------
   async function onMessage(socket, message) {
     const kind = String(message?.type ?? "");
     if (!ACCOUNT_TYPES.has(kind)) return false;
@@ -375,15 +427,15 @@ export async function createAccounts({
           applySession(
             socket,
             await service.loginAsGuest({
-              nome: message.name,
+              nome: message.guestName,
               ip: socket.ip,
             }),
           );
           return true;
-        case "google:desafio":
+        case "google:challenge":
           connections.send(socket, {
-            type: "google:desafio",
-            desafio: service.createChallenge(
+            type: "google:challenge",
+            challenge: service.createChallenge(
               socket.ip,
               message.nonce,
               socket.id,
@@ -394,14 +446,14 @@ export async function createAccounts({
           applySession(
             socket,
             await service.loginWithGoogle({
-              credencial: message.credencial,
-              desafio: message.desafio,
+              credencial: message.credential,
+              desafio: message.challenge,
               ip: socket.ip,
               socketId: socket.id,
             }),
           );
           return true;
-        case "autenticar": {
+        case "authenticate": {
           const result = await service.authenticate({
             token: message.token,
           });
@@ -409,7 +461,7 @@ export async function createAccounts({
           sendAuthenticated(socket, result.perfil);
           return true;
         }
-        case "renovar":
+        case "renew":
           applySession(
             socket,
             await service.renew({
@@ -429,14 +481,14 @@ export async function createAccounts({
           socket.conta = null;
           socket.sid = null;
           socket.token = null;
-          connections.send(socket, { type: "deslogado" });
+          connections.send(socket, { type: "logged-out" });
           return true;
         }
-        case "conta:exibicao": {
+        case "account:display": {
           const profile = await profileOfSocket(socket, "mudar seus dados");
           const newItem = await service.setDisplayName(
             profile.id,
-            message.exibicao,
+            message.displayName,
           );
           renameSockets(newItem);
           // The new profile (with the nickname) goes to all sockets in the account — and
@@ -445,11 +497,11 @@ export async function createAccounts({
           await announceMembers();
           return true;
         }
-        case "conta:usuario": {
+        case "account:username": {
           const profile = await profileOfSocket(socket, "mudar seus dados");
           const { perfil: newValue } = await service.changeUsername(profile.id, {
-            usuario: message.usuario,
-            senha: message.senha,
+            usuario: message.username,
+            senha: message.password,
             ip: socket.ip,
           });
           renameSockets(newValue);
@@ -458,57 +510,57 @@ export async function createAccounts({
           await announceMembers();
           return true;
         }
-        case "conta:idioma": {
+        case "account:language": {
           const profile = await profileOfSocket(socket, "mudar seus dados");
           const newItem = await service.setLanguage(
             profile.id,
-            message.idioma,
+            message.language,
           );
           // The new profile (with the language) goes to all sockets in the account.
           renameSockets(newItem);
           await resyncProfiles();
           return true;
         }
-        case "cargo:listar": {
+        case "role:list": {
           const roles = await service.listRoles();
           connections.send(socket, {
-            type: "cargo:lista",
-            cargos: roles,
-            meuCargoMaximo: profilePosition(socket.conta),
+            type: "role:listed",
+            roles: roles.map(wireRole).filter(Boolean),
+            myMaxRole: profilePosition(socket.conta),
           });
           return true;
         }
-        case "cargo:criar": {
+        case "role:create": {
           const profile = await profileOfSocket(socket);
           const role = await service.createRole(profile, {
-            nome: message.nome,
-            cor: message.cor,
-            permissoes: message.permissoes,
+            nome: message.name,
+            cor: message.color,
+            permissoes: message.permissions,
           });
-          connections.send(socket, { type: "cargo:criado", cargo: role });
+          connections.send(socket, { type: "role:created", role: wireRole(role) });
           await resyncProfiles();
           await announceRoles();
           return true;
         }
-        case "cargo:editar": {
+        case "role:edit": {
           const profile = await profileOfSocket(socket);
           const role = await service.editRole(profile, {
             id: message.id,
-            nome: message.nome,
-            cor: message.cor,
-            permissoes: message.permissoes,
+            nome: message.name,
+            cor: message.color,
+            permissoes: message.permissions,
           });
-          connections.send(socket, { type: "cargo:atualizado", cargo: role });
+          connections.send(socket, { type: "role:updated", role: wireRole(role) });
           await resyncProfiles();
           await announceRoles();
           await announceMembers();
           return true;
         }
-        case "cargo:remover": {
+        case "role:remove": {
           const profile = await profileOfSocket(socket);
           const result = await service.removeRole(profile, message.id);
           connections.send(socket, {
-            type: "cargo:removido",
+            type: "role:removed",
             id: result.id,
           });
           await resyncProfiles();
@@ -516,7 +568,7 @@ export async function createAccounts({
           await announceMembers();
           return true;
         }
-        case "cargo:reordenar": {
+        case "role:reorder": {
           const profile = await profileOfSocket(socket);
           await service.reorderRoles(profile, message.ids);
           await resyncProfiles();
@@ -526,35 +578,27 @@ export async function createAccounts({
         }
 
 
-        case "membro:listar": {
+        case "member:list": {
           const profile = await profileOfSocket(socket);
           const members = await service.listMembers(profile);
-          connections.send(socket, { type: "membro:lista", membros: members });
+          connections.send(socket, { type: "member:listed", members: members.map(wireMember) });
           return true;
         }
-        case "membro:cargos": {
+        case "member:roles": {
           await profileOfSocket(socket);
-          const member = await service.memberOf(message.contaId);
+          const member = await service.memberOf(message.accountId);
           if (!member) throw new AccountError("Membro não encontrado.");
-          connections.send(socket, { type: "membro:atualizado", membro: member });
+          connections.send(socket, { type: "member:updated", member: wireMember(member) });
           return true;
         }
-        case "membro:atribuir":
-        case "membro:retirar": {
+        case "member:assign":
+        case "member:remove": {
           const profile = await profileOfSocket(socket);
           const member =
-            kind === "membro:atribuir"
-              ? await service.assignRole(
-                  profile,
-                  message.contaId,
-                  message.cargoId,
-                )
-              : await service.removeRoleFrom(
-                  profile,
-                  message.contaId,
-                  message.cargoId,
-                );
-          connections.send(socket, { type: "membro:atualizado", membro: member });
+            kind === "member:assign"
+              ? await service.assignRole(profile, message.accountId, message.roleId)
+              : await service.removeRoleFrom(profile, message.accountId, message.roleId);
+          connections.send(socket, { type: "member:updated", member: wireMember(member) });
           await resyncProfiles();
           await announceRoles();
           await announceMembers();
@@ -581,6 +625,39 @@ export async function createAccounts({
     const profile = socket?.conta;
     if (!profile) return false;
     return Boolean(profile.dono || canPermission(profile.permissoes, key));
+  }
+
+  // ---- admin panel ---------------------------------------------
+
+  async function adminUpdate(accountId, changes = {}) {
+    if (changes.exibicao !== undefined) {
+      const profile = await service.setDisplayName(accountId, changes.exibicao);
+      renameSockets(profile);
+      await resyncProfiles();
+      await announceMembers();
+    }
+    if (changes.usuario !== undefined) {
+      const profile = await service.adminChangeUsername(accountId, changes.usuario);
+      renameSockets(profile);
+      await resyncProfiles();
+      await announceMembers();
+    }
+    if (changes.senha !== undefined) {
+      await service.adminResetPassword(accountId, changes.senha);
+      // The new password must take effect now: close live sockets too, not
+      // only invalidate refresh tokens for the next reconnect.
+      for (const socket of [...(socketsByAccount.get(String(accountId)) ?? [])]) {
+        connections.onLogout?.(socket);
+        connections.send(socket, { type: "session-expired", reason: "revoked" });
+        forgetSocket(socket);
+        socket.name = null;
+        socket.user = null;
+        socket.conta = null;
+        socket.sid = null;
+        socket.token = null;
+      }
+    }
+    return service.adminAccount(accountId);
   }
 
   return {
@@ -621,6 +698,12 @@ export async function createAccounts({
      * Is anyone connected with this account now?
      */
     isOnline: (accountId) => Boolean(accountId && socketsByAccount.has(accountId)),
+    adminList: async () =>
+      (await service.listAccountsForAdmin()).map((user) => ({
+        ...user,
+        online: Boolean(socketsByAccount.has(user.id)),
+      })),
+    adminUpdate: adminUpdate,
     mainRoleOf: (accountId) => service.mainRoleOf(accountId),
     rolesOf: (accountId) => service.rolesOf(accountId),
     socketByAccess,

@@ -54,7 +54,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 2, version: "2.10.1" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -84,11 +84,11 @@ describe("group permissions and per-room inheritance", () => {
 
     // The room lives in the group: it is the layout that the Owner saves.
     owner.falar({
-      type: "sala:grupos:salvar",
-      layout: { grupos: [{ id: GRUPO, nome: "Salas de voz", salas: [ROOM] }], soltas: [] },
+      type: "room:groups:save",
+      layout: { groups: [{ id: GRUPO, groupName: "Salas de voz", rooms: [ROOM] }], loose: [] },
     });
     await owner.esperar(
-      (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.salas?.[0] === ROOM,
+      (m) => m.type === "room:groups" && m.layout?.groups?.[0]?.rooms?.[0] === ROOM,
     );
 
     marina = await registrar("marina");
@@ -96,45 +96,45 @@ describe("group permissions and per-room inheritance", () => {
 
   it("whoever is not Owner or Administrator cannot change group permissions", async () => {
     marina.falar({
-      type: "sala:grupo:permissao",
-      grupoId: GRUPO,
-      alvo: "@all",
-      chave: "acessar",
-      valor: "negar",
+      type: "room:group:permission",
+      groupId: GRUPO,
+      target: "@all",
+      key: "acessar",
+      value: "negar",
     });
     const error = await marina.esperar(
-      (m) => m.type === "sala:erro" && /Dono|Administrador/i.test(m.message),
+      (m) => m.type === "room:error" && /Dono|Administrador/i.test(m.message),
     );
     assert.ok(error);
 
-    marina.falar({ type: "sala:grupo:permissoes", grupoId: GRUPO });
+    marina.falar({ type: "room:group:permissions", groupId: GRUPO });
     const erroLeitura = await marina.esperar(
-      (m) => m.type === "sala:erro" && /Dono|Administrador/i.test(m.message),
+      (m) => m.type === "room:error" && /Dono|Administrador/i.test(m.message),
     );
     assert.ok(erroLeitura);
   });
 
   it("the Owner reads and sets group exceptions", async () => {
-    owner.falar({ type: "sala:grupo:permissoes", grupoId: GRUPO });
+    owner.falar({ type: "room:group:permissions", groupId: GRUPO });
     const resposta = await owner.esperar(
-      (m) => m.type === "sala:grupo:permissoes" && m.grupoId === GRUPO,
+      (m) => m.type === "room:group:permissions" && m.groupId === GRUPO,
     );
-    assert.deepEqual(resposta.permissoes, {});
-    assert.equal(resposta.nome, "Salas de voz");
-    assert.ok(resposta.cargos.some((role) => role.id === "membro"));
+    assert.deepEqual(resposta.permissions, {});
+    assert.equal(resposta.name, "Salas de voz");
+    assert.ok(resposta.roles.some((role) => role.id === "membro"));
 
     owner.falar({
-      type: "sala:grupo:permissao",
-      grupoId: GRUPO,
-      alvo: "@all",
-      chave: "acessar",
-      valor: "negar",
+      type: "room:group:permission",
+      groupId: GRUPO,
+      target: "@all",
+      key: "acessar",
+      value: "negar",
     });
     const updated = await owner.esperar(
       (m) =>
-        m.type === "sala:grupo:permissoes" &&
-        m.grupoId === GRUPO &&
-        m.permissoes?.["@all"]?.acessar === "negar",
+        m.type === "room:group:permissions" &&
+        m.groupId === GRUPO &&
+        m.permissions?.["@all"]?.acessar === "negar",
     );
     assert.ok(updated);
   });
@@ -152,34 +152,34 @@ describe("group permissions and per-room inheritance", () => {
   });
 
   it("enabling inheritance applies the group: those who cannot join stay out", async () => {
-    owner.falar({ type: "sala:herdar", code: ROOM, herdar: true });
+    owner.falar({ type: "room:inherit", code: ROOM, inherit: true });
     const resposta = await owner.esperar(
-      (m) => m.type === "sala:permissoes" && m.code === ROOM && m.herdaGrupo === true,
+      (m) => m.type === "room:permissions" && m.code === ROOM && m.inheritsGroup === true,
     );
-    assert.equal(resposta.grupo?.id, GRUPO);
-    assert.deepEqual(resposta.grupo?.permissoes, { "@all": { acessar: "negar" } });
+    assert.equal(resposta.group?.id, GRUPO);
+    assert.deepEqual(resposta.group?.permissions, { "@all": { acessar: "negar" } });
     // The room only holds its own exceptions: inheritance is a layer.
-    assert.deepEqual(resposta.permissoes, {});
+    assert.deepEqual(resposta.permissions, {});
 
     const fora = await marina.esperar((m) => foraDaLista(m, ROOM));
     assert.ok(fora, "a sala trancada pelo grupo some da lista");
     marina.falar({ type: "join-room", code: ROOM });
-    await marina.esperar((m) => m.type === "acesso-negado" && m.code === ROOM);
+    await marina.esperar((m) => m.type === "access-denied" && m.code === ROOM);
   });
 
   it("the room exception beats the group's (an allowed role still joins)", async () => {
     owner.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: ROOM,
-      alvo: "cargo:membro",
-      chave: "acessar",
-      valor: "permitir",
+      target: "cargo:membro",
+      key: "acessar",
+      value: "permitir",
     });
     await owner.esperar(
       (m) =>
-        m.type === "sala:permissoes" &&
+        m.type === "room:permissions" &&
         m.code === ROOM &&
-        m.permissoes?.["cargo:membro"]?.acessar === "permitir",
+        m.permissions?.["cargo:membro"]?.acessar === "permitir",
     );
     const deVolta = await marina.esperar((m) => naLista(m, ROOM));
     assert.ok(deVolta, "a exceção da sala devolve o acesso");
@@ -191,22 +191,22 @@ describe("group permissions and per-room inheritance", () => {
     // Marina is in for the role; taking the role leaves her alone with the group (@all
     // denies).
     owner.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: ROOM,
-      alvo: "cargo:membro",
-      chave: "acessar",
-      valor: null,
+      target: "cargo:membro",
+      key: "acessar",
+      value: null,
     });
     const removida = await marina.esperar(
-      (m) => m.type === "acesso-removido" && m.code === ROOM,
+      (m) => m.type === "access-removed" && m.code === ROOM,
     );
     assert.match(removida.message, /acesso/i);
   });
 
   it("disabling inheritance restores what the room was before (reversible)", async () => {
-    owner.falar({ type: "sala:herdar", code: ROOM, herdar: false });
+    owner.falar({ type: "room:inherit", code: ROOM, inherit: false });
     const resposta = await owner.esperar(
-      (m) => m.type === "sala:permissoes" && m.code === ROOM && m.herdaGrupo === false,
+      (m) => m.type === "room:permissions" && m.code === ROOM && m.inheritsGroup === false,
     );
     assert.ok(resposta);
     const deVolta = await marina.esperar((m) => naLista(m, ROOM));
@@ -214,24 +214,24 @@ describe("group permissions and per-room inheritance", () => {
   });
 
   it("only those who organize the groups see their exceptions in the layout", async () => {
-    owner.falar({ type: "sala:grupos" });
+    owner.falar({ type: "room:groups" });
     const doDono = await owner.esperar(
-      (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.permissoes,
+      (m) => m.type === "room:groups" && m.layout?.groups?.[0]?.permissions,
     );
-    assert.deepEqual(doDono.layout.grupos[0].permissoes, { "@all": { acessar: "negar" } });
+    assert.deepEqual(doDono.layout.groups[0].permissions, { "@all": { acessar: "negar" } });
 
-    marina.falar({ type: "sala:grupos" });
+    marina.falar({ type: "room:groups" });
     const daMarina = await marina.esperar(
-      (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.salas?.[0] === ROOM,
+      (m) => m.type === "room:groups" && m.layout?.groups?.[0]?.rooms?.[0] === ROOM,
     );
-    assert.equal(daMarina.layout.grupos[0].permissoes, undefined);
+    assert.equal(daMarina.layout.groups[0].permissions, undefined);
   });
 
   it("a room outside a group cannot inherit", async () => {
     owner.falar({ type: "create-room", code: "SOLTA1" });
     await owner.esperar((m) => m.type === "room-created" && m.code === "SOLTA1");
-    owner.falar({ type: "sala:herdar", code: "SOLTA1", herdar: true });
-    const error = await owner.esperar((m) => m.type === "sala:erro" && m.code === "SOLTA1");
+    owner.falar({ type: "room:inherit", code: "SOLTA1", inherit: true });
+    const error = await owner.esperar((m) => m.type === "room:error" && m.code === "SOLTA1");
     assert.match(error.message, /não está em nenhum grupo/i);
   });
 });

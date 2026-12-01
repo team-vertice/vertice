@@ -13,7 +13,7 @@
 /**
  * FFT radix-2 complex, in place. `re.length` must be power of 2.
  */
-export function fft(re: Float64Array, im: Float64Array, inversa = false): void {
+export function fft(re: Float64Array, im: Float64Array, inverse = false): void {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i += 1) {
     let bit = n >> 1;
@@ -25,9 +25,9 @@ export function fft(re: Float64Array, im: Float64Array, inversa = false): void {
     }
   }
   for (let size = 2; size <= n; size <<= 1) {
-    const angulo = ((inversa ? 2 : -2) * Math.PI) / size;
-    const passoRe = Math.cos(angulo);
-    const passoIm = Math.sin(angulo);
+    const angle = ((inverse ? 2 : -2) * Math.PI) / size;
+    const stepRe = Math.cos(angle);
+    const stepIm = Math.sin(angle);
     for (let start = 0; start < n; start += size) {
       let wRe = 1;
       let wIm = 0;
@@ -40,13 +40,13 @@ export function fft(re: Float64Array, im: Float64Array, inversa = false): void {
         im[b] = im[a]! - tIm;
         re[a]! += tRe;
         im[a]! += tIm;
-        const novoRe = wRe * passoRe - wIm * passoIm;
-        wIm = wRe * passoIm + wIm * passoRe;
-        wRe = novoRe;
+        const nextRe = wRe * stepRe - wIm * stepIm;
+        wIm = wRe * stepIm + wIm * stepRe;
+        wRe = nextRe;
       }
     }
   }
-  if (inversa)
+  if (inverse)
     for (let i = 0; i < n; i += 1) {
       re[i]! /= n;
       im[i]! /= n;
@@ -55,121 +55,120 @@ export function fft(re: Float64Array, im: Float64Array, inversa = false): void {
 
 export interface EchoPath {
   /**
- * In samples: capture repeats the reference this much later.
- */
-  atraso: number;
-  ganho: number;
+   * In samples: capture repeats the reference this much later.
+   */
+  delay: number;
+  gain: number;
   /**
- * Peak height over the rest of the correlation. Above ~6 is a real echo.
- */
-  confianca: number;
+   * Peak height over the rest of the correlation. Above ~6 is a real echo.
+   */
+  confidence: number;
 }
 
 /**
- * `capturado` and `referencia` are the same instants, side by side, with
+ * `captured` and `reference` are the same instants, side by side, with
  * length power of 2. Returns null if the reference is silent
  * — without our sound there is no echo to find.
  */
 export function estimateEchoPath(
-  capturado: Float32Array,
-  referencia: Float32Array,
-  taxa: number,
-  atrasoMaximo_s = 0.5,
+  captured: Float32Array,
+  reference: Float32Array,
+  sampleRate: number,
+  maxDelay_s = 0.5,
 ): EchoPath | null {
-  const n = capturado.length;
-  let energiaRef = 0;
-  for (const v of referencia) energiaRef += v * v;
-  if (energiaRef / n < 1e-7) return null;
+  const n = captured.length;
+  let referenceEnergy = 0;
+  for (const v of reference) referenceEnergy += v * v;
+  if (referenceEnergy / n < 1e-7) return null;
 
-  const cRe = Float64Array.from(capturado);
+  const cRe = Float64Array.from(captured);
   const cIm = new Float64Array(n);
-  const rRe = Float64Array.from(referencia);
+  const rRe = Float64Array.from(reference);
   const rIm = new Float64Array(n);
   fft(cRe, cIm);
   fft(rRe, rIm);
 
-  // C · conj(R), bleached. PHAT full (exponent 1) gives equal weight too
+  // C · conj(R), whitened. Full PHAT (exponent 1) gives equal weight too
   // to frequencies where the reference has almost no sound, and there is only noise;
   // 0.7 is the usual compromise.
   for (let k = 0; k < n; k += 1) {
     const re = cRe[k]! * rRe[k]! + cIm[k]! * rIm[k]!;
     const im = cIm[k]! * rRe[k]! - cRe[k]! * rIm[k]!;
-    const peso = 1 / ((re * re + im * im) ** 0.35 + 1e-12);
-    cRe[k] = re * peso;
-    cIm[k] = im * peso;
+    const weight = 1 / ((re * re + im * im) ** 0.35 + 1e-12);
+    cRe[k] = re * weight;
+    cIm[k] = im * weight;
   }
   fft(cRe, cIm, true);
 
   // The correlation is circular: delays above n/2 would be negative.
-  const limite = Math.min(Math.round(atrasoMaximo_s * taxa), n / 2);
-  let atraso = 0;
-  let pico = -Infinity;
-  let soma = 0;
-  for (let d = 0; d < limite; d += 1) {
+  const limit = Math.min(Math.round(maxDelay_s * sampleRate), n / 2);
+  let delay = 0;
+  let peak = -Infinity;
+  let sum = 0;
+  for (let d = 0; d < limit; d += 1) {
     const value = cRe[d]!;
-    soma += Math.abs(value);
-    if (value > pico) {
-      pico = value;
-      atraso = d;
+    sum += Math.abs(value);
+    if (value > peak) {
+      peak = value;
+      delay = d;
     }
   }
   // GCC-PHAT has equally high peaks every cycle for a tonal reference. Refine
   // locally against the original samples so a peak one phase alias away does
   // not make the subtraction amplify the tone instead of cancelling it.
-  const janelaRefino = Math.round(0.0015 * taxa);
-  const inicioRefino = Math.max(0, atraso - janelaRefino);
-  const fimRefino = Math.min(limite - 1, atraso + janelaRefino);
-  const primeiraAmostraRefino = fimRefino;
-  const correlacaoEm = (d: number) => {
-    let produtoLocal = 0;
-    let energiaCapturada = 0;
-    let energiaReferencia = 0;
-    for (let i = primeiraAmostraRefino; i < n; i += 2) {
-      const capturadoLocal = capturado[i]!;
-      const referenciaLocal = referencia[i - d]!;
-      produtoLocal += capturadoLocal * referenciaLocal;
-      energiaCapturada += capturadoLocal * capturadoLocal;
-      energiaReferencia += referenciaLocal * referenciaLocal;
+  const refineWindow = Math.round(0.0015 * sampleRate);
+  const refineStart = Math.max(0, delay - refineWindow);
+  const refineEnd = Math.min(limit - 1, delay + refineWindow);
+  const firstRefineSample = refineEnd;
+  const correlationAt = (d: number) => {
+    let localProduct = 0;
+    let capturedEnergy = 0;
+    let referencePower = 0;
+    for (let i = firstRefineSample; i < n; i += 2) {
+      const capturedLocal = captured[i]!;
+      const referenceLocal = reference[i - d]!;
+      localProduct += capturedLocal * referenceLocal;
+      capturedEnergy += capturedLocal * capturedLocal;
+      referencePower += referenceLocal * referenceLocal;
     }
     return (
-      produtoLocal /
-      Math.sqrt(Math.max(energiaCapturada * energiaReferencia, 1e-30))
+      localProduct /
+      Math.sqrt(Math.max(capturedEnergy * referencePower, 1e-30))
     );
   };
-  let melhorCorrelacao = -Infinity;
-  for (let d = inicioRefino; d <= fimRefino; d += 1) {
-    const correlacao = correlacaoEm(d);
-    if (correlacao > melhorCorrelacao) {
-      melhorCorrelacao = correlacao;
-      atraso = d;
+  let bestCorrelation = -Infinity;
+  for (let d = refineStart; d <= refineEnd; d += 1) {
+    const correlation = correlationAt(d);
+    if (correlation > bestCorrelation) {
+      bestCorrelation = correlation;
+      delay = d;
     }
   }
-  if (atraso > 0 && atraso < limite - 1) {
-    const anterior = correlacaoEm(atraso - 1);
-    const seguinte = correlacaoEm(atraso + 1);
-    const divisor = anterior - 2 * melhorCorrelacao + seguinte;
+  if (delay > 0 && delay < limit - 1) {
+    const previous = correlationAt(delay - 1);
+    const next = correlationAt(delay + 1);
+    const divisor = previous - 2 * bestCorrelation + next;
     if (Math.abs(divisor) > 1e-12)
-      atraso += Math.max(
+      delay += Math.max(
         -0.5,
-        Math.min(0.5, (0.5 * (anterior - seguinte)) / divisor),
+        Math.min(0.5, (0.5 * (previous - next)) / divisor),
       );
   }
-  const atrasoInteiro = Math.round(atraso);
-  if (Math.abs(atraso - atrasoInteiro) < 0.01) atraso = atrasoInteiro;
-  const media = (soma - Math.abs(pico)) / Math.max(1, limite - 1);
-  const confianca = media > 0 ? pico / media : 0;
+  const roundedDelay = Math.round(delay);
+  if (Math.abs(delay - roundedDelay) < 0.01) delay = roundedDelay;
+  const mean = (sum - Math.abs(peak)) / Math.max(1, limit - 1);
+  const confidence = mean > 0 ? peak / mean : 0;
 
   // With the right delay, the gain comes out in least squares in time.
-  let produto = 0;
-  let energia = 0;
-  for (let i = Math.ceil(atraso); i < n; i += 1) {
-    const indiceRef = i - atraso;
-    const base = Math.floor(indiceRef);
-    const fracao = indiceRef - base;
-    const r =
-      referencia[base]! * (1 - fracao) + referencia[base + 1]! * fracao;
-    produto += capturado[i]! * r;
-    energia += r * r;
+  let product = 0;
+  let energy = 0;
+  for (let i = Math.ceil(delay); i < n; i += 1) {
+    const refIndex = i - delay;
+    const base = Math.floor(refIndex);
+    const fraction = refIndex - base;
+    const r = reference[base]! * (1 - fraction) + reference[base + 1]! * fraction;
+    product += captured[i]! * r;
+    energy += r * r;
   }
-  return { atraso, ganho: energia > 0 ? produto / energia : 0, confianca };
+  return { delay, gain: energy > 0 ? product / energy : 0, confidence };
 }

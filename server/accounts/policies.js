@@ -7,7 +7,6 @@
 import { can } from "./roles.js";
 
 export const HTTP_ROUTES = [
-  { metodo: "GET", padrao: /^\/api\/downloads$/, acesso: "publico" },
   // Bots: the bot token (`Authorization: Bot vtb_…`) is valid as a credential. A short session
   // is what the SDK uses after the first pair.
   { metodo: "GET", padrao: /^\/api\/bots\/gateway$/, acesso: "bot" },
@@ -34,7 +33,6 @@ export const HTTP_ROUTES = [
   { metodo: "GET", padrao: /^\/chat\/arquivos\/[^/]+$/, acesso: "assinatura" },
   { metodo: "POST", padrao: /^\/efeitos$/, acesso: "jwt" },
   { metodo: "GET", padrao: /^\/efeitos\/[^/]+$/, acesso: "publico" },
-  { metodo: "GET", padrao: /^\/baixar\/[^/]+\/[^/]+$/, acesso: "publico" },
 ];
 
 /**
@@ -44,10 +42,12 @@ export const HTTP_ROUTES = [
  * - `publico`/`jwt`/`assinatura`: documented in the matrix.
  */
 export function httpPolicy(method, pathname) {
+  const themeRoute =
+    pathname === "/api/themes" || pathname.startsWith("/api/themes/");
   if (
     pathname === "/api" ||
     (pathname.startsWith("/api/") &&
-      pathname !== "/api/downloads" &&
+      !themeRoute &&
       !pathname.startsWith("/api/bots/"))
   )
     return { acesso: "inexistente" };
@@ -62,26 +62,26 @@ export function httpPolicy(method, pathname) {
 
 export const MESSAGES = {
   // Handshake and measurement: public on purpose.
-  cliente: { acesso: "publico" },
-  eco: { acesso: "publico" },
+  client: { acesso: "publico" },
+  echo: { acesso: "publico" },
   pong: { acesso: "publico" },
 
   // Prohibited. Rate limit is on the service, not here.
   register: { acesso: "publico" },
   login: { acesso: "publico" },
   guest: { acesso: "publico" },
-  autenticar: { acesso: "publico" },
-  renovar: { acesso: "publico" },
-  "google:desafio": { acesso: "publico" },
+  authenticate: { acesso: "publico" },
+  renew: { acesso: "publico" },
+  "google:challenge": { acesso: "publico" },
   "login:google": { acesso: "publico" },
-  retomar: { acesso: "publico" },
+  resume: { acesso: "publico" },
   logout: { acesso: "autenticado" },
 
   // Identity of the account itself: nickname and login. Only the person himself moves — there
   // is no target in the message, the server uses the socket account.
-  "conta:exibicao": { acesso: "autenticado" },
-  "conta:usuario": { acesso: "autenticado" },
-  "conta:idioma": { acesso: "autenticado" },
+  "account:display": { acesso: "autenticado" },
+  "account:username": { acesso: "autenticado" },
+  "account:language": { acesso: "autenticado" },
 
   // Rooms and media.
   "create-room": { acesso: "autenticado" },
@@ -89,80 +89,85 @@ export const MESSAGES = {
   "leave-room": { acesso: "autenticado" },
   // Moving between voice rooms: moving yourself is always allowed; moving someone else
   // requires `mover_membros`, checked on the server with the target and destination.
-  "mover-membro": { acesso: "autenticado" },
+  "move:member": { acesso: "autenticado" },
   // The concrete action decides which permission (ban/mute/deafen); the server checks it
   // after resolving the target and the hierarchy.
-  "moderacao:usuario": { acesso: "autenticado" },
+  "moderation:user": { acesso: "autenticado" },
   presence: { acesso: "autenticado" },
   status: { acesso: "autenticado" },
   // Click on a button on a bot's card: the room and button are checked in the server, which is
   // the one who knows the room and the status of the bot.
-  "bot:acao": { acesso: "autenticado" },
+  "bot:action": { acesso: "autenticado" },
   // Channel bot commands: only those who see the room ask (checked on the server).
-  "sala:comandos": { acesso: "autenticado" },
+  "room:commands": { acesso: "autenticado" },
   signal: { acesso: "autenticado" },
   shake: { acesso: "autenticado" },
 
   // Permissions per room. The matrix only requires identity: who can change a room depends on
   // the room (Owner, Administrator, `gerenciar_salas` or creator), and this check is on the
   // server, which knows the room map.
-  "sala:permissoes": { acesso: "autenticado" },
-  "sala:permissao": { acesso: "autenticado" },
-  "sala:herdar": { acesso: "autenticado" },
+  "room:permissions": { acesso: "autenticado" },
+  "room:permission": { acesso: "autenticado" },
+  "room:inherit": { acesso: "autenticado" },
+  // Virtual LAN: identity is enough here; the server checks room management or
+  // the `gerenciar_rede`/`usar_rede` exceptions.
+  "room:network:set": { acesso: "autenticado" },
+  "room:network:join": { acesso: "autenticado" },
+  "room:network:status": { acesso: "autenticado" },
   // Group permissions: Owner/Administrator only, checked on the server.
-  "sala:grupo:permissoes": { acesso: "autenticado" },
-  "sala:grupo:permissao": { acesso: "autenticado" },
-  "sala:apagar": { acesso: "autenticado" },
-  "sala:abrir": { acesso: "autenticado" },
+  "room:group:permissions": { acesso: "autenticado" },
+  "room:group:permission": { acesso: "autenticado" },
+  "room:delete": { acesso: "autenticado" },
+  "room:open": { acesso: "autenticado" },
   // Sidebar groups: reading for those who are logged in; writing depends profile
   // (Owner/Administrator), checked on the server.
-  "sala:grupos": { acesso: "autenticado" },
-  "sala:grupos:salvar": { acesso: "autenticado" },
+  "room:groups": { acesso: "autenticado" },
+  "room:groups:save": { acesso: "autenticado" },
   // Who sees the channel: the access check is on the server, which knows the room exceptions.
-  "sala:pessoas": { acesso: "autenticado" },
-  "pessoas:servidor": { acesso: "autenticado" },
+  "room:people": { acesso: "autenticado" },
+  "server:people": { acesso: "autenticado" },
 
   // Chat.
-  "chat:historico": { acesso: "autenticado" },
-  "chat:espiar": { acesso: "autenticado" },
-  "chat:parar-de-espiar": { acesso: "autenticado" },
-  "chat:enviar": { acesso: "autenticado" },
+  "chat:history": { acesso: "autenticado" },
+  "chat:peek": { acesso: "autenticado" },
+  "chat:stop-peeking": { acesso: "autenticado" },
+  "chat:send": { acesso: "autenticado" },
   // Pin is a room permission: the chat service resolves the global moderator or the
   // room's `fixar_mensagens` exception. Requiring `moderar_chat` here would make the
   // room exception unreachable.
-  "chat:fixar": { acesso: "autenticado" },
-  "chat:apagar": { acesso: "autenticado" },
+  "chat:pin": { acesso: "autenticado" },
+  "chat:delete": { acesso: "autenticado" },
 
   // Efeitos.
-  "efeito:listar": { acesso: "autenticado" },
-  "efeito:tocar": { acesso: "autenticado" },
-  "efeito:remover": {
+  "effect:list": { acesso: "autenticado" },
+  "effect:play": { acesso: "autenticado" },
+  "effect:remove": {
     acesso: "autenticado",
     permissoes: ["gerenciar_efeitos"],
   },
 
   // Cargos e membros.
-  "cargo:listar": { acesso: "autenticado" },
-  "cargo:criar": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
-  "cargo:editar": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
-  "cargo:remover": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
-  "cargo:reordenar": {
+  "role:list": { acesso: "autenticado" },
+  "role:create": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
+  "role:edit": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
+  "role:remove": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
+  "role:reorder": {
     acesso: "autenticado",
     permissoes: ["gerenciar_cargos"],
   },
-  "membro:listar": {
+  "member:list": {
     acesso: "autenticado",
     permissoes: ["gerenciar_cargos", "gerenciar_membros"],
   },
-  "membro:cargos": {
+  "member:roles": {
     acesso: "autenticado",
     permissoes: ["gerenciar_cargos", "gerenciar_membros"],
   },
-  "membro:atribuir": {
+  "member:assign": {
     acesso: "autenticado",
     permissoes: ["gerenciar_membros"],
   },
-  "membro:retirar": {
+  "member:remove": {
     acesso: "autenticado",
     permissoes: ["gerenciar_membros"],
   },
@@ -176,7 +181,7 @@ export const KNOWN_MESSAGES = Object.keys(MESSAGES);
  * sends the error. Authentication is by socket identity, already established in the
  * login — JWT is not renewed for each message.
  */
-export function authorizeMessage(socket, message, { contas: accounts = null } = {}) {
+export function authorizeMessage(socket, message, { accounts = null } = {}) {
   const rule = MESSAGES[String(message?.type ?? "")];
   if (!rule)
     return { negado: true, mensagem: "Não entendi essa mensagem." };

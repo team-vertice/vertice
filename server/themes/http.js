@@ -1,0 +1,211 @@
+// HTTP surface for server event themes and private account themes.
+import { parseByteRange } from "../byte-range.js";
+import { ThemeError } from "./store.js";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+};
+
+const json = (response, status, body, extra = {}) => {
+  response.writeHead(status, {
+    ...CORS,
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    ...extra,
+  });
+  return response.end(JSON.stringify(body));
+};
+
+async function readJson(request, limit = 64 * 1024) {
+  const parts = [];
+  let total = 0;
+  for await (const part of request) {
+    total += part.length;
+    if (total > limit) throw new ThemeError("invalid", "Request body is too large.");
+    parts.push(part);
+  }
+  if (!parts.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(parts).toString("utf8"));
+  } catch {
+    throw new ThemeError("invalid", "Invalid JSON.");
+  }
+}
+
+function statusFor(error) {
+  switch (error?.code) {
+    case "too-large":
+      return 413;
+    case "quota":
+    case "limit":
+      return 409;
+    case "not-found":
+      return 404;
+    case "invalid":
+      return 400;
+    default:
+      return 500;
+  }
+}
+
+function rangeOf(request, size) {
+  if (!request.headers.range) return null;
+  return parseByteRange(request.headers.range, size);
+}
+
+async function serveAsset(response, opener, request, { privateCache = false } = {}) {
+  const full = await opener();
+  if (!full) return response.writeHead(404, CORS).end();
+  const range = rangeOf(request, full.size);
+  let opened = full;
+  if (range) {
+    full.stream?.destroy?.();
+    opened = await opener(range);
+  }
+  const start = range?.start ?? 0;
+  const end = range?.end ?? opened.size - 1;
+  response.writeHead(range ? 206 : 200, {
+    ...CORS,
+    "Content-Type": opened.mime || "application/octet-stream",
+    "Content-Length": end - start + 1,
+    "Accept-Ranges": "bytes",
+    ...(range
+      ? { "Content-Range": `bytes ${start}-${end}/${opened.size}` }
+      : {}),
+    "Cache-Control": privateCache
+      ? "private, max-age=3600"
+      : "public, max-age=31536000, immutable",
+    ...(privateCache ? { Vary: "Authorization" } : {}),
+    "X-Content-Type-Options": "nosniff",
+  });
+  opened.stream.pipe(response);
+}
+
+export function createThemeRoutes({
+  themes = null,
+  accountThemes = null,
+  accounts = null,
+  log = null,
+} = {}) {
+  async function accountId(request) {
+    if (!accounts || !accountThemes) return null;
+    const token = String(request.headers.authorization ?? "").split(" ")[1];
+    if (!token) return null;
+    const socket = await accounts.socketByAccess(token);
+    return socket?.conta?.id ?? null;
+  }
+
+  async function publicList(response) {
+    if (!themes) return json(response, 200, { version: 1, themes: [], packs: [], forced: null });
+    return json(response, 200, await themes.publicList());
+  }
+
+  return async function handle(request, response, url) {
+    const path = url.pathname;
+
+    if (request.method === "OPTIONS" && path.startsWith("/api/themes")) {
+      response.writeHead(204, CORS).end();
+      return true;
+    }
+    if (path === "/api/themes" && request.method === "GET") {
+      await publicList(response);
+      return true;
+    }
+
+    const publicAsset = /^\/themes\/([^/]+)\/([^/]+)$/.exec(path);
+    if (publicAsset && request.method === "GET") {
+      if (!themes) return response.writeHead(404, CORS).end();
+      await serveAsset(
+        response,
+        (range) => themes.openAsset(publicAsset[1], publicAsset[2], range),
+        request,
+      );
+      return true;
+    }
+
+    if (path === "/api/themes/account" && request.method === "GET") {
+      const account = await accountId(request);
+      if (!account) return json(response, 401, { error: "Sign in first." });
+      return json(response, 200, { themes: await accountThemes.list(account) });
+    }
+
+    if (path === "/api/themes/account" && request.method === "POST") {
+      const account = await accountId(request);
+      if (!account) return json(response, 401, { error: "Sign in first." });
+      try {
+        const body = await readJson(request);
+        const theme = await accountThemes.create(account, body);
+        return json(response, 201, { theme });
+      } catch (error) {
+        if (error instanceof ThemeError)
+          return json(response, statusFor(error), { error: error.message, code: error.code });
+        log?.error?.("temas", `account theme create failed: ${error.message}`);
+        return json(response, 500, { error: "Could not save the theme." });
+      }
+    }
+
+    const accountTheme = /^\/api\/themes\/account\/([^/]+)$/.exec(path);
+    if (accountTheme && (request.method === "PATCH" || request.method === "DELETE")) {
+      const account = await accountId(request);
+      if (!account) return json(response, 401, { error: "Sign in first." });
+      try {
+        if (request.method === "DELETE") {
+          const removed = await accountThemes.remove(account, accountTheme[1]);
+          return json(response, removed ? 200 : 404, { removed });
+        }
+        const body = await readJson(request);
+        const theme = await accountThemes.update(account, accountTheme[1], body);
+        return json(response, 200, { theme });
+      } catch (error) {
+        if (error instanceof ThemeError)
+          return json(response, statusFor(error), { error: error.message, code: error.code });
+        log?.error?.("temas", `account theme update failed: ${error.message}`);
+        return json(response, 500, { error: "Could not save the theme." });
+      }
+    }
+
+    const accountAsset = /^\/api\/themes\/account\/([^/]+)\/asset\/([^/]+)$/.exec(path);
+    if (accountAsset && request.method === "GET") {
+      const account = await accountId(request);
+      if (!account) return json(response, 401, { error: "Sign in first." });
+      await serveAsset(
+        response,
+        (range) =>
+          accountThemes.openAsset(account, accountAsset[1], accountAsset[2], range),
+        request,
+        { privateCache: true },
+      );
+      return true;
+    }
+
+    if (accountTheme && request.method === "POST") {
+      // Not used: assets have their own path below.
+      return json(response, 405, { error: "Use /asset." });
+    }
+
+    const accountUpload = /^\/api\/themes\/account\/([^/]+)\/asset$/.exec(path);
+    if (accountUpload && request.method === "POST") {
+      const account = await accountId(request);
+      if (!account) return json(response, 401, { error: "Sign in first." });
+      try {
+        const saved = await accountThemes.saveAsset(account, accountUpload[1], {
+          kind: url.searchParams.get("kind"),
+          slot: url.searchParams.get("slot"),
+          stream: request,
+          mime: request.headers["content-type"],
+          declaredSize: Number(request.headers["content-length"]) || undefined,
+        });
+        return json(response, 201, { asset: saved });
+      } catch (error) {
+        if (error instanceof ThemeError)
+          return json(response, statusFor(error), { error: error.message, code: error.code });
+        log?.error?.("temas", `account asset upload failed: ${error.message}`);
+        return json(response, 500, { error: "Could not save the file." });
+      }
+    }
+
+    return false;
+  };
+}

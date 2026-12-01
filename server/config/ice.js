@@ -1,6 +1,11 @@
 // ICE configuration used by the modular server.
 //
+import { setDefaultResultOrder } from "node:dns";
 import { optimizeIceServers } from "./ice-selection.js";
+
+// Same reason as the main server: prefer IPv4 when the host publishes AAAA
+// records but has no IPv6 route.
+setDefaultResultOrder("ipv4first");
 
 // A TURN URL without `username`/`credential` makes the browser reject the whole
 // list (`TURN server requires a credential`) and the peer connection never
@@ -56,6 +61,29 @@ function listOf(value) {
   return [];
 }
 
+const CLOUDFLARE_TIMEOUT_MS = 5_000;
+const CLOUDFLARE_CACHE_TTL_MS = 55 * 60 * 1000;
+const CLOUDFLARE_RETRY_MS = 60_000;
+let cloudflareCredential = null;
+let cloudflareFailureUntil = 0;
+let cloudflareWarned = false;
+
+/** Turns the generic "fetch failed" into the real network cause. */
+function describeNetworkFailure(cause) {
+  const detail = cause?.cause;
+  const first = detail?.errors?.[0];
+  const code =
+    detail?.code ?? detail?.errno ?? first?.code ?? first?.errno;
+  const message = detail?.message ?? first?.message ?? cause?.message;
+  return [code, message].filter(Boolean).join(": ") || "erro desconhecido";
+}
+
+function hasTurn(servers) {
+  return servers.some((server) =>
+    [].concat(server.urls ?? []).some((url) => TURN_URL.test(String(url))),
+  );
+}
+
 export async function generateCloudflareTurnCredentials() {
   const CLOUDFLARE_TURN_KEY_ID = process.env.CLOUDFLARE_TURN_KEY_ID;
   const CLOUDFLARE_TURN_API_TOKEN = process.env.CLOUDFLARE_TURN_API_TOKEN;
@@ -64,19 +92,30 @@ export async function generateCloudflareTurnCredentials() {
     return null;
   }
 
-  const response = await fetch(
-    `https://rtc.live.cloudflare.com/v1/turn/keys/${CLOUDFLARE_TURN_KEY_ID}/credentials/generate-ice-servers`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${CLOUDFLARE_TURN_API_TOKEN}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        ttl: 3600,
-      }),
-    },
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    CLOUDFLARE_TIMEOUT_MS,
   );
+  let response;
+  try {
+    response = await fetch(
+      `https://rtc.live.cloudflare.com/v1/turn/keys/${CLOUDFLARE_TURN_KEY_ID}/credentials/generate-ice-servers`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${CLOUDFLARE_TURN_API_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ttl: 3600,
+        }),
+        signal: controller.signal,
+      },
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
 
   if (!response.ok) {
     throw new Error(`Failed to generate TURN credentials: ${response.status}`);
@@ -86,17 +125,37 @@ export async function generateCloudflareTurnCredentials() {
 }
 
 export async function getIceServers() {
-  try {
-    const cloudflare = await generateCloudflareTurnCredentials();
-    const cloudflareList = cleanIceServers(listOf(cloudflare));
-    // `cleanIceServers` always returns something; only use Cloudflare when it
-    // actually configured TURN.
-    if (cloudflareList.some((server) =>
-      [].concat(server.urls ?? []).some((url) => TURN_URL.test(String(url))),
-    ))
-      return cloudflareList;
-  } catch (error) {
-    console.warn(`Cloudflare TURN unavailable: ${error.message}`);
+  if (cloudflareCredential && Date.now() < cloudflareCredential.expires)
+    return cloudflareCredential.servers;
+
+  if (Date.now() >= cloudflareFailureUntil) {
+    try {
+      const cloudflare = await generateCloudflareTurnCredentials();
+      const cloudflareList = cleanIceServers(listOf(cloudflare));
+      // `cleanIceServers` always returns something; only use Cloudflare when it
+      // actually configured TURN.
+      if (hasTurn(cloudflareList)) {
+        cloudflareCredential = {
+          servers: cloudflareList,
+          expires: Date.now() + CLOUDFLARE_CACHE_TTL_MS,
+        };
+        if (cloudflareWarned) {
+          cloudflareWarned = false;
+          console.info("Cloudflare TURN available again.");
+        }
+        return cloudflareList;
+      }
+    } catch (error) {
+      // Remember the failure for a minute: retrying on every connection only
+      // floods the log.
+      cloudflareFailureUntil = Date.now() + CLOUDFLARE_RETRY_MS;
+      if (!cloudflareWarned) {
+        cloudflareWarned = true;
+        console.warn(
+          `Cloudflare TURN unavailable (${describeNetworkFailure(error)}). Using fallback ICE; retrying in ${CLOUDFLARE_RETRY_MS / 1000}s.`,
+        );
+      }
+    }
   }
 
   if (process.env.ICE_SERVERS_JSON) {

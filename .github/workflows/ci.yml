@@ -8,12 +8,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    # A suíte de ponta a ponta sobe o Electron uma vez por roteiro. Um teste
-    # travado não pode consumir as seis horas padrão do job.
+    runs-on: ubuntu-24.04
+    # The end-to-end suite starts Electron once per script. A stuck test
+    # cannot consume the job's default six hours.
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-project
       - name: Install desktop test dependencies
         run: |
@@ -22,17 +22,17 @@ jobs:
             pulseaudio pulseaudio-utils xvfb dbus-x11 \
             libgbm1 libnss3 libxkbcommon-x11-0 libxtst6
       - name: Start session bus
-        # Notificações e atalhos globais conversam com o D-Bus; sem um barramento
-        # o Chromium só registra erros e alguns recursos ficam indisponíveis.
+        # Notifications and global shortcuts talk to D-Bus; without a bus
+        # Chromium only logs errors and some features become unavailable.
         run: |
           if ! dbus-daemon --session --fork --print-address >/tmp/dbus-address 2>/dev/null; then
-            echo "Sem D-Bus nesta imagem; seguindo sem ele."
+            echo "No D-Bus in this image; continuing without it."
           else
             echo "DBUS_SESSION_BUS_ADDRESS=$(cat /tmp/dbus-address)" >> "$GITHUB_ENV"
           fi
       - name: Start virtual audio devices
-        # O runner não tem placa de som. Um sink nulo dá aos testes um destino
-        # real para tocar e um monitor de onde capturar, como no PipeWire.
+        # The runner has no sound card. A null sink gives the tests a real
+        # output to play to and a monitor to capture from, as in PipeWire.
         run: |
           pulseaudio --start --exit-idle-time=-1 --disallow-exit --daemonize=yes
           for _ in $(seq 1 30); do pactl info >/dev/null 2>&1 && break; sleep 1; done
@@ -42,18 +42,18 @@ jobs:
           pactl set-default-sink ci_null
           pactl set-sink-mute ci_null 0
           echo "PULSE_SINK=ci_null" >> "$GITHUB_ENV"
-          # O runner também não tem microfone, e sem nenhuma entrada o app não
-          # abre o microfone. O PipeWire não tem `module-null-source`, então a
-          # entrada vem do monitor remapeado — o mesmo recurso que o app usa
-          # para capturar o som do sistema.
+          # The runner also has no microphone, and without any input the app does
+          # not open the microphone. PipeWire has no `module-null-source`, so the
+          # input comes from the remapped monitor — the same feature the app uses
+          # to capture system sound.
           pactl load-module module-remap-source master=ci_null.monitor \
             source_name=ci_mic source_properties=device.description=ci_mic || true
           if pactl list short sources | grep -q ci_mic; then
             pactl set-default-source ci_mic
-            echo "microfone virtual: ci_mic"
+            echo "virtual microphone: ci_mic"
             echo "PULSE_SOURCE=ci_mic" >> "$GITHUB_ENV"
           else
-            echo "::warning::sem microfone virtual: o teste do microfone será pulado"
+            echo "::warning::no virtual microphone: the microphone test will be skipped"
             echo "PULSE_SOURCE=ci_null.monitor" >> "$GITHUB_ENV"
           fi
       - run: pnpm check

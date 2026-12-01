@@ -25,11 +25,11 @@ let server;
 const abertos = [];
 
 const LAYOUT = {
-  grupos: [
-    { id: "g-voz", nome: "Salas de voz", salas: ["PATIO", "MURAL"] },
-    { id: "g-texto", nome: "Canais de texto", salas: [] },
+  groups: [
+    { id: "g-voz", groupName: "Salas de voz", rooms: ["PATIO", "MURAL"] },
+    { id: "g-texto", groupName: "Canais de texto", rooms: [] },
   ],
-  soltas: ["ESTUDIO"],
+  loose: ["ESTUDIO"],
 };
 
 before(async () => {
@@ -60,7 +60,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 2, version: "2.10.1" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -74,14 +74,14 @@ async function registrar(name) {
 
 async function guest(name) {
   const c = await client();
-  c.falar({ type: "guest", name: name });
+  c.falar({ type: "guest", guestName: name });
   await c.esperar((m) => m.type === "authenticated");
   return c;
 }
 
-const layoutCom = (size) => (m) => m.type === "sala:grupos" && m.layout?.grupos?.length === size;
+const layoutCom = (size) => (m) => m.type === "room:groups" && m.layout?.groups?.length === size;
 
-describe("grupos da barra lateral", () => {
+describe("sidebar groups", () => {
   let owner;
   let marina;
 
@@ -91,44 +91,44 @@ describe("grupos da barra lateral", () => {
   });
 
   it("starts without groups, and the Owner receives the right to edit", async () => {
-    owner.falar({ type: "sala:grupos" });
-    const groups = await owner.esperar((m) => m.type === "sala:grupos");
+    owner.falar({ type: "room:groups" });
+    const groups = await owner.esperar((m) => m.type === "room:groups");
     assert.equal(groups.layout, null);
-    assert.equal(groups.podeEditar, true);
+    assert.equal(groups.canEdit, true);
   });
 
   it("the Owner saves it and the layout goes to everyone; only he can edit", async () => {
-    owner.falar({ type: "sala:grupos:salvar", layout: LAYOUT });
+    owner.falar({ type: "room:groups:save", layout: LAYOUT });
 
     const noDono = await owner.esperar(layoutCom(2));
-    assert.equal(noDono.podeEditar, true);
+    assert.equal(noDono.canEdit, true);
     assert.deepEqual(noDono.layout, LAYOUT);
 
     const naMarina = await marina.esperar(layoutCom(2));
-    assert.equal(naMarina.podeEditar, false);
+    assert.equal(naMarina.canEdit, false);
     assert.deepEqual(naMarina.layout, LAYOUT);
   });
 
   it("anyone who is not an Owner or Administrator does not change anything", async () => {
-    marina.falar({ type: "sala:grupos:salvar", layout: { grupos: [], soltas: [] } });
-    const error = await marina.esperar((m) => m.type === "sala:erro");
+    marina.falar({ type: "room:groups:save", layout: { groups: [], loose: [] } });
+    const error = await marina.esperar((m) => m.type === "room:error");
     assert.match(error.message, /Dono ou um Administrador/i);
 
-    marina.falar({ type: "sala:grupos" });
+    marina.falar({ type: "room:groups" });
     const atual = await marina.esperar(layoutCom(2));
     assert.deepEqual(atual.layout, LAYOUT);
   });
 
   it("guest sees groups, but does not edit", async () => {
     const visita = await guest("visita-grupos");
-    const aoEntrar = await visita.esperar((m) => m.type === "sala:grupos");
-    assert.equal(aoEntrar.podeEditar, false);
+    const aoEntrar = await visita.esperar((m) => m.type === "room:groups");
+    assert.equal(aoEntrar.canEdit, false);
     assert.deepEqual(aoEntrar.layout, LAYOUT);
 
-    visita.falar({ type: "sala:grupos:salvar", layout: { grupos: [], soltas: [] } });
-    await visita.esperar((m) => m.type === "sala:erro" && /Administrador/i.test(m.message));
+    visita.falar({ type: "room:groups:save", layout: { groups: [], loose: [] } });
+    await visita.esperar((m) => m.type === "room:error" && /Administrador/i.test(m.message));
 
-    owner.falar({ type: "sala:grupos" });
+    owner.falar({ type: "room:groups" });
     const atual = await owner.esperar(layoutCom(2));
     assert.deepEqual(atual.layout, LAYOUT);
   });
@@ -144,27 +144,33 @@ describe("grupos da barra lateral", () => {
       if (!linha) await new Promise((r) => setTimeout(r, 50));
     }
     assert.ok(linha, "the layout did not reach the database");
-    assert.deepEqual(JSON.parse(linha.value), LAYOUT);
+    assert.deepEqual(JSON.parse(linha.value), {
+      grupos: [
+        { id: "g-voz", nome: "Salas de voz", salas: ["PATIO", "MURAL"] },
+        { id: "g-texto", nome: "Canais de texto", salas: [] },
+      ],
+      soltas: ["ESTUDIO"],
+    });
   });
 
   it("before saving, the server cleans: repeated id, room in two places and crooked code", async () => {
     owner.falar({
-      type: "sala:grupos:salvar",
+      type: "room:groups:save",
       layout: {
-        grupos: [
-          { id: "g1", nome: "  Um  ", salas: ["patio", "MURAL"] },
-          { id: "g1", nome: "repetido", salas: ["PATIO"] },
-          { id: "id com espaço", nome: "x", salas: [] },
+        groups: [
+          { id: "g1", groupName: "  Um  ", rooms: ["patio", "MURAL"] },
+          { id: "g1", groupName: "repetido", rooms: ["PATIO"] },
+          { id: "id com espaço", groupName: "x", rooms: [] },
         ],
-        soltas: ["MURAL", "ESTUDIO"],
+        loose: ["MURAL", "ESTUDIO"],
       },
     });
     const groups = await owner.esperar(
-      (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.nome === "Um",
+      (m) => m.type === "room:groups" && m.layout?.groups?.[0]?.groupName === "Um",
     );
     assert.deepEqual(groups.layout, {
-      grupos: [{ id: "g1", nome: "Um", salas: ["PATIO", "MURAL"] }],
-      soltas: ["ESTUDIO"],
+      groups: [{ id: "g1", groupName: "Um", rooms: ["PATIO", "MURAL"] }],
+      loose: ["ESTUDIO"],
     });
   });
 });

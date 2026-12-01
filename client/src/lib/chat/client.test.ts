@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import type { ChatMessage } from "@/types/chat";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 import {
   openTextRoom,
   uploadFile,
@@ -15,191 +15,191 @@ import {
   fileUrl,
 } from "./client";
 
-const avisar = vi.hoisted(() => ({
+const notify = vi.hoisted(() => ({
   notifyMention: vi.fn(),
   notifyIfNeeded: vi.fn(),
 }));
-vi.mock("@/lib/notifications/notify", () => avisar);
+vi.mock("@/lib/notifications/notify", () => notify);
 
-const item = (id: string, autor = "bia"): ChatMessage => ({
+const item = (id: string, author = "bia"): ChatMessage => ({
   id,
-  autor,
-  tipo: "texto",
-  texto: id,
-  criadaEm: 1,
-  fixadaEm: null,
-  fixadaPor: null,
-  arquivo: null,
+  author,
+  kind: "text",
+  messageText: id,
+  createdAt: 1,
+  pinnedAt: null,
+  pinnedBy: null,
+  attachment: null,
 });
 
 /**
  * Fake channel: saves what the chat sent and lets the test "receive".
  */
-function canalFalso() {
+function fakeChannel() {
   let listener: ((m: ServerMessage) => void) | null = null;
   const sent: ClientMessage[] = [];
   return {
-    enviadas: sent,
+    sent: sent,
     token: "tok" as string | null,
-    aoReceber: (f: (m: ServerMessage) => void) => {
+    onMessage: (f: (m: ServerMessage) => void) => {
       listener = f;
       return () => (listener = null);
     },
-    enviar: (m: ClientMessage) => sent.push(m),
-    chegar: (m: ServerMessage) => listener?.(m),
+    send: (m: ClientMessage) => sent.push(m),
+    deliver: (m: ServerMessage) => listener?.(m),
   };
 }
 
-const room = { code: "PATIO", name: "Pátio", description: "", icon: "", tipo: "voz" as const };
-const canalDeTexto = {
+const room = { code: "PATIO", roomName: "Pátio", description: "", icon: "", kind: "voice" as const };
+const textRoom = {
   code: "MURAL",
-  name: "Mural",
-  description: "sala de texto",
+  roomName: "Mural",
+  description: "room de messageText",
   icon: "✎",
-  tipo: "texto" as const,
+  kind: "text" as const,
   count: 0,
-  podeConversar: true,
+  canChat: true,
 };
 
 describe("chat client", () => {
-  let canal: ReturnType<typeof canalFalso>;
-  let desligar: () => void;
+  let channel: ReturnType<typeof fakeChannel>;
+  let disconnect: () => void;
 
   beforeEach(() => {
-    canal = canalFalso();
-    desligar = connectChat({ canal, meuNome: () => "ana", servidor: () => "http://srv:1" });
-    useChat.getState().entrarNaSala(null);
-    useCall.setState({ sala: null, salaDeTexto: null });
+    channel = fakeChannel();
+    disconnect = connectChat({ channel: channel, myName: () => "ana", server: () => "http://srv:1" });
+    useChat.getState().joinRoom(null);
+    useCall.setState({ room: null, textRoom: null });
   });
-  afterEach(() => desligar());
+  afterEach(() => disconnect());
 
   it("entering a room asks for its history", () => {
-    canal.chegar({ type: "room-joined", room: room, peers: [] });
-    expect(useChat.getState().sala).toBe("PATIO");
-    expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
+    channel.deliver({ type: "room-joined", room: room, peers: [] });
+    expect(useChat.getState().room).toBe("PATIO");
+    expect(channel.sent).toContainEqual({ type: "chat:history" });
   });
 
   it("coming back from a fall asks for the history again", () => {
-    canal.chegar({ type: "retomado" } as ServerMessage);
-    expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
+    channel.deliver({ type: "resumed" } as ServerMessage);
+    expect(channel.sent).toContainEqual({ type: "chat:history" });
   });
 
   it("own message does not account as unread", () => {
-    canal.chegar({ type: "room-joined", room: room, peers: [] });
-    canal.chegar({ type: "chat:mensagem", mensagem: item("m1", "ana") });
-    canal.chegar({ type: "chat:mensagem", mensagem: item("m2", "bia") });
-    expect(useChat.getState().naoLidas).toBe(1);
+    channel.deliver({ type: "room-joined", room: room, peers: [] });
+    channel.deliver({ type: "chat:message", message: item("m1", "ana") });
+    channel.deliver({ type: "chat:message", message: item("m2", "bia") });
+    expect(useChat.getState().unread).toBe(1);
   });
 
   // The mention arrives via its own message, coming from the server, precisely to
   // warn anyone who is outside the room: it does not go through the chat list.
   it("mention becomes a notice without needing a message in the list", () => {
     const mencao = {
-      type: "chat:mencao" as const,
+      type: "chat:mention" as const,
       id: "m9",
-      de: "bia",
-      sala: { code: "MURAL", name: "Mural" },
-      texto: "oi @ana",
+      from: "bia",
+      room: { code: "MURAL", name: "Mural" },
+      messageText: "oi @ana",
     };
-    const before = useChat.getState().mensagens.length;
-    canal.chegar(mencao);
-    expect(avisar.notifyMention).toHaveBeenCalledWith(mencao);
-    expect(useChat.getState().mensagens).toHaveLength(before);
+    const before = useChat.getState().messages.length;
+    channel.deliver(mencao);
+    expect(notify.notifyMention).toHaveBeenCalledWith(mencao);
+    expect(useChat.getState().messages).toHaveLength(before);
   });
 
   it("sends trimmed text and ignores empty", () => {
     sendText("   ");
     sendText("  oi  ");
-    expect(canal.enviadas).toHaveLength(1);
-    expect(canal.enviadas[0]).toMatchObject({ type: "chat:enviar", texto: "oi" });
+    expect(channel.sent).toHaveLength(1);
+    expect(channel.sent[0]).toMatchObject({ type: "chat:send", messageText: "oi" });
   });
 
   it("open text room choose the channel and ask to open it on the server", () => {
-    useCall.setState({ sala: null, salaDeTexto: null, salas: [canalDeTexto] });
+    useCall.setState({ room: null, textRoom: null, rooms: [textRoom] });
     openTextRoom("MURAL", "1234");
-    expect(useChat.getState().sala).toBe("MURAL");
-    expect(useChat.getState().deFora).toBe(true);
-    expect(useChat.getState().aberto).toBe(false);
-    expect(canal.enviadas).toContainEqual({
-      type: "sala:abrir",
+    expect(useChat.getState().room).toBe("MURAL");
+    expect(useChat.getState().outside).toBe(true);
+    expect(useChat.getState().open).toBe(false);
+    expect(channel.sent).toContainEqual({
+      type: "room:open",
       code: "MURAL",
       password: "1234",
     });
   });
 
   it("closing text room without call clears the reading and does not leave the drawer", () => {
-    useCall.setState({ sala: null, salaDeTexto: canalDeTexto });
-    useChat.getState().espiarSala("MURAL");
+    useCall.setState({ room: null, textRoom: textRoom });
+    useChat.getState().peekRoom("MURAL");
     closeTextRoom();
-    expect(useCall.getState().salaDeTexto).toBeNull();
-    expect(useChat.getState().sala).toBeNull();
-    expect(useChat.getState().deFora).toBe(false);
-    expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
+    expect(useCall.getState().textRoom).toBeNull();
+    expect(useChat.getState().room).toBeNull();
+    expect(useChat.getState().outside).toBe(false);
+    expect(channel.sent).toContainEqual({ type: "chat:stop-peeking" });
   });
 
   it("closing text room with call returns the chat to the voice room", () => {
-    useCall.setState({ sala: room, salaDeTexto: canalDeTexto });
-    useChat.getState().espiarSala("MURAL");
+    useCall.setState({ room: room, textRoom: textRoom });
+    useChat.getState().peekRoom("MURAL");
     closeTextRoom();
-    expect(useChat.getState().sala).toBe("PATIO");
-    expect(useChat.getState().deFora).toBe(false);
-    expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
+    expect(useChat.getState().room).toBe("PATIO");
+    expect(useChat.getState().outside).toBe(false);
+    expect(channel.sent).toContainEqual({ type: "chat:history" });
   });
 
   it("password requested by a text room undoes local selection", () => {
-    useChat.getState().espiarSala("MURAL");
-    canal.chegar({ type: "senha-necessaria", code: "MURAL", tentativaErrada: false, texto: true });
-    expect(useChat.getState().sala).toBeNull();
-    expect(useChat.getState().deFora).toBe(false);
+    useChat.getState().peekRoom("MURAL");
+    channel.deliver({ type: "password-required", code: "MURAL", wrongAttempt: false, text: true });
+    expect(useChat.getState().room).toBeNull();
+    expect(useChat.getState().outside).toBe(false);
   });
 
   it("reading the chat from another room closes the text channel that was open", () => {
     const MURAL = {
       code: "MURAL",
-      name: "Mural",
+      roomName: "Mural",
       description: "",
       icon: "✎",
-      tipo: "texto" as const,
+      kind: "text" as const,
     };
-    useCall.setState({ sala: null, salaDeTexto: MURAL });
-    useChat.getState().espiarSala("MURAL");
+    useCall.setState({ room: null, textRoom: MURAL });
+    useChat.getState().peekRoom("MURAL");
 
     peekChat("PATIO");
 
-    expect(useCall.getState().salaDeTexto).toBeNull();
-    expect(useChat.getState().sala).toBe("PATIO");
-    expect(useChat.getState().deFora).toBe(true);
-    expect(canal.enviadas).toContainEqual({ type: "chat:espiar", sala: "PATIO" });
+    expect(useCall.getState().textRoom).toBeNull();
+    expect(useChat.getState().room).toBe("PATIO");
+    expect(useChat.getState().outside).toBe(true);
+    expect(channel.sent).toContainEqual({ type: "chat:peek", room: "PATIO" });
   });
 
   it("reading the room's own chat closes the text channel and returns to it", () => {
     const MURAL = {
       code: "MURAL",
-      name: "Mural",
+      roomName: "Mural",
       description: "",
       icon: "✎",
-      tipo: "texto" as const,
+      kind: "text" as const,
     };
-    useCall.setState({ sala: room, salaDeTexto: MURAL });
-    useChat.getState().espiarSala("MURAL");
+    useCall.setState({ room: room, textRoom: MURAL });
+    useChat.getState().peekRoom("MURAL");
 
     peekChat("PATIO");
 
-    expect(useCall.getState().salaDeTexto).toBeNull();
-    expect(useChat.getState().sala).toBe("PATIO");
-    expect(useChat.getState().deFora).toBe(false);
-    expect(useChat.getState().aberto).toBe(true);
-    expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
+    expect(useCall.getState().textRoom).toBeNull();
+    expect(useChat.getState().room).toBe("PATIO");
+    expect(useChat.getState().outside).toBe(false);
+    expect(useChat.getState().open).toBe(true);
+    expect(channel.sent).toContainEqual({ type: "chat:stop-peeking" });
   });
 
   it("fixed by channel", () => {
     pin("m1", true);
-    expect(canal.enviadas).toContainEqual({ type: "chat:pin", id: "m1", pin: true });
+    expect(channel.sent).toContainEqual({ type: "chat:pin", id: "m1", pin: true });
   });
 
   it("delete message uses the protocol name", () => {
     deleteMessage("m1");
-    expect(canal.enviadas).toContainEqual({ type: "chat:deleteMessage", id: "m1" });
+    expect(channel.sent).toContainEqual({ type: "chat:delete", id: "m1" });
   });
 
   it("mount the URL of the file from the server", () => {
@@ -207,67 +207,67 @@ describe("chat client", () => {
   });
 
   describe("upload", () => {
-    let pedidos: XhrFalso[];
-    class XhrFalso {
-      cabecalhos: Record<string, string> = {};
-      metodo = "";
+    let requests: FakeXhr[];
+    class FakeXhr {
+      headers: Record<string, string> = {};
+      method = "";
       url = "";
-      corpo: unknown;
+      body: unknown;
       status = 0;
       responseText = "";
       upload: { onprogress: ((e: ProgressEvent) => void) | null } = { onprogress: null };
       onload: (() => void) | null = null;
       onerror: (() => void) | null = null;
       constructor() {
-        pedidos.push(this);
+        requests.push(this);
       }
-      open(metodo: string, url: string) {
-        this.metodo = metodo;
+      open(method: string, url: string) {
+        this.method = method;
         this.url = url;
       }
       setRequestHeader(name: string, value: string) {
-        this.cabecalhos[name] = value;
+        this.headers[name] = value;
       }
       send(body: unknown) {
-        this.corpo = body;
+        this.body = body;
       }
     }
     beforeEach(() => {
-      pedidos = [];
-      vi.stubGlobal("XMLHttpRequest", XhrFalso);
+      requests = [];
+      vi.stubGlobal("XMLHttpRequest", FakeXhr);
     });
     afterEach(() => vi.unstubAllGlobals());
 
     it("uploads with session token and shows progress", () => {
       const file = new Blob(["abc"], { type: "image/png" });
       void uploadFile(file, "foto 1.png");
-      const [pedido] = pedidos;
-      expect(pedido?.url).toBe("http://srv:1/chat/arquivos");
-      expect(pedido?.cabecalhos).toMatchObject({
+      const [request] = requests;
+      expect(request?.url).toBe("http://srv:1/chat/arquivos");
+      expect(request?.headers).toMatchObject({
         Authorization: "Bearer tok",
         "Content-Type": "image/png",
-        "X-Vertice-Nome": "foto%201.png",
-        "X-Vertice-Tipo": "arquivo",
+        "X-Vertice-Name": "foto%201.png",
+        "X-Vertice-Kind": "file",
       });
-      pedido?.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 4 } as ProgressEvent);
-      expect(useChat.getState().pendentes[0]).toMatchObject({ rotulo: "foto 1.png", progresso: 0.25 });
+      request?.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 4 } as ProgressEvent);
+      expect(useChat.getState().pending[0]).toMatchObject({ label: "foto 1.png", progress: 0.25 });
     });
 
     it("server refusal becomes a readable error on the pending", async () => {
-      const envio = uploadFile(new Blob(["x"]), "grande.bin");
-      const [pedido] = pedidos;
-      pedido!.status = 413;
-      pedido!.responseText = JSON.stringify({ erro: "Arquivo grande demais." });
-      pedido!.onload?.();
-      await envio;
-      expect(useChat.getState().pendentes[0]?.erro).toBe("Arquivo grande demais.");
+      const sendPromise = uploadFile(new Blob(["x"]), "grande.bin");
+      const [request] = requests;
+      request!.status = 413;
+      request!.responseText = JSON.stringify({ erro: "Arquivo grande demais." });
+      request!.onload?.();
+      await sendPromise;
+      expect(useChat.getState().pending[0]?.error).toBe("Arquivo grande demais.");
     });
 
     it("no session, no trying", async () => {
-      canal.token = null;
+      channel.token = null;
       await uploadFile(new Blob(["x"]), "a.txt");
-      expect(pedidos).toHaveLength(0);
-      expect(useChat.getState().pendentes[0]?.erro).toBeTruthy();
+      expect(requests).toHaveLength(0);
+      expect(useChat.getState().pending[0]?.error).toBeTruthy();
     });
   });
 });

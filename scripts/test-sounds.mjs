@@ -13,7 +13,7 @@ const app = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    "--user-data-dir=/tmp/vertice-teste-sons",
+    "--user-data-dir=/tmp/vertice-test-sons",
   ],
   {
     cwd: projectRoot,
@@ -26,9 +26,9 @@ const app = spawn(
     stdio: ["ignore", "pipe", "pipe"],
   },
 );
-let saida = "";
-app.stdout.on("data", (c) => (saida += c));
-app.stderr.on("data", (c) => (saida += c));
+let output = "";
+app.stdout.on("data", (c) => (output += c));
+app.stderr.on("data", (c) => (output += c));
 
 const limite = setTimeout(() => {
   console.error("Failed: the app did not respond.");
@@ -42,27 +42,27 @@ const limite = setTimeout(() => {
 
 app.on("exit", () => {
   clearTimeout(limite);
-  const linha = saida.split("\n").find((l) => l.includes("RESULTADO "));
-  const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
+  const line = output.split("\n").find((l) => l.includes("RESULT "));
+  const r = line ? JSON.parse(line.split("RESULT ")[1]) : null;
   console.log("\n" + JSON.stringify(r, null, 2));
 
-  const avisos = r?.avisos || {};
-  const events = ["entrou", "saiu", "microfone", "surdez", "tela"];
-  const checagens = [
+  const notices = r?.notices || {};
+  const events = ["joined", "left", "microphone", "deafened", "screen"];
+  const checks = [
     // Alternative names are tried on purpose; what matters is that the existing files decode —
     // one per event.
-    ["os arquivos presentes decodificam",
+    ["the existing files decode",
       (r?.decodificados || []).filter((d) => !d.includes("falhou")).length >= 5],
-    ...events.map((e) => [`"${e}" notice plays through the app output`, avisos[e] > 0.05]),
+    ...events.map((e) => [`"${e}" notice plays through the app output`, notices[e] > 0.05]),
     ["becoming deaf plays the confirmation", (r?.confirmacaoDaSurdez ?? 0) > 0.01],
-    ["when deaf, voices go silent but the app does not", r?.vozesComSurdez === 0 && (r?.masterComSurdez ?? 0) > 0],
+    ["when deaf, voices go silent but the app does not", r?.voicesWhenDeafened === 0 && (r?.masterComSurdez ?? 0) > 0],
     ["nothing plays with alerts off", (r?.desligado ?? 1) < 0.01],
   ];
   let failures = 0;
-  for (const [name, ok] of checagens) {
+  for (const [name, ok] of checks) {
     console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
-  console.log(`\n${checagens.length - failures}/${checagens.length} checks passed.`);
+  console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
   process.exit(failures ? 1 : 0);
 });

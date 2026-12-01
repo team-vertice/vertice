@@ -157,16 +157,26 @@ current mesh (see Open issues in the development guide).
 
 **Desktop updates**
 
-The packaged app checks `<servidor>/updates/latest-linux.yml` (AppImage/`.deb`)
-or `<servidor>/updates/latest.yml` (Windows). The download runs in the
-background; the update is installed when the app quits, and the account
-settings show its status.
+The packaged app checks the official release feed of the
+`team-vertice/vertice-releases` GitHub repository:
 
-The **admin panel is the only source**: upload the AppImage, `.deb` and
-`.exe` in the **Instaladores** tab; `latest*.yml` is generated from that
-catalogue and the files are downloaded through `/baixar/…`. Re-uploading with
-the same system and label replaces the previous version. On Linux, upload the
-AppImage and the `.deb` with different labels so both are published.
+```text
+https://github.com/team-vertice/vertice-releases/releases/latest/download/latest-linux.yml
+https://github.com/team-vertice/vertice-releases/releases/latest/download/latest.yml
+```
+
+The download runs in the background; the update is installed when the app
+quits, and the account settings show its status.
+
+This feed is **fixed in the client** and is never derived from the connected
+server. A self-hosted (or compromised) Vértice server cannot push an executable
+update to its clients. The server and the admin panel no longer host
+installers, update metadata or a download catalogue: the website and the
+Android updater also read the public release repository directly.
+
+The source repository can stay private. Only the release-only repository is
+public: it contains no source code, just the installers and the `latest*.yml`
+files. The client downloads anonymously and must never carry a GitHub token.
 
 AppImage updates replace the AppImage itself; on Windows the NSIS installer
 handles it **silently**, per-user (under `%LOCALAPPDATA%\Programs`), so there is
@@ -186,9 +196,16 @@ The tests open real windows, so they need a graphical session
 GitHub Actions runs `pnpm check` and the test suite on pull requests and on
 pushes to `main`. On pushes to `main` and on version tags (`v*`), it also builds
 the Linux packages and the Windows installer as workflow artifacts. To publish a
-GitHub Release, create a tag matching the version in `package.json` (for example
-`v1.4.6`); the release includes the Linux packages, the Windows installer and
-the `latest*.yml`/blockmap files used by the desktop update feed.
+release, create a tag matching the version in `package.json` (for example
+`v1.4.6`). The workflow copies the Linux packages, the Windows installer and
+the `latest*.yml`/blockmap files to the public release-only repository
+`team-vertice/vertice-releases`; the desktop updater reads from there. The
+source repository itself can stay private.
+
+The `release.yml` workflow needs a repository secret `RELEASES_TOKEN`: a
+fine-grained PAT with **Contents: read and write** on
+`team-vertice/vertice-releases` only. The public repository must have at least
+one commit/branch (a README is enough) so GitHub can create the release tag.
 
 A comfortable front-end workflow: run `pnpm dev:server` in one terminal and
 `pnpm dev:client` in another, then open http://localhost:5173 — Vite applies
@@ -473,6 +490,27 @@ included.
 docker compose up -d --build     # builds from the Dockerfile and publishes on port 8080
 ```
 
+### Updating the server from the admin panel
+
+The stack includes an opt-in Watchtower sidecar. It is the only service with
+access to the Docker socket; the admin panel only calls its internal HTTP API.
+Publish the image with the **Publish server image** workflow, then:
+
+```bash
+export VERTICE_UPDATE_TOKEN=$(openssl rand -hex 32)
+docker compose pull vertice
+docker compose --profile update up -d
+```
+
+Open **Admin → Servidor** and click **Atualizar servidor**. The container is
+recreated from the newest image and the `vertice-dados` volume is preserved.
+The panel reconnects and shows the new version.
+
+For a private GHCR image, run `docker login ghcr.io` on the host and uncomment
+the `config.json` volume in the `updater` service. Keep
+`VERTICE_IMAGE_TAG=latest` to follow new builds; pin a version for a
+reproducible deployment.
+
 ### Without Docker
 
 Copy the two folders to the machine and install only the server dependencies:
@@ -552,7 +590,7 @@ The complete commented list is in [`.env.example`](.env.example). The main ones:
 | `VERTICE_CHAT_PREVIAS`                                                                                                         | `0` disables link previews in chat.                                                              |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS`                                                                                      | Heartbeat and seat-resume timing (defaults: 25 s and 20 s).                                      |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA`                                                                                   | Admin panel (separate port, Basic auth). The **Bots** tab creates bots and shows the token once. |
-| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB`                                                                                | Log retention and installer upload limit.                                                        |
+| `VERTICE_LOG_DIAS`                                                                                                              | How many days of admin-panel history are kept.                                                   |
 
 ### Running with Docker and TURN
 

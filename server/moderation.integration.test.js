@@ -47,7 +47,7 @@ async function client() {
         .join(",")}`,
     );
   };
-  send({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocol: 2, version: "2.10.1" });
   await expect((message) => message.type === "auth-config");
   return { ws, send, expect, received, closed: () => closeCode };
 }
@@ -59,7 +59,7 @@ async function register(name) {
   const authenticated = await person.expect(
     (message) => message.type === "authenticated",
   );
-  return { ...person, profile: authenticated.perfil };
+  return { ...person, profile: authenticated.profile };
 }
 
 async function login(name) {
@@ -69,12 +69,12 @@ async function login(name) {
   const authenticated = await person.expect(
     (message) => message.type === "authenticated",
   );
-  return { ...person, profile: authenticated.perfil };
+  return { ...person, profile: authenticated.profile };
 }
 
 async function guest(name) {
   const person = await client();
-  person.send({ type: "guest", name });
+  person.send({ type: "guest", guestName: name });
   await person.expect((message) => message.type === "authenticated");
   return person;
 }
@@ -114,30 +114,30 @@ describe("participant moderation", () => {
 
     // A plain member cannot use the menu.
     marina.send({
-      type: "moderacao:usuario",
-      acao: "mutar",
-      alvo: { id: alvoId },
-      valor: true,
+      type: "moderation:user",
+      action: "mute",
+      target: { id: alvoId },
+      value: true,
     });
     const denied = await marina.expect(
-      (message) => message.type === "moderacao:resultado",
+      (message) => message.type === "moderation:result",
     );
     assert.equal(denied.ok, false);
-    assert.match(denied.erro, /permiss/i);
+    assert.match(denied.error, /permiss/i);
 
     owner.send({
-      type: "moderacao:usuario",
-      acao: "mutar",
-      alvo: { id: alvoId },
-      valor: true,
+      type: "moderation:user",
+      action: "mute",
+      target: { id: alvoId },
+      value: true,
     });
     await owner.expect(
-      (message) => message.type === "moderacao:resultado" && message.ok,
+      (message) => message.type === "moderation:result" && message.ok,
     );
     const muted = await alvo.expect(
-      (message) => message.type === "moderacao:estado" && message.mudo === true,
+      (message) => message.type === "moderation:state" && message.muted === true,
     );
-    assert.equal(muted.surdo, false);
+    assert.equal(muted.deafened, false);
     await owner.expect(
       (message) =>
         message.type === "peer-updated" &&
@@ -162,23 +162,23 @@ describe("participant moderation", () => {
     );
 
     owner.send({
-      type: "moderacao:usuario",
-      acao: "mutar",
-      alvo: { id: alvoId },
-      valor: false,
+      type: "moderation:user",
+      action: "mute",
+      target: { id: alvoId },
+      value: false,
     });
     await alvo.expect(
-      (message) => message.type === "moderacao:estado" && message.mudo === false,
+      (message) => message.type === "moderation:state" && message.muted === false,
     );
 
     owner.send({
-      type: "moderacao:usuario",
-      acao: "ensurdecer",
-      alvo: { id: alvoId },
-      valor: true,
+      type: "moderation:user",
+      action: "deafen",
+      target: { id: alvoId },
+      value: true,
     });
     await alvo.expect(
-      (message) => message.type === "moderacao:estado" && message.surdo === true,
+      (message) => message.type === "moderation:state" && message.deafened === true,
     );
     await owner.expect(
       (message) =>
@@ -190,15 +190,15 @@ describe("participant moderation", () => {
 
     // The Owner is above everyone: no one can moderate them.
     alvo.send({
-      type: "moderacao:usuario",
-      acao: "banir",
-      alvo: { id: owner.received.find((message) => message.type === "session")?.id },
-      valor: true,
+      type: "moderation:user",
+      action: "ban",
+      target: { id: owner.received.find((message) => message.type === "session")?.id },
+      value: true,
     });
     const hierarchy = await alvo.expect(
-      (message) => message.type === "moderacao:resultado" && message.ok === false,
+      (message) => message.type === "moderation:result" && message.ok === false,
     );
-    assert.match(hierarchy.erro, /permiss/i);
+    assert.match(hierarchy.error, /permiss/i);
   });
 
   it("bans by tag, closes the account and erases the messages it wrote", async () => {
@@ -208,25 +208,25 @@ describe("participant moderation", () => {
     await enter(alvo, "MODERA");
     const alvoId = alvo.received.find((message) => message.type === "session")?.id;
 
-    alvo.send({ type: "chat:enviar", texto: "apague pela tag", idLocal: "tag-1" });
+    alvo.send({ type: "chat:send", messageText: "apague pela tag", idLocal: "tag-1" });
     const message = await owner.expect(
-      (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "apague pela tag",
+      (m) => m.type === "chat:message" && m.message?.messageText === "apague pela tag",
     );
 
     owner.send({
-      type: "moderacao:usuario",
-      acao: "banir",
-      alvoTipo: "tag",
-      alvo: { id: alvoId },
-      motivo: "teste por tag",
+      type: "moderation:user",
+      action: "ban",
+      targetType: "tag",
+      target: { id: alvoId },
+      reason: "teste por tag",
     });
     const result = await owner.expect(
-      (message) => message.type === "moderacao:resultado" && message.acao === "banir",
+      (message) => message.type === "moderation:result" && message.action === "ban",
     );
     assert.equal(result.ok, true);
-    assert.equal(result.alvoTipo, "tag");
+    assert.equal(result.targetType, "tag");
     await owner.expect(
-      (m) => m.type === "chat:removidas" && m.ids.includes(message.mensagem.id),
+      (m) => m.type === "chat:removed" && m.ids.includes(message.message.id),
     );
     await alvo.expect((m) => m.type === "banido");
     await wait(250);
@@ -248,27 +248,27 @@ describe("participant moderation", () => {
     const alvo = await register("tag-offline");
     await enter(owner, "MODERA");
     await enter(alvo, "MODERA");
-    alvo.send({ type: "chat:enviar", texto: "mensagem offline", idLocal: "off-1" });
+    alvo.send({ type: "chat:send", messageText: "mensagem offline", idLocal: "off-1" });
     const message = await owner.expect(
-      (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "mensagem offline",
+      (m) => m.type === "chat:message" && m.message?.messageText === "mensagem offline",
     );
 
     alvo.ws.terminate();
     await wait(300);
 
     owner.send({
-      type: "moderacao:usuario",
-      acao: "banir",
-      alvoTipo: "tag",
-      alvo: { contaId: alvo.profile.id, tag: "tag-offline" },
-      motivo: "offline",
+      type: "moderation:user",
+      action: "ban",
+      targetType: "tag",
+      target: { accountId: alvo.profile.id, tag: "tag-offline" },
+      reason: "offline",
     });
     const result = await owner.expect(
-      (m) => m.type === "moderacao:resultado" && m.acao === "banir" && m.alvoTipo === "tag",
+      (m) => m.type === "moderation:result" && m.action === "ban" && m.targetType === "tag",
     );
     assert.equal(result.ok, true);
     await owner.expect(
-      (m) => m.type === "chat:removidas" && m.ids.includes(message.mensagem.id),
+      (m) => m.type === "chat:removed" && m.ids.includes(message.message.id),
     );
 
     const tentativa = await client();
@@ -287,25 +287,25 @@ describe("participant moderation", () => {
     await enter(alvo, "MODERA");
     const alvoId = alvo.received.find((message) => message.type === "session")?.id;
 
-    alvo.send({ type: "chat:enviar", texto: "apague isto", idLocal: "ban-1" });
+    alvo.send({ type: "chat:send", messageText: "apague isto", idLocal: "ban-1" });
     const message = await owner.expect(
-      (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "apague isto",
+      (m) => m.type === "chat:message" && m.message?.messageText === "apague isto",
     );
 
     owner.send({
-      type: "moderacao:usuario",
-      acao: "banir",
-      alvo: { id: alvoId },
-      motivo: "teste",
+      type: "moderation:user",
+      action: "ban",
+      target: { id: alvoId },
+      reason: "teste",
     });
     const result = await owner.expect(
-      (message) => message.type === "moderacao:resultado" && message.acao === "banir",
+      (message) => message.type === "moderation:result" && message.action === "ban",
     );
     assert.equal(result.ok, true);
-    assert.ok(result.removidas >= 1);
+    assert.ok(result.removed >= 1);
 
     await owner.expect(
-      (m) => m.type === "chat:removidas" && m.ids.includes(message.mensagem.id),
+      (m) => m.type === "chat:removed" && m.ids.includes(message.message.id),
     );
     await alvo.expect((m) => m.type === "banido");
     await wait(300);

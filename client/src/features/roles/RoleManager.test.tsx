@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useRoles } from "@/stores/roles";
 import { useCall } from "@/stores/call";
-import type { Perfil } from "@/types/roles";
-import { GerenciadorDeCargos } from "./RoleManager";
+import type { Profile } from "@/types/roles";
+import { RoleManager } from "./RoleManager";
 
 vi.mock("@/lib/roles/client", () => ({
   listRoles: vi.fn(),
@@ -19,68 +19,68 @@ vi.mock("@/lib/roles/client", () => ({
 
 const runtime = await import("@/lib/roles/client");
 
-const perfilDono: Perfil = {
+const ownerProfile: Profile = {
   id: "conta-dono",
-  usuario: "dono",
+  userName: "dono",
   email: null,
-  dono: true,
-  convidado: false,
-  cargos: [],
-  permissoes: ["administrador"],
+  owner: true,
+  guest: false,
+  roles: [],
+  permissions: ["administrador"],
 };
 
-const perfilMembro: Perfil = {
+const memberProfile: Profile = {
   id: "conta-membro",
-  usuario: "marina",
+  userName: "marina",
   email: null,
-  dono: false,
-  convidado: false,
-  cargos: [],
-  permissoes: ["moderar_chat"],
+  owner: false,
+  guest: false,
+  roles: [],
+  permissions: ["moderar_chat"],
 };
 
 const admin = {
   id: "administrador",
-  nome: "Administrador",
-  cor: "#ef806b",
-  posicao: 80,
-  permissoes: ["administrador" as const],
-  sistema: true,
+  name: "Administrador",
+  color: "#ef806b",
+  position: 80,
+  permissions: ["administrador" as const],
+  system: true,
 };
 const member = {
   id: "membro",
-  nome: "Membro",
-  cor: "#c7f277",
-  posicao: 10,
-  permissoes: [],
-  sistema: true,
+  name: "Membro",
+  color: "#c7f277",
+  position: 10,
+  permissions: [],
+  system: true,
 };
 
-describe("GerenciadorDeCargos", () => {
+describe("RoleManager", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useRoles.getState().limpar();
+    useRoles.getState().clear();
     useCall.setState({
-      modo: "servidor",
-      autenticado: true,
-      perfil: perfilDono,
+      mode: "server",
+      authenticated: true,
+      profile: ownerProfile,
     });
     useRoles.setState({
-      cargos: [admin, member],
-      membros: [],
-      meuCargoMaximo: 1000,
-      selecionadoId: admin.id,
+      roles: [admin, member],
+      members: [],
+      myMaxRole: 1000,
+      selectedId: admin.id,
     });
   });
 
   it("shows the Owner and creates a new role", async () => {
-    render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
-    expect(screen.getByTestId("modal-cargos")).toBeInTheDocument();
+    render(<RoleManager open onClose={() => {}} />);
+    expect(screen.getByTestId("roles-modal")).toBeInTheDocument();
     expect(screen.getByText("Dono")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByTestId("cargo-novo"));
-    await userEvent.type(screen.getByTestId("cargo-nome"), "DJ");
-    await userEvent.click(screen.getByTestId("cargo-salvar"));
+    await userEvent.click(screen.getByTestId("new-role"));
+    await userEvent.type(screen.getByTestId("role-name"), "DJ");
+    await userEvent.click(screen.getByTestId("save-role"));
     expect(runtime.createRole).toHaveBeenCalledWith(
       "DJ",
       "#c7f277",
@@ -89,24 +89,24 @@ describe("GerenciadorDeCargos", () => {
   });
 
   it("those who don't manage roles don't open the screen", () => {
-    useCall.setState({ perfil: perfilMembro });
-    render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
-    expect(screen.queryByTestId("modal-cargos")).not.toBeInTheDocument();
+    useCall.setState({ profile: memberProfile });
+    render(<RoleManager open onClose={() => {}} />);
+    expect(screen.queryByTestId("roles-modal")).not.toBeInTheDocument();
   });
 
   it("scrolling on the level appears locked for editing", async () => {
     useCall.setState({
-      perfil: { ...perfilDono, dono: false, permissoes: ["gerenciar_cargos"] },
+      profile: { ...ownerProfile, owner: false, permissions: ["gerenciar_cargos"] },
     });
-    useRoles.setState({ meuCargoMaximo: 80 });
-    render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
-    expect(screen.getByTestId("cargo-sem-permissao")).toBeInTheDocument();
-    expect(screen.getByTestId("cargo-nome")).toBeDisabled();
+    useRoles.setState({ myMaxRole: 80 });
+    render(<RoleManager open onClose={() => {}} />);
+    expect(screen.getByTestId("role-no-permission")).toBeInTheDocument();
+    expect(screen.getByTestId("role-name")).toBeDisabled();
   });
 
   it("the Members tab asks for the list when opening", async () => {
-    render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
-    await userEvent.click(screen.getByTestId("aba-membros"));
+    render(<RoleManager open onClose={() => {}} />);
+    await userEvent.click(screen.getByTestId("tab-members"));
     expect(runtime.listMembers).toHaveBeenCalled();
   });
 

@@ -43,12 +43,12 @@ execFileSync(
 const { version, build } = JSON.parse(
   readFileSync(join(projectRoot, "package.json"), "utf8"),
 );
-const alvo = join(
+const target = join(
   projectRoot,
   "dist",
   `${build?.productName || "Vertice"}-Setup-${version}.exe`,
 );
-if (existsSync(alvo)) rmSync(alvo);
+if (existsSync(target)) rmSync(target);
 
 const comando =
   process.platform === "win32"
@@ -59,9 +59,11 @@ const argumentos =
     ? [
         join(projectRoot, "node_modules", "electron-builder", "cli.js"),
         "--win",
+        "--publish",
+        "never",
         ...process.argv.slice(2),
       ]
-    : ["--win", ...process.argv.slice(2)];
+    : ["--win", "--publish", "never", ...process.argv.slice(2)];
 const result = spawnSync(comando, argumentos, {
   cwd: projectRoot,
   stdio: "inherit",

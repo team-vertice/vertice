@@ -1,31 +1,31 @@
 import { useTranslation } from "react-i18next";
 import {
-  IDIOMAS,
-  NOMES_DOS_IDIOMAS,
+  LANGUAGES,
+  LANGUAGE_NAMES,
   type Language,
 } from "@/i18n/languages";
 import { useLanguage } from "@/i18n/useLanguage";
 import "./LanguageSelector.css";
 
-export function SeletorDeIdioma() {
+export function LanguageSelector() {
   const { t } = useTranslation();
-  const { idioma: language, mudarIdioma } = useLanguage();
+  const { language, changeLanguage } = useLanguage();
 
   return (
-    <label className="seletor-de-idioma">
-      <span className="seletor-de-idioma__rotulo">{t("language.label")}</span>
+    <label className="language-selector">
+      <span className="language-selector__label">{t("language.label")}</span>
       <select
-        className="seletor-de-idioma__campo"
+        className="language-selector__field"
         value={language}
         aria-label={t("language.label")}
-        data-testid="seletor-de-idioma"
+        data-testid="language-selector"
         onChange={(event) =>
-          void mudarIdioma(event.target.value as Language)
+          void changeLanguage(event.target.value as Language)
         }
       >
-        {IDIOMAS.map((id) => (
+        {LANGUAGES.map((id) => (
           <option key={id} value={id}>
-            {NOMES_DOS_IDIOMAS[id]}
+            {LANGUAGE_NAMES[id]}
           </option>
         ))}
       </select>

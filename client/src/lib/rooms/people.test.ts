@@ -1,147 +1,147 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { usePeople } from "@/stores/people";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 import { connectPeople, requestPeople } from "./people";
 
 /**
  * Fake channel: saves what was sent and lets the test "receive".
  */
-function canalFalso() {
+function fakeChannel() {
   let listener: ((m: ServerMessage) => void) | null = null;
   const sent: ClientMessage[] = [];
   return {
-    enviadas: sent,
-    aoReceber: (f: (m: ServerMessage) => void) => {
+    sent: sent,
+    onMessage: (f: (m: ServerMessage) => void) => {
       listener = f;
       return () => (listener = null);
     },
-    enviar: (m: ClientMessage) => sent.push(m),
-    chegar: (m: ServerMessage) => listener?.(m),
+    send: (m: ClientMessage) => sent.push(m),
+    deliver: (m: ServerMessage) => listener?.(m),
   };
 }
 
 describe("list of who views the channel", () => {
-  let canal: ReturnType<typeof canalFalso>;
-  let desligar: () => void;
+  let channel: ReturnType<typeof fakeChannel>;
+  let disconnect: () => void;
 
   beforeAll(() => {
-    canal = canalFalso();
-    desligar = connectPeople({ canal });
+    channel = fakeChannel();
+    disconnect = connectPeople({ channel });
   });
   beforeEach(() => {
-    canal.enviadas.length = 0;
-    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
+    channel.sent.length = 0;
+    usePeople.setState({ lists: {}, loading: {}, error: {} });
   });
 
   it("asks for the list and saves the answer", () => {
     requestPeople("MURAL");
-    expect(canal.enviadas).toEqual([{ type: "sala:pessoas", code: "MURAL" }]);
-    expect(usePeople.getState().carregando.MURAL).toBe(true);
+    expect(channel.sent).toEqual([{ type: "room:people", code: "MURAL" }]);
+    expect(usePeople.getState().loading.MURAL).toBe(true);
 
-    canal.chegar({
-      type: "sala:pessoas",
+    channel.deliver({
+      type: "room:people",
       code: "MURAL",
-      pessoas: [{ usuario: "ana", online: true }],
+      people: [{ userName: "ana", online: true }],
     });
-    expect(usePeople.getState().listas.MURAL).toEqual([{ usuario: "ana", online: true }]);
-    expect(usePeople.getState().carregando.MURAL).toBe(false);
+    expect(usePeople.getState().lists.MURAL).toEqual([{ userName: "ana", online: true }]);
+    expect(usePeople.getState().loading.MURAL).toBe(false);
 
     // You already have a list: the server notifies you of changes, you don't need to ask again.
     requestPeople("MURAL");
-    expect(canal.enviadas).toHaveLength(1);
+    expect(channel.sent).toHaveLength(1);
   });
 
   it("force re-asks even when the list already exists", () => {
-    canal.chegar({
-      type: "sala:pessoas",
+    channel.deliver({
+      type: "room:people",
       code: "MURAL",
-      pessoas: [{ usuario: "ana", online: true }],
+      people: [{ userName: "ana", online: true }],
     });
-    canal.enviadas.length = 0;
+    channel.sent.length = 0;
     requestPeople("MURAL", { force: true });
-    expect(canal.enviadas).toEqual([{ type: "sala:pessoas", code: "MURAL" }]);
+    expect(channel.sent).toEqual([{ type: "room:people", code: "MURAL" }]);
     // The list stays on screen while the response is on the way.
-    expect(usePeople.getState().listas.MURAL).toHaveLength(1);
+    expect(usePeople.getState().lists.MURAL).toHaveLength(1);
   });
 
   it("presence notice replaces the old list", () => {
-    canal.chegar({
-      type: "sala:pessoas",
+    channel.deliver({
+      type: "room:people",
       code: "MURAL",
-      pessoas: [{ usuario: "ana", online: true }],
+      people: [{ userName: "ana", online: true }],
     });
-    canal.chegar({
-      type: "sala:pessoas",
+    channel.deliver({
+      type: "room:people",
       code: "MURAL",
-      pessoas: [{ usuario: "ana", online: false }],
+      people: [{ userName: "ana", online: false }],
     });
-    expect(usePeople.getState().listas.MURAL).toEqual([{ usuario: "ana", online: false }]);
+    expect(usePeople.getState().lists.MURAL).toEqual([{ userName: "ana", online: false }]);
   });
 
   it("error is saved and the next request tries again", () => {
-    canal.chegar({ type: "sala:pessoas", code: "MURAL", pessoas: [], erro: "falhou" });
-    expect(usePeople.getState().erro.MURAL).toBe("falhou");
+    channel.deliver({ type: "room:people", code: "MURAL", people: [], error: "falhou" });
+    expect(usePeople.getState().error.MURAL).toBe("falhou");
     requestPeople("MURAL");
-    expect(canal.enviadas).toHaveLength(1);
+    expect(channel.sent).toHaveLength(1);
   });
 
   it("asks again for the lists already in memory after authentication", () => {
     usePeople.setState({
-      listas: {
-        "": [{ usuario: "ana", online: true }],
-        MURAL: [{ usuario: "ana", online: true }],
+      lists: {
+        "": [{ userName: "ana", online: true }],
+        MURAL: [{ userName: "ana", online: true }],
       },
-      carregando: {},
-      erro: {},
+      loading: {},
+      error: {},
     });
-    canal.chegar({
+    channel.deliver({
       type: "auth",
       acesso: "x",
       expiraEm: 0,
       perfil: {},
     } as unknown as ServerMessage);
-    expect(canal.enviadas).toHaveLength(2);
-    expect(canal.enviadas).toEqual(
+    expect(channel.sent).toHaveLength(2);
+    expect(channel.sent).toEqual(
       expect.arrayContaining([
-        { type: "pessoas:servidor" },
-        { type: "sala:pessoas", code: "MURAL" },
+        { type: "server:people" },
+        { type: "room:people", code: "MURAL" },
       ]),
     );
   });
 
   it("also subscribes again when the seat is resumed", () => {
-    usePeople.setState({ listas: { MURAL: [] }, carregando: {}, erro: {} });
-    canal.chegar({ type: "retomado" } as unknown as ServerMessage);
-    expect(canal.enviadas).toEqual([{ type: "sala:pessoas", code: "MURAL" }]);
+    usePeople.setState({ lists: { MURAL: [] }, loading: {}, error: {} });
+    channel.deliver({ type: "resumed" } as unknown as ServerMessage);
+    expect(channel.sent).toEqual([{ type: "room:people", code: "MURAL" }]);
   });
 
   it("room deleted disappears from memory", () => {
-    canal.chegar({
-      type: "sala:pessoas",
+    channel.deliver({
+      type: "room:people",
       code: "MURAL",
-      pessoas: [{ usuario: "ana", online: true }],
+      people: [{ userName: "ana", online: true }],
     });
-    canal.chegar({ type: "sala-apagada", code: "MURAL", message: "apagada" });
-    expect(usePeople.getState().listas.MURAL).toBeUndefined();
-    expect(usePeople.getState().erro.MURAL).toBeUndefined();
+    channel.deliver({ type: "room-deleted", code: "MURAL", message: "apagada" });
+    expect(usePeople.getState().lists.MURAL).toBeUndefined();
+    expect(usePeople.getState().error.MURAL).toBeUndefined();
   });
 
   it("without a call, asking does nothing", () => {
-    desligar();
+    disconnect();
     requestPeople("MURAL");
-    expect(canal.enviadas).toHaveLength(0);
-    expect(usePeople.getState().carregando.MURAL).toBeUndefined();
+    expect(channel.sent).toHaveLength(0);
+    expect(usePeople.getState().loading.MURAL).toBeUndefined();
   });
 
   it("end session forget all lists", () => {
-    canal.chegar({
-      type: "sala:pessoas",
+    channel.deliver({
+      type: "room:people",
       code: "MURAL",
-      pessoas: [{ usuario: "ana", online: true }],
+      people: [{ userName: "ana", online: true }],
     });
-    usePeople.getState().limpar();
-    expect(usePeople.getState().listas).toEqual({});
-    expect(usePeople.getState().carregando).toEqual({});
-    expect(usePeople.getState().erro).toEqual({});
+    usePeople.getState().clear();
+    expect(usePeople.getState().lists).toEqual({});
+    expect(usePeople.getState().loading).toEqual({});
+    expect(usePeople.getState().error).toEqual({});
   });
 });

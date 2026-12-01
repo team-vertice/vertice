@@ -81,11 +81,11 @@ export function createBotRoutes({
         response.writeHead(200, {
           "Content-Type":
             AVATAR_MIME[match[2].toLowerCase()] ?? "application/octet-stream",
-          "Content-Length": file.tamanho,
+          "Content-Length": file.size,
           "Cache-Control": "public, max-age=31536000, immutable",
           "X-Content-Type-Options": "nosniff",
         });
-        file.fluxo.pipe(response);
+        file.stream.pipe(response);
       } catch {
         response.writeHead(404).end();
       }

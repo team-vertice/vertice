@@ -1,18 +1,53 @@
 :root {
   /* Height of the desktop's own title bar; 0 in the browser. */
   --barra-de-titulo: 0px;
-  --aviso-do-app: 0px;
+  --app-notice-height: 0px;
   --ink: #e9e9e2;
+  --ink-light: #101312;
+  --ink-canvas: var(--ink);
+  --ink-panel: var(--ink);
+  --ink-panel-soft: var(--ink);
+  --ink-field: var(--ink);
+  --field: var(--canvas);
   --muted: #8e938e;
   --faint: #868c87;
-  --line: rgba(224, 231, 218, 0.09);
+  --line: color-mix(in srgb, var(--ink) 9%, transparent);
   --panel: #171a19;
   --panel-soft: #1c201e;
   --canvas: #101312;
   --lime: #c7f277;
+  --lime-text: var(--lime);
   --lime-dark: #849c48;
+  /* Fallback before the theme script runs: follows the applied accent/ink. */
+  --lime-hover: color-mix(in srgb, var(--lime) 85%, var(--ink) 15%);
+  /* Nuuvia GUI accent (crates/nuvia-gui/src/theme.rs ACCENT). */
+  --nuuvia: #00f5a0;
+  --nuuvia-soft: #00c482;
   --coral: #ef806b;
   --yellow: #f0c674;
+  --erro: var(--coral);
+  --on-accent: #0b0d0c;
+  --status-online: #22c55e;
+  --status-away: #f0c674;
+  --status-busy: #ef806b;
+  --status-offline: #8e938e;
+  --avatar-a: var(--lime);
+  --avatar-b: var(--coral);
+  --avatar-c: var(--yellow);
+  --avatar-d: #baa9ee;
+  --avatar-a-ink: #171a19;
+  --avatar-b-ink: #171a19;
+  --avatar-c-ink: #171a19;
+  --avatar-d-ink: #171a19;
+  --bot: #9dc0ff;
+  --on-bot: #0b0d0c;
+  --mention: var(--lime);
+  --on-mention: var(--on-accent);
+  --link: var(--lime-text);
+  --command-prefix: var(--lime-text);
+  --command-name: var(--yellow);
+  --attachment: var(--lime);
+  --preview: var(--lime);
   font-family: "DM Sans", sans-serif;
   color: var(--ink);
   background: var(--canvas);
@@ -24,7 +59,8 @@
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--canvas);
+  /* The theme layer owns the visible background. */
+  background: transparent;
 }
 button,
 input {
@@ -38,13 +74,38 @@ button {
   height: calc(100vh - var(--topo-da-janela));
   margin-top: var(--topo-da-janela);
   overflow: hidden;
-  background:
-    radial-gradient(
-      circle at 74% 8%,
-      rgba(70, 97, 70, 0.18),
-      transparent 32rem
-    ),
-    var(--canvas);
+  background: transparent;
+}
+/* Full-window theme background. It stays behind every app surface. */
+.app-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--canvas);
+}
+.app-background__image,
+.app-background__overlay {
+  position: absolute;
+  inset: 0;
+}
+.app-background__image {
+  background-color: var(--canvas);
+  transition: filter 160ms ease;
+}
+.app-background__overlay {
+  pointer-events: none;
+}
+/* Text that sits on a themed panel uses the panel's own contrast color. */
+.sidebar,
+.topbar,
+.welcome-block,
+.room-notes,
+.call-controls,
+.participant,
+.stage-featured.is-person {
+  color: var(--ink-panel);
 }
 .sidebar {
   width: 260px;
@@ -53,7 +114,7 @@ button {
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  background: rgba(16, 19, 18, 0.86);
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
 }
 .brand-lockup {
   display: flex;
@@ -71,10 +132,10 @@ button {
 }
 .brand-lockup:hover .brand-name,
 .brand-lockup:focus-visible .brand-name {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .brand-lockup:focus-visible {
-  outline: 2px solid rgba(199, 242, 119, 0.55);
+  outline: 2px solid color-mix(in srgb, var(--lime) 55%, transparent);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -125,7 +186,7 @@ button {
     700 12px/1 "Space Grotesk",
     sans-serif;
   letter-spacing: -0.5px;
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .brand-caption {
   display: block;
@@ -134,6 +195,31 @@ button {
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.sidebar-store {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.02);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.sidebar-store svg {
+  flex: 0 0 auto;
+  font-size: 16px;
+}
+.sidebar-store:hover {
+  color: var(--lime-text);
+  border-color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 5%, transparent);
 }
 .sidebar-section-heading {
   display: flex;
@@ -158,19 +244,19 @@ button {
   border: 1px solid var(--line);
   border-radius: 6px;
   outline: 0;
-  color: var(--ink);
-  background: var(--panel);
+  color: var(--ink-field);
+  background: var(--field);
   font-size: 11px;
   text-transform: uppercase;
 }
 .join-room-form input:focus {
-  border-color: var(--lime);
+  border-color: var(--lime-text);
 }
 .join-room-form button {
   width: 29px;
   border: 0;
   border-radius: 6px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-weight: 700;
 }
@@ -186,9 +272,9 @@ button {
   transition: 0.2s ease;
 }
 .icon-button:hover {
-  color: var(--lime);
-  border-color: rgba(199, 242, 119, 0.4);
-  background: rgba(199, 242, 119, 0.06);
+  color: var(--lime-text);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  background: color-mix(in srgb, var(--lime) 6%, transparent);
 }
 .icon-button.small {
   width: 22px;
@@ -225,25 +311,25 @@ button {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.09);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 9%, transparent);
   font-size: 15px;
   line-height: 1;
 }
 /* The color alternates by position in the list: the component supplies the index. */
-.room-glyph[data-cor="1"] {
+.room-glyph[data-color="1"] {
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.1);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
-.room-glyph[data-cor="2"] {
+.room-glyph[data-color="2"] {
   color: var(--yellow);
-  background: rgba(240, 198, 116, 0.1);
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
 }
 /* Text channel: the "#" and dashed border say "no call here". */
-.room-glyph.is-texto {
-  border: 1px dashed rgba(199, 242, 119, 0.38);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.05);
+.room-glyph.is-text {
+  border: 1px dashed color-mix(in srgb, var(--lime) 38%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 5%, transparent);
   font-size: 13px;
   font-weight: 700;
 }
@@ -270,9 +356,20 @@ button {
   text-align: center;
 }
 /* Room with people: the count lights up. */
-.room-count.is-cheia {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.12);
+.room-count.is-full {
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
+}
+.room-vpn {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border-radius: 999px;
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 .sidebar-footer {
   margin-top: auto;
@@ -307,16 +404,20 @@ button {
   overflow: hidden;
 }
 .avatar-coral {
-  background: var(--coral);
+  background: var(--avatar-b);
+  color: var(--avatar-b-ink);
 }
 .avatar-lime {
-  background: var(--lime);
+  background: var(--avatar-a);
+  color: var(--avatar-a-ink);
 }
 .avatar-yellow {
-  background: var(--yellow);
+  background: var(--avatar-c);
+  color: var(--avatar-c-ink);
 }
 .avatar-violet {
-  background: #baa9ee;
+  background: var(--avatar-d);
+  color: var(--avatar-d-ink);
 }
 .profile-details {
   min-width: 0;
@@ -350,7 +451,7 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.profile-name-row .etiqueta-cargo {
+.profile-name-row .role-badge {
   flex: 0 0 auto;
   margin-top: 0;
   margin-left: 0;
@@ -361,17 +462,23 @@ button {
   height: 6px;
   margin-right: 4px;
   border-radius: 50%;
-  background: var(--lime);
+  background: var(--status-online);
 }
-.status-dot--ausente {
-  background: var(--yellow);
+.status-dot--online {
+  background: var(--status-online);
 }
-.status-dot--ocupado {
-  background: var(--coral);
+.status-dot--away {
+  background: var(--status-away);
 }
-.status-dot--invisivel {
-  border: 1px solid var(--faint);
+.status-dot--busy {
+  background: var(--status-busy);
+}
+.status-dot--invisible {
+  border: 1px solid var(--status-offline);
   background: transparent;
+}
+.status-dot--offline {
+  background: var(--status-offline);
 }
 .main-content {
   position: relative;
@@ -393,6 +500,9 @@ button {
   justify-content: space-between;
   padding: 0 clamp(24px, 5vw, 76px);
   border-bottom: 1px solid var(--line);
+  /* Keep room name, code and ping readable over image/GIF themes. */
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(10px);
 }
 /* Mobile-only pieces: hidden on the desktop layout. */
 .mobile-brand,
@@ -419,9 +529,9 @@ button {
   height: 38px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(199, 242, 119, 0.32);
+  border: 1px solid color-mix(in srgb, var(--lime) 32%, transparent);
   border-radius: 10px;
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 24px;
 }
 h1,
@@ -461,7 +571,7 @@ h1 {
   margin-right: 5px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(199, 242, 119, 0.1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .code-button {
   padding: 6px 9px;
@@ -472,8 +582,8 @@ h1 {
   font-size: 10px;
 }
 .code-button:hover {
-  border-color: rgba(199, 242, 119, 0.4);
-  color: var(--lime);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  color: var(--lime-text);
 }
 .code-button strong {
   color: var(--ink);
@@ -489,11 +599,21 @@ h1 {
   scrollbar-width: thin;
 }
 .eyebrow {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+.welcome-block {
+  width: 100%;
+  max-width: none;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
 }
 .welcome-block h2 {
   max-width: 570px;
@@ -527,8 +647,8 @@ h1 {
 .live-pill {
   padding: 5px 9px;
   border-radius: 100px;
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.08);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -563,7 +683,7 @@ h1 {
  * card with the optional volume line (159 px), with a little slack.
  * Scoped to the stage so the room preview keeps its compact cards.
  */
-body.view-grade .voice-stage .participant-grid {
+body.view-grid .voice-stage .participant-grid {
   grid-auto-rows: 160px;
 }
 .participant {
@@ -574,8 +694,8 @@ body.view-grade .voice-stage .participant-grid {
   border-radius: 9px;
   background: linear-gradient(
     145deg,
-    rgba(35, 40, 37, 0.75),
-    rgba(23, 26, 25, 0.75)
+    color-mix(in srgb, var(--panel-soft) 75%, transparent),
+    color-mix(in srgb, var(--panel) 75%, transparent)
   );
   overflow: hidden;
 }
@@ -583,8 +703,8 @@ body.view-grade .voice-stage .participant-grid {
   animation: rise 0.35s both;
 }
 .participant.is-speaking {
-  border-color: rgba(199, 242, 119, 0.7);
-  box-shadow: inset 0 0 0 1px rgba(199, 242, 119, 0.15);
+  border-color: color-mix(in srgb, var(--lime) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lime) 15%, transparent);
 }
 .participant .avatar {
   width: 45px;
@@ -685,8 +805,8 @@ body.view-grade .voice-stage .participant-grid {
   opacity: 1;
 }
 .participant-camera-settings:hover {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--lime-text);
+  color: var(--lime-text);
 }
 /* Touch screens have no hover: the gear is always visible there. */
 @media (hover: none) {
@@ -701,10 +821,10 @@ body.view-grade .voice-stage .participant-grid {
   margin: 0;
 }
 /* Buttons the bot places on the card: an absolute row at the bottom, without pushing the name. */
-.participant.tem-botoes {
+.participant.has-buttons {
   padding-bottom: 44px;
 }
-.participant-botoes {
+.participant-buttons {
   position: absolute;
   bottom: 10px;
   left: 24px;
@@ -718,15 +838,15 @@ body.view-grade .voice-stage .participant-grid {
   scroll-snap-type: x proximity;
 }
 
-.participant-botoes::-webkit-scrollbar {
+.participant-buttons::-webkit-scrollbar {
   display: none;
 }
-.participant-botoes > * {
+.participant-buttons > * {
   scroll-snap-align: start;
 }
 /* Arrows pull one item at a time. Green when there is something to pull,
    faint when that side is already at the end. */
-.participant-botoes-seta {
+.participant-buttons-arrow {
   position: absolute;
   bottom: 10px;
   z-index: 1;
@@ -747,25 +867,25 @@ body.view-grade .voice-stage .participant-grid {
     color 0.15s ease,
     background 0.15s ease;
 }
-.participant-botoes-seta.anterior {
+.participant-buttons-arrow.previous {
   left: 3px;
 }
-.participant-botoes-seta.proximo {
+.participant-buttons-arrow.next {
   right: 3px;
 }
-.participant-botoes-seta:not(:disabled) {
-  color: var(--lime);
+.participant-buttons-arrow:not(:disabled) {
+  color: var(--lime-text);
   cursor: pointer;
 }
-.participant-botoes-seta:not(:disabled):hover,
-.participant-botoes-seta:not(:disabled):focus-visible {
-  background: rgba(199, 242, 119, 0.12);
+.participant-buttons-arrow:not(:disabled):hover,
+.participant-buttons-arrow:not(:disabled):focus-visible {
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
-.participant-botoes-seta:disabled {
+.participant-buttons-arrow:disabled {
   opacity: 0.55;
 }
 /* Carousel edges: the item leaving the card fades instead of being cut. */
-.participant-botoes.tem-anterior {
+.participant-buttons.has-previous {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
@@ -774,7 +894,7 @@ body.view-grade .voice-stage .participant-grid {
   );
   mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
 }
-.participant-botoes.tem-proximo {
+.participant-buttons.has-next {
   -webkit-mask-image: linear-gradient(
     to right,
     #000 0,
@@ -788,7 +908,7 @@ body.view-grade .voice-stage .participant-grid {
     transparent 100%
   );
 }
-.participant-botoes.tem-anterior.tem-proximo {
+.participant-buttons.has-previous.has-next {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
@@ -804,7 +924,7 @@ body.view-grade .voice-stage .participant-grid {
     transparent 100%
   );
 }
-.participant-botao {
+.participant-button {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
@@ -816,20 +936,20 @@ body.view-grade .voice-stage .participant-grid {
   background: rgba(0, 0, 0, 0.35);
   transition: 0.15s ease;
 }
-.participant-botao:hover,
-.participant-botao:focus-visible {
-  border-color: rgba(199, 242, 119, 0.5);
-  color: var(--lime);
+.participant-button:hover,
+.participant-button:focus-visible {
+  border-color: color-mix(in srgb, var(--lime) 50%, transparent);
+  color: var(--lime-text);
 }
-.participant-botao:disabled {
+.participant-button:disabled {
   cursor: progress;
   opacity: 0.55;
 }
-.participant-botao-icone {
+.participant-button-icon {
   display: grid;
   place-items: center;
 }
-.participant-botao-icone svg {
+.participant-button-icon svg {
   width: 14px;
   height: 14px;
   fill: currentColor;
@@ -838,7 +958,7 @@ body.view-grade .voice-stage .participant-grid {
  * Text item: the card shows the text (with the keys as clues), and the popup is where
  * each key becomes a real button.
  */
-.participant-botao-texto {
+.participant-button-text {
   display: block;
   /* A text command keeps its width: shrinking it would hide the command
      inside the card instead of letting the carousel take over. */
@@ -855,12 +975,12 @@ body.view-grade .voice-stage .participant-grid {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.participant-botao-texto:hover,
-.participant-botao-texto:focus-visible {
+.participant-button-text:hover,
+.participant-button-text:focus-visible {
   color: var(--ink);
 }
 /* Text item that shows an icon and/or label in place of the text. */
-.participant-botao-rotulo {
+.participant-button-label {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -874,16 +994,16 @@ body.view-grade .voice-stage .participant-grid {
   font-size: 11px;
   transition: 0.15s ease;
 }
-.participant-botao-rotulo em {
+.participant-button-label em {
   font-style: normal;
   white-space: nowrap;
 }
-.participant-botao-rotulo:hover,
-.participant-botao-rotulo:focus-visible {
-  border-color: rgba(199, 242, 119, 0.5);
-  color: var(--lime);
+.participant-button-label:hover,
+.participant-button-label:focus-visible {
+  border-color: color-mix(in srgb, var(--lime) 50%, transparent);
+  color: var(--lime-text);
 }
-.participant-botao-chave {
+.participant-button-key {
   margin: 0 2px;
   padding: 1px 7px;
   border: 1px dashed var(--line);
@@ -893,7 +1013,7 @@ body.view-grade .voice-stage .participant-grid {
   font-size: 11px;
 }
 /* The popup: the entire text, with buttons instead of keys. */
-.participant-botoes-texto {
+.participant-buttons-text {
   margin: 0;
   max-width: 340px;
   color: var(--ink);
@@ -906,7 +1026,7 @@ body.view-grade .voice-stage .participant-grid {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.participant-botao-acao {
+.participant-button-action {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -919,20 +1039,20 @@ body.view-grade .voice-stage .participant-grid {
   font-size: 12px;
   vertical-align: middle;
 }
-.participant-botao-acao:hover,
-.participant-botao-acao:focus-visible {
-  border-color: var(--lime);
-  color: var(--lime);
+.participant-button-action:hover,
+.participant-button-action:focus-visible {
+  border-color: var(--lime-text);
+  color: var(--lime-text);
 }
-.participant-botao-acao em {
+.participant-button-action em {
   font-style: normal;
 }
-.participant-botao-acao:disabled {
+.participant-button-action:disabled {
   cursor: progress;
   opacity: 0.55;
 }
 /* The text item popup: floating panel anchored to `[...]`. */
-.participant-botoes-popover {
+.participant-buttons-popover {
   position: fixed;
   z-index: 60;
   display: flex;
@@ -948,21 +1068,21 @@ body.view-grade .voice-stage .participant-grid {
  * On the compact card (highlight with transmission) the row of buttons remains: the text
  * only becomes `[...]`, which is what opens the popup.
  */
-body.tem-transmissao.view-destaque .participant.tem-botoes {
+body.has-stream.view-spotlight .participant.has-buttons {
   padding-bottom: 30px;
 }
 
-.tem-botoes {
+.has-buttons {
   min-width: 100px;
 }
 
-body.tem-transmissao.view-destaque .participant-botoes {
+body.has-stream.view-spotlight .participant-buttons {
   bottom: 4px;
   left: 25px;
   right: 25px;
   gap: 4px;
 }
-body.tem-transmissao.view-destaque .participant-botao-texto {
+body.has-stream.view-spotlight .participant-button-text {
   font-size: 10px;
 }
 
@@ -972,8 +1092,8 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   margin-left: 6px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(120, 170, 255, 0.16);
-  color: #9dc0ff;
+  background: color-mix(in srgb, var(--bot) 16%, transparent);
+  color: var(--bot);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1012,7 +1132,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
 }
 .status-icon-screen,
 .status-icon-camera {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 
 .participant-state .is-bot {
@@ -1032,7 +1152,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 1px solid rgba(199, 242, 119, 0.35);
+  border: 1px solid color-mix(in srgb, var(--lime) 35%, transparent);
   border-radius: 9px;
   background: #080a09;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
@@ -1071,13 +1191,16 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   display: flex;
   align-items: center;
   gap: 13px;
-  margin-top: 28px;
-  padding: 17px 19px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  margin-top: 14px;
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
 }
 .note-icon {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 24px;
 }
 .room-notes strong {
@@ -1102,8 +1225,10 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   gap: 16px 24px;
   padding: 18px clamp(24px, 5vw, 76px);
   padding-top: 0px;
+  position: relative;
+  z-index: 2;
   border-top: 1px solid var(--line);
-  background: rgba(20, 24, 22, 0.72);
+  background: var(--panel);
 }
 .voice-status {
   display: flex;
@@ -1156,29 +1281,29 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   align-items: center;
   gap: 8px;
   padding: 10px 15px;
-  border: 1px solid rgba(199, 242, 119, 0.34);
+  border: 1px solid color-mix(in srgb, var(--lime) 34%, transparent);
   border-radius: 7px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-size: 12px;
   font-weight: 700;
   transition: 0.2s ease;
 }
 .control-button:hover {
-  background: #d9ff95;
+  background: var(--lime-hover);
   transform: translateY(-1px);
 }
 .control-button.danger {
   justify-content: center;
   width: 44px;
   padding: 0;
-  border-color: rgba(239, 128, 107, 0.35);
+  border-color: color-mix(in srgb, var(--coral) 35%, transparent);
   border-radius: 50%;
   color: var(--coral);
   background: transparent;
 }
 .control-button.danger:hover {
-  background: rgba(239, 128, 107, 0.1);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
   transform: none;
 }
 .control-button.screen-button {
@@ -1188,8 +1313,8 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
 }
 .control-button.screen-button:hover,
 .control-button.screen-button.active {
-  color: var(--canvas);
-  border-color: var(--lime);
+  color: var(--on-accent);
+  border-color: var(--lime-text);
   background: var(--lime);
 }
 .control-button.muted {
@@ -1207,10 +1332,10 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   top: calc(96px + var(--topo-da-janela));
   max-width: 300px;
   padding: 11px 14px;
-  border: 1px solid rgba(199, 242, 119, 0.35);
+  border: 1px solid color-mix(in srgb, var(--lime) 35%, transparent);
   border-radius: 7px;
-  color: var(--ink);
-  background: #202721;
+  color: var(--ink-panel);
+  background: var(--panel);
   font-size: 12px;
   opacity: 0;
   visibility: hidden;
@@ -1243,7 +1368,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   padding: 30px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #1b201d;
+  background: var(--panel);
   box-shadow: 0 24px 90px rgba(0, 0, 0, 0.35);
 }
 .modal h2 {
@@ -1265,11 +1390,21 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   border: 1px solid var(--line);
   border-radius: 6px;
   outline: 0;
-  color: var(--ink);
-  background: var(--canvas);
+  color: var(--ink-field);
+  background: var(--field);
 }
-.modal input:focus {
-  border-color: var(--lime);
+.modal input:focus,
+.modal select:focus {
+  border-color: var(--lime-text);
+}
+.modal select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  outline: 0;
+  color: var(--ink-field);
+  background: var(--field);
 }
 .primary-button {
   width: 100%;
@@ -1277,7 +1412,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   padding: 12px;
   border: 0;
   border-radius: 6px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-weight: 700;
 }
@@ -1289,28 +1424,6 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   color: var(--muted);
   background: transparent;
   font-size: 22px;
-}
-.auth-tabs {
-  display: flex;
-  gap: 4px;
-  margin: 0 0 22px;
-  padding: 3px;
-  border-radius: 7px;
-  background: var(--canvas);
-}
-.auth-tab {
-  flex: 1;
-  padding: 8px;
-  border: 0;
-  border-radius: 5px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 11px;
-}
-.auth-tab.active {
-  color: var(--canvas);
-  background: var(--lime);
-  font-weight: 700;
 }
 .modal input + label {
   margin-top: 13px;
@@ -1418,7 +1531,7 @@ audio {
   }
 }
 
-/* ---- seletor de compartilhamento ---- */
+/* ---- share picker ---- */
 /*
  * The width and scrolling are set to features/screenshare/ScreenSelector.css, to beat shell
  * `.modal`; here is the internal content.
@@ -1486,11 +1599,11 @@ audio {
   text-align: left;
 }
 .share-source:hover {
-  border-color: rgba(199, 242, 119, 0.4);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
 }
 .share-source[aria-selected="true"] {
-  border-color: var(--lime);
-  background: rgba(199, 242, 119, 0.12);
+  border-color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
 .share-source img {
   width: 100%;
@@ -1570,7 +1683,7 @@ audio {
   width: 38px;
   height: 22px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
   padding: 3px;
   transition: background 0.18s ease;
 }
@@ -1585,7 +1698,7 @@ audio {
     background 0.18s ease;
 }
 .share-audio .share-switch input:checked + .share-switch-track {
-  background: rgba(199, 242, 119, 0.28);
+  background: color-mix(in srgb, var(--lime) 28%, transparent);
 }
 .share-audio .share-switch input:checked + .share-switch-track i {
   transform: translateX(16px);
@@ -1659,7 +1772,7 @@ audio {
   }
 }
 
-/* ---- foco de teclado e estados desabilitados ---- */
+/* ---- keyboard focus and disabled states ---- */
 :where(button, select, a, [tabindex]):focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 2px;
@@ -1716,7 +1829,7 @@ body.in-room .voice-stage {
   margin-top: 0;
 }
 
-/* ---- controles de mic e fone ---- */
+/* ---- mic and headphone controls ---- */
 .control-button.round {
   width: 44px;
   height: 44px;
@@ -1745,14 +1858,14 @@ body.in-room .voice-stage {
 /* When turned off, it becomes evident: alert color and the line crossing the icon. */
 .control-button.is-off {
   color: var(--coral);
-  border-color: rgba(239, 128, 107, 0.45);
-  background: rgba(239, 128, 107, 0.14);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
+  background: color-mix(in srgb, var(--coral) 14%, transparent);
 }
 .control-button.is-off .control-icon svg .slash {
   opacity: 1;
 }
 .control-button.is-off:hover {
-  background: rgba(239, 128, 107, 0.22);
+  background: color-mix(in srgb, var(--coral) 22%, transparent);
 }
 
 /* ---- floating panels ---- */
@@ -1837,10 +1950,10 @@ body.in-room .voice-stage {
   width: 15px;
   height: 15px;
   padding: 0;
-  accent-color: var(--lime);
+  accent-color: var(--lime-text);
 }
 
-/* ---- volume por participante ---- */
+/* ---- per-participant volume ---- */
 .participant-volume {
   position: absolute;
   top: 10px;
@@ -1876,7 +1989,7 @@ body.in-room .voice-stage {
   opacity: 1;
 }
 .participant-shake:hover {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .shake-all {
   display: inline-flex;
@@ -1890,7 +2003,7 @@ body.in-room .voice-stage {
   font-size: 0.8rem;
 }
 .shake-all:hover:not(:disabled) {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .shake-all:disabled {
   opacity: 0.4;
@@ -1901,7 +2014,7 @@ body.in-room .voice-stage {
   opacity: 1;
 }
 .participant.is-silenced {
-  border-color: rgba(239, 128, 107, 0.4);
+  border-color: color-mix(in srgb, var(--coral) 40%, transparent);
 }
 .participant.is-silenced .participant-volume {
   color: var(--coral);
@@ -1931,7 +2044,7 @@ body.in-room .voice-stage {
   line-height: 1;
 }
 .view-button.active {
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
 }
 .view-button:hover:not(.active) {
@@ -1951,7 +2064,7 @@ body.in-room .voice-stage .stage-tools {
   z-index: 50;
   padding: 4px 6px;
   border-radius: 10px;
-  background: rgba(16, 19, 18, 0.66);
+  background: color-mix(in srgb, var(--panel) 66%, transparent);
   opacity: 0;
   pointer-events: none;
   transform: translateX(-50%);
@@ -1972,7 +2085,7 @@ body.in-room .voice-stage .stage-tools:hover {
  */
 @media (hover: hover) {
   body.in-room
-    .voice-stage.controles-ociosos:not(:has(.stage-tools :focus-visible))
+    .voice-stage.idle-controls:not(:has(.stage-tools :focus-visible))
     .stage-tools {
     opacity: 0;
     pointer-events: none;
@@ -1984,7 +2097,7 @@ body.in-room .voice-stage .stage-tools:hover {
   position: absolute;
   right: 8px;
   bottom: calc(var(--acoes-bottom, 30px) - 10px);
-  z-index: 3;
+  z-index: 60;
   display: flex;
   gap: 6px;
 }
@@ -2007,8 +2120,8 @@ body.in-room .voice-stage .stage-tools:hover {
 
 .stage-action:hover,
 .stage-action:focus-visible {
-  color: var(--canvas);
-  border-color: var(--lime);
+  color: var(--on-accent);
+  border-color: var(--lime-text);
   background: var(--lime);
 }
 
@@ -2029,7 +2142,7 @@ body.in-room .voice-stage .stage-tools:hover {
   }
 
   body.in-room
-    .voice-stage.controles-ociosos:not(
+    .voice-stage.idle-controls:not(
       :has(.stage-corner-actions :focus-visible)
     )
     .stage-corner-actions:not(:hover) {
@@ -2049,7 +2162,7 @@ body.in-room .voice-stage:fullscreen .stage-tools {
 }
 
 /* Detached window: the stage already has its own window. */
-body.palco-janela .stage-corner-actions {
+body.stage-window .stage-corner-actions {
   display: none;
 }
 
@@ -2061,7 +2174,19 @@ body.layout-mobile .stage-corner-actions {
 /* Fullscreen in the app: the whole content column goes with the stage so the
    call dock and its controls stay available. */
 body:has(.main-content:fullscreen) .main-content {
-  background: var(--canvas);
+  background: transparent;
+}
+/* The outer background is outside the fullscreen element; this copy travels
+   with it so image/GIF themes stay visible. */
+.main-content__theme {
+  display: none;
+}
+body:has(.main-content:fullscreen) .main-content__theme {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
 body:has(.main-content:fullscreen) .topbar {
@@ -2078,36 +2203,36 @@ body:has(.main-content:fullscreen) .voice-stage .stage-tools {
 }
 
 /* Detached stage window: same state, same CSS, no app chrome around it. */
-body.palco-janela {
+body.stage-window {
   overflow: hidden;
-  background: var(--canvas);
+  background: transparent;
 }
 
-.palco-janela-root {
+.stage-window-root {
   display: flex;
   flex-direction: column;
   height: 100dvh;
   min-height: 0;
   padding: 0 12px 12px;
-  background: var(--canvas);
+  background: transparent;
 }
 
-body.palco-janela .voice-stage {
+body.stage-window .voice-stage {
   flex: 1 1 auto;
   min-height: 0;
 }
 
-body.palco-janela.in-room .voice-stage .stage-tools {
+body.stage-window.in-room .voice-stage .stage-tools {
   top: 8px;
 }
 
 /* The popup is for watching: these popovers would open in the main window. */
-body.palco-janela .participant-volume,
-body.palco-janela .participant-shake,
-body.palco-janela .participant-camera-settings,
-body.palco-janela .participant-botoes,
-body.palco-janela .participant-botoes-seta,
-body.palco-janela .stage-featured-actions {
+body.stage-window .participant-volume,
+body.stage-window .participant-shake,
+body.stage-window .participant-camera-settings,
+body.stage-window .participant-buttons,
+body.stage-window .participant-buttons-arrow,
+body.stage-window .stage-featured-actions {
   display: none;
 }
 
@@ -2176,27 +2301,27 @@ body.in-room .voice-stage .stage-heading .live-pill {
   line-height: 1;
 }
 .media-button:hover {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--lime-text);
+  color: var(--lime-text);
 }
 
 /*
  * Highlight mode: the broadcast rises to the top and participants view a compact track.
  * Transmission mode: video only.
  */
-body.tem-transmissao.view-destaque .voice-stage,
-body.tem-transmissao.view-transmissao .voice-stage {
+body.has-stream.view-spotlight .voice-stage,
+body.has-stream.view-stream .voice-stage {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 }
-body.tem-transmissao.view-destaque .content-scroll,
-body.tem-transmissao.view-transmissao .content-scroll {
+body.has-stream.view-spotlight .content-scroll,
+body.has-stream.view-stream .content-scroll {
   overflow: hidden;
 }
-body.tem-transmissao.view-destaque .remote-media-grid,
-body.tem-transmissao.view-transmissao .remote-media-grid {
+body.has-stream.view-spotlight .remote-media-grid,
+body.has-stream.view-stream .remote-media-grid {
   order: -1;
   flex: 1 1 auto;
   min-height: 0;
@@ -2207,12 +2332,12 @@ body.tem-transmissao.view-transmissao .remote-media-grid {
    */
   grid-auto-rows: minmax(0, 1fr);
 }
-body.tem-transmissao.view-destaque .remote-media-card,
-body.tem-transmissao.view-transmissao .remote-media-card {
+body.has-stream.view-spotlight .remote-media-card,
+body.has-stream.view-stream .remote-media-card {
   aspect-ratio: auto;
   min-height: 0;
 }
-body.tem-transmissao.view-destaque .participant-grid {
+body.has-stream.view-spotlight .participant-grid {
   flex: 0 0 auto;
   grid-auto-flow: column;
   grid-template-columns: none;
@@ -2222,26 +2347,26 @@ body.tem-transmissao.view-destaque .participant-grid {
   scrollbar-width: thin;
 }
 
-body.tem-transmissao.view-destaque .participant {
+body.has-stream.view-spotlight .participant {
   min-height: 0;
   padding: 8px 10px;
 }
-body.tem-transmissao.view-destaque .participant.is-camera {
+body.has-stream.view-spotlight .participant.is-camera {
   min-height: 120px;
   padding: 0;
 }
-body.tem-transmissao.view-destaque .participant .avatar {
+body.has-stream.view-spotlight .participant .avatar {
   width: 24px;
   height: 24px;
   font-size: 10px;
 }
-body.tem-transmissao.view-destaque .participant-state {
+body.has-stream.view-spotlight .participant-state {
   display: none;
 }
-body.tem-transmissao.view-destaque .speaking-wave {
+body.has-stream.view-spotlight .speaking-wave {
   display: none;
 }
-body.tem-transmissao.view-transmissao .participant-grid {
+body.has-stream.view-stream .participant-grid {
   display: none;
 }
 
@@ -2291,10 +2416,10 @@ body.tem-transmissao.view-transmissao .participant-grid {
 .control-button.subtle:hover,
 .control-button.subtle[aria-expanded="true"] {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .control-button.round.screen-button.active {
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
 }
 
@@ -2302,16 +2427,16 @@ body.tem-transmissao.view-transmissao .participant-grid {
  * In video modes the stage uses the entire width and the framing is tight: what matters
  * there is the transmission, not the margin.
  */
-body.tem-transmissao.view-destaque .content-scroll,
-body.tem-transmissao.view-transmissao .content-scroll {
+body.has-stream.view-spotlight .content-scroll,
+body.has-stream.view-stream .content-scroll {
   width: 100%;
   padding: 14px clamp(16px, 2.5vw, 32px) 16px;
 }
-body.tem-transmissao.view-destaque .section-heading,
-body.tem-transmissao.view-transmissao .section-heading {
+body.has-stream.view-spotlight .section-heading,
+body.has-stream.view-stream .section-heading {
   padding-bottom: 10px;
 }
-body.tem-transmissao.view-transmissao .remote-media-grid {
+body.has-stream.view-stream .remote-media-grid {
   padding-top: 0;
 }
 
@@ -2322,28 +2447,28 @@ body.tem-transmissao.view-transmissao .remote-media-grid {
 .control-group .control-button {
   color: var(--ink);
   border-color: transparent;
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 .control-group .control-button:hover {
-  background: rgba(255, 255, 255, 0.13);
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
 }
 .control-group .control-button.is-off,
 .control-group .control-button.is-off:hover {
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.16);
+  background: color-mix(in srgb, var(--coral) 16%, transparent);
 }
 
 /*
  * The card fits into the free area maintaining the proportion: no black stripes left around
  * the video.
  */
-body.tem-transmissao.view-destaque .remote-media-grid,
-body.tem-transmissao.view-transmissao .remote-media-grid {
+body.has-stream.view-spotlight .remote-media-grid,
+body.has-stream.view-stream .remote-media-grid {
   justify-items: center;
   align-items: center;
 }
-body.tem-transmissao.view-destaque .remote-media-card,
-body.tem-transmissao.view-transmissao .remote-media-card {
+body.has-stream.view-spotlight .remote-media-card,
+body.has-stream.view-stream .remote-media-card {
   aspect-ratio: 16 / 9;
   width: auto;
   height: 100%;
@@ -2388,7 +2513,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   background: var(--lime);
 }
 
-/* ---- telas pequenas e deitadas ---- */
+/* ---- small and landscape screens ---- */
 @media (max-width: 720px) {
   .main-content {
     flex: 1 1 auto;
@@ -2440,12 +2565,12 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   .content-scroll {
     padding: 10px clamp(12px, 3vw, 24px) 12px;
   }
-  body.tem-transmissao .participant-grid,
-  body.tem-transmissao .welcome-block,
-  body.tem-transmissao .room-notes {
+  body.has-stream .participant-grid,
+  body.has-stream .welcome-block,
+  body.has-stream .room-notes {
     display: none;
   }
-  body.tem-transmissao .remote-media-grid {
+  body.has-stream .remote-media-grid {
     padding-top: 0;
     min-height: 140px;
   }
@@ -2485,7 +2610,8 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   .join-room-form,
   .profile-details,
   .room-name,
-  .room-count {
+  .room-count,
+  .room-vpn {
     display: none;
   }
   .room-button {
@@ -2511,22 +2637,22 @@ body.tem-transmissao.view-transmissao .remote-media-card {
  * just realizes that "he doesn't listen to so-and-so" and doesn't know why.
  */
 .participant.com-problema {
-  border-color: rgba(239, 128, 107, 0.45);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
 }
 .participant.com-problema .participant-state {
   color: var(--coral);
 }
 
 /* ---- sound effects (global panel) ---- */
-.efeitos-panel {
+.effects-panel {
   width: min(340px, calc(100vw - 24px));
 }
-.efeitos-topo {
+.effects-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.efeitos-grade {
+.effects-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
@@ -2535,10 +2661,10 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   overscroll-behavior: contain;
   padding-right: 2px;
 }
-.efeito {
+.effect {
   position: relative;
 }
-.efeito-tocar {
+.effect-play {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2548,20 +2674,20 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   border: 1px solid var(--line);
   border-radius: 9px;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.efeito-tocar:hover:not(:disabled) {
-  background: rgba(199, 242, 119, 0.12);
-  border-color: rgba(199, 242, 119, 0.4);
+.effect-play:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
 }
-.efeito-tocar:disabled {
+.effect-play:disabled {
   opacity: 0.45;
 }
-.efeito-icone {
+.effect-icon {
   font-size: 22px;
   line-height: 1;
 }
-.efeito-texto {
+.effect-text {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2569,7 +2695,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   font-size: 11px;
   color: var(--muted);
 }
-.efeito-remover {
+.effect-remove {
   position: absolute;
   top: 3px;
   right: 3px;
@@ -2583,58 +2709,58 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   opacity: 0;
   transition: 0.15s ease;
 }
-.efeito:hover .efeito-remover,
-.efeito-remover:focus-visible {
+.effect:hover .effect-remove,
+.effect-remove:focus-visible {
   opacity: 1;
 }
-.efeito-remover:hover {
+.effect-remove:hover {
   color: var(--coral);
 }
-.efeitos-novo {
+.effects-new {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.efeitos-icones {
+.effects-icons {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.efeitos-icones button {
+.effects-icons button {
   width: 30px;
   height: 30px;
   border: 1px solid transparent;
   border-radius: 7px;
   font-size: 17px;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.efeitos-icones button.ativo {
-  border-color: var(--lime);
+.effects-icons button.is-active {
+  border-color: var(--lime-text);
 }
-.efeitos-linha {
+.effects-row {
   display: flex;
   gap: 8px;
 }
-.efeitos-fim {
+.effects-fim {
   justify-content: flex-end;
 }
-.efeitos-icone-campo {
+.effects-icon-field {
   width: 46px;
   text-align: center;
 }
-.efeitos-texto-campo {
+.effects-text-field {
   flex: 1;
   min-width: 0;
 }
-.efeitos-icone-campo,
-.efeitos-texto-campo {
+.effects-icon-field,
+.effects-text-field {
   padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--ink);
   background: var(--panel-soft, rgba(255, 255, 255, 0.05));
 }
-.efeitos-botao {
+.effects-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2642,36 +2768,35 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   font-size: 12px;
   cursor: pointer;
 }
-.efeitos-botao:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
+.effects-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
-.efeitos-botao.gravando {
+.effects-button.gravando {
   color: var(--coral);
-  border-color: rgba(239, 128, 107, 0.5);
+  border-color: color-mix(in srgb, var(--coral) 50%, transparent);
 }
-.efeitos-botao.principal {
-  color: #11140f;
+.effects-button.principal {
+  color: var(--on-accent);
   background: var(--lime);
   border-color: transparent;
 }
-.efeitos-botao:disabled {
+.effects-button.principal:hover:not(:disabled) {
+  background: var(--lime-hover);
+}
+.effects-button:disabled {
   opacity: 0.4;
   cursor: default;
 }
-.efeitos-previa {
-  width: 100%;
-  height: 32px;
-}
-.efeitos-erro {
+.effects-error {
   margin: 0;
   color: var(--coral);
   font-size: 12px;
 }
-.participant-efeito {
+.participant-effect {
   position: absolute;
   top: 8px;
   left: 50%;
@@ -2701,45 +2826,45 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .participant-efeito {
+  .participant-effect {
     animation-name: none;
   }
 }
 
-.icone-imagem {
+.icon-image {
   display: block;
   width: 1em;
   height: 1em;
   object-fit: cover;
   border-radius: 22%;
 }
-.efeito-icone.icone-imagem {
+.effect-icon.icon-image {
   width: 28px;
   height: 28px;
 }
-.participant-efeito .icone-imagem {
+.participant-effect .icon-image {
   width: 30px;
   height: 30px;
 }
-.efeitos-icone-campo .icone-imagem {
+.effects-icon-field .icon-image {
   width: 24px;
   height: 24px;
   margin: 0 auto;
 }
 
 /* new effect form: compact, to fit next to the button in the footer */
-.efeitos-campo {
+.effects-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.efeitos-rotulo {
+.effects-label {
   color: var(--muted);
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.efeitos-grande {
+.effects-large {
   display: grid;
   place-items: center;
   flex: none;
@@ -2750,32 +2875,32 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   background: rgba(255, 255, 255, 0.05);
   font-size: 28px;
 }
-.efeitos-grande .icone-imagem {
+.effects-large .icon-image {
   width: 36px;
   height: 36px;
 }
-.efeitos-icones {
+.effects-icons {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 3px;
   flex: 1;
 }
-.efeitos-icones button {
+.effects-icons button {
   width: auto;
   height: 24px;
   font-size: 14px;
 }
-.efeitos-salvar {
+.effects-save {
   width: 100%;
   padding: 9px;
 }
-.efeitos-novo .efeitos-botao,
-.efeitos-novo .efeitos-texto-campo {
+.effects-new .effects-button,
+.effects-new .effects-text-field {
   flex: 1;
 }
 
 /* snippet editor: waveform with draggable window */
-.trecho {
+.clip {
   position: relative;
   height: 64px;
   border: 1px solid var(--line);
@@ -2785,36 +2910,36 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   touch-action: none;
   user-select: none;
 }
-.trecho-onda {
+.clip-wave {
   display: block;
   width: 100%;
   height: 100%;
 }
-.trecho-janela {
+.clip-window {
   position: absolute;
   top: 0;
   bottom: 0;
   border-inline: 2px solid var(--lime);
-  background: rgba(199, 242, 119, 0.08);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
   cursor: grab;
 }
-.trecho-janela:active {
+.clip-window:active {
   cursor: grabbing;
 }
-.trecho-alca {
+.clip-handle {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 14px;
   cursor: ew-resize;
 }
-.trecho-alca.inicio {
+.clip-handle.start {
   left: -8px;
 }
-.trecho-alca.fim {
+.clip-handle.end {
   right: -8px;
 }
-.trecho-alca::after {
+.clip-handle::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -2825,11 +2950,11 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   border-radius: 3px;
   background: var(--lime);
 }
-.trecho-alca:focus-visible {
+.clip-handle:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: -2px;
 }
-.efeitos-trecho-info {
+.effects-clip-info {
   color: var(--muted);
   font-size: 12px;
 }
@@ -2858,7 +2983,7 @@ body.layout-mobile .topbar {
   padding: 0 10px;
   gap: 8px;
   flex: 0 0 auto;
-  background: rgba(16, 19, 18, 0.92);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
 }
 body.layout-mobile .room-heading {
   flex: 1 1 auto;
@@ -2878,14 +3003,14 @@ body.layout-mobile .mobile-brand {
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid rgba(199, 242, 119, 0.34);
+  border: 1px solid color-mix(in srgb, var(--lime) 34%, transparent);
   border-radius: 50%;
   color: var(--ink);
-  background: rgba(199, 242, 119, 0.07);
+  background: color-mix(in srgb, var(--lime) 7%, transparent);
 }
 body.layout-mobile .mobile-brand.is-open {
-  color: var(--canvas);
-  border-color: var(--lime);
+  color: var(--on-accent);
+  border-color: var(--lime-text);
   background: var(--lime);
 }
 body.layout-mobile .mobile-brand .brand-mark {
@@ -2921,9 +3046,9 @@ body.layout-mobile .mobile-action {
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 1px solid rgba(199, 242, 119, 0.34);
+  border: 1px solid color-mix(in srgb, var(--lime) 34%, transparent);
   border-radius: 50%;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
 }
 body.layout-mobile .mobile-action[aria-pressed="true"] {
@@ -2979,8 +3104,8 @@ body.layout-mobile .sidebar-close-mobile {
   font-size: 14px;
 }
 body.layout-mobile .sidebar-close-mobile:hover {
-  color: var(--lime);
-  border-color: rgba(199, 242, 119, 0.4);
+  color: var(--lime-text);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
 }
 body.layout-mobile .sidebar .brand-lockup {
   display: flex;
@@ -3031,7 +3156,7 @@ body.layout-mobile .sidebar .room-group {
 body.layout-mobile .sidebar .room-group-title {
   display: flex;
 }
-body.layout-mobile .sidebar .room-group-nova {
+body.layout-mobile .sidebar .room-group-new {
   display: block;
 }
 body.layout-mobile .sidebar .room-grip {
@@ -3105,7 +3230,7 @@ body.layout-mobile .call-controls {
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
   gap: 0;
   border-top: 0;
-  background: linear-gradient(180deg, transparent, rgba(16, 19, 18, 0.55));
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--panel) 55%, transparent));
 }
 body.layout-mobile .voice-status {
   display: none;
@@ -3122,7 +3247,7 @@ body.layout-mobile .control-actions {
   gap: 6px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(23, 26, 25, 0.94);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -3171,7 +3296,7 @@ body:not(.layout-mobile) .control-actions {
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(23, 26, 25, 0.9);
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
 }
 body:not(.layout-mobile) .control-group {
@@ -3183,7 +3308,7 @@ body:not(.layout-mobile) .control-group {
   background: transparent;
 }
 
-/* ---- sino de notificações ---- */
+/* ---- notification bell ---- */
 .notification-bell {
   position: relative;
   display: grid;
@@ -3203,9 +3328,9 @@ body:not(.layout-mobile) .control-group {
 }
 .notification-bell:hover,
 .notification-bell.is-open {
-  color: var(--lime);
-  border-color: rgba(199, 242, 119, 0.4);
-  background: rgba(199, 242, 119, 0.08);
+  color: var(--lime-text);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
 .notification-badge {
   position: absolute;
@@ -3246,7 +3371,7 @@ body:not(.layout-mobile) .control-group {
 }
 .notifications-clear:hover:not(:disabled) {
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.1);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
 .notifications-clear:disabled {
   opacity: 0.4;
@@ -3281,7 +3406,7 @@ body:not(.layout-mobile) .control-group {
 }
 .notification-item:hover,
 .notification-item:focus-visible {
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .notification-icon {
   display: grid;
@@ -3290,12 +3415,12 @@ body:not(.layout-mobile) .control-group {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .notification-icon.is-atencao {
   color: var(--yellow);
-  background: rgba(240, 198, 116, 0.12);
+  background: color-mix(in srgb, var(--yellow) 12%, transparent);
 }
 .notification-copy {
   display: flex;
@@ -3369,7 +3494,7 @@ body:not(.layout-mobile) .control-dock {
  * same behavior as the stage controls (shows when the pointer is over the stage
  * or over the dock, and steps aside after a moment without movement).
  */
-body:has(.voice-stage:not(.previa)) .app-shell .main-content > .call-controls {
+body:has(.voice-stage:not(.preview)) .app-shell .main-content > .call-controls {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -3382,7 +3507,7 @@ body:has(.voice-stage:not(.previa)) .app-shell .main-content > .call-controls {
   pointer-events: none;
 }
 
-body:has(.voice-stage:not(.previa))
+body:has(.voice-stage:not(.preview))
   .app-shell
   .main-content
   > .call-controls
@@ -3390,7 +3515,7 @@ body:has(.voice-stage:not(.previa))
   display: none;
 }
 
-body:has(.voice-stage:not(.previa))
+body:has(.voice-stage:not(.preview))
   .app-shell
   .main-content
   > .call-controls
@@ -3399,7 +3524,7 @@ body:has(.voice-stage:not(.previa))
 }
 
 @media (hover: hover) {
-  body:has(.voice-stage:not(.previa))
+  body:has(.voice-stage:not(.preview))
     .app-shell
     .main-content
     > .call-controls
@@ -3409,17 +3534,17 @@ body:has(.voice-stage:not(.previa))
     transition: opacity 160ms ease;
   }
 
-  body:has(.voice-stage:not(.previa))
+  body:has(.voice-stage:not(.preview))
     .app-shell
     .main-content
     > .call-controls
     .control-dock:hover,
-  body:has(.voice-stage:not(.previa))
+  body:has(.voice-stage:not(.preview))
     .app-shell
     .main-content
     > .call-controls:has(.control-dock :focus-visible)
     .control-dock,
-  body:has(.voice-stage:not(.previa):hover)
+  body:has(.voice-stage:not(.preview):hover)
     .app-shell
     .main-content
     > .call-controls
@@ -3428,7 +3553,7 @@ body:has(.voice-stage:not(.previa))
     pointer-events: auto;
   }
 
-  body:has(.voice-stage:not(.previa).controles-ociosos)
+  body:has(.voice-stage:not(.preview).idle-controls)
     .app-shell
     .main-content
     > .call-controls
@@ -3448,7 +3573,7 @@ body:has(.voice-stage:not(.previa))
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
   color: var(--faint);
-  background: rgba(23, 26, 25, 0.94);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
   transition:
     color 0.15s ease,
     border-color 0.15s ease,
@@ -3459,9 +3584,9 @@ body:has(.voice-stage:not(.previa))
 }
 .audio-drawer-pull:hover,
 .audio-drawer-pull:focus-visible {
-  color: var(--lime);
-  border-color: rgba(199, 242, 119, 0.4);
-  background: rgba(199, 242, 119, 0.08);
+  color: var(--lime-text);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
 .audio-drawer-pull svg {
   width: 14px;
@@ -3481,7 +3606,7 @@ body:has(.voice-stage:not(.previa))
   background: var(--panel);
 }
 
-/* ---- gaveta de ajustes de áudio ---- */
+/* ---- audio settings drawer ---- */
 /* The footer stays behind the drawer: the same controls move to its top, so
    the old dock must not receive clicks (or show a second pull) underneath. */
 body.audio-drawer-open .app-shell .main-content > .call-controls {
@@ -3593,13 +3718,13 @@ body:not(.layout-mobile) .audio-drawer.is-closing {
  * or active speaker) and the participants in a compact horizontal strip.
  * Cinema: only the large tile.
  */
-body.view-destaque .content-scroll,
-body.view-transmissao .content-scroll {
+body.view-spotlight .content-scroll,
+body.view-stream .content-scroll {
   overflow: hidden;
 }
 
-body.view-destaque .voice-stage.has-featured,
-body.view-transmissao .voice-stage.has-featured {
+body.view-spotlight .voice-stage.has-featured,
+body.view-stream .voice-stage.has-featured {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -3629,11 +3754,11 @@ body.view-transmissao .voice-stage.has-featured {
   background: #000;
 }
 
-.stage-featured.is-pessoa {
+.stage-featured.is-person {
   background: linear-gradient(
     145deg,
-    rgba(35, 40, 37, 0.9),
-    rgba(23, 26, 25, 0.9)
+    color-mix(in srgb, var(--panel-soft) 90%, transparent),
+    color-mix(in srgb, var(--panel) 90%, transparent)
   );
 }
 
@@ -3641,7 +3766,7 @@ body.view-transmissao .voice-stage.has-featured {
   object-fit: cover;
 }
 
-.stage-featured.is-pessoa .avatar {
+.stage-featured.is-person .avatar {
   width: 96px;
   height: 96px;
   font-size: 30px;
@@ -3699,7 +3824,7 @@ body.view-transmissao .voice-stage.has-featured {
   opacity: 1;
 }
 
-body.view-destaque .voice-stage.has-featured .participant-grid {
+body.view-spotlight .voice-stage.has-featured .participant-grid {
   flex: 0 0 auto;
   display: flex;
   gap: 10px;
@@ -3708,14 +3833,14 @@ body.view-destaque .voice-stage.has-featured .participant-grid {
   scrollbar-width: thin;
 }
 
-body.view-destaque .voice-stage.has-featured .participant {
+body.view-spotlight .voice-stage.has-featured .participant {
   flex: 0 0 160px;
   height: 100px;
   min-height: 0;
   padding: 8px 10px;
 }
 
-body.view-destaque .voice-stage.has-featured .participant:not(.is-camera) {
+body.view-spotlight .voice-stage.has-featured .participant:not(.is-camera) {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3723,14 +3848,14 @@ body.view-destaque .voice-stage.has-featured .participant:not(.is-camera) {
   text-align: center;
 }
 
-body.view-destaque .voice-stage.has-featured .participant .avatar {
+body.view-spotlight .voice-stage.has-featured .participant .avatar {
   width: 32px;
   height: 32px;
   margin-bottom: 0;
   font-size: 11px;
 }
 
-body.view-destaque .voice-stage.has-featured .participant .participant-name {
+body.view-spotlight .voice-stage.has-featured .participant .participant-name {
   position: absolute;
   right: auto;
   bottom: 6px;
@@ -3739,13 +3864,13 @@ body.view-destaque .voice-stage.has-featured .participant .participant-name {
   text-align: left;
 }
 
-body.view-destaque .voice-stage.has-featured .participant.is-camera {
+body.view-spotlight .voice-stage.has-featured .participant.is-camera {
   height: 100px;
   min-height: 0;
   padding: 0;
 }
 
-body.view-destaque
+body.view-spotlight
   .voice-stage.has-featured
   .participant.is-camera
   .participant-camera-footer {
@@ -3753,7 +3878,7 @@ body.view-destaque
   justify-content: flex-start;
 }
 
-body.view-destaque
+body.view-spotlight
   .voice-stage.has-featured
   .participant.is-camera
   .participant-name {
@@ -3762,42 +3887,42 @@ body.view-destaque
   text-align: left;
 }
 
-body.view-destaque .voice-stage.has-featured .participant-state {
+body.view-spotlight .voice-stage.has-featured .participant-state {
   display: none;
 }
 
-body.view-destaque
+body.view-spotlight
   .voice-stage.has-featured
-  .participant.tem-botoes
-  .participant-botoes {
+  .participant.has-buttons
+  .participant-buttons {
   right: 12px;
   bottom: 22px;
   left: 12px;
 }
 
-body.view-destaque
+body.view-spotlight
   .voice-stage.has-featured
-  .participant.tem-botoes
-  .participant-botoes-seta {
+  .participant.has-buttons
+  .participant-buttons-arrow {
   bottom: 22px;
 }
 
-body.view-destaque .voice-stage.has-featured .speaking-wave {
+body.view-spotlight .voice-stage.has-featured .speaking-wave {
   display: none;
 }
 
-body.view-transmissao .voice-stage.has-featured .participant-grid {
+body.view-stream .voice-stage.has-featured .participant-grid {
   display: none;
 }
 
 @media (max-width: 640px) {
-  .stage-featured.is-pessoa .avatar {
+  .stage-featured.is-person .avatar {
     width: 72px;
     height: 72px;
     font-size: 24px;
   }
 
-  body.view-grade
+  body.view-grid
     .voice-stage.has-grid-fill
     .participant:not(.is-camera)
     .avatar {
@@ -3806,7 +3931,7 @@ body.view-transmissao .voice-stage.has-featured .participant-grid {
     font-size: 18px;
   }
 
-  body.view-destaque .voice-stage.has-featured .participant {
+  body.view-spotlight .voice-stage.has-featured .participant {
     flex-basis: 132px;
     height: 83px;
     min-height: 0;
@@ -3825,18 +3950,18 @@ body.in-room .content-scroll:not(.is-inicio) {
   padding-left: clamp(12px, 2vw, 24px);
 }
 
-body.view-grade .content-scroll {
+body.view-grid .content-scroll {
   overflow: hidden;
 }
 
-body.view-grade .voice-stage.has-grid-fill {
+body.view-grid .voice-stage.has-grid-fill {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 }
 
-body.view-grade .voice-stage.has-grid-fill .participant-grid {
+body.view-grid .voice-stage.has-grid-fill .participant-grid {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
@@ -3851,7 +3976,7 @@ body.view-grade .voice-stage.has-grid-fill .participant-grid {
   padding-top: 0;
 }
 
-body.view-grade .voice-stage.has-grid-fill .participant {
+body.view-grid .voice-stage.has-grid-fill .participant {
   flex: 0 0 var(--card-largura);
   width: var(--card-largura);
   height: var(--card-altura);
@@ -3859,7 +3984,7 @@ body.view-grade .voice-stage.has-grid-fill .participant {
 }
 
 /* Keep the same avatar/name pattern as the other modes, centered in the taller tile. */
-body.view-grade .voice-stage.has-grid-fill .participant:not(.is-camera) {
+body.view-grid .voice-stage.has-grid-fill .participant:not(.is-camera) {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3867,7 +3992,7 @@ body.view-grade .voice-stage.has-grid-fill .participant:not(.is-camera) {
   text-align: center;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant:not(.is-camera)
   .avatar {
@@ -3877,14 +4002,14 @@ body.view-grade
   font-size: 22px;
 }
 
-body.view-grade .voice-stage.has-grid-fill .participant-name,
-body.view-grade .voice-stage.has-grid-fill .participant-state {
+body.view-grid .voice-stage.has-grid-fill .participant-name,
+body.view-grid .voice-stage.has-grid-fill .participant-state {
   max-width: 100%;
   text-align: center;
 }
 
 /* Grid view: name bottom-left, status icons bottom-right, volume above the name. */
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant:not(.is-camera)
   .participant-name {
@@ -3896,7 +4021,7 @@ body.view-grade
   text-align: left;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant:not(.is-camera)
   .participant-state {
@@ -3914,7 +4039,7 @@ body.view-grade
   text-align: right;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant:not(.is-camera)
   .participant-state
@@ -3923,7 +4048,7 @@ body.view-grade
   display: inline-flex;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.is-camera
   .participant-camera-footer {
@@ -3934,7 +4059,7 @@ body.view-grade
   padding: 10px 12px;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.is-camera
   .participant-name {
@@ -3943,7 +4068,7 @@ body.view-grade
   text-align: left;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.is-camera
   .participant-state {
@@ -3952,38 +4077,38 @@ body.view-grade
 }
 
 /* The bot card: command row above the name/status stack. */
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
-  .participant.tem-botoes
-  .participant-botoes {
+  .participant.has-buttons
+  .participant-buttons {
   right: 12px;
   bottom: 52px;
   left: 12px;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
-  .participant.tem-botoes
-  .participant-botoes-seta {
+  .participant.has-buttons
+  .participant-buttons-arrow {
   bottom: 52px;
 }
 
 /* Screen share as one more tile in the responsive Grid view. */
-body.view-grade .voice-stage.has-grid-fill .participant.grid-media {
+body.view-grid .voice-stage.has-grid-fill .participant.grid-media {
   display: block;
   min-height: 0;
   padding: 0;
   background: #080a09;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.grid-media
   .remote-media-card,
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.grid-media
-  .remote-media-card.is-previa {
+  .remote-media-card.is-preview {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -3995,7 +4120,7 @@ body.view-grade
   box-shadow: none;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.grid-media
   .remote-media-card
@@ -4008,7 +4133,7 @@ body.view-grade
   display: none;
 }
 
-body.view-grade .voice-stage.has-grid-fill .participant-volume-info {
+body.view-grid .voice-stage.has-grid-fill .participant-volume-info {
   position: absolute;
   right: auto;
   bottom: 30px;

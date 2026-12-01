@@ -7,7 +7,7 @@ import {
 import {
   cancellationActive,
   closeProtection,
-  iniciarCancelamento,
+  startCancellation,
   startGate,
   cancellerReport,
 } from "../audio/protection";
@@ -15,85 +15,85 @@ import { getDesktopBridge, noWindows } from "../desktop/bridge";
 import { PeerManager } from "../webrtc/peers";
 import { videoConstraints } from "../webrtc/quality";
 import {
-  capturaDeTelaNativaDisponivel,
-  iniciarCapturaDeTelaNativa,
+  nativeScreenCaptureAvailable,
+  startNativeScreenCapture,
 } from "../native/screen-capture";
 
-type Ponte = NonNullable<ReturnType<typeof getDesktopBridge>>;
+type Bridge = NonNullable<ReturnType<typeof getDesktopBridge>>;
 
-export const estadoDaTransmissao: {
-  telaStream: MediaStream | null;
-  som: MediaStream | null;
-  somBruto: MediaStream | null;
-  pararCapturaProcessLoopback: (() => void) | null;
-  pararCapturaNativa: (() => void) | null;
+export const streamingState: {
+  screenStream: MediaStream | null;
+  sound: MediaStream | null;
+  rawSound: MediaStream | null;
+  stopProcessLoopbackCapture: (() => void) | null;
+  stopNativeCapture: (() => void) | null;
   /**
  * Indicates whether the loopback already deletes the audio from the application itself.
  */
-  capturaExcluiProprio: boolean;
+  captureExcludesSelf: boolean;
 } = {
-  telaStream: null,
-  som: null,
-  somBruto: null,
-  pararCapturaProcessLoopback: null,
-  pararCapturaNativa: null,
-  capturaExcluiProprio: false,
+  screenStream: null,
+  sound: null,
+  rawSound: null,
+  stopProcessLoopbackCapture: null,
+  stopNativeCapture: null,
+  captureExcludesSelf: false,
 };
 
-export function deveIgnorarSomProprio({
-  capturaExcluiProprio,
+export function shouldIgnoreOwnSound({
+  captureExcludesSelf,
 }: {
-  capturaExcluiProprio: boolean;
+  captureExcludesSelf: boolean;
 }): boolean {
-  return !capturaExcluiProprio;
+  return !captureExcludesSelf;
 }
 
-export function createStreamingActions(dependencias: {
-  avisar: (mensagem: string) => void;
-  anunciarPresenca: () => void;
-  som: (evento: "tela") => void;
-  atualizarTracks: () => Promise<void>;
-  obterPares: () => PeerManager;
+export function createStreamingActions(dependencies: {
+  notify: (message: string) => void;
+  announcePresence: () => void;
+  sound: (event: "screen") => void;
+  updateTracks: () => Promise<void>;
+  getPeers: () => PeerManager;
 }): {
   openScreenSelector: () => Promise<boolean>;
   startStreaming: () => Promise<void>;
   stopStreaming: () => Promise<void>;
-  fluxoDaTransmissaoDe: (peerId: string) => MediaStream | undefined;
-  estadoDaProtecao: () => {
-    cancelador: ReturnType<typeof cancellerReport>;
+  streamOf: (peerId: string) => MediaStream | undefined;
+  protectionState: () => {
+    canceller: ReturnType<typeof cancellerReport>;
     cancellationActive: boolean;
   };
-  temSomDaTransmissao: typeof hasStreamChannel;
-  fluxoDaMinhaTela: () => MediaStream | null;
+  hasStreamSound: typeof hasStreamChannel;
+  myScreenStream: () => MediaStream | null;
 } {
-  let rotulosLiberados = false;
+  let labelsUnlocked = false;
 
-  async function criarFluxoProcessLoopback(
-    ponte: Ponte,
+  async function createProcessLoopbackStream(
+    bridge: Bridge,
   ): Promise<MediaStream | null> {
-    const contexto = getContext();
-    if (!contexto?.audioWorklet || !ponte.onProcessLoopbackFrame) return null;
+    const context = getContext();
+    if (!context?.audioWorklet || !bridge.onProcessLoopbackFrame) return null;
 
     try {
-      await contexto.audioWorklet.addModule("process-loopback.js");
-      const no = new AudioWorkletNode(contexto, "process-loopback", {
+      await context.audioWorklet.addModule("process-loopback.js");
+      const node = new AudioWorkletNode(context, "process-loopback", {
         numberOfInputs: 0,
         numberOfOutputs: 1,
         outputChannelCount: [2],
       });
-      const destination = contexto.createMediaStreamDestination();
-      const removerOuvinte = ponte.onProcessLoopbackFrame((pcm) => {
-        const copia = new Uint8Array(pcm);
-        no.port.postMessage(copia, [copia.buffer]);
+      const destination = context.createMediaStreamDestination();
+      const removeListener = bridge.onProcessLoopbackFrame((pcm) => {
+        const copy = new Uint8Array(pcm);
+        node.port.postMessage(copy, [copy.buffer]);
       });
-      if (!removerOuvinte) {
-        no.disconnect();
+      if (!removeListener) {
+        node.disconnect();
         return null;
       }
-      no.connect(destination);
-      estadoDaTransmissao.pararCapturaProcessLoopback = () => {
-        removerOuvinte();
-        no.disconnect();
+      node.connect(destination);
+      streamingState.stopProcessLoopbackCapture = () => {
+        removeListener();
+        node.disconnect();
       };
       return destination.stream;
     } catch (cause) {
@@ -102,9 +102,9 @@ export function createStreamingActions(dependencias: {
     }
   }
 
-  async function desbloquearRotulos(): Promise<void> {
-    if (rotulosLiberados) return;
-    rotulosLiberados = true;
+  async function unlockLabels(): Promise<void> {
+    if (labelsUnlocked) return;
+    labelsUnlocked = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((track) => track.stop());
@@ -114,18 +114,18 @@ export function createStreamingActions(dependencias: {
   }
 
   /** Waits for the virtual source to appear in Chromium's device list. */
-  async function capturarSomDoSistema(
+  async function captureSystemSound(
     label: string,
   ): Promise<MediaStream | null> {
-    for (let tentativa = 0; tentativa < 16; tentativa += 1) {
-      const dispositivos = await navigator.mediaDevices.enumerateDevices();
-      const entradas = dispositivos.filter((d) => d.kind === "audioinput");
-      const achado = entradas.find((d) => d.label === label);
-      if (achado)
+    for (let attempt = 0; attempt < 16; attempt += 1) {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const inputs = devices.filter((d) => d.kind === "audioinput");
+      const found = inputs.find((d) => d.label === label);
+      if (found)
         return navigator.mediaDevices
           .getUserMedia({
             audio: {
-              deviceId: { exact: achado.deviceId },
+              deviceId: { exact: found.deviceId },
               channelCount: 2,
               echoCancellation: false,
               noiseSuppression: false,
@@ -136,71 +136,71 @@ export function createStreamingActions(dependencias: {
             console.warn("Failed to capture system audio:", error);
             return null;
           });
-      if (entradas.some((d) => !d.label)) await desbloquearRotulos();
+      if (inputs.some((d) => !d.label)) await unlockLabels();
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
     return null;
   }
 
   async function openScreenSelector(): Promise<boolean> {
-    const ponte = getDesktopBridge();
-    if (!ponte) return true; // O navegador abre o seletor nativo.
-    const [fontes, saidas] = await Promise.all([
-      ponte.listSources(),
-      ponte.listAudioOutputs(),
+    const bridge = getDesktopBridge();
+    if (!bridge) return true; // The browser opens the native selector.
+    const [sources, outputs] = await Promise.all([
+      bridge.listSources(),
+      bridge.listAudioOutputs(),
     ]);
-    if (!fontes.sources?.length) {
-      dependencias.avisar(i18n.t("runtime.listScreensFailed"));
+    if (!sources.sources?.length) {
+      dependencies.notify(i18n.t("runtime.listScreensFailed"));
       return false;
     }
-    useStreaming.getState().abrirSeletor({
-      fontes: fontes.sources,
-      saidas: saidas.outputs ?? [],
-      audioDisponivel: Boolean(saidas.available),
-      audioExcluiProprio: Boolean(saidas.excludesSelf),
-      modoDeAudio: saidas.mode ?? "desconhecido",
+    useStreaming.getState().openSelector({
+      sources: sources.sources,
+      outputs: outputs.outputs ?? [],
+      audioAvailable: Boolean(outputs.available),
+      audioExcludesSelf: Boolean(outputs.excludesSelf),
+      audioMode: outputs.mode ?? "unknown",
     });
     return false;
   }
 
   async function startStreaming(): Promise<void> {
     const transmission = useStreaming.getState();
-    const ponte = getDesktopBridge();
-    let rotuloDoAudio: string | null = null;
-    let fluxoProcessLoopback: MediaStream | null = null;
-    let modoProcessLoopback = false;
-    let modoLoopbackComCancelamento = false;
-    let erroDoAudioSistema: string | null = null;
-    estadoDaTransmissao.capturaExcluiProprio = false;
+    const bridge = getDesktopBridge();
+    let audioLabel: string | null = null;
+    let processLoopbackStream: MediaStream | null = null;
+    let processLoopbackMode = false;
+    let loopbackWithCancellation = false;
+    let systemAudioError: string | null = null;
+    streamingState.captureExcludesSelf = false;
 
     // Android has no getDisplayMedia in the WebView. The native plugin captures
     // frames and the canvas stream below feeds the normal WebRTC screen channel.
-    if (capturaDeTelaNativaDisponivel()) {
+    if (nativeScreenCaptureAvailable()) {
       try {
-        const captura = await iniciarCapturaDeTelaNativa(() => {
+        const nativeCapture = await startNativeScreenCapture(() => {
           void stopStreaming();
         });
-        if (!captura) {
-          dependencias.avisar(i18n.t("runtime.shareCancelled"));
+        if (!nativeCapture) {
+          dependencies.notify(i18n.t("runtime.shareCancelled"));
           return;
         }
-        estadoDaTransmissao.telaStream = captura.stream;
-        estadoDaTransmissao.pararCapturaNativa = () => {
-          void captura.parar();
+        streamingState.screenStream = nativeCapture.stream;
+        streamingState.stopNativeCapture = () => {
+          void nativeCapture.stop();
         };
-        estadoDaTransmissao.som = null;
-        estadoDaTransmissao.somBruto = null;
-        estadoDaTransmissao.capturaExcluiProprio = false;
-        useStreaming.getState().definirCompartilhando(true);
-        dependencias.som("tela");
-        await dependencias.atualizarTracks();
-        dependencias.anunciarPresenca();
-        dependencias.avisar(i18n.t("runtime.sharedNoSystemAudio"));
+        streamingState.sound = null;
+        streamingState.rawSound = null;
+        streamingState.captureExcludesSelf = false;
+        useStreaming.getState().setSharing(true);
+        dependencies.sound("screen");
+        await dependencies.updateTracks();
+        dependencies.announcePresence();
+        dependencies.notify(i18n.t("runtime.sharedNoSystemAudio"));
         return;
       } catch (cause) {
         const failure = cause as Error & { name?: string };
         console.error("Failed to start Android screen capture:", failure);
-        dependencias.avisar(
+        dependencies.notify(
           failure.name === "NotAllowedError"
             ? i18n.t("runtime.shareCancelled")
             : i18n.t("runtime.captureFailed", {
@@ -211,67 +211,67 @@ export function createStreamingActions(dependencias: {
       }
     }
 
-    if (ponte) {
-      if (noWindows() && transmission.comAudio)
-        fluxoProcessLoopback = await criarFluxoProcessLoopback(ponte);
-      const preparo = await ponte.prepareCapture({
-        sourceId: transmission.fonteEscolhida ?? "",
-        withSystemAudio: transmission.comAudio,
-        outputId: transmission.comAudio ? transmission.saidaEscolhida : null,
+    if (bridge) {
+      if (noWindows() && transmission.withAudio)
+        processLoopbackStream = await createProcessLoopbackStream(bridge);
+      const preparation = await bridge.prepareCapture({
+        sourceId: transmission.selectedSource ?? "",
+        withSystemAudio: transmission.withAudio,
+        outputId: transmission.withAudio ? transmission.selectedOutput : null,
       });
-      erroDoAudioSistema = preparo.error ?? null;
-      rotuloDoAudio = preparo.audioLabel ?? null;
-      estadoDaTransmissao.capturaExcluiProprio = Boolean(preparo.excludesSelf);
-      modoProcessLoopback =
-        preparo.mode === "process-loopback" && Boolean(fluxoProcessLoopback);
-      modoLoopbackComCancelamento = preparo.mode === "loopback-cancel";
-      if (preparo.mode === "process-loopback" && !fluxoProcessLoopback) {
-        erroDoAudioSistema = i18n.t("runtime.wasapiNoAudio");
-        await ponte.releaseCapture();
+      systemAudioError = preparation.error ?? null;
+      audioLabel = preparation.audioLabel ?? null;
+      streamingState.captureExcludesSelf = Boolean(preparation.excludesSelf);
+      processLoopbackMode =
+        preparation.mode === "process-loopback" && Boolean(processLoopbackStream);
+      loopbackWithCancellation = preparation.mode === "loopback-cancel";
+      if (preparation.mode === "process-loopback" && !processLoopbackStream) {
+        systemAudioError = i18n.t("runtime.wasapiNoAudio");
+        await bridge.releaseCapture();
       }
-      if (!modoProcessLoopback) {
-        estadoDaTransmissao.pararCapturaProcessLoopback?.();
-        estadoDaTransmissao.pararCapturaProcessLoopback = null;
-        fluxoProcessLoopback = null;
+      if (!processLoopbackMode) {
+        streamingState.stopProcessLoopbackCapture?.();
+        streamingState.stopProcessLoopbackCapture = null;
+        processLoopbackStream = null;
       }
       if (
         noWindows() &&
-        transmission.comAudio &&
-        !modoProcessLoopback &&
-        !modoLoopbackComCancelamento
+        transmission.withAudio &&
+        !processLoopbackMode &&
+        !loopbackWithCancellation
       )
-        erroDoAudioSistema ??= i18n.t("runtime.nativeExclusionUnavailable");
+        systemAudioError ??= i18n.t("runtime.nativeExclusionUnavailable");
     }
 
     try {
-      const limite = new Promise<never>((_, rejeitar) =>
+      const timeout = new Promise<never>((_, reject) =>
         setTimeout(
-          () => rejeitar(new Error("screen capture did not respond")),
+          () => reject(new Error("screen capture did not respond")),
           20_000,
         ),
       );
-      estadoDaTransmissao.telaStream = await Promise.race([
-        limite,
+      streamingState.screenStream = await Promise.race([
+        timeout,
         navigator.mediaDevices.getDisplayMedia({
-          video: ponte
-            ? videoConstraints(transmission.qualidade)
+          video: bridge
+            ? videoConstraints(transmission.quality)
             : {
-                ...videoConstraints(transmission.qualidade),
+                ...videoConstraints(transmission.quality),
                 displaySurface: "monitor",
               },
           // Windows captures the loopback along with the video; on Linux, the source is separate.
-          audio: ponte
-            ? noWindows() && transmission.comAudio && modoLoopbackComCancelamento
+          audio: bridge
+            ? noWindows() && transmission.withAudio && loopbackWithCancellation
             : ({ systemAudio: "include" } as MediaTrackConstraints),
         } as DisplayMediaStreamOptions),
       ]);
     } catch (cause) {
-      estadoDaTransmissao.pararCapturaProcessLoopback?.();
-      estadoDaTransmissao.pararCapturaProcessLoopback = null;
-      if (ponte) await ponte.releaseCapture();
+      streamingState.stopProcessLoopbackCapture?.();
+      streamingState.stopProcessLoopbackCapture = null;
+      if (bridge) await bridge.releaseCapture();
       const failure = cause as Error & { name?: string };
       console.error("Failed to start sharing:", failure);
-      dependencias.avisar(
+      dependencies.notify(
         failure.name === "NotAllowedError"
           ? i18n.t("runtime.shareCancelled")
           : i18n.t("runtime.captureFailed", {
@@ -281,105 +281,105 @@ export function createStreamingActions(dependencias: {
       return;
     }
 
-    estadoDaTransmissao.telaStream
+    streamingState.screenStream
       .getVideoTracks()[0]
       ?.addEventListener("ended", () => {
         void stopStreaming();
       });
 
-    const embutido = estadoDaTransmissao.telaStream.getAudioTracks();
-    if (modoProcessLoopback) estadoDaTransmissao.som = fluxoProcessLoopback;
-    else if (embutido.length)
-      estadoDaTransmissao.som = new MediaStream(embutido);
-    else if (rotuloDoAudio)
-      estadoDaTransmissao.som = await capturarSomDoSistema(rotuloDoAudio);
-    else estadoDaTransmissao.som = null;
+    const embedded = streamingState.screenStream.getAudioTracks();
+    if (processLoopbackMode) streamingState.sound = processLoopbackStream;
+    else if (embedded.length)
+      streamingState.sound = new MediaStream(embedded);
+    else if (audioLabel)
+      streamingState.sound = await captureSystemSound(audioLabel);
+    else streamingState.sound = null;
 
     if (
       noWindows() &&
-      estadoDaTransmissao.som &&
-      !estadoDaTransmissao.capturaExcluiProprio &&
-      !modoLoopbackComCancelamento
+      streamingState.sound &&
+      !streamingState.captureExcludesSelf &&
+      !loopbackWithCancellation
     ) {
-      estadoDaTransmissao.som.getTracks().forEach((track) => track.stop());
-      estadoDaTransmissao.som = null;
-      erroDoAudioSistema ??= i18n.t("runtime.wasapiNotConfirmed");
+      streamingState.sound.getTracks().forEach((track) => track.stop());
+      streamingState.sound = null;
+      systemAudioError ??= i18n.t("runtime.wasapiNotConfirmed");
     }
 
     if (
-      estadoDaTransmissao.som &&
-      deveIgnorarSomProprio({
-        capturaExcluiProprio: estadoDaTransmissao.capturaExcluiProprio,
+      streamingState.sound &&
+      shouldIgnoreOwnSound({
+        captureExcludesSelf: streamingState.captureExcludesSelf,
       })
     ) {
-      estadoDaTransmissao.somBruto = estadoDaTransmissao.som;
+      streamingState.rawSound = streamingState.sound;
       // mix-minus removes app audio without lowering other system sounds.
-      const cancelado = await iniciarCancelamento(estadoDaTransmissao.som);
+      const cancelled = await startCancellation(streamingState.sound);
       // The gate is for captures without native exclusion of the audio itself.
-      estadoDaTransmissao.som =
-        noWindows() || estadoDaTransmissao.capturaExcluiProprio
-          ? (cancelado ?? estadoDaTransmissao.som)
-          : startGate(cancelado ?? estadoDaTransmissao.som);
+      streamingState.sound =
+        noWindows() || streamingState.captureExcludesSelf
+          ? (cancelled ?? streamingState.sound)
+          : startGate(cancelled ?? streamingState.sound);
     }
 
-    useStreaming.getState().definirCompartilhando(true);
-    dependencias.som("tela");
-    await dependencias.atualizarTracks();
-    dependencias.anunciarPresenca();
+    useStreaming.getState().setSharing(true);
+    dependencies.sound("screen");
+    await dependencies.updateTracks();
+    dependencies.announcePresence();
 
-    if (!transmission.comAudio)
-      dependencias.avisar(i18n.t("runtime.sharedNoSystemAudio"));
-    else if (estadoDaTransmissao.som?.getAudioTracks().length)
-      dependencias.avisar(
+    if (!transmission.withAudio)
+      dependencies.notify(i18n.t("runtime.sharedNoSystemAudio"));
+    else if (streamingState.sound?.getAudioTracks().length)
+      dependencies.notify(
         i18n.t(
-          modoLoopbackComCancelamento
+          loopbackWithCancellation
             ? "runtime.wasapiUnavailable"
-            : noWindows() || estadoDaTransmissao.capturaExcluiProprio
+            : noWindows() || streamingState.captureExcludesSelf
               ? "runtime.sharedWithAudioNoCall"
               : "runtime.sharedWithAudioCut",
         ),
       );
     else
-      dependencias.avisar(
-        erroDoAudioSistema ?? i18n.t("runtime.sharedNoAudioFound"),
+      dependencies.notify(
+        systemAudioError ?? i18n.t("runtime.sharedNoAudioFound"),
       );
   }
 
   async function stopStreaming(): Promise<void> {
-    estadoDaTransmissao.pararCapturaProcessLoopback?.();
-    estadoDaTransmissao.pararCapturaProcessLoopback = null;
-    const pararNativa = estadoDaTransmissao.pararCapturaNativa;
-    estadoDaTransmissao.pararCapturaNativa = null;
-    await pararNativa?.();
-    estadoDaTransmissao.telaStream
+    streamingState.stopProcessLoopbackCapture?.();
+    streamingState.stopProcessLoopbackCapture = null;
+    const stopNative = streamingState.stopNativeCapture;
+    streamingState.stopNativeCapture = null;
+    await stopNative?.();
+    streamingState.screenStream
       ?.getTracks()
       .forEach((track) => track.stop());
-    estadoDaTransmissao.som?.getTracks().forEach((track) => track.stop());
-    estadoDaTransmissao.somBruto
+    streamingState.sound?.getTracks().forEach((track) => track.stop());
+    streamingState.rawSound
       ?.getTracks()
       .forEach((track) => track.stop());
     closeProtection();
-    estadoDaTransmissao.telaStream = null;
-    estadoDaTransmissao.som = null;
-    estadoDaTransmissao.somBruto = null;
-    estadoDaTransmissao.capturaExcluiProprio = false;
+    streamingState.screenStream = null;
+    streamingState.sound = null;
+    streamingState.rawSound = null;
+    streamingState.captureExcludesSelf = false;
     await getDesktopBridge()?.releaseCapture();
-    useStreaming.getState().definirCompartilhando(false);
-    await dependencias.atualizarTracks();
-    dependencias.anunciarPresenca();
+    useStreaming.getState().setSharing(false);
+    await dependencies.updateTracks();
+    dependencies.announcePresence();
   }
 
   return {
     openScreenSelector,
     startStreaming,
     stopStreaming,
-    fluxoDaTransmissaoDe: (peerId) =>
-      dependencias.obterPares().obter(peerId)?.fluxoTela,
-    estadoDaProtecao: () => ({
-      cancelador: cancellerReport(),
+    streamOf: (peerId) =>
+      dependencies.getPeers().get(peerId)?.screenStream,
+    protectionState: () => ({
+      canceller: cancellerReport(),
       cancellationActive: cancellationActive(),
     }),
-    temSomDaTransmissao: hasStreamChannel,
-    fluxoDaMinhaTela: () => estadoDaTransmissao.telaStream,
+    hasStreamSound: hasStreamChannel,
+    myScreenStream: () => streamingState.screenStream,
   };
 }

@@ -2,14 +2,18 @@
 // person, microphone gain, deafness and video stage.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const port = process.env.PORT || "8125";
+const port =
+  process.env.PORT || String(8300 + Math.floor(Math.random() * 500));
+const dataDir = mkdtempSync(join(tmpdir(), "vertice-e2e-controls-"));
+const userData = mkdtempSync(join(tmpdir(), "vertice-controls-user-"));
 const shotDir = process.env.SHOT_DIR || join(projectRoot, "dist", "capturas");
 mkdirSync(shotDir, { recursive: true });
 
@@ -22,13 +26,14 @@ const host = spawn(
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
     // Own userData: without this, the test would inherit the server configured on the machine.
-    "--user-data-dir=/tmp/vertice-teste-controls",
+    `--user-data-dir=${userData}`,
   ],
   {
     cwd: projectRoot,
     env: {
       ...env,
       PORT: port,
+      VERTICE_CHAT_DADOS: dataDir,
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-controls.js"),
       VERTICE_SHOT: shotDir,
       VERTICE_SHOT_SIZES: process.env.SHOT_SIZES || "1280x820",
@@ -40,19 +45,26 @@ const host = spawn(
   },
 );
 
-let saida = "";
+let output = "";
 host.stdout.on("data", (chunk) => {
-  saida += chunk.toString();
+  output += chunk.toString();
   process.stdout.write(chunk);
 });
-host.stderr.on("data", (chunk) => (saida += chunk.toString()));
+host.stderr.on("data", (chunk) => (output += chunk.toString()));
 
-// The second client only enters when the host is already transmitting: enter Before, I would
-// make the measurement take the track that still changes.
-const pronto = Date.now() + 120000;
-while (!saida.includes("captura entregue")) {
-  if (Date.now() > pronto) {
-    console.error("Failed: the host did not start streaming.");
+// The second client can enter before the host starts transmitting: the listener waits for
+// the host's stream inside the page. Waiting for a renderer console line here does not work
+// (only errors are forwarded), and waiting for the host to finish makes the listener arrive
+// after the host has already given up.
+const readyUntil = Date.now() + 120000;
+while (
+  !output.includes("[vertice] window ready") &&
+  !output.includes("RESULT ")
+) {
+  if (Date.now() > readyUntil) {
+    console.error("Failed: the host did not open its window.");
+    console.error(output.slice(-3000));
+    kill(host);
     process.exit(1);
   }
   await new Promise((resolve) => setTimeout(resolve, 300));
@@ -68,18 +80,18 @@ const listener = spawn(require("electron"), electronArgs([join(projectRoot, "scr
   detached: true,
   stdio: ["ignore", "pipe", "pipe"],
 });
-let saidaDoOuvinte = "";
+let listenerOutput = "";
 listener.stdout.on("data", (chunk) => {
-  saidaDoOuvinte += chunk.toString();
-  process.stdout.write(`[ouvinte] ${chunk}`);
+  listenerOutput += chunk.toString();
+  process.stdout.write(`[listener] ${chunk}`);
 });
 listener.stderr.on("data", (chunk) => {
   const text = chunk.toString();
-  if (/error|erro|LISTENER/i.test(text)) process.stdout.write(`[ouvinte] ${text}`);
+  if (/error|error|LISTENER/i.test(text)) process.stdout.write(`[listener] ${text}`);
 });
 listener.on("exit", (code) => console.log(`[listener] exited with code ${code}`));
 
-function matar(processo) {
+function kill(processo) {
   try {
     process.kill(-processo.pid, "SIGKILL");
   } catch {
@@ -89,13 +101,13 @@ function matar(processo) {
 
 const limite = setTimeout(() => {
   console.error("Failed: the host did not respond in time.");
-  matar(host);
-  matar(listener);
+  kill(host);
+  kill(listener);
   process.exit(1);
 }, 180000);
 
-async function esperarPor(get, prazo, oQue) {
-  const limite = Date.now() + prazo;
+async function esperarPor(get, deadline, oQue) {
+  const limite = Date.now() + deadline;
   while (Date.now() < limite) {
     const value = get();
     if (value) return value;
@@ -106,102 +118,105 @@ async function esperarPor(get, prazo, oQue) {
 }
 
 const linhaDoAnfitriao = await esperarPor(
-  () => saida.split("\n").find((item) => item.includes("RESULTADO ")),
+  () => output.split("\n").find((item) => item.includes("RESULT ")),
   150000,
   "the host did not finish the checks.",
 );
 const linhaDoOuvinte = await esperarPor(
-  () => saidaDoOuvinte.split("\n").find((item) => item.includes("LISTENER ")),
+  () => listenerOutput.split("\n").find((item) => item.includes("LISTENER ")),
   120000,
   "the listener did not finish the checks.",
 );
 clearTimeout(limite);
-matar(host);
-matar(listener);
+kill(host);
+kill(listener);
 
 const r = linhaDoAnfitriao
-  ? JSON.parse(linhaDoAnfitriao.split("RESULTADO ")[1])
+  ? JSON.parse(linhaDoAnfitriao.split("RESULT ")[1])
   : null;
 // Viewers are the ones with video on screen: the modes are checked there.
 const ouvinte = linhaDoOuvinte
   ? JSON.parse(linhaDoOuvinte.split("LISTENER ")[1])
   : null;
-console.log("\n" + JSON.stringify({ anfitriao: r, ouvinte }, null, 2));
+console.log("\n" + JSON.stringify({ host: r, listener: ouvinte }, null, 2));
 
-const checagens = [
-    ["participante conectado", r?.peerConectado],
+const checks = [
+    ["participant connected", r?.peerConnected],
     // With SFU there is only a channel for what the person actually produces. The listener
     // speaks and doesn't share, then from him comes voice and that's it — in the old network
     // it arrived an empty transmission channel, created by transceivers.
-    ["o canal de voz de quem fala chega separado",
-      JSON.stringify(r?.canaisDeAudio) === JSON.stringify(["transmissao", "voz"])],
-    ["audio panel opens", r?.painelDeAudioAbriu],
-    ["ganho do microfone aplicado", r?.ganhoDoMicrofone === 1.5],
-    ["noise cancellation can be turned off", r?.cancelamentoDeRuido === false && r?.ruidoNaTrack === false],
+    ["the speaking voice channel arrives separately",
+      JSON.stringify(r?.audioChannels) === JSON.stringify(["stream", "voice"])],
+    ["audio panel opens", r?.audioPanelOpened],
+    ["microphone gain applied",
+      r?.microphoneGain?.at50 > 0 &&
+        Math.abs(r.microphoneGain.at150 / r.microphoneGain.at50 - 3) < 0.01],
+    ["noise cancellation can be turned off", r?.noiseCancellation === false && r?.noiseInTrack === false],
     ["echo cancellation can be turned off",
-      r?.cancelamentoDeEco === false && r?.ecoNaTrack === false],
+      r?.echoCancellation === false && r?.echoInTrack === false],
     ["automatic gain can be turned off",
-      r?.ganhoAutomatico === false && r?.automaticoNaTrack === false],
-    ["echo cancellation applies again when re-enabled", r?.ecoReligado === true],
-    ["volume geral aplicado", r?.volumeGeral === 0.5],
-    ["fone silencia tudo e fecha o mic",
-      r?.surdo?.ganhoDasVozes === 0 &&
-        r?.surdo?.ganhoGeral > 0 &&
-        r?.surdo?.microfoneMudo === true],
-    ["sair da surdez restaura",
-      r?.voltouDaSurdez?.ganhoDasVozes === 1 && r?.voltouDaSurdez?.microfoneVoltou === true],
-    ["participant volume panel opens", r?.painelDeVolumeAbriu],
-    ["stream slider appears when there is sound", r?.sliderDeTransmissaoVisivel],
-    ["voice volume goes to zero", r?.ganhoDaVoz === 0],
-    ["stream volume goes to 150%", r?.ganhoDaTransmissao === 1.5],
-    ["muting a person is remembered", r?.silenciado?.voz === 0 && r?.silenciado?.persistido === true],
-    ["viewers see the stream stage", ouvinte?.temTransmissao],
+      r?.automaticGain === false && r?.automaticInTrack === false],
+    ["echo cancellation applies again when re-enabled", r?.echoReenabled === true],
+    ["master volume applied", r?.masterVolume === 0.5],
+    ["headphones silence everything and close the mic",
+      r?.deafened?.voicesGain === 0 &&
+        r?.deafened?.masterGain > 0 &&
+        r?.deafened?.microphoneMuted === true],
+    ["leaving deafness restores",
+      r?.backFromDeafness?.voicesGain === 1 && r?.backFromDeafness?.microphoneReturned === true],
+    ["participant volume panel opens", r?.volumePanelOpened],
+    ["stream slider appears when there is sound", r?.streamSliderVisible],
+    ["voice volume goes to zero", r?.voiceGain === 0],
+    ["stream volume goes to 150%", r?.streamGain === 1.5],
+    ["muting a person is remembered", r?.mutedPerson?.voice === 0 && r?.mutedPerson?.persisted === true],
+    ["viewers see the stream stage", ouvinte?.hasStream],
     ["stream audio negotiated in stereo",
-      ouvinte?.audioDaTransmissao?.estereo === true],
+      ouvinte?.streamAudio?.stereo === true],
     // The fee is applied when sending to SFU; the consumer does not report it back.
     ["stream audio bitrate applied on send",
-      r?.taxaEnviadaDoSom === 128000],
+      r?.sentSoundBitrate === 128000],
     ["received video does not play audio outside the graph",
-      ouvinte?.videoSemSomProprio === true],
+      ouvinte?.videoWithoutOwnSound === true],
     ["fullscreen and volume buttons on the video",
-      ouvinte?.botaoTelaCheia && ouvinte?.botaoVolumeDaTransmissao],
-    ["modo grade mostra participantes",
-      ouvinte?.modos?.grade?.ativo && ouvinte?.modos?.grade?.participantesVisiveis],
+      ouvinte?.fullscreenButton && ouvinte?.streamVolumeButton],
+    ["grid mode shows participants",
+      ouvinte?.modes?.grid?.ativo && ouvinte?.modes?.grid?.participantesVisiveis],
     ["highlight mode prioritizes video and shrinks participants",
-      ouvinte?.modos?.destaque?.ativo &&
-        ouvinte?.modos?.destaque?.alturaDosParticipantes <
-          ouvinte?.modos?.grade?.alturaDosParticipantes &&
-        ouvinte?.modos?.destaque?.alturaDoVideo >
-          ouvinte?.modos?.destaque?.alturaDosParticipantes],
+      ouvinte?.modes?.spotlight?.ativo &&
+        ouvinte?.modes?.spotlight?.participantsHeight <
+          ouvinte?.modes?.grid?.participantsHeight &&
+        ouvinte?.modes?.spotlight?.videoHeight >
+          ouvinte?.modes?.spotlight?.participantsHeight],
     ["broadcast-only mode gives more video than highlight",
-      ouvinte?.modos?.transmissao?.alturaDoVideo >=
-        ouvinte?.modos?.destaque?.alturaDoVideo],
+      ouvinte?.modes?.stream?.videoHeight >=
+        ouvinte?.modes?.spotlight?.videoHeight],
     ["chosen quality is applied to the capture",
-      r?.qualidade?.alturaDaTrack <= 720 && Math.round(r?.qualidade?.fpsDaTrack) <= 15],
+      r?.quality?.trackHeight <= 720 && Math.round(r?.quality?.trackFps) <= 15],
     ["quality is saved for next time",
-      r?.qualidade?.persistida?.altura === 720 && r?.qualidade?.persistida?.fps === 15],
-    ["bandwidth limit applied on send", r?.qualidade?.bandaMaxima === 2000000],
-    ["the sharing preview appears", r?.previa?.existe],
-    ["the preview starts paused without the app in focus", r?.previa?.pausadaSemFoco],
+      r?.quality?.persistedValue?.altura === 720 && r?.quality?.persistedValue?.fps === 15],
+    ["bandwidth limit applied on send", r?.quality?.maxBandwidth === 2000000],
+    ["the sharing preview appears", r?.preview?.existe],
+    ["the preview starts paused without the app in focus", r?.preview?.pausadaSemFoco],
     ["with the app in focus the preview shows image",
-      r?.previa?.comFoco?.temImagem],
-    ["the preview never returns its own sound", r?.previa?.comFoco?.semSom],
+      r?.preview?.comFoco?.hasImage],
+    ["the preview never returns its own sound", r?.preview?.comFoco?.semSom],
     ["pausing the preview does not stop sharing",
-      r?.previa?.comFoco?.aindaCompartilhando],
+      r?.preview?.comFoco?.aindaCompartilhando],
     ["broadcast-only mode hides participants",
-      ouvinte?.modos?.transmissao?.ativo &&
-        !ouvinte?.modos?.transmissao?.participantesVisiveis],
+      ouvinte?.modes?.stream?.ativo &&
+        !ouvinte?.modes?.stream?.participantesVisiveis],
   ];
 
-let falhas = 0;
-for (const [name, ok] of checagens) {
+let failures = 0;
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
 console.log(
-  `\n${checagens.length - falhas}/${checagens.length} checks passed.`,
+  `\n${checks.length - failures}/${checks.length} checks passed.`,
 );
 spawn("bash", [
   "-c",
-  "sleep 2; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
-]).on("exit", () => process.exit(falhas ? 1 : 0));
+  `sleep 2; rm -rf ${JSON.stringify(dataDir)} ${JSON.stringify(userData)}; ` +
+    "pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
+]).on("exit", () => process.exit(failures ? 1 : 0));

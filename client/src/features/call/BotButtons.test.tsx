@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { BotButton, TextButton } from "@/types/domain";
-import { BotoesDoBot } from "./BotButtons";
+import { BotButtons } from "./BotButtons";
 
-const acionarBotao = vi.fn();
-vi.mock("@/lib/runtime", () => ({ acionarBotao: (...args: unknown[]) => acionarBotao(...args) }));
+const triggerBotButton = vi.fn();
+vi.mock("@/lib/runtime", () => ({ triggerBotButton: (...args: unknown[]) => triggerBotButton(...args) }));
 
 const SVG = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 
@@ -15,7 +15,7 @@ const icon = (extra: Record<string, unknown> = {}): BotButton => ({
   ...extra,
 });
 
-const comTexto = (): TextButton => ({
+const withText = (): TextButton => ({
   texto: "[a1] texto exemplo que vai dentro [a2] de um pop [a3]",
   actions: {
     a1: { action: "pedir", Icone: SVG, actionText: "Pedir" },
@@ -24,105 +24,105 @@ const comTexto = (): TextButton => ({
   },
 });
 
-const setup = (botoes: BotButton[]) =>
-  render(<BotoesDoBot botId="abc" nome="Radio" botoes={botoes} />);
+const setup = (buttons: BotButton[]) =>
+  render(<BotButtons botId="abc" name="Radio" buttons={buttons} />);
 
-describe("BotoesDoBot", () => {
+describe("BotButtons", () => {
   it("draws the icon button and triggers the action on click", () => {
-    acionarBotao.mockClear();
+    triggerBotButton.mockClear();
     const { container } = setup([icon()]);
-    const botao = screen.getByTestId("botao-tocar");
-    expect(botao.querySelector("svg")).not.toBeNull();
-    expect(botao.textContent).toBe(""); // just icon, no text
-    expect(botao).toHaveAttribute("aria-label", "Tocar — Radio");
+    const button = screen.getByTestId("button-tocar");
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(button.textContent).toBe(""); // just icon, no text
+    expect(button).toHaveAttribute("aria-label", "Tocar — Radio");
 
-    fireEvent.click(botao);
-    expect(acionarBotao).toHaveBeenCalledWith("abc", "tocar");
-    expect(container.querySelector(".participant-botoes")).not.toBeNull();
+    fireEvent.click(button);
+    expect(triggerBotButton).toHaveBeenCalledWith("abc", "tocar");
+    expect(container.querySelector(".participant-buttons")).not.toBeNull();
   });
 
   it("text item shows the text on the card, without triggering anything", () => {
-    acionarBotao.mockClear();
-    setup([comTexto()]);
-    const linha = screen.getByTestId("botao-texto-0");
-    expect(linha.textContent).toContain("texto exemplo que vai dentro");
+    triggerBotButton.mockClear();
+    setup([withText()]);
+    const row = screen.getByTestId("text-button-0");
+    expect(row.textContent).toContain("texto exemplo que vai dentro");
     // On the card, the badge appears through the action label (it is the popup clue).
-    expect(linha.textContent).toContain("Pedir");
+    expect(row.textContent).toContain("Pedir");
 
-    fireEvent.click(linha);
-    expect(acionarBotao).not.toHaveBeenCalled();
-    expect(screen.getByTestId("botoes-do-bot")).toBeTruthy();
+    fireEvent.click(row);
+    expect(triggerBotButton).not.toHaveBeenCalled();
+    expect(screen.getByTestId("bot-buttons")).toBeTruthy();
   });
 
   it("the popup repeats the text with the marks exchanged by the buttons", () => {
-    setup([comTexto()]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
+    setup([withText()]);
+    fireEvent.click(screen.getByTestId("text-button-0"));
 
-    const popup = screen.getByTestId("botoes-do-bot");
+    const popup = screen.getByTestId("bot-buttons");
     expect(popup.textContent).toContain("texto exemplo que vai dentro");
     expect(popup.textContent).toContain("de um pop");
     expect(popup.textContent).not.toContain("[a1]");
-    expect(screen.getByTestId("botao-pedir")).toBeTruthy();
-    expect(screen.getByTestId("botao-fechar")).toBeTruthy();
-    expect(screen.getByTestId("botao-abrir")).toBeTruthy();
+    expect(screen.getByTestId("button-pedir")).toBeTruthy();
+    expect(screen.getByTestId("button-fechar")).toBeTruthy();
+    expect(screen.getByTestId("button-abrir")).toBeTruthy();
   });
 
   it("each popup button triggers its key action and closes", () => {
-    acionarBotao.mockClear();
-    setup([comTexto()]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
+    triggerBotButton.mockClear();
+    setup([withText()]);
+    fireEvent.click(screen.getByTestId("text-button-0"));
 
-    fireEvent.click(screen.getByTestId("botao-fechar"));
-    expect(acionarBotao).toHaveBeenCalledWith("abc", "fechar");
-    expect(screen.queryByTestId("botoes-do-bot")).toBeNull();
+    fireEvent.click(screen.getByTestId("button-fechar"));
+    expect(triggerBotButton).toHaveBeenCalledWith("abc", "fechar");
+    expect(screen.queryByTestId("bot-buttons")).toBeNull();
   });
 
-  it("Esc fecha o popup", () => {
-    setup([comTexto()]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
-    expect(screen.getByTestId("botoes-do-bot")).toBeTruthy();
+  it("Esc closes the popup", () => {
+    setup([withText()]);
+    fireEvent.click(screen.getByTestId("text-button-0"));
+    expect(screen.getByTestId("bot-buttons")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByTestId("botoes-do-bot")).toBeNull();
+    expect(screen.queryByTestId("bot-buttons")).toBeNull();
   });
 
   it("icon and/or label change the display of the text on the card", () => {
-    const acoes = { a1: { action: "pedir", actionText: "Pedir" } };
-    const { rerender } = setup([{ texto: "[a1] oi", actions: acoes, Icone: SVG }]);
+    const actions = { a1: { action: "pedir", actionText: "Pedir" } };
+    const { rerender } = setup([{ texto: "[a1] oi", actions: actions, Icone: SVG }]);
     // Icon only: round button, no visible text.
-    let botao = screen.getByTestId("botao-texto-0");
-    expect(botao.className).toContain("participant-botao");
-    expect(botao.className).not.toContain("participant-botao-texto");
-    expect(botao.querySelector("svg")).not.toBeNull();
-    expect(botao.textContent).toBe("");
+    let button = screen.getByTestId("text-button-0");
+    expect(button.className).toContain("participant-button");
+    expect(button.className).not.toContain("participant-button-text");
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(button.textContent).toBe("");
 
     // Icon + label: pill with both.
     rerender(
-      <BotoesDoBot
+      <BotButtons
         botId="abc"
-        nome="Radio"
-        botoes={[{ texto: "[a1] oi", actions: acoes, Icone: SVG, label: "Pedir música" }]}
+        name="Radio"
+        buttons={[{ texto: "[a1] oi", actions: actions, Icone: SVG, label: "Pedir música" }]}
       />,
     );
-    botao = screen.getByTestId("botao-texto-0");
-    expect(botao.className).toContain("participant-botao-rotulo");
-    expect(botao.textContent).toBe("Pedir música");
-    expect(botao.querySelector("svg")).not.toBeNull();
+    button = screen.getByTestId("text-button-0");
+    expect(button.className).toContain("participant-button-label");
+    expect(button.textContent).toBe("Pedir música");
+    expect(button.querySelector("svg")).not.toBeNull();
 
     // Only label: pill without icon.
     rerender(
-      <BotoesDoBot
+      <BotButtons
         botId="abc"
-        nome="Radio"
-        botoes={[{ texto: "[a1] oi", actions: acoes, label: "Só rótulo" }]}
+        name="Radio"
+        buttons={[{ texto: "[a1] oi", actions: actions, label: "Só rótulo" }]}
       />,
     );
-    botao = screen.getByTestId("botao-texto-0");
-    expect(botao.textContent).toBe("Só rótulo");
-    expect(botao.querySelector("svg")).toBeNull();
+    button = screen.getByTestId("text-button-0");
+    expect(button.textContent).toBe("Só rótulo");
+    expect(button.querySelector("svg")).toBeNull();
 
     // No icon and no label: returns to the text line.
-    rerender(<BotoesDoBot botId="abc" nome="Radio" botoes={[{ texto: "[a1] oi", actions: acoes }]} />);
-    expect(screen.getByTestId("botao-texto-0").className).toContain("participant-botao-texto");
+    rerender(<BotButtons botId="abc" name="Radio" buttons={[{ texto: "[a1] oi", actions: actions }]} />);
+    expect(screen.getByTestId("text-button-0").className).toContain("participant-button-text");
   });
 
   it("the icon/label button also opens the popup", () => {
@@ -134,9 +134,9 @@ describe("BotoesDoBot", () => {
         label: "Pedir música",
       },
     ]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
-    expect(screen.getByTestId("botoes-do-bot")).toBeTruthy();
-    expect(screen.getByTestId("botao-pedir")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("text-button-0"));
+    expect(screen.getByTestId("bot-buttons")).toBeTruthy();
+    expect(screen.getByTestId("button-pedir")).toBeTruthy();
   });
 
   it("long text is not cut off in the popup", () => {
@@ -147,8 +147,8 @@ describe("BotoesDoBot", () => {
         actions: { a1: { action: "pedir", actionText: "Pedir" } },
       },
     ]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
-    const popup = screen.getByTestId("botoes-do-bot");
+    fireEvent.click(screen.getByTestId("text-button-0"));
+    const popup = screen.getByTestId("bot-buttons");
     expect(popup.textContent).toContain("fim");
     expect(popup.textContent?.length).toBeGreaterThan(4000);
   });
@@ -160,10 +160,10 @@ describe("BotoesDoBot", () => {
         actions: { a1: { action: "um", actionText: "Um" } },
       },
     ]);
-    fireEvent.click(screen.getByTestId("botao-texto-0"));
-    const popup = screen.getByTestId("botoes-do-bot");
+    fireEvent.click(screen.getByTestId("text-button-0"));
+    const popup = screen.getByTestId("bot-buttons");
     expect(popup.textContent).toContain("[sumiu]");
-    expect(screen.getByTestId("botao-um")).toBeTruthy();
+    expect(screen.getByTestId("button-um")).toBeTruthy();
   });
 
   it("the bot's SVG is sanitized before drawing", () => {
@@ -171,20 +171,20 @@ describe("BotoesDoBot", () => {
       icon({ Icone: '<svg onload="alert(1)"><script>alert(2)</script><path d="M0 0h1"/></svg>' }),
     ]);
     expect(container.querySelector("script")).toBeNull();
-    expect(screen.getByTestId("botao-tocar").innerHTML).not.toContain("onload");
+    expect(screen.getByTestId("button-tocar").innerHTML).not.toContain("onload");
     expect(container.querySelector("path")).not.toBeNull();
   });
 
-  it("aplica os styles permitidos e ignora o resto", () => {
+  it("applies the allowed styles and ignores the rest", () => {
     setup([icon({ styles: "background:#1f2937;position:fixed" })]);
-    const botao = screen.getByTestId("botao-tocar") as HTMLElement;
-    expect(botao.style.background).toContain("31, 41, 55");
-    expect(botao.style.position).toBe("");
+    const button = screen.getByTestId("button-tocar") as HTMLElement;
+    expect(button.style.background).toContain("31, 41, 55");
+    expect(button.style.position).toBe("");
   });
 
   it("the carousel fades only the side that is hiding buttons", async () => {
     const { container } = setup([icon(), icon({ action: "parar" })]);
-    const row = container.querySelector(".participant-botoes") as HTMLElement;
+    const row = container.querySelector(".participant-buttons") as HTMLElement;
     Object.defineProperty(row, "scrollWidth", { value: 300, configurable: true });
     Object.defineProperty(row, "clientWidth", { value: 100, configurable: true });
     Object.defineProperty(row, "scrollLeft", {
@@ -194,37 +194,37 @@ describe("BotoesDoBot", () => {
     });
 
     const previous = container.querySelector(
-      ".participant-botoes-seta.anterior",
+      ".participant-buttons-arrow.previous",
     ) as HTMLButtonElement;
     const next = container.querySelector(
-      ".participant-botoes-seta.proximo",
+      ".participant-buttons-arrow.next",
     ) as HTMLButtonElement;
     expect(previous.disabled).toBe(true);
     expect(next.disabled).toBe(true);
 
     fireEvent.scroll(row);
-    await waitFor(() => expect(row.className).toContain("tem-proximo"));
-    expect(row.className).not.toContain("tem-anterior");
+    await waitFor(() => expect(row.className).toContain("has-next"));
+    expect(row.className).not.toContain("has-previous");
     expect(previous.disabled).toBe(true);
     expect(next.disabled).toBe(false);
 
     row.scrollLeft = 150;
     fireEvent.scroll(row);
-    await waitFor(() => expect(row.className).toContain("tem-anterior"));
-    expect(row.className).toContain("tem-proximo");
+    await waitFor(() => expect(row.className).toContain("has-previous"));
+    expect(row.className).toContain("has-next");
     expect(previous.disabled).toBe(false);
     expect(next.disabled).toBe(false);
 
     row.scrollLeft = 200;
     fireEvent.scroll(row);
-    await waitFor(() => expect(row.className).not.toContain("tem-proximo"));
-    expect(row.className).toContain("tem-anterior");
+    await waitFor(() => expect(row.className).not.toContain("has-next"));
+    expect(row.className).toContain("has-previous");
     expect(previous.disabled).toBe(false);
     expect(next.disabled).toBe(true);
   });
 
   it("no buttons, no drawing", () => {
     const { container } = setup([]);
-    expect(container.querySelector(".participant-botoes")).toBeNull();
+    expect(container.querySelector(".participant-buttons")).toBeNull();
   });
 });

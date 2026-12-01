@@ -147,7 +147,7 @@ reverificado para a malha atual (ver Pendências no guia de desenvolvimento).
 | --- | --- |
 | `pnpm build:client` | Build do front-end em `client/dist` (roda antes de empacotar). |
 | `pnpm build` | `build:client` + `.deb`/AppImage + instalador `.exe`. |
-| `pnpm build:linux` | AppImage e `.deb`. |
+| `pnpm build:linux` | AppImage e `.deb` (x64 e arm64). |
 | `pnpm build:windows` | Instalador `.exe` (usa Wine fora do Windows). |
 | `pnpm build:dir` | Empacota sem gerar instalador (teste rápido; compila o helper nativo). |
 | `pnpm build:process-loopback` | Compila o helper C# da captura de áudio no Windows. |
@@ -413,6 +413,27 @@ O servidor precisa apenas de `server/` e `client/` — nada do Electron vai junt
 docker compose up -d --build     # constrói pelo Dockerfile e publica na porta 8080
 ```
 
+### Atualizar o servidor pelo painel
+
+A pilha inclui um Watchtower opcional. Ele é o único serviço com acesso ao
+socket do Docker; o painel admin só chama a API interna dele. Publique a imagem
+pelo workflow **Publish server image** e depois:
+
+```bash
+export VERTICE_UPDATE_TOKEN=$(openssl rand -hex 32)
+docker compose pull vertice
+docker compose --profile update up -d
+```
+
+Abra **Admin → Servidor** e clique em **Atualizar servidor**. O container é
+recriado com a imagem mais nova e o volume `vertice-dados` é preservado. O
+painel reconecta e mostra a versão nova.
+
+Para uma imagem privada no GHCR, rode `docker login ghcr.io` no host e
+descomente o volume `config.json` do serviço `updater`. Mantenha
+`VERTICE_IMAGE_TAG=latest` para acompanhar builds novos; fixe uma versão para um
+deploy reproduzível.
+
 ### Sem Docker
 
 Copie as duas pastas para a máquina e instale só as dependências do servidor:
@@ -492,7 +513,7 @@ principais:
 | `VERTICE_CHAT_PREVIAS` | `0` desliga a prévia de links no chat. |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Batimento e tempo de retomada da vaga (padrões: 25 s e 20 s). |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Painel administrativo (porta separada, Basic auth). A aba **Bots** cria os bots e mostra o token uma vez. |
-| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB` | Retenção dos logs e limite de upload do instalador. |
+| `VERTICE_LOG_DIAS` | Retenção dos logs do painel. |
 
 ### Subir com Docker, junto com o TURN
 

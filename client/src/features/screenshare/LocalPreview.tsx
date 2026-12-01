@@ -2,7 +2,7 @@ import "./LocalPreview.css";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useWindowFocus } from "@/hooks/useWindowFocus";
-import { fluxoDaMinhaTela } from "@/lib/runtime";
+import { myScreenStream } from "@/lib/runtime";
 import { useStreaming } from "@/stores/streaming";
 
 /**
@@ -15,21 +15,21 @@ import { useStreaming } from "@/stores/streaming";
  *
  * Always muted: it's the audio you're sending yourself.
  */
-export function PreviaLocal() {
+export function LocalPreview() {
   const { t } = useTranslation();
-  const sharing = useStreaming((state) => state.compartilhando);
-  const emFoco = useWindowFocus();
+  const sharing = useStreaming((state) => state.sharing);
+  const focused = useWindowFocus();
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const element = video.current;
     if (!element) return;
-    if (!emFoco) {
+    if (!focused) {
       element.pause();
       return;
     }
-    const fluxo = fluxoDaMinhaTela();
-    if (element.srcObject !== fluxo) element.srcObject = fluxo;
+    const stream = myScreenStream();
+    if (element.srcObject !== stream) element.srcObject = stream;
     // play() does not always return promise; encapsulate prevents it from bursting when it
     // doesn't come.
     void Promise.resolve(element.play()).catch(() => {
@@ -37,19 +37,19 @@ export function PreviaLocal() {
  * no user gesture yet: next click resolves
  */
     });
-  }, [emFoco, sharing]);
+  }, [focused, sharing]);
 
   if (!sharing) return null;
 
   return (
     <article
-      className="remote-media-card is-previa"
-      data-testid="previa-local"
+      className="remote-media-card is-preview"
+      data-testid="local-preview"
       aria-label={t("call.screenshare.previewAria")}
     >
       <video ref={video} autoPlay playsInline muted />
-      {!emFoco && (
-        <p className="previa-pausada" data-testid="previa-pausada">
+      {!focused && (
+        <p className="preview-paused" data-testid="paused-preview">
           {t("call.screenshare.paused")}
         </p>
       )}

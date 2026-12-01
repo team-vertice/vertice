@@ -8,7 +8,7 @@ import { connectChatMedia } from "@/lib/audio/graph";
  */
 export function useChosenOutput(element: RefObject<HTMLMediaElement | null>): void {
   useEffect(() => {
-    const midia = element.current;
-    return midia ? connectChatMedia(midia) : undefined;
+    const media = element.current;
+    return media ? connectChatMedia(media) : undefined;
   }, [element]);
 }

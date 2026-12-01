@@ -3,14 +3,14 @@
 import { useState, type ClipboardEvent, type DragEvent } from "react";
 import { uploadFile } from "@/lib/chat/client";
 
-const doisDigitos = (n: number) => String(n).padStart(2, "0");
+const twoDigits = (n: number) => String(n).padStart(2, "0");
 
 /**
- * Print pasted (Print Screen, capture tool) arrives as "image.png",
- * without a real name: get one with the schedule, so as not to become a queue of
- * "image.png" the same in chat. File copied with its own name keeps its own.
+ * Pasted screenshot (Print Screen, capture tool) arrives as "image.png",
+ * without a real name: get one with the timestamp, so as not to become a queue of
+ * identical "image.png" in chat. A file copied with its own name keeps its own.
  */
-export function nomeDoColado(file: File): string {
+export function pastedFileName(file: File): string {
   if (file.name && !/^image\.[a-z0-9]+$/i.test(file.name)) return file.name;
   const d = new Date();
   const when = [
@@ -21,30 +21,30 @@ export function nomeDoColado(file: File): string {
     d.getMinutes(),
     d.getSeconds(),
   ]
-    .map(doisDigitos)
+    .map(twoDigits)
     .join("-");
-  const extensao = file.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
-  return `print-${when}.${extensao}`;
+  const extension = file.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+  return `print-${when}.${extension}`;
 }
 
 export function useFileDrag() {
-  const [arrastando, setArrastando] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   return {
-    arrastando,
-    props: {
+    dragging,
+    handlers: {
       onDragOver(event: DragEvent<HTMLElement>) {
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
-        setArrastando(true);
+        setDragging(true);
       },
       onDragLeave(event: DragEvent<HTMLElement>) {
         if (!event.currentTarget.contains(event.relatedTarget as Node))
-          setArrastando(false);
+          setDragging(false);
       },
       onDrop(event: DragEvent<HTMLElement>) {
         event.preventDefault();
-        setArrastando(false);
+        setDragging(false);
         for (const file of event.dataTransfer.files)
           void uploadFile(file, file.name);
       },
@@ -55,7 +55,7 @@ export function useFileDrag() {
         if (!files.length) return;
         event.preventDefault();
         for (const file of files)
-          void uploadFile(file, nomeDoColado(file));
+          void uploadFile(file, pastedFileName(file));
       },
     },
   };

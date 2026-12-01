@@ -101,3 +101,14 @@ migrations["006_tag_bans"] = {
     await db.schema.dropTable("admin_tag_bans").execute();
   },
 };
+
+migrations["007_drop_installers"] = {
+  async up(db) {
+    // The server no longer hosts releases or a download catalogue: clients
+    // read the public GitHub Releases feed directly.
+    await db.schema.dropTable("admin_installers").ifExists().execute();
+  },
+  async down() {
+    /* the obsolete catalogue is intentionally not recreated */
+  },
+};

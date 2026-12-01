@@ -5,24 +5,24 @@ import { useTranslation } from "react-i18next";
 import { IoSettingsOutline } from "react-icons/io5";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import {
-  escolherCamera,
-  escolherQualidadeDaCamera,
-  listarCameras,
+  listCameras,
+  selectCamera,
+  selectCameraQuality,
 } from "@/lib/runtime";
 import {
-  qualidadesDisponiveis,
-  rotuloDaQualidade,
+  availableQualities,
+  qualityLabel,
   type CameraQuality,
 } from "@/lib/webrtc/camera-quality";
 import { useCamera } from "@/stores/camera";
 
-const valorDaQualidade = (qualidade: CameraQuality): string =>
-  `${qualidade.altura}x${qualidade.fps}`;
+const qualityValue = (quality: CameraQuality): string =>
+  `${quality.height}x${quality.fps}`;
 
-function qualidadeDoValor(valor: string): CameraQuality | null {
-  const [altura, fps] = valor.split("x").map(Number);
-  if (!altura || !fps) return null;
-  return { altura, fps };
+function qualityFromValue(value: string): CameraQuality | null {
+  const [height, fps] = value.split("x").map(Number);
+  if (!height || !fps) return null;
+  return { height, fps };
 }
 
 /**
@@ -31,35 +31,35 @@ function qualidadeDoValor(valor: string): CameraQuality | null {
  * The quality list comes from `track.getCapabilities()`, so a 480p camera does
  * not offer 1080p and a 30 fps camera does not offer 60 fps.
  */
-export function AjustesDaCamera() {
+export function CameraSettings() {
   const { t } = useTranslation();
-  const [ancora, setAncora] = useState<DOMRect | null>(null);
-  const dispositivos = useCamera((state) => state.dispositivos);
-  const dispositivoId = useCamera((state) => state.dispositivoId);
-  const qualidade = useCamera((state) => state.qualidade);
-  const capacidades = useCamera((state) => state.capacidades);
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const devices = useCamera((state) => state.devices);
+  const deviceId = useCamera((state) => state.deviceId);
+  const quality = useCamera((state) => state.quality);
+  const capabilities = useCamera((state) => state.capabilities);
 
   // Stable on purpose: the popover focuses the first field only when it opens.
   // If this changes on every quality update, the focus jumps back to the device
   // selector and the open quality dropdown closes.
-  const fechar = useCallback(() => setAncora(null), []);
+  const close = useCallback(() => setAnchor(null), []);
 
   useEffect(() => {
-    if (!ancora) return;
-    void listarCameras();
-    const midia = navigator.mediaDevices;
-    if (!midia?.addEventListener) return;
-    const atualizar = () => void listarCameras();
-    midia.addEventListener("devicechange", atualizar);
-    return () => midia.removeEventListener("devicechange", atualizar);
-  }, [ancora]);
+    if (!anchor) return;
+    void listCameras();
+    const media = navigator.mediaDevices;
+    if (!media?.addEventListener) return;
+    const update = () => void listCameras();
+    media.addEventListener("devicechange", update);
+    return () => media.removeEventListener("devicechange", update);
+  }, [anchor]);
 
-  const alternar = (event: MouseEvent<HTMLButtonElement>) => {
-    if (ancora) {
-      setAncora(null);
+  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
+    if (anchor) {
+      setAnchor(null);
       return;
     }
-    setAncora(event.currentTarget.getBoundingClientRect());
+    setAnchor(event.currentTarget.getBoundingClientRect());
   };
 
   return (
@@ -70,72 +70,69 @@ export function AjustesDaCamera() {
         title={t("call.camera.settings")}
         aria-label={t("call.camera.settings")}
         aria-haspopup="dialog"
-        aria-expanded={Boolean(ancora)}
-        data-testid="ajustes-camera"
-        onClick={alternar}
+        aria-expanded={Boolean(anchor)}
+        data-testid="camera-settings"
+        onClick={toggle}
       >
         <IoSettingsOutline size="14px" />
       </button>
-      {ancora ? (
-        <PopupDaCamera
-          ancora={ancora}
-          dispositivos={dispositivos}
-          dispositivoId={dispositivoId}
-          qualidade={qualidade}
-          capacidades={capacidades}
-          aoFechar={fechar}
+      {anchor ? (
+        <CameraPopover
+          anchor={anchor}
+          devices={devices}
+          deviceId={deviceId}
+          quality={quality}
+          capabilities={capabilities}
+          onClose={close}
         />
       ) : null}
     </>
   );
 }
 
-function PopupDaCamera({
-  ancora,
-  dispositivos,
-  dispositivoId,
-  qualidade,
-  capacidades,
-  aoFechar,
+function CameraPopover({
+  anchor,
+  devices,
+  deviceId,
+  quality,
+  capabilities,
+  onClose,
 }: {
-  ancora: DOMRect;
-  dispositivos: { id: string; nome: string }[];
-  dispositivoId: string;
-  qualidade: CameraQuality;
-  capacidades: { larguraMax: number; alturaMax: number; fpsMax: number } | null;
-  aoFechar: () => void;
+  anchor: DOMRect;
+  devices: { id: string; name: string }[];
+  deviceId: string;
+  quality: CameraQuality;
+  capabilities: { maxWidth: number; maxHeight: number; maxFps: number } | null;
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const primeiro = useRef<HTMLSelectElement>(null);
-  const { painel: panel, estilo } = useFloatingPanel<HTMLDivElement>(
-    ancora,
-    aoFechar,
-    capacidades,
+  const first = useRef<HTMLSelectElement>(null);
+  const { panel, style } = useFloatingPanel<HTMLDivElement>(
+    anchor,
+    onClose,
+    capabilities,
   );
 
   useEffect(() => {
-    primeiro.current?.focus();
-    const aoTeclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") aoFechar();
+    first.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
     };
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [aoFechar]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
-  const dispositivoAtual = dispositivos.some(
-    (item) => item.id === dispositivoId,
-  )
-    ? dispositivoId
+  const currentDevice = devices.some((item) => item.id === deviceId)
+    ? deviceId
     : "";
 
-  const opcoes = qualidadesDisponiveis(capacidades);
+  const options = availableQualities(capabilities);
   if (
-    !opcoes.some(
-      (item) =>
-        item.altura === qualidade.altura && item.fps === qualidade.fps,
+    !options.some(
+      (item) => item.height === quality.height && item.fps === quality.fps,
     )
   )
-    opcoes.push(qualidade);
+    options.push(quality);
 
   return createPortal(
     <div
@@ -143,22 +140,22 @@ function PopupDaCamera({
       className="floating-panel camera-settings-popover"
       role="dialog"
       aria-label={t("call.camera.settings")}
-      style={estilo}
-      data-testid="ajustes-camera-popover"
+      style={style}
+      data-testid="camera-settings-popover"
     >
       <h3>{t("call.camera.title")}</h3>
       <label className="panel-select">
         <span>{t("call.camera.device")}</span>
         <select
-          ref={primeiro}
-          value={dispositivoAtual}
-          data-testid="camera-dispositivo"
-          onChange={(event) => void escolherCamera(event.target.value)}
+          ref={first}
+          value={currentDevice}
+          data-testid="camera-device"
+          onChange={(event) => void selectCamera(event.target.value)}
         >
           <option value="">{t("call.camera.systemDefault")}</option>
-          {dispositivos.map((item) => (
+          {devices.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.nome}
+              {item.name}
             </option>
           ))}
         </select>
@@ -166,29 +163,29 @@ function PopupDaCamera({
       <label className="panel-select">
         <span>{t("call.camera.quality")}</span>
         <select
-          value={valorDaQualidade(qualidade)}
-          data-testid="camera-qualidade"
+          value={qualityValue(quality)}
+          data-testid="camera-quality"
           onChange={(event) => {
-            const escolhida = qualidadeDoValor(event.target.value);
-            if (escolhida) void escolherQualidadeDaCamera(escolhida);
+            const selected = qualityFromValue(event.target.value);
+            if (selected) void selectCameraQuality(selected);
           }}
         >
-          {opcoes.map((item) => (
+          {options.map((item) => (
             <option
-              key={valorDaQualidade(item)}
-              value={valorDaQualidade(item)}
+              key={qualityValue(item)}
+              value={qualityValue(item)}
             >
-              {rotuloDaQualidade(item)}
+              {qualityLabel(item)}
             </option>
           ))}
         </select>
       </label>
-      {capacidades ? (
-        <p className="panel-note" data-testid="camera-limites">
+      {capabilities ? (
+        <p className="panel-note" data-testid="camera-limits">
           {t("call.camera.qualityNote", {
-            largura: capacidades.larguraMax,
-            altura: capacidades.alturaMax,
-            fps: capacidades.fpsMax,
+            largura: capabilities.maxWidth,
+            altura: capabilities.maxHeight,
+            fps: capabilities.maxFps,
           })}
         </p>
       ) : null}

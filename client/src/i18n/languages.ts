@@ -1,13 +1,13 @@
-export const IDIOMAS = ["pt", "en", "es"] as const;
+export const LANGUAGES = ["pt", "en", "es"] as const;
 
-export type Language = (typeof IDIOMAS)[number];
+export type Language = (typeof LANGUAGES)[number];
 
-export const IDIOMA_PADRAO: Language = "pt";
+export const DEFAULT_LANGUAGE: Language = "pt";
 
 /**
  * Autonyms: The language name does not change when the interface changes.
  */
-export const NOMES_DOS_IDIOMAS: Record<Language, string> = {
+export const LANGUAGE_NAMES: Record<Language, string> = {
   pt: "Português",
   en: "English",
   es: "Español",
@@ -24,12 +24,12 @@ export const LOCALES: Record<Language, string> = {
 
 /** Accepts `pt`, `pt-BR`, `en_US`, `es-419`; anything else becomes `null`. */
 export function normalizeLanguage(value: unknown): Language | null {
-  const bruto = String(value ?? "")
+  const raw = String(value ?? "")
     .trim()
     .toLowerCase();
-  if (!bruto) return null;
-  const base = bruto.split(/[-_]/)[0] ?? "";
-  return (IDIOMAS as readonly string[]).includes(base)
+  if (!raw) return null;
+  const base = raw.split(/[-_]/)[0] ?? "";
+  return (LANGUAGES as readonly string[]).includes(base)
     ? (base as Language)
     : null;
 }

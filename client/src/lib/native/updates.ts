@@ -1,4 +1,4 @@
-import { appNativoAndroid } from "./background";
+import { isAndroidNativeApp } from "./background";
 
 interface ListenerHandle {
   remove: () => Promise<void>;
@@ -13,6 +13,7 @@ interface AppUpdatePlugin {
   install(options: {
     url: string;
     sha512?: string;
+    sha256?: string;
   }): Promise<{
     ready?: boolean;
     needsPermission?: boolean;
@@ -25,7 +26,7 @@ interface AppUpdatePlugin {
   ): Promise<ListenerHandle>;
 }
 
-export interface InfoDoAppAndroid {
+export interface AndroidAppInfo {
   versionName?: string;
   versionCode?: number;
   canInstall?: boolean;
@@ -38,13 +39,13 @@ const plugin = (): AppUpdatePlugin | undefined =>
     }
   ).Capacitor?.Plugins?.AppUpdate as AppUpdatePlugin | undefined;
 
-export function atualizacaoAndroidDisponivel(): boolean {
-  return appNativoAndroid() && Boolean(plugin());
+export function androidUpdateAvailable(): boolean {
+  return isAndroidNativeApp() && Boolean(plugin());
 }
 
-export async function infoDoAppAndroid(): Promise<InfoDoAppAndroid | null> {
+export async function androidAppInfo(): Promise<AndroidAppInfo | null> {
   const native = plugin();
-  if (!appNativoAndroid() || !native) return null;
+  if (!isAndroidNativeApp() || !native) return null;
   try {
     return await native.info();
   } catch (error) {
@@ -53,29 +54,31 @@ export async function infoDoAppAndroid(): Promise<InfoDoAppAndroid | null> {
   }
 }
 
-export async function instalarAtualizacaoAndroid(
+export async function installAndroidUpdate(
   url: string,
-  sha512: string | undefined,
-  aoProgredir: (percentual: number) => void,
+  hashes: string | { sha512?: string; sha256?: string } | undefined,
+  onProgress: (percent: number) => void,
 ): Promise<{ needsPermission?: boolean; ready?: boolean; error?: string }> {
   const native = plugin();
-  if (!appNativoAndroid() || !native) {
+  if (!isAndroidNativeApp() || !native) {
     throw new Error("AppUpdate plugin is not available");
   }
   const listener = await native.addListener("progress", (data) => {
-    const percentual = Number(data.percentual);
-    if (Number.isFinite(percentual)) aoProgredir(percentual);
+    const percent = Number(data.percentual);
+    if (Number.isFinite(percent)) onProgress(percent);
   });
+  const options =
+    typeof hashes === "string" ? { sha512: hashes } : (hashes ?? {});
   try {
-    return await native.install({ url, sha512 });
+    return await native.install({ url, ...options });
   } finally {
     await listener.remove().catch(() => undefined);
   }
 }
 
-export async function abrirConfiguracoesDeInstalacao(): Promise<void> {
+export async function openInstallSettings(): Promise<void> {
   const native = plugin();
-  if (!appNativoAndroid() || !native) return;
+  if (!isAndroidNativeApp() || !native) return;
   try {
     await native.openInstallSettings();
   } catch (error) {

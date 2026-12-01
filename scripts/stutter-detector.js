@@ -21,8 +21,8 @@ class DetectorDeEstalo extends AudioWorkletProcessor {
     this.port.onmessage = () => {
       this.port.postMessage({
         segundos: this.amostras / sampleRate,
-        estalos: this.estalos,
-        piorErro: this.piorErro,
+        clicks: this.clicks,
+        worstError: this.worstError,
         amplitude: this.amplitude,
       });
       this.zerar();
@@ -30,8 +30,8 @@ class DetectorDeEstalo extends AudioWorkletProcessor {
   }
   zerar() {
     this.amostras = 0;
-    this.estalos = 0;
-    this.piorErro = 0;
+    this.clicks = 0;
+    this.worstError = 0;
   }
   process(entradas) {
     const x = entradas[0]?.[0];
@@ -40,11 +40,11 @@ class DetectorDeEstalo extends AudioWorkletProcessor {
       const v = x[i];
       // Amplitude with slow decay: tracks the tone without following the click.
       this.amplitude = Math.max(Math.abs(v), this.amplitude * 0.99995);
-      const erro = Math.abs(v - this.k * this.a + this.b);
+      const error = Math.abs(v - this.k * this.a + this.b);
       if (this.amplitude > 0.01) {
-        const relativo = erro / this.amplitude;
-        if (relativo > this.piorErro) this.piorErro = relativo;
-        if (relativo > 0.1) this.estalos += 1;
+        const relativo = error / this.amplitude;
+        if (relativo > this.worstError) this.worstError = relativo;
+        if (relativo > 0.1) this.clicks += 1;
       }
       this.b = this.a;
       this.a = v;
@@ -75,8 +75,8 @@ async function instalarDetector(contexto, no, hz = 440) {
         detector.port.onmessage = ({ data }) =>
           resolve({
             segundos: Number(data.segundos.toFixed(2)),
-            estalos: data.estalos,
-            piorErro: Number(data.piorErro.toFixed(3)),
+            clicks: data.clicks,
+            worstError: Number(data.worstError.toFixed(3)),
             amplitude: Number(data.amplitude.toFixed(3)),
           });
         detector.port.postMessage(null);

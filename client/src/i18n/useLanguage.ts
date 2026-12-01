@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { STORAGE } from "@/config";
-import { setLanguage as definirIdiomaDaConta } from "@/lib/identity/client";
+import { setLanguage } from "@/lib/identity/client";
 import { useCall } from "@/stores/call";
-import { IDIOMA_PADRAO, normalizeLanguage, type Language } from "./languages";
+import { DEFAULT_LANGUAGE, normalizeLanguage, type Language } from "./languages";
 
 /**
  * Effective language and switching. The choice is saved on the device and, when there is
@@ -11,18 +11,18 @@ import { IDIOMA_PADRAO, normalizeLanguage, type Language } from "./languages";
  */
 export function useLanguage() {
   const { i18n } = useTranslation();
-  const language = normalizeLanguage(i18n.resolvedLanguage) ?? IDIOMA_PADRAO;
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? DEFAULT_LANGUAGE;
 
-  const mudarIdioma = useCallback(
-    async (newItem: Language) => {
-      await i18n.changeLanguage(newItem);
-      localStorage.setItem(STORAGE.idioma, newItem);
+  const changeLanguage = useCallback(
+    async (selected: Language) => {
+      await i18n.changeLanguage(selected);
+      localStorage.setItem(STORAGE.language, selected);
       // Guest does not have an account: the choice remains only on this device.
-      const { modo, perfil } = useCall.getState();
-      if (modo === "servidor" && perfil?.id) definirIdiomaDaConta(newItem);
+      const { mode: modo, profile: perfil } = useCall.getState();
+      if (modo === "server" && perfil?.id) setLanguage(selected);
     },
     [i18n],
   );
 
-  return { idioma: language, mudarIdioma };
+  return { language, changeLanguage };
 }

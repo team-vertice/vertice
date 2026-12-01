@@ -4,92 +4,102 @@ import "./CreateRoomModal.css";
 import { Modal } from "@/components/Modal";
 import { createRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
+import { isMobileDevice } from "@/lib/device";
 
 interface Props {
-  aberto: boolean;
-  aoFechar: () => void;
+  open: boolean;
+  onClose: () => void;
 }
 
-const MINIMO_DA_SENHA = 4;
-const MAXIMO_DO_NOME = 40;
+const MIN_PASSWORD_LENGTH = 4;
+const MAX_NAME_LENGTH = 40;
 
-export function CriarSalaModal({ aberto, aoFechar }: Props) {
+export function CreateRoomModal({ open, onClose }: Props) {
   const { t } = useTranslation();
-  const [name, setNome] = useState("");
-  const [tipo, setTipo] = useState<"voz" | "texto">("voz");
-  const [codigo, setCodigo] = useState("");
-  const [comSenha, setComSenha] = useState(false);
-  const [password, setSenha] = useState("");
-  const [temporaria, setTemporaria] = useState(false);
+  const [name, setName] = useState("");
+  const [type, setType] = useState<"voz" | "texto">("voz");
+  const [code, setCode] = useState("");
+  const [withPassword, setWithPassword] = useState(false);
+  const [password, setPassword] = useState("");
+  const [temporary, setTemporary] = useState(false);
+  const [vpnActive, setVpnActive] = useState(false);
+  const [vpnCapacity, setVpnCapacity] = useState(8);
   // Guest has no account to manage the room later: the server creates it
   // temporarily anyway, so the box is already locked. A local account can
   // choose, just like an account on the published server.
-  const modo = useCall((state) => state.modo);
-  const account = useCall((state) => state.conta);
-  const sempreTemporaria = !account;
+  const mode = useCall((state) => state.mode);
+  const vpnAvailable = useCall((state) => state.vpnAvailable);
+  const account = useCall((state) => state.account);
+  const alwaysTemporary = !account;
   // Text room is a channel and does not disappear when emptied: it stays until it is deleted. As
   // guest cannot delete, creating text room requires account (in local mode
   // it only lives as long as the server is up).
-  const podeTexto = modo === "local" || account;
-  const efetivaTemporaria =
-    tipo === "texto" ? false : temporaria || sempreTemporaria;
+  const canUseText = mode === "local" || account;
+  const effectiveTemporary =
+    type === "texto" ? false : temporary || alwaysTemporary;
 
-  const curta = comSenha && password.length > 0 && password.length < MINIMO_DA_SENHA;
+  const tooShort = withPassword && password.length > 0 && password.length < MIN_PASSWORD_LENGTH;
 
   const create = (event: FormEvent) => {
     event.preventDefault();
-    if (comSenha && password.length < MINIMO_DA_SENHA) return;
+    if (withPassword && password.length < MIN_PASSWORD_LENGTH) return;
     createRoom({
-      nome: name.trim() || undefined,
-      tipo,
-      codigo: codigo.trim() || undefined,
-      senha: comSenha ? password : undefined,
-      temporaria: efetivaTemporaria,
+      name: name.trim() || undefined,
+      type: type,
+      code: code.trim() || undefined,
+      password: withPassword ? password : undefined,
+      temporary: effectiveTemporary,
+      vpn:
+        type === "voz" && vpnActive
+          ? { active: true, capacity: vpnCapacity }
+          : undefined,
     });
-    setNome("");
-    setTipo("voz");
-    setCodigo("");
-    setSenha("");
-    setComSenha(false);
-    setTemporaria(false);
-    aoFechar();
+    setName("");
+    setType("voz");
+    setCode("");
+    setPassword("");
+    setWithPassword(false);
+    setTemporary(false);
+    setVpnActive(false);
+    setVpnCapacity(8);
+    onClose();
   };
 
   return (
     <Modal
-      titulo={t("rooms.create.title")}
+      title={t("rooms.create.title")}
       eyebrow={t("rooms.create.eyebrow")}
-      descricao={t("rooms.create.description")}
-      aberto={aberto}
-      aoFechar={aoFechar}
-      testId="modal-criar-sala"
+      description={t("rooms.create.description")}
+      open={open}
+      onClose={onClose}
+      testId="modal-create-room"
     >
       <form onSubmit={create}>
-        <label htmlFor="nomeDaSala">{t("rooms.create.name")}</label>
+        <label htmlFor="roomName">{t("rooms.create.name")}</label>
         <input
-          id="nomeDaSala"
-          maxLength={MAXIMO_DO_NOME}
+          id="roomName"
+          maxLength={MAX_NAME_LENGTH}
           autoFocus
           autoComplete="off"
           placeholder={t("rooms.create.namePlaceholder")}
           value={name}
-          data-testid="nome-da-nova-sala"
-          onChange={(event) => setNome(event.target.value)}
+          data-testid="new-room-name"
+          onChange={(event) => setName(event.target.value)}
         />
 
-        <span className="criar-sala__rotulo">{t("rooms.create.type")}</span>
+        <span className="create-room__label">{t("rooms.create.type")}</span>
         <div
-          className="tipo-de-sala"
+          className="room-type"
           role="radiogroup"
           aria-label={t("rooms.create.typeAria")}
         >
           <button
             type="button"
             role="radio"
-            aria-checked={tipo === "voz"}
-            className={tipo === "voz" ? "is-ativo" : ""}
-            data-testid="sala-tipo-voz"
-            onClick={() => setTipo("voz")}
+            aria-checked={type === "voz"}
+            className={type === "voz" ? "is-active" : ""}
+            data-testid="room-type-voice"
+            onClick={() => setType("voz")}
           >
             <span aria-hidden="true">🎙</span>
             <b>{t("rooms.create.voice")}</b>
@@ -98,57 +108,101 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
           <button
             type="button"
             role="radio"
-            aria-checked={tipo === "texto"}
-            className={tipo === "texto" ? "is-ativo" : ""}
-            disabled={!podeTexto}
+            aria-checked={type === "texto"}
+            className={type === "texto" ? "is-active" : ""}
+            disabled={!canUseText}
             title={
-              podeTexto ? undefined : t("rooms.create.textRequiresAccount")
+              canUseText ? undefined : t("rooms.create.textRequiresAccount")
             }
-            data-testid="sala-tipo-texto"
-            onClick={() => podeTexto && setTipo("texto")}
+            data-testid="room-type-text"
+            onClick={() => canUseText && setType("texto")}
           >
             <span aria-hidden="true">💬</span>
             <b>{t("rooms.create.text")}</b>
             <small>
-              {podeTexto
+              {canUseText
                 ? t("rooms.create.textDetail")
                 : t("rooms.create.textNeedsAccount")}
             </small>
           </button>
         </div>
 
-        <label htmlFor="codigoDaSala">{t("rooms.create.code")}</label>
+        {type === "voz" &&
+          vpnAvailable &&
+          Boolean(window.vertice?.vpn) &&
+          !isMobileDevice() && (
+          <>
+            <label className="panel-check">
+              <input
+                type="checkbox"
+                checked={vpnActive}
+                data-testid="room-vpn"
+                onChange={(event) => setVpnActive(event.target.checked)}
+              />
+              <span>
+                {t("rooms.create.vpn")}
+                <small>{t("rooms.create.vpnHint")}</small>
+              </span>
+            </label>
+
+            {vpnActive && (
+              <>
+                <label htmlFor="limiteDaVpn">
+                  {t("rooms.create.vpnCapacity")}
+                </label>
+                <select
+                  id="limiteDaVpn"
+                  className="modal-select"
+                  data-testid="vpn-limit"
+                  value={vpnCapacity}
+                  onChange={(event) =>
+                    setVpnCapacity(Number(event.target.value))
+                  }
+                >
+                  {[2, 3, 4, 5, 6, 7, 8].map((numero) => (
+                    <option key={numero} value={numero}>
+                      {numero}
+                    </option>
+                  ))}
+                </select>
+                <p className="modal-hint">{t("rooms.create.vpnLimitHint")}</p>
+              </>
+            )}
+          </>
+        )}
+
+        <label htmlFor="roomCode">{t("rooms.create.code")}</label>
         <input
-          id="codigoDaSala"
+          id="roomCode"
           maxLength={8}
           autoComplete="off"
           placeholder={t("rooms.create.codePlaceholder")}
-          value={codigo}
-          data-testid="codigo-da-nova-sala"
-          onChange={(event) => setCodigo(event.target.value)}
+          value={code}
+          data-testid="new-room-code"
+          onChange={(event) => setCode(event.target.value)}
         />
         <p className="modal-hint">{t("rooms.create.codeHint")}</p>
 
         <label
           className={`panel-check${
-            tipo === "texto" || sempreTemporaria ? " is-travada" : ""
+            type === "texto" || alwaysTemporary ? " is-locked" : ""
           }`}
         >
           <input
             type="checkbox"
-            checked={efetivaTemporaria}
-            disabled={tipo === "texto" || sempreTemporaria}
-            data-testid="sala-temporaria"
-            onChange={(event) => setTemporaria(event.target.checked)}
+            checked={effectiveTemporary}
+            disabled={type === "texto" || alwaysTemporary}
+            data-testid="temporary-room"
+            onChange={(event) => setTemporary(event.target.checked)}
           />
           <span>
             {t("rooms.create.temporary")}
             <small>
-              {tipo === "texto"
-                ? modo === "local"
+              {type === "texto"
+                ? mode === "local"
                   ? t("rooms.create.temporaryTextLocal")
                   : t("rooms.create.temporaryText")
-                : sempreTemporaria
+                : alwaysTemporary
                   ? t("rooms.create.temporaryNoAccount")
                   : t("rooms.create.temporaryDefault")}
             </small>
@@ -158,9 +212,9 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
         <label className="panel-check">
           <input
             type="checkbox"
-            checked={comSenha}
-            data-testid="sala-com-senha"
-            onChange={(event) => setComSenha(event.target.checked)}
+            checked={withPassword}
+            data-testid="room-with-password"
+            onChange={(event) => setWithPassword(event.target.checked)}
           />
           <span>
             {t("rooms.create.requirePassword")}
@@ -168,40 +222,40 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
           </span>
         </label>
 
-        {comSenha && (
+        {withPassword && (
           <>
-            <label htmlFor="senhaDaSala">{t("rooms.create.password")}</label>
+            <label htmlFor="roomPassword">{t("rooms.create.password")}</label>
             <input
-              id="senhaDaSala"
+              id="roomPassword"
               type="password"
               autoComplete="new-password"
-              minLength={MINIMO_DA_SENHA}
+              minLength={MIN_PASSWORD_LENGTH}
               placeholder={t("rooms.create.passwordPlaceholder", {
-                min: MINIMO_DA_SENHA,
+                min: MIN_PASSWORD_LENGTH,
               })}
               value={password}
-              data-testid="senha-da-nova-sala"
-              onChange={(event) => setSenha(event.target.value)}
+              data-testid="new-room-password"
+              onChange={(event) => setPassword(event.target.value)}
             />
           </>
         )}
 
         <div className="auth-actions">
-          <button type="button" className="secondary-button" onClick={aoFechar}>
+          <button type="button" className="secondary-button" onClick={onClose}>
             {t("common.cancel")}
           </button>
           <button
             type="submit"
             className="primary-button"
-            disabled={comSenha && password.length < MINIMO_DA_SENHA}
-            data-testid="confirmar-nova-sala"
+            disabled={withPassword && password.length < MIN_PASSWORD_LENGTH}
+            data-testid="confirm-new-room"
           >
             {t("rooms.create.create")}
           </button>
         </div>
-        {curta && (
-          <p className="modal-hint" role="alert" data-testid="senha-curta">
-            {t("rooms.create.passwordShort", { min: MINIMO_DA_SENHA })}
+        {tooShort && (
+          <p className="modal-hint" role="alert" data-testid="short-password">
+            {t("rooms.create.passwordShort", { min: MIN_PASSWORD_LENGTH })}
           </p>
         )}
       </form>

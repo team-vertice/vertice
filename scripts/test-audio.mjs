@@ -50,7 +50,7 @@ const app = spawn(
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
     // Own userData: without this, the test would inherit the server configured on the machine.
-    "--user-data-dir=/tmp/vertice-teste-audio",
+    "--user-data-dir=/tmp/vertice-test-audio",
   ],
   {
     cwd: projectRoot,
@@ -80,15 +80,15 @@ app.on("exit", () => {
   clearTimeout(timer);
   player.kill("SIGKILL");
   spawn("pkill", ["-f", "paplay"], { stdio: "ignore" });
-  const line = output.split("\n").find((item) => item.includes("RESULTADO "));
-  const result = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
+  const line = output.split("\n").find((item) => item.includes("RESULT "));
+  const result = line ? JSON.parse(line.split("RESULT ")[1]) : null;
   if (!result) {
     console.error("\nFailed: no result from the app.");
     process.exit(1);
   }
   console.log("\n" + JSON.stringify(result, null, 2));
   const ok =
-    result.compartilhando && result.temAudioDoSistema && result.ouviuOSistema;
+    result.sharing && result.hasSystemAudio && result.heardSystemAudio;
   console.log(
     ok
       ? "\nOK: system audio reached the app with signal."

@@ -1,13 +1,13 @@
 /**
  * SVG coming from a bot is code: before drawing, it goes through an allowlist
  * of tags and attributes. The browser parser (`DOMParser`) assembles the tree,
- * we throw away everything that is not on the list and serialize it again — what comes out
- * from here is the only SVG that reaches DOM.
+ * we throw away everything that is not on the list and serialize it again — what
+ * comes out of here is the only SVG that reaches the DOM.
  *
- * Server defense (`limparBotoes`) is the first layer; this is the one that counts,
- * because this is where the markup becomes DOM.
+ * The server defense (`limparBotoes`) is the first layer; this is the one that
+ * counts, because this is where the markup becomes DOM.
  */
-const TAGS_PERMITIDAS = new Set([
+const ALLOWED_TAGS = new Set([
   "svg",
   "g",
   "path",
@@ -26,7 +26,7 @@ const TAGS_PERMITIDAS = new Set([
   "desc",
 ]);
 
-const ATRIBUTOS_ALLOWEDS = new Set([
+const ALLOWED_ATTRIBUTES = new Set([
   "d",
   "fill",
   "stroke",
@@ -65,7 +65,7 @@ const ATRIBUTOS_ALLOWEDS = new Set([
 /**
  * `href` only applies to the document itself (`#id`), never outside.
  */
-const hrefLocal = (value: string): boolean => value.trim().startsWith("#");
+const isLocalHref = (value: string): boolean => value.trim().startsWith("#");
 
 /**
  * Returns the safe SVG, or `""` when there is nothing drawable left.
@@ -73,67 +73,67 @@ const hrefLocal = (value: string): boolean => value.trim().startsWith("#");
  * @param markup String with the `<svg …>` announced by the bot.
  * @returns Markup with only tags/attributes from the allowlist.
  */
-export function svgSeguro(markup: unknown): string {
-  const bruto = String(markup ?? "").trim();
-  if (!bruto.startsWith("<svg") || bruto.length > 2048) return "";
+export function sanitizeSvg(markup: unknown): string {
+  const raw = String(markup ?? "").trim();
+  if (!raw.startsWith("<svg") || raw.length > 2048) return "";
   // Outside the browser (SSR, test without DOM) there is no parser: nothing is drawn.
   if (typeof DOMParser === "undefined") return "";
 
   let doc: Document;
   try {
-    doc = new DOMParser().parseFromString(bruto, "image/svg+xml");
+    doc = new DOMParser().parseFromString(raw, "image/svg+xml");
   } catch {
     return "";
   }
-  const raiz = doc.documentElement;
-  if (!raiz || raiz.nodeName.toLowerCase() !== "svg") return "";
+  const root = doc.documentElement;
+  if (!root || root.nodeName.toLowerCase() !== "svg") return "";
   if (doc.querySelector("parsererror")) return "";
 
-  limparArvore(raiz);
-  const output = serializar(raiz);
-  return output.startsWith("<svg") && raiz.children.length ? output : "";
+  cleanTree(root);
+  const output = serialize(root);
+  return output.startsWith("<svg") && root.children.length ? output : "";
 }
 
-const escapar = (value: string): string =>
+const escape = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
  * Serializes only what passed in the allowlist (without depending on `outerHTML`).
  */
-function serializar(no: Element): string {
-  const name = no.nodeName.toLowerCase();
-  const atributos = [...no.attributes]
-    .filter((atributo) => !suspeito(atributo))
-    .map((atributo) => ` ${atributo.name}="${escapar(atributo.value)}"`)
+function serialize(node: Element): string {
+  const name = node.nodeName.toLowerCase();
+  const attributes = [...node.attributes]
+    .filter((attribute) => !isSuspicious(attribute))
+    .map((attribute) => ` ${attribute.name}="${escape(attribute.value)}"`)
     .join("");
-  const filhos = [...no.children]
-    .filter((filho) => TAGS_PERMITIDAS.has(filho.nodeName.toLowerCase()))
-    .map(serializar)
+  const children = [...node.children]
+    .filter((child) => ALLOWED_TAGS.has(child.nodeName.toLowerCase()))
+    .map(serialize)
     .join("");
-  return `<${name}${atributos}>${filhos}</${name}>`;
+  return `<${name}${attributes}>${children}</${name}>`;
 }
 
 /**
- * Attribute that cannot go to DOM (event, outside the list, external href).
+ * Attribute that cannot go to the DOM (event, outside the list, external href).
  */
-function suspeito(atributo: Attr): boolean {
-  const name = atributo.name.toLowerCase();
+function isSuspicious(attribute: Attr): boolean {
+  const name = attribute.name.toLowerCase();
   if (name.startsWith("on")) return true;
-  if (name === "href" || name === "xlink:href") return !hrefLocal(atributo.value);
-  return !ATRIBUTOS_ALLOWEDS.has(name);
+  if (name === "href" || name === "xlink:href") return !isLocalHref(attribute.value);
+  return !ALLOWED_ATTRIBUTES.has(name);
 }
 
 /**
- * Remove tags outside the list (with the content) and suspicious attributes.
+ * Removes tags outside the list (with their content) and suspicious attributes.
  */
-function limparArvore(no: Element): void {
-  for (const filho of [...no.children]) {
-    if (!TAGS_PERMITIDAS.has(filho.nodeName.toLowerCase())) {
-      filho.remove();
+function cleanTree(node: Element): void {
+  for (const child of [...node.children]) {
+    if (!ALLOWED_TAGS.has(child.nodeName.toLowerCase())) {
+      child.remove();
       continue;
     }
-    limparArvore(filho);
+    cleanTree(child);
   }
-  for (const atributo of [...no.attributes])
-    if (suspeito(atributo)) no.removeAttribute(atributo.name);
+  for (const attribute of [...node.attributes])
+    if (isSuspicious(attribute)) node.removeAttribute(attribute.name);
 }

@@ -4,5 +4,5 @@
  */
 
 .participant.is-failed {
-  border-color: rgba(239, 128, 107, 0.45);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
 }

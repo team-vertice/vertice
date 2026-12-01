@@ -2,53 +2,53 @@ import "./PeopleList.css";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { UserAvatar } from "@/components/UserAvatar";
-import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
+import { RoleBadge } from "@/features/roles/RoleBadge";
 import { requestPeople } from "@/lib/rooms/people";
-import { quantasOnline, usePeople } from "@/stores/people";
-import type { ChannelPerson } from "@/types/signaling-internal";
+import { countOnline, usePeople } from "@/stores/people";
+import type { ChannelPerson } from "@/types/signaling";
 
-function Person({
+function PersonRow({
   code,
-  pessoa: person,
+  person,
 }: {
   code?: string | null;
-  pessoa: ChannelPerson;
+  person: ChannelPerson;
 }) {
   const { t } = useTranslation();
   // Invisible is connected, but appears with the offline people.
-  const online = person.online && person.status !== "invisivel";
+  const online = person.online && person.status !== "invisible";
   // Invisible is shown exactly as offline in the list.
   const status =
-    person.status === "invisivel"
+    person.status === "invisible"
       ? "offline"
-      : (person.status ?? (person.online ? "disponivel" : "offline"));
+      : (person.status ?? (person.online ? "online" : "offline"));
   const state = t(`presence.${status}`);
-  // The nickname is the name that appears in the chat (and what is typed after the `@`). THE
+  // The nickname is the name that appears in the chat (and what is typed after the `@`). The
   // login is on the side, small, when it is different.
-  const name = person.exibicao ?? person.usuario;
+  const name = person.displayName ?? person.userName;
   return (
     <li
       className="people-row"
       data-online={online}
       data-status={person.status ?? undefined}
-      data-testid={`pessoa-${code ?? "servidor"}-${person.usuario}`}
-      data-moderacao=""
-      data-alvo-conta={person.contaId ?? ""}
-      data-alvo-nome={person.exibicao ?? person.usuario}
-      data-alvo-tag={person.usuario}
-      data-alvo-online={online ? "1" : "0"}
-      data-alvo-bot={person.bot ? "1" : undefined}
-      data-alvo-servidor-mudo={person.serverMuted ? "1" : "0"}
-      data-alvo-servidor-surdo={person.serverDeafened ? "1" : "0"}
-      data-perfil-usuario={person.usuario}
-      data-perfil-nome={name}
-      data-perfil-conta={person.contaId ?? ""}
-      data-perfil-avatar={person.avatar ?? ""}
-      data-perfil-avatar-mime={person.avatarMime ?? ""}
-      data-perfil-dono={person.dono ? "1" : "0"}
-      data-perfil-bot={person.bot ? "1" : undefined}
-      data-perfil-cargo={JSON.stringify(person.cargo ?? null)}
-      data-perfil-cargos={JSON.stringify(person.cargos ?? [])}
+      data-testid={`person-${code ?? "server"}-${person.userName}`}
+      data-moderation=""
+      data-target-account-id={person.accountId ?? ""}
+      data-target-name={person.displayName ?? person.userName}
+      data-target-tag={person.userName}
+      data-target-online={online ? "1" : "0"}
+      data-target-bot={person.bot ? "1" : undefined}
+      data-target-server-muted={person.serverMuted ? "1" : "0"}
+      data-target-server-deafened={person.serverDeafened ? "1" : "0"}
+      data-profile-user-name={person.userName}
+      data-profile-name={name}
+      data-profile-account-id={person.accountId ?? ""}
+      data-profile-avatar={person.avatar ?? ""}
+      data-profile-avatar-mime={person.avatarMime ?? ""}
+      data-profile-owner={person.owner ? "1" : "0"}
+      data-profile-bot={person.bot ? "1" : undefined}
+      data-profile-role={JSON.stringify(person.role ?? null)}
+      data-profile-roles={JSON.stringify(person.roles ?? [])}
     >
       <UserAvatar
         name={name}
@@ -58,22 +58,22 @@ function Person({
       />
       <span className="people-name">
         {name}
-        {person.exibicao && person.exibicao !== person.usuario && (
-          <small className="people-login">@{person.usuario}</small>
+        {person.displayName && person.displayName !== person.userName && (
+          <small className="people-login">@{person.userName}</small>
         )}
-        {person.visitante && <small> {t("chat.people.guest")}</small>}
+        {person.guest && <small> {t("chat.people.guest")}</small>}
         {person.bot && (
           <small className="people-bot" title={t("chat.people.bot")}>
             BOT
           </small>
         )}
-        <EtiquetaDeCargo
-          cargo={
-            person.dono
-              ? { nome: t("auth.account.owner"), cor: "#f0c674" }
-              : (person.cargo ?? null)
+        <RoleBadge
+          role={
+            person.owner
+              ? { name: t("auth.account.owner"), color: "#f0c674" }
+              : (person.role ?? null)
           }
-          pequena
+          small
         />
       </span>
       <span className="people-state" data-status={status}>
@@ -84,27 +84,27 @@ function Person({
   );
 }
 
-function Grupo({
+function PeopleGroup({
   code,
-  titulo,
-  pessoas: people,
+  title,
+  people,
 }: {
   code?: string | null;
-  titulo: string;
-  pessoas: ChannelPerson[];
+  title: string;
+  people: ChannelPerson[];
 }) {
   if (!people.length) return null;
   return (
-    <section className="people-group" aria-label={titulo}>
+    <section className="people-group" aria-label={title}>
       <h4 className="people-title">
-        {titulo} · {people.length}
+        {title} · {people.length}
       </h4>
       <ul className="people-list">
         {people.map((person) => (
-          <Person
-            key={`${person.visitante ? "v" : "c"}:${person.usuario}`}
+          <PersonRow
+            key={`${person.guest ? "v" : "c"}:${person.userName}`}
             code={code}
-            pessoa={person}
+            person={person}
           />
         ))}
       </ul>
@@ -113,27 +113,40 @@ function Grupo({
 }
 
 /**
- * Who sees the channel: the entire list, with those online at the top. Ask for
- * list when opening; After that, the server notifies you of the changes (entered, left,
+ * Who sees the channel: the entire list, with those online at the top. Ask for the
+ * list when opening; after that, the server notifies you of the changes (entered, left,
  * went offline), so the list updates itself.
  */
-export function ListaDePessoas({ code }: { code?: string | null }) {
+export function PeopleList({
+  code,
+  filter,
+}: {
+  code?: string | null;
+  /** "users" hides bots; "bots" shows only them; "all"/absent shows everyone. */
+  filter?: "all" | "users" | "bots";
+}) {
   const { t } = useTranslation();
   const key = code ?? "";
-  const people = usePeople((state) => state.listas[key]);
-  const carregando = usePeople((state) => state.carregando[key]);
-  const error = usePeople((state) => state.erro[key]);
+  const people = usePeople((state) => state.lists[key]);
+  const loading = usePeople((state) => state.loading[key]);
+  const error = usePeople((state) => state.error[key]);
 
   useEffect(() => requestPeople(code ?? null, { force: true }), [code]);
 
-  const list = people ?? [];
+  const list = (people ?? []).filter((person) =>
+    filter === "bots"
+      ? Boolean(person.bot)
+      : filter === "users"
+        ? !person.bot
+        : true,
+  );
   const isOnline = (person: ChannelPerson) =>
-    person.online && person.status !== "invisivel";
+    person.online && person.status !== "invisible";
   const online = list.filter(isOnline);
   const offline = list.filter((person) => !isOnline(person));
 
   return (
-    <div className="people" data-testid={`pessoas-${code}`}>
+    <div className="people" data-testid={`people-${code}`}>
       {error && (
         <p className="chat-notice" role="status">
           {error}
@@ -141,20 +154,22 @@ export function ListaDePessoas({ code }: { code?: string | null }) {
       )}
       {!list.length && (
         <p className="people-empty" role="status">
-          {carregando
+          {loading
             ? t(code ? "chat.people.loading" : "chat.people.serverLoading")
-            : t(code ? "chat.people.empty" : "chat.people.serverEmpty")}
+            : filter === "bots"
+              ? t("chat.people.botsEmpty")
+              : t(code ? "chat.people.empty" : "chat.people.serverEmpty")}
         </p>
       )}
-      <Grupo
+      <PeopleGroup
         code={code}
-        titulo={t("chat.people.groupOnline")}
-        pessoas={online}
+        title={t("chat.people.groupOnline")}
+        people={online}
       />
-      <Grupo
+      <PeopleGroup
         code={code}
-        titulo={t("chat.people.groupOffline")}
-        pessoas={offline}
+        title={t("chat.people.groupOffline")}
+        people={offline}
       />
     </div>
   );
@@ -164,6 +179,6 @@ export function ListaDePessoas({ code }: { code?: string | null }) {
  * Counting to the balloon: who is online now.
  */
 export function useOnlineInChannel(code?: string | null): number {
-  const people = usePeople((state) => state.listas[code ?? ""]);
-  return quantasOnline(people);
+  const people = usePeople((state) => state.lists[code ?? ""]);
+  return countOnline(people);
 }

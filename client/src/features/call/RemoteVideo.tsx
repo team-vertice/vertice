@@ -1,29 +1,29 @@
 import "./RemoteVideo.css";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { fluxoDaTransmissaoDe } from "@/lib/runtime";
+import { streamOf } from "@/lib/runtime";
 
 interface Props {
   peerId: string;
-  nome: string;
-  aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
+  name: string;
+  onOpenVolume: (peerId: string, name: string, anchor: DOMRect) => void;
 }
 
 /**
  * The <video> is mounted once per participant and only changes stream when it
  *  changes — recreating the element with each render was what made the image flicker.
  */
-export function VideoRemoto({ peerId, nome: name, aoAbrirVolume }: Props) {
+export function RemoteVideo({ peerId, name, onOpenVolume }: Props) {
   const { t } = useTranslation();
-  const cartao = useRef<HTMLElement>(null);
+  const card = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const element = video.current;
-    const fluxo = fluxoDaTransmissaoDe(peerId) ?? null;
-    if (!element || element.srcObject === fluxo) return;
-    element.srcObject = fluxo;
-    // play() does not always return promise; encapsulate prevents it from bursting when it
+    const stream = streamOf(peerId) ?? null;
+    if (!element || element.srcObject === stream) return;
+    element.srcObject = stream;
+    // play() does not always return a promise; wrapping it prevents a burst when it
     // doesn't come.
     void Promise.resolve(element.play()).catch(() => {
       /*
@@ -33,10 +33,10 @@ export function VideoRemoto({ peerId, nome: name, aoAbrirVolume }: Props) {
   });
 
   // Real full screen, the system screen: this is what the user expects from a video.
-  const alternarTelaCheia = async () => {
+  const toggleFullscreen = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await cartao.current?.requestFullscreen();
+      else await card.current?.requestFullscreen();
     } catch (failure) {
       console.warn("Fullscreen refused:", failure);
     }
@@ -44,15 +44,15 @@ export function VideoRemoto({ peerId, nome: name, aoAbrirVolume }: Props) {
 
   return (
     <article
-      ref={cartao}
+      ref={card}
       className="remote-media-card"
       data-media-peer={peerId}
-      data-testid={`transmissao-${peerId}`}
+      data-testid={`stream-${peerId}`}
     >
       {/*
  * No sound, always. Remote streaming brings the audio tracks along with the
  *           image: letting <video> play them would make the audio output twice, once
- *           here and another through the reproduction graph — and the one here would escape the volume
+ *           here and another through the playback graph — and the one here would escape the volume
  *           per person, general volume and deafness, which only act on the graph.
  */}
       <video
@@ -60,7 +60,7 @@ export function VideoRemoto({ peerId, nome: name, aoAbrirVolume }: Props) {
         autoPlay
         playsInline
         muted
-        onDoubleClick={() => void alternarTelaCheia()}
+        onDoubleClick={() => void toggleFullscreen()}
       />
       <div className="media-bar">
         <span className="media-name">
@@ -75,7 +75,7 @@ export function VideoRemoto({ peerId, nome: name, aoAbrirVolume }: Props) {
             data-testid={`volume-${peerId}`}
             onClick={(event) => {
               event.stopPropagation();
-              aoAbrirVolume(peerId, name, event.currentTarget.getBoundingClientRect());
+              onOpenVolume(peerId, name, event.currentTarget.getBoundingClientRect());
             }}
           >
             ◍
@@ -85,8 +85,8 @@ export function VideoRemoto({ peerId, nome: name, aoAbrirVolume }: Props) {
             className="media-button"
             title={t("call.video.fullscreen")}
             aria-label={t("call.video.fullscreen")}
-            data-testid={`tela-cheia-${peerId}`}
-            onClick={() => void alternarTelaCheia()}
+            data-testid={`fullscreen-${peerId}`}
+            onClick={() => void toggleFullscreen()}
           >
             ⛶
           </button>

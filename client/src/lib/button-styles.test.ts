@@ -1,32 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { estilosSeguros } from "./button-styles";
+import { safeStyles } from "./button-styles";
 
-describe("estilosSeguros", () => {
+describe("safeStyles", () => {
   it("reads the CSS string that the bot sends", () => {
-    expect(estilosSeguros("background:#1f2937;color:#c7f277;border-radius:999px")).toEqual({
+    expect(safeStyles("background:#1f2937;color:#c7f277;border-radius:999px")).toEqual({
       background: "#1f2937",
       color: "#c7f277",
       borderRadius: "999px",
     });
   });
 
-  it("accepts objects and discards what doesn't make sense in a button", () => {
-    expect(estilosSeguros({ color: "#fff", position: "fixed", zIndex: "9" })).toEqual({
+  it("accepts objects and discards what does not make sense in a button", () => {
+    expect(safeStyles({ color: "#fff", position: "fixed", zIndex: "9" })).toEqual({
       color: "#fff",
     });
   });
 
-  it("barra url(), expression e javascript:", () => {
-    expect(estilosSeguros("background-image:url(x);color:#fff")).toEqual({ color: "#fff" });
-    expect(estilosSeguros("color:expression(alert(1))")).toBeUndefined();
-    expect(estilosSeguros({ background: "javascript:alert(1)" })).toBeUndefined();
-    expect(estilosSeguros({ color: "<script>" })).toBeUndefined();
+  it("blocks url(), expression and javascript:", () => {
+    expect(safeStyles("background-image:url(x);color:#fff")).toEqual({ color: "#fff" });
+    expect(safeStyles("color:expression(alert(1))")).toBeUndefined();
+    expect(safeStyles({ background: "javascript:alert(1)" })).toBeUndefined();
+    expect(safeStyles({ color: "<script>" })).toBeUndefined();
   });
 
-  it("lixo devolve undefined", () => {
-    expect(estilosSeguros(null)).toBeUndefined();
-    expect(estilosSeguros("")).toBeUndefined();
-    expect(estilosSeguros(["color:#fff"])).toBeUndefined();
-    expect(estilosSeguros("sem dois pontos")).toBeUndefined();
+  it("garbage returns undefined", () => {
+    expect(safeStyles(null)).toBeUndefined();
+    expect(safeStyles("")).toBeUndefined();
+    expect(safeStyles(["color:#fff"])).toBeUndefined();
+    expect(safeStyles("without a colon")).toBeUndefined();
   });
 });

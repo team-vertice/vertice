@@ -50,7 +50,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
 
 const send = (message) => humano.send(JSON.stringify(message));
 const clicar = (action, room = "VOZ1", bot = idDoBot) =>
-  send({ type: "bot:acao", bot, sala: room, action });
+  send({ type: "bot:action", bot, room, action });
 
 const doPainel = (path, opcoes = {}) =>
   fetch(`http://127.0.0.1:${server.painel.port}${path}`, {
@@ -72,7 +72,7 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  send({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocol: 2, version: "2.10.1" });
   await esperar(doHumano, (m) => m.type === "session");
   send({ type: "register", username: "maicon", password: "senha-boa-123" });
   await esperar(doHumano, (m) => m.type === "authenticated");
@@ -101,17 +101,17 @@ before(async () => {
         headers: { Authorization: `Bot ${criado.token}` },
       })
     ).json()
-  ).sessao;
+  ).session;
   gateway = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
   gateway.send(
-    JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"], botoes: BOTOES } }),
+    JSON.stringify({ op: 2, d: { session: session, intents: ["MESSAGES"], botoes: BOTOES } }),
   );
   const pronto = await esperar(doBot, (m) => m.t === "ready");
-  assert.equal(pronto.d.botoes.length, 2, "an item without icon or text is discarded");
+  assert.equal(pronto.d.buttons.length, 2, "an item without icon or text is discarded");
 
-  // O dono entra na VOZ1 para ver o card do bot.
+  // The owner joins VOZ1 to see the bot card.
   send({ type: "join-room", code: "VOZ1" });
   await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ1");
   gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "VOZ1" } }));
@@ -132,13 +132,13 @@ describe("buttons on the bot card", () => {
       (m) => m.type === "peer-joined" && m.peer?.id === `bot:${idDoBot}`,
     );
     assert.equal(joined.peer.bot, true);
-    assert.equal(joined.peer.botoes[0].action, "tocar");
-    assert.ok(joined.peer.botoes[1].texto, "the second item is the text one");
-    const play = joined.peer.botoes.find((b) => b.action === "tocar");
+    assert.equal(joined.peer.buttons[0].action, "tocar");
+    assert.ok(joined.peer.buttons[1].texto, "the second item is the text one");
+    const play = joined.peer.buttons.find((b) => b.action === "tocar");
     assert.equal(play.actionText, "Tocar");
     assert.match(play.Icone, /^<svg/);
     assert.deepEqual(play.styles, { background: "#1f2937", color: "#c7f277" });
-    const text = joined.peer.botoes.find((b) => b.texto);
+    const text = joined.peer.buttons.find((b) => b.texto);
     assert.equal(text.texto, "exemplo de texto interativo [abrir] e mais [fechar]");
     assert.deepEqual(Object.keys(text.actions), ["abrir", "fechar"]);
     assert.equal(text.actions.abrir.action, "pedir");
@@ -146,7 +146,7 @@ describe("buttons on the bot card", () => {
     assert.equal(text.actions.fechar.actionText, "Encerrar");
   });
 
-  it("o clique chega ao bot como interaction.created", async () => {
+  it("the click arrives at the bot as interaction.created", async () => {
     clicar("tocar");
     const event = await esperar(
       doBot,
@@ -154,16 +154,16 @@ describe("buttons on the bot card", () => {
       5000,
       "a interação no bot",
     );
-    assert.equal(event.d.sala, "VOZ1");
-    assert.equal(event.d.autor, "maicon");
+    assert.equal(event.d.room, "VOZ1");
+    assert.equal(event.d.author, "maicon");
     assert.equal(event.d.actionText, "Tocar");
-    assert.equal(event.d.texto, null);
-    assert.partialDeepStrictEqual(event.d.autorVoz, { code: "VOZ1", nome: "VOZ1" });
+    assert.equal(event.d.text, null);
+    assert.partialDeepStrictEqual(event.d.authorVoice, { code: "VOZ1", name: "VOZ1" });
     assert.match(event.d.id, /^int_/);
 
     const resultado = await esperar(
       doHumano,
-      (m) => m.type === "bot:acao:resultado" && m.action === "tocar",
+      (m) => m.type === "bot:action:result" && m.action === "tocar",
     );
     assert.equal(resultado.ok, true);
   });
@@ -176,7 +176,7 @@ describe("buttons on the bot card", () => {
     );
     assert.equal(event.d.actionText, "Pedir");
     assert.equal(
-      event.d.texto,
+      event.d.text,
       "exemplo de texto interativo [abrir] e mais [fechar]",
       "o bot recebe o texto do card, para saber de onde veio o clique",
     );
@@ -195,10 +195,10 @@ describe("buttons on the bot card", () => {
     clicar("nao-existe");
     const resultado = await esperar(
       doHumano,
-      (m) => m.type === "bot:acao:resultado" && m.action === "nao-existe",
+      (m) => m.type === "bot:action:result" && m.action === "nao-existe",
     );
     assert.equal(resultado.ok, false);
-    assert.match(resultado.erro, /não tem esse botão/);
+    assert.match(resultado.error, /não tem esse botão/);
     await new Promise((r) => setTimeout(r, 300));
     assert.equal(doBot.filter((m) => m.t === "interaction.created").length, before);
   });
@@ -209,10 +209,10 @@ describe("buttons on the bot card", () => {
     clicar("tocar", "VOZ2");
     const resultado = await esperar(
       doHumano,
-      (m) => m.type === "bot:acao:resultado" && m.sala === "VOZ2",
+      (m) => m.type === "bot:action:result" && m.room === "VOZ2",
     );
     assert.equal(resultado.ok, false);
-    assert.match(resultado.erro, /não está nesta sala/);
+    assert.match(resultado.error, /não está nesta sala/);
 
     // And clicking "in the bot room" while in another is also not valid.
     const antesDoClique = doHumano.length;
@@ -221,12 +221,12 @@ describe("buttons on the bot card", () => {
       doHumano,
       (m) =>
         doHumano.indexOf(m) >= antesDoClique &&
-        m.type === "bot:acao:resultado" &&
-        m.sala === "VOZ1" &&
+        m.type === "bot:action:result" &&
+        m.room === "VOZ1" &&
         m.action === "tocar",
     );
     assert.equal(other.ok, false);
-    assert.match(other.erro, /não está nesta sala/);
+    assert.match(other.error, /não está nesta sala/);
   });
 
   it("replacing the buttons through op 4 notifies the room immediately", async () => {
@@ -260,12 +260,12 @@ describe("buttons on the bot card", () => {
       "peer-updated com os botões novos",
     );
     assert.deepEqual(
-      updated.peer.botoes.map((b) => b.action ?? "texto"),
+      updated.peer.buttons.map((b) => b.action ?? "texto"),
       ["pular", "texto"],
     );
-    const textoLongo = updated.peer.botoes[1].texto;
-    assert.ok(textoLongo.endsWith("fim"), "o texto longo chega inteiro");
-    assert.ok(textoLongo.length > 4000, `chegou com ${textoLongo.length} caracteres`);
+    const longText = updated.peer.buttons[1].texto;
+    assert.ok(longText.endsWith("fim"), "o texto longo chega inteiro");
+    assert.ok(longText.length > 4000, `chegou com ${longText.length} caracteres`);
   });
 
   it("clicks in sequence above the ceiling are refused", async () => {
@@ -273,7 +273,7 @@ describe("buttons on the bot card", () => {
     for (let i = 0; i < 40; i += 1) clicar("pular");
     const resultado = await esperar(
       doHumano,
-      (m) => m.type === "bot:acao:resultado" && /Calma/.test(m.erro ?? ""),
+      (m) => m.type === "bot:action:result" && /Calma/.test(m.error ?? ""),
       5000,
       "the click ceiling",
     );

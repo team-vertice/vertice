@@ -2,116 +2,122 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import type { Room, RoomSummary } from "@/types/signaling-internal";
-import { Topo } from "./Top";
+import type { Room, RoomSummary } from "@/types/signaling";
+import { TopBar } from "./Top";
 
 const PATIO: RoomSummary = {
   code: "PATIO",
-  name: "Pátio",
+  roomName: "Pátio",
   description: "",
   icon: "⌁",
-  tipo: "voz",
+  kind: "voice",
   count: 1,
-  participantes: [],
+  participants: [],
 };
 const ESTUDIO: RoomSummary = {
   code: "ESTUDIO",
-  name: "Estúdio",
+  roomName: "Estúdio",
   description: "",
   icon: "◒",
-  tipo: "voz",
+  kind: "voice",
   count: 0,
-  participantes: [],
+  participants: [],
 };
 const NA_CHAMADA: Room = {
   code: "PATIO",
-  name: "Pátio",
+  roomName: "Pátio",
   description: "",
   icon: "⌁",
-  tipo: "voz",
+  kind: "voice",
 };
 
-const montar = () => render(<Topo aoAvisar={() => {}} />);
+const mount = () => render(<TopBar onNotify={() => {}} />);
 
 describe("room header", () => {
   beforeEach(() => {
-    useCall.setState({ sala: null, salaDeTexto: null, salas: [PATIO, ESTUDIO] });
+    useCall.setState({ room: null, textRoom: null, rooms: [PATIO, ESTUDIO] });
     useChat.setState({
-      deFora: false,
-      sala: null,
-      aberto: false,
-      destacado: false,
-      naoLidas: 0,
+      outside: false,
+      room: null,
+      open: false,
+      detached: false,
+      unread: 0,
     });
   });
 
   it("no room, invites you to choose one", () => {
-    montar();
-    expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Nenhuma sala");
+    mount();
+    expect(screen.getByTestId("room-title")).toHaveTextContent("Nenhuma sala");
     expect(screen.getByText(/escolha uma sala na barra lateral/i)).toBeInTheDocument();
   });
 
   it("spy voice room appears with name and invitation code hidden", () => {
-    useChat.setState({ deFora: true, sala: "ESTUDIO" });
-    montar();
-    expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Estúdio");
+    useChat.setState({ outside: true, room: "ESTUDIO" });
+    mount();
+    expect(screen.getByTestId("room-title")).toHaveTextContent("Estúdio");
     expect(screen.getByText("sala de voz · lendo sem entrar")).toBeInTheDocument();
-    expect(screen.queryByTestId("codigo-da-sala")).toBeNull();
+    expect(screen.queryByTestId("room-code")).toBeNull();
   });
 
   it("reading another room from within a call, shows both", () => {
-    useCall.setState({ sala: NA_CHAMADA });
-    useChat.setState({ deFora: true, sala: "ESTUDIO" });
-    montar();
-    expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Estúdio");
+    useCall.setState({ room: NA_CHAMADA });
+    useChat.setState({ outside: true, room: "ESTUDIO" });
+    mount();
+    expect(screen.getByTestId("room-title")).toHaveTextContent("Estúdio");
     expect(screen.getByText("sala de voz · na voz em Pátio")).toBeInTheDocument();
   });
 
+  it("on the welcome screen the people action replaces the chat one, even with an active call", () => {
+    useCall.setState({ room: NA_CHAMADA });
+    render(<TopBar onNotify={() => {}} home />);
+    expect(screen.getByTestId("mobile-people-action")).toBeInTheDocument();
+  });
+
   it("in the call itself, it shows the code to invite", () => {
-    useCall.setState({ sala: NA_CHAMADA });
-    montar();
-    expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Pátio");
+    useCall.setState({ room: NA_CHAMADA });
+    mount();
+    expect(screen.getByTestId("room-title")).toHaveTextContent("Pátio");
     expect(screen.getByText("sala de voz ativa")).toBeInTheDocument();
-    expect(screen.getByTestId("codigo-da-sala")).toHaveTextContent("PATIO");
+    expect(screen.getByTestId("room-code")).toHaveTextContent("PATIO");
   });
 
   it("mobile: the brand opens the rooms drawer and people is the action outside the call", () => {
     const alternarMenu = vi.fn();
-    const alternarPessoas = vi.fn();
+    const togglePeople = vi.fn();
     render(
-      <Topo
-        aoAvisar={() => {}}
-        menuAberto
-        aoAlternarMenu={alternarMenu}
-        pessoasAbertas
-        aoAlternarPessoas={alternarPessoas}
-        pessoasOnline={7}
+      <TopBar
+        onNotify={() => {}}
+        menuOpen
+        onToggleMenu={alternarMenu}
+        peopleOpen
+        onTogglePeople={togglePeople}
+        peopleOnline={7}
       />,
     );
 
-    const menu = screen.getByTestId("abrir-menu");
+    const menu = screen.getByTestId("open-menu");
     expect(menu).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(menu);
     expect(alternarMenu).toHaveBeenCalledOnce();
 
-    const pessoas = screen.getByTestId("acao-mobile-pessoas");
-    expect(pessoas).toHaveAttribute("aria-pressed", "true");
-    expect(pessoas).toHaveTextContent("7");
-    fireEvent.click(pessoas);
-    expect(alternarPessoas).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId("acao-mobile-chat")).toBeNull();
+    const people = screen.getByTestId("mobile-people-action");
+    expect(people).toHaveAttribute("aria-pressed", "true");
+    expect(people).toHaveTextContent("7");
+    fireEvent.click(people);
+    expect(togglePeople).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId("mobile-chat-action")).toBeNull();
   });
 
   it("mobile: inside the voice room the action becomes chat", () => {
-    useCall.setState({ sala: NA_CHAMADA });
-    render(<Topo aoAvisar={() => {}} />);
+    useCall.setState({ room: NA_CHAMADA });
+    render(<TopBar onNotify={() => {}} />);
 
-    expect(screen.queryByTestId("acao-mobile-pessoas")).toBeNull();
-    const chat = screen.getByTestId("acao-mobile-chat");
+    expect(screen.queryByTestId("mobile-people-action")).toBeNull();
+    const chat = screen.getByTestId("mobile-chat-action");
     fireEvent.click(chat);
-    expect(useChat.getState().aberto).toBe(true);
+    expect(useChat.getState().open).toBe(true);
 
     fireEvent.click(chat);
-    expect(useChat.getState().aberto).toBe(false);
+    expect(useChat.getState().open).toBe(false);
   });
 });

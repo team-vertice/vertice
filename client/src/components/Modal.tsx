@@ -3,96 +3,95 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 interface Props {
-  titulo: string;
-  aberto: boolean;
-  aoFechar: () => void;
+  title: string;
+  open: boolean;
+  onClose: () => void;
   children: ReactNode;
-  rodape?: ReactNode;
+  footer?: ReactNode;
   testId?: string;
   className?: string;
   /**
- * Short label above the title (the room code, for example).
- */
+   * Short label above the title (the room code, for example).
+   */
   eyebrow?: string;
   /**
- * A line of context just below the title.
- */
-  descricao?: string;
+   * A line of context just below the title.
+   */
+  description?: string;
 }
 
 /**
- * Dialog with focus stuck and Esc to close — the same behavior as
- *  native windows that the user expects.
+ * Dialog with trapped focus and Esc to close — the same behavior as
+ * native windows that the user expects.
  */
 export function Modal({
-  titulo,
-  aberto,
-  aoFechar,
+  title,
+  open,
+  onClose,
   children,
-  rodape,
+  footer,
   testId,
   className = "",
   eyebrow,
-  descricao,
+  description,
 }: Props) {
   const { t } = useTranslation();
-  const caixa = useRef<HTMLDivElement>(null);
-  const idDaDescricao = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const descriptionId = useId();
 
   useEffect(() => {
-    if (!aberto) return;
-    const anterior = document.activeElement as HTMLElement | null;
-    caixa.current?.focus();
-    const aoTeclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") aoFechar();
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    box.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
     };
-    document.addEventListener("keydown", aoTeclar);
+    document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("keydown", aoTeclar);
-      anterior?.focus?.();
+      document.removeEventListener("keydown", onKeyDown);
+      previous?.focus?.();
     };
-  }, [aberto, aoFechar]);
+  }, [open, onClose]);
 
-  if (!aberto) return null;
+  if (!open) return null;
 
   return (
     <div
-      className="modal-fundo"
-      onPointerDown={(e) => e.target === e.currentTarget && aoFechar()}
+      className="modal-backdrop"
+      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         className={`modal modal--shell ${className}`.trim()}
         role="dialog"
         aria-modal="true"
-        aria-label={titulo}
-        aria-describedby={descricao ? idDaDescricao : undefined}
+        aria-label={title}
+        aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        ref={caixa}
+        ref={box}
         data-testid={testId}
       >
-        <header className="modal__cabecalho">
-          <div className="modal__titulos">
+        <header className="modal__header">
+          <div className="modal__titles">
             {eyebrow && <span className="modal__eyebrow">{eyebrow}</span>}
-            <h2>{titulo}</h2>
-            {descricao && (
-              <p className="modal__descricao" id={idDaDescricao}>
-                {descricao}
+            <h2>{title}</h2>
+            {description && (
+              <p className="modal__description" id={descriptionId}>
+                {description}
               </p>
             )}
           </div>
           <button
             type="button"
-            className="modal__fechar"
-            onClick={aoFechar}
+            className="modal__close"
+            onClick={onClose}
             aria-label={t("common.close")}
           >
             ✕
           </button>
         </header>
-        <div className="modal__corpo">{children}</div>
-        {rodape && <footer className="modal__rodape">{rodape}</footer>}
+        <div className="modal__body">{children}</div>
+        {footer && <footer className="modal__footer">{footer}</footer>}
       </div>
     </div>
   );
 }
-

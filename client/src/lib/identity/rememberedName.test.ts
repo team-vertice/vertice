@@ -1,27 +1,27 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { forgetName, lembrarNome, nomeLembrado } from "./rememberedName";
+import { forgetName, rememberName, rememberedName } from "./rememberedName";
 
 describe("name remembered in cookie", () => {
   beforeEach(() => forgetName());
 
   it("no cookie, no name", () => {
-    expect(nomeLembrado()).toBeNull();
+    expect(rememberedName()).toBeNull();
   });
 
   it("save and return, with accent and space", () => {
-    lembrarNome("joão silva");
-    expect(nomeLembrado()).toBe("joão silva");
+    rememberName("joão silva");
+    expect(rememberedName()).toBe("joão silva");
   });
 
-  it("esquecer apaga", () => {
-    lembrarNome("ana");
+  it("forgetting clears it", () => {
+    rememberName("ana");
     forgetName();
-    expect(nomeLembrado()).toBeNull();
+    expect(rememberedName()).toBeNull();
   });
 
-  it("ignora os outros cookies", () => {
+  it("ignores the other cookies", () => {
     document.cookie = "outro=valor; path=/";
-    lembrarNome("bia");
-    expect(nomeLembrado()).toBe("bia");
+    rememberName("bia");
+    expect(rememberedName()).toBe("bia");
   });
 });

@@ -47,7 +47,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 2, version: "2.10.1" });
   return { falar: speak, esperar, recebidas: received };
 }
 
@@ -55,8 +55,8 @@ describe("forced local mode", () => {
   it("announces local mode and does not create account tables", async () => {
     const c = await client();
     const config = await c.esperar((m) => m.type === "auth-config");
-    assert.equal(config.modo, "local");
-    assert.equal(config.cargos, false);
+    assert.equal(config.mode, "local");
+    assert.equal(config.roles, false);
     assert.equal(existsSync(join(folder, "contas.sqlite")), false);
   });
 
@@ -64,12 +64,12 @@ describe("forced local mode", () => {
     const c = await client();
     const session = await c.esperar((m) => m.type === "session");
     assert.ok(session.token);
-    c.falar({ type: "guest", name: "visita" });
+    c.falar({ type: "guest", guestName: "visita" });
     const auth = await c.esperar((m) => m.type === "authenticated");
     assert.equal(auth.account, false);
-    assert.equal(auth.perfil.id, null);
-    assert.equal(auth.perfil.convidado, true);
-    assert.equal(auth.perfil.avatar, null);
+    assert.equal(auth.profile.id, null);
+    assert.equal(auth.profile.guest, true);
+    assert.equal(auth.profile.avatar, null);
   });
 
   it("switching an account to a temporary name clears the account on that socket", async () => {
@@ -82,21 +82,21 @@ describe("forced local mode", () => {
     });
     await c.esperar((m) => m.type === "authenticated");
 
-    c.falar({ type: "guest", name: "temporario" });
+    c.falar({ type: "guest", guestName: "temporario" });
     const guest = await c.esperar(
       (m) => m.type === "authenticated" && m.account === false,
     );
-    assert.equal(guest.perfil.convidado, true);
+    assert.equal(guest.profile.guest, true);
 
-    c.falar({ type: "conta:exibicao", exibicao: "Outro nome" });
-    const error = await c.esperar((m) => m.type === "conta:erro");
+    c.falar({ type: "account:display", displayName: "Outro nome" });
+    const error = await c.esperar((m) => m.type === "account:error");
     assert.match(error.message, /Entre com uma conta/i);
 
-    c.falar({ type: "create-room", code: "TROCA", name: "Troca" });
+    c.falar({ type: "create-room", code: "TROCA", roomName: "Troca" });
     const created = await c.esperar(
       (m) => m.type === "room-created" && m.code === "TROCA",
     );
-    assert.equal(created.temporaria, true);
+    assert.equal(created.temporary, true);
   });
 });
 
@@ -120,7 +120,7 @@ describe("local avatars", () => {
     const visitante = await client();
     await visitante.esperar((m) => m.type === "auth-config");
     const session = await visitante.esperar((m) => m.type === "session");
-    visitante.falar({ type: "guest", name: "com-foto" });
+    visitante.falar({ type: "guest", guestName: "com-foto" });
     await visitante.esperar((m) => m.type === "authenticated");
 
     const resposta = await enviarAvatar(session.token);
@@ -129,7 +129,7 @@ describe("local avatars", () => {
     assert.match(perfil.avatar, /^\/avatar\/[0-9a-f-]{36}\.png$/);
     assert.equal(perfil.avatarMime, "image/png");
     await visitante.esperar(
-      (m) => m.type === "conta:perfil" && m.perfil.avatar === perfil.avatar,
+      (m) => m.type === "account:profile" && m.profile.avatar === perfil.avatar,
     );
 
     const imagem = await fetch(
@@ -146,7 +146,7 @@ describe("local avatars", () => {
 
     const observadora = await client();
     await observadora.esperar((m) => m.type === "auth-config");
-    observadora.falar({ type: "guest", name: "observadora" });
+    observadora.falar({ type: "guest", guestName: "observadora" });
     await observadora.esperar((m) => m.type === "authenticated");
     observadora.falar({ type: "join-room", code: "PATIO" });
 
@@ -156,9 +156,9 @@ describe("local avatars", () => {
         m.rooms.some(
           (room) =>
             room.code === "PATIO" &&
-            room.participantes?.some(
+            room.participants?.some(
               (person) =>
-                person.name === "com-foto" &&
+                person.displayName === "com-foto" &&
                 person.avatar === perfil.avatar,
             ),
         ),
@@ -176,7 +176,7 @@ describe("local avatars", () => {
       password: "senha-boa-123",
     });
     const auth = await conta.esperar((m) => m.type === "authenticated");
-    assert.ok(auth.perfil.id);
+    assert.ok(auth.profile.id);
 
     const resposta = await enviarAvatar(session.token);
     assert.equal(resposta.status, 200);
@@ -184,10 +184,10 @@ describe("local avatars", () => {
     assert.match(perfil.avatar, /^\/avatar\/[0-9a-f-]{36}\.png$/);
 
     const atualizado = await conta.esperar(
-      (m) => m.type === "conta:perfil" && m.perfil.avatar === perfil.avatar,
+      (m) => m.type === "account:profile" && m.profile.avatar === perfil.avatar,
     );
-    assert.equal(atualizado.perfil.id, auth.perfil.id);
-    assert.equal(atualizado.perfil.avatarMime, "image/png");
+    assert.equal(atualizado.profile.id, auth.profile.id);
+    assert.equal(atualizado.profile.avatarMime, "image/png");
   });
 
   it("refuses an image without a valid session", async () => {
@@ -199,7 +199,7 @@ describe("local avatars", () => {
     const visitante = await client();
     await visitante.esperar((m) => m.type === "auth-config");
     const session = await visitante.esperar((m) => m.type === "session");
-    visitante.falar({ type: "guest", name: "sem-imagem" });
+    visitante.falar({ type: "guest", guestName: "sem-imagem" });
     await visitante.esperar((m) => m.type === "authenticated");
     const resposta = await enviarAvatar(
       session.token,

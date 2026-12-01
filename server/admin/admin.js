@@ -1,5 +1,5 @@
 // Administrative panel: a separate port, only for the server owner. Show
-// Event registration (live) and manages available installers.
+// Event registration (live).
 // Protections: requires password; only serves local host (against DNS rebinding); actions
 // that change something require a header that another page cannot send without
 // preflight (against CSRF with the password already saved in the browser).
@@ -7,10 +7,15 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { createBotRoutes } from "./bots.js";
 import { BanError, createBans } from "./bans.js";
-import { PAGINA } from "./page.js";
+import { AccountError } from "../accounts/service.js";
+import { PAGE } from "./page.js";
 import { instanceLanguage } from "../config/language.js";
+import { ThemeError } from "../themes/store.js";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+// Visible on every response, including 401: lets an operator check whether the
+// container was actually recreated after an update.
+const ADMIN_BUILD = "2026-12-01-server1";
 const digest = (text) => createHash("sha256").update(String(text)).digest();
 const equal = (a, b) => timingSafeEqual(digest(a), digest(b));
 
@@ -43,29 +48,38 @@ async function readJson(request, limit = 32 * 1024) {
 
 /**
  * @param {object} deps
- * @param {ReturnType<import("./log.js").createLog>} deps.registro
- * @param {ReturnType<import("./installers.js").createInstallers>} deps.instaladores
+ * @param {ReturnType<import("./log.js").createLog>} deps.log
  * @param {object|null} [deps.bots] bots module (without it, the tab warns that it is turned off)
- * @param {() => object[]} [deps.salas] server rooms, to choose bot channels
- * @param {string} deps.senha mandatory: without it the panel will not open
- * @param {string[]} [deps.hostsPermitidos] plus localhost; "*" accepts any host
+ * @param {object|null} [deps.accounts] accounts module (without it, the Users tab is unavailable)
+ * @param {() => object[]} [deps.rooms] server rooms, to choose bot channels
+ * @param {string} deps.password mandatory: without it the panel will not open
+ * @param {string[]} [deps.allowedHosts] plus localhost; "*" accepts any host
  *   (open panel to the network: the password is the only barrier)
  */
 export function createAdmin({
   log,
-  installers,
+  themes = null,
   bans = createBans(),
   bots = null,
+  accounts = null,
   avatarStorage = null,
   avatarMaxMb = 0,
   rooms = () => [],
+  activeRooms = () => 0,
+  version = "unknown",
+  update = null,
   password,
   user = "admin",
   allowedHosts = [],
 }) {
-  if (!password) throw new Error("O painel administrativo precisa de uma senha (VERTICE_ADMIN_SENHA).");
+  if (!password) throw new Error("The admin panel requires a password (VERTICE_ADMIN_SENHA).");
   const hosts = new Set([...LOCAL_HOSTS, ...allowedHosts.map((h) => h.toLowerCase())]);
   const connections = new Set();
+  // Restart marker for the panel: after an update the process starts again and
+  // this timestamp changes even when the image keeps the same version.
+  const startedAt = Date.now();
+  const updateEnabled = Boolean(update?.url && update?.token);
+  let lastUpdateRequest = 0;
   const handleBots = createBotRoutes({
     bots,
     rooms,
@@ -75,6 +89,15 @@ export function createAdmin({
   let server = null;
 
   const ipOf = (request) => request.socket.remoteAddress ?? "?";
+  const updaterRequest = (path, options = {}) =>
+    fetch(new URL(path, update.url), {
+      ...options,
+      headers: {
+        Authorization: `Bearer ${update.token}`,
+        ...(options.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(3000),
+    });
   const authenticated = (request) => {
     const [kind, value] = String(request.headers.authorization ?? "").split(" ");
     if (kind !== "Basic" || !value) return false;
@@ -101,33 +124,8 @@ export function createAdmin({
     response.on("close", finish);
   }
 
-  async function upload(request, response, url) {
-    const data = {
-      sistema: url.searchParams.get("sistema"),
-      rotulo: url.searchParams.get("rotulo"),
-      versao: url.searchParams.get("versao"),
-      nome: url.searchParams.get("nome"),
-      // With the size, MinIO receives the file in small chunks.
-      tamanhoDeclarado: Number(request.headers["content-length"]) || undefined,
-    };
-    try {
-      const input = await installers.save(request, data);
-      log.info("admin", `installer uploaded: ${input.rotulo} ${input.versao} (${input.nome})`, {
-        id: input.id,
-        tamanho: input.tamanho,
-        sha256: input.sha256,
-      });
-      json(response, 201, { instalador: input });
-    } catch (cause) {
-      const tooLarge = cause.codigo === "grande-demais";
-      log.warning("admin", `installer upload refused: ${cause.message}`, { nome: data.nome, sistema: data.sistema });
-      if (!tooLarge && cause.codigo !== "invalido") throw cause;
-      response.setHeader("Connection", "close");
-      json(response, tooLarge ? 413 : 400, { erro: cause.message, codigo: cause.codigo });
-    }
-  }
-
   async function handle(request, response) {
+    response.setHeader("X-Vertice-Admin-Build", ADMIN_BUILD);
     if (!hosts.has("*") && !hosts.has(hostName(request.headers.host))) {
       log.warning("admin", "request refused: Host not allowed", { host: request.headers.host, ip: ipOf(request) });
       return json(response, 403, { erro: "Host não permitido.", codigo: "host-nao-permitido" });
@@ -147,7 +145,7 @@ export function createAdmin({
       // The instance's default language appears on the page without build; the selector
       // stores the choice of the panel user in this browser.
       return response.end(
-        PAGINA.replace('"__VERTICE_IDIOMA__"', JSON.stringify(instanceLanguage())),
+        PAGE.replace('"__VERTICE_IDIOMA__"', JSON.stringify(instanceLanguage())),
       );
     }
     if (request.method === "GET" && pathname === "/api/logs") {
@@ -162,18 +160,207 @@ export function createAdmin({
       });
     }
     if (request.method === "GET" && pathname === "/api/logs/ao-vivo") return live(request, response);
+
+    if (request.method === "GET" && pathname === "/api/server") {
+      return json(response, 200, {
+        versao: version,
+        iniciadoEm: startedAt,
+        salasAtivas: Number(activeRooms()) || 0,
+        atualizacao: { habilitada: updateEnabled },
+      });
+    }
+    if (request.method === "POST" && pathname === "/api/server/update") {
+      if (!updateEnabled)
+        return json(response, 503, {
+          erro: "Atualização pelo painel não está configurada.",
+          codigo: "atualizacao-indisponivel",
+        });
+      if (Date.now() - lastUpdateRequest < 60_000)
+        return json(response, 429, {
+          erro: "Já existe uma atualização em andamento.",
+          codigo: "atualizacao-em-andamento",
+        });
+      // Confirm the sidecar is up and accepts the token before promising an
+      // update. A 404 means only metrics are off; the update API is still up.
+      let health;
+      try {
+        health = await updaterRequest("/v1/metrics");
+      } catch {
+        return json(response, 502, {
+          erro: "Atualizador indisponível.",
+          codigo: "atualizador-indisponivel",
+        });
+      }
+      if (health.status === 401 || health.status === 403)
+        return json(response, 502, {
+          erro: "Atualizador recusou o token.",
+          codigo: "atualizador-token",
+        });
+      await health.text().catch(() => "");
+      if (!health.ok && health.status !== 404)
+        return json(response, 502, {
+          erro: "Atualizador indisponível.",
+          codigo: "atualizador-indisponivel",
+        });
+      lastUpdateRequest = Date.now();
+      log.info("admin", "server update requested", {
+        ip: ipOf(request),
+        versao: version,
+      });
+      // The response must leave before Watchtower replaces this container.
+      setTimeout(() => {
+        updaterRequest("/v1/update", { method: "POST" }).catch(() => {});
+      }, 250);
+      return json(response, 202, { ok: true, versao: version });
+    }
+
+    if (themes && pathname === "/api/themes" && request.method === "GET")
+      return json(response, 200, await themes.listAll());
+    if (themes && pathname === "/api/themes" && request.method === "POST") {
+      try {
+        const input = await readJson(request);
+        return json(response, 201, { theme: await themes.createTheme(input) });
+      } catch (error) {
+        return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    const themeDuplicate = /^\/api\/themes\/([^/]+)\/duplicate$/.exec(pathname);
+    if (themes && themeDuplicate && request.method === "POST") {
+      try {
+        const input = await readJson(request).catch(() => ({}));
+        return json(response, 201, {
+          theme: await themes.duplicateTheme(themeDuplicate[1], input),
+        });
+      } catch (error) {
+        return json(response, 400, {
+          erro: error.message,
+          codigo: error.code ?? "invalid",
+        });
+      }
+    }
+    const themeMatch = /^\/api\/themes\/([^/]+)$/.exec(pathname);
+    if (themes && themeMatch && request.method === "PATCH") {
+      try {
+        const input = await readJson(request);
+        return json(response, 200, { theme: await themes.updateTheme(themeMatch[1], input) });
+      } catch (error) {
+        return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    if (themes && themeMatch && request.method === "DELETE") {
+      const removed = await themes.deleteTheme(themeMatch[1]);
+      return json(response, removed ? 200 : 404, { removed });
+    }
+    const themeUpload = /^\/api\/themes\/([^/]+)\/asset$/.exec(pathname);
+    if (themes && themeUpload && request.method === "POST") {
+      try {
+        const saved = await themes.saveThemeAsset(themeUpload[1], {
+          kind: url.searchParams.get("kind"),
+          slot: url.searchParams.get("slot"),
+          stream: request,
+          mime: request.headers["content-type"],
+          declaredSize: Number(request.headers["content-length"]) || undefined,
+        });
+        return json(response, 201, { asset: saved });
+      } catch (error) {
+        const status = error instanceof ThemeError && error.code === "too-large" ? 413 : 400;
+        return json(response, status, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    if (themes && pathname === "/api/themes/packs" && request.method === "POST") {
+      try {
+        const input = await readJson(request);
+        return json(response, 201, { pack: await themes.createPack(input) });
+      } catch (error) {
+        return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    const packMatch = /^\/api\/themes\/packs\/([^/]+)$/.exec(pathname);
+    if (themes && packMatch && request.method === "PATCH") {
+      try {
+        const input = await readJson(request);
+        return json(response, 200, { pack: await themes.updatePack(packMatch[1], input) });
+      } catch (error) {
+        return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    if (themes && packMatch && request.method === "DELETE") {
+      const removed = await themes.deletePack(packMatch[1]);
+      return json(response, removed ? 200 : 404, { removed });
+    }
+    const packUpload = /^\/api\/themes\/packs\/([^/]+)\/asset$/.exec(pathname);
+    if (themes && packUpload && request.method === "POST") {
+      try {
+        const saved = await themes.savePackAsset(packUpload[1], {
+          slot: url.searchParams.get("slot"),
+          stream: request,
+          mime: request.headers["content-type"],
+          declaredSize: Number(request.headers["content-length"]) || undefined,
+        });
+        return json(response, 201, { asset: saved });
+      } catch (error) {
+        const status = error instanceof ThemeError && error.code === "too-large" ? 413 : 400;
+        return json(response, status, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    const adminAsset = /^\/themes\/([^/]+)\/([^/]+)$/.exec(pathname);
+    if (themes && adminAsset && request.method === "GET") {
+      const opened = await themes.openAsset(adminAsset[1], adminAsset[2]);
+      if (!opened) return json(response, 404, { erro: "Not found." });
+      response.writeHead(200, {
+        "Content-Type": opened.mime,
+        "Content-Length": opened.size,
+        "Cache-Control": "no-store",
+      });
+      opened.stream.pipe(response);
+      return;
+    }
+
     if (await handleBots(request, response, url)) return;
-    if (request.method === "GET" && pathname === "/api/instaladores")
-      return json(response, 200, { instaladores: await installers.list() });
-    if (request.method === "POST" && pathname === "/api/instaladores") return upload(request, response, url);
-    const deleteMatch = request.method === "DELETE" && /^\/api\/instaladores\/([\w-]+)$/.exec(pathname);
-    if (deleteMatch) {
-      const id = deleteMatch[1];
-      const input = (await installers.list()).find((i) => i.id === id);
-      if (!(await installers.delete(id))) return json(response, 404, { erro: "Instalador não encontrado.", codigo: "nao-encontrado" });
-      log.info("admin", `installer deleted: ${input?.rotulo} ${input?.versao} (${input?.nome})`, { id });
-      response.writeHead(204);
-      return response.end();
+    if (request.method === "GET" && pathname === "/api/usuarios") {
+      if (!accounts)
+        return json(response, 409, {
+          erro: "O painel de usuários só existe no modo servidor (com contas).",
+          codigo: "sem-contas",
+        });
+      return json(response, 200, { usuarios: await accounts.adminList() });
+    }
+    const usuarioMatch = /^\/api\/usuarios\/([^/]+)$/.exec(pathname);
+    if (request.method === "PATCH" && usuarioMatch) {
+      if (!accounts)
+        return json(response, 409, {
+          erro: "O painel de usuários só existe no modo servidor (com contas).",
+          codigo: "sem-contas",
+        });
+      let id;
+      try {
+        id = decodeURIComponent(usuarioMatch[1]);
+      } catch {
+        return json(response, 400, { erro: "Usuário inválido.", codigo: "invalido" });
+      }
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (cause) {
+        if (!(cause instanceof BanError)) throw cause;
+        return json(response, 400, { erro: cause.message, codigo: cause.codigo });
+      }
+      const changes = {};
+      for (const campo of ["usuario", "exibicao", "senha"])
+        if (body[campo] !== undefined) changes[campo] = body[campo];
+      if (!Object.keys(changes).length)
+        return json(response, 400, { erro: "Nada para alterar.", codigo: "invalido" });
+      try {
+        const usuario = await accounts.adminUpdate(id, changes);
+        log.info("admin", `user updated: ${usuario.usuario}`, {
+          conta: id,
+          campos: Object.keys(changes),
+        });
+        return json(response, 200, { usuario });
+      } catch (cause) {
+        if (!(cause instanceof AccountError)) throw cause;
+        return json(response, 400, { erro: cause.message, codigo: cause.code });
+      }
     }
     if (request.method === "GET" && pathname === "/api/banidos") {
       return json(response, 200, { banidos: await bans.list() });

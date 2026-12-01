@@ -36,7 +36,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
 
 const send = (message) => humano.send(JSON.stringify(message));
 const permissao = (code, alvo, key, value) =>
-  send({ type: "sala:permissao", code, alvo, chave: key, valor: value });
+  send({ type: "room:permission", code, alvo, chave: key, valor: value });
 
 const doPainel = (path, opcoes = {}) =>
   fetch(`http://127.0.0.1:${server.painel.port}${path}`, {
@@ -70,12 +70,12 @@ const conectarBot = async (criado) => {
         headers: { Authorization: `Bot ${criado.token}` },
       })
     ).json()
-  ).sessao;
+  ).session;
   const caixa = [];
   const socket = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   socket.on("message", (bruto) => caixa.push(JSON.parse(String(bruto))));
   await new Promise((r) => socket.once("open", r));
-  socket.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
+  socket.send(JSON.stringify({ op: 2, d: { session: session, intents: ["MESSAGES"] } }));
   await esperar(caixa, (m) => m.t === "ready", 5000, "ready");
   return { socket, caixa };
 };
@@ -86,7 +86,7 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  send({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocol: 2, version: "2.10.1" });
   await esperar(doHumano, (m) => m.type === "session");
   send({ type: "register", username: "maicon", password: "senha-boa-123" });
   await esperar(doHumano, (m) => m.type === "auth");
@@ -111,8 +111,8 @@ before(async () => {
   await new Promise((r) => setTimeout(r, 400));
 
   // Create room changes the human socket room: back to the text channel.
-  send({ type: "sala:abrir", code: "RADIO" });
-  await esperar(doHumano, (m) => m.type === "sala-aberta" && m.code === "RADIO");
+  send({ type: "room:open", code: "RADIO" });
+  await esperar(doHumano, (m) => m.type === "room:opened" && m.code === "RADIO");
 
   const connection = await conectarBot(criado);
   gateway = connection.socket;
@@ -129,13 +129,13 @@ after(async () => {
 
 describe("bot with Owner access", () => {
   it("hears the text of a room closed to @all, with no exception for it", async () => {
-    send({ type: "chat:enviar", texto: "!ping", idLocal: "p1" });
+    send({ type: "chat:send", messageText: "!ping", idLocal: "p1" });
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!ping",
+      (m) => m.t === "message.created" && m.d.text === "!ping",
     );
-    assert.equal(event.d.sala, "RADIO");
-    assert.equal(event.d.autor, "maicon");
+    assert.equal(event.d.room, "RADIO");
+    assert.equal(event.d.author, "maicon");
   });
 
   it("joins the voice of the closed room", async () => {
@@ -160,12 +160,12 @@ describe("bot with Owner access", () => {
     permissao("RADIO", `conta:${idDoBot}`, "conversar", "negar");
     await new Promise((r) => setTimeout(r, 300));
 
-    send({ type: "chat:enviar", texto: "!depois", idLocal: "p2" });
+    send({ type: "chat:send", messageText: "!depois", idLocal: "p2" });
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!depois",
+      (m) => m.t === "message.created" && m.d.text === "!depois",
     );
-    assert.equal(event.d.sala, "RADIO");
+    assert.equal(event.d.room, "RADIO");
     assert.equal(
       doBot.some((m) => m.t === "voice.left" && m.d.code === "COFRE"),
       false,
@@ -184,8 +184,8 @@ describe("the token is what limits it (the panel list)", () => {
 
   it("another bot, without the room in its list, neither hears nor joins", async () => {
     await criarSala("PAPO", "Papo", "texto");
-    send({ type: "sala:abrir", code: "RADIO" });
-    await esperar(doHumano, (m) => m.type === "sala-aberta" && m.code === "RADIO");
+    send({ type: "room:open", code: "RADIO" });
+    await esperar(doHumano, (m) => m.type === "room:opened" && m.code === "RADIO");
 
     const criado = await criarBot("Radio Fechado", {
       canaisTexto: [{ code: "PAPO", prefixo: "!" }],
@@ -194,10 +194,10 @@ describe("the token is what limits it (the panel list)", () => {
     const other = await conectarBot(criado);
 
     // It doesn't hear RADIO (it's not on its list).
-    send({ type: "chat:enviar", texto: "!ping", idLocal: "p3" });
+    send({ type: "chat:send", messageText: "!ping", idLocal: "p3" });
     await new Promise((r) => setTimeout(r, 500));
     assert.equal(
-      other.caixa.some((m) => m.t === "message.created" && m.d.sala === "RADIO"),
+      other.caixa.some((m) => m.t === "message.created" && m.d.room === "RADIO"),
       false,
       "o canal fora da lista do bot não chega nele",
     );
@@ -206,11 +206,11 @@ describe("the token is what limits it (the panel list)", () => {
     other.socket.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
     const error = await esperar(
       other.caixa,
-      (m) => m.t === "error" && m.d.codigo === "canal",
+      (m) => m.t === "error" && m.d.code === "canal",
       5000,
       "recusa por canal",
     );
-    assert.match(error.d.mensagem, /não pode entrar em EQUIPE/);
+    assert.match(error.d.message, /não pode entrar em EQUIPE/);
     other.socket.terminate();
   });
 
@@ -223,7 +223,7 @@ describe("the token is what limits it (the panel list)", () => {
       5000,
       "sair do COFRE",
     );
-    assert.equal(left.d.motivo, "acesso");
+    assert.equal(left.d.reason, "access");
   });
 
   it("removing the text channel from the panel stops the bot from hearing immediately", async () => {
@@ -231,7 +231,7 @@ describe("the token is what limits it (the panel list)", () => {
     await editar(idDoBot, { canaisTexto: [{ code: "OUTRO", prefixo: "!" }] });
     await new Promise((r) => setTimeout(r, 300));
 
-    send({ type: "chat:enviar", texto: "!sumiu", idLocal: "p4" });
+    send({ type: "chat:send", messageText: "!sumiu", idLocal: "p4" });
     await new Promise((r) => setTimeout(r, 600));
     assert.equal(doBot.filter((m) => m.t === "message.created").length, before);
   });

@@ -278,7 +278,7 @@
       </div>
 
       <!-- First run and manual change of server. -->
-      <section class="card" id="setup" data-testid="tela-servidor">
+      <section class="card" id="setup" data-testid="server-screen">
         <span class="eyebrow" data-i18n="setup.eyebrow">servidor</span>
         <h1 data-i18n="setup.heading">Onde fica o seu servidor?</h1>
         <p class="help" data-i18n="setup.help">
@@ -289,18 +289,18 @@
           Endereço do servidor
         </label>
         <input
-          id="endereco"
+          id="address"
           type="url"
           placeholder="https://vertice.exemplo.com"
           autofocus
           spellcheck="false"
         />
-        <p class="error" id="erro" role="alert"></p>
+        <p class="error" id="error" role="alert"></p>
         <div class="actions">
-          <button id="conectar" class="primary" data-i18n="setup.connect">
+          <button id="connect" class="primary" data-i18n="setup.connect">
             Conectar
           </button>
-          <button id="embutido" class="secondary" data-i18n="setup.useThisMachine">
+          <button id="builtin" class="secondary" data-i18n="setup.useThisMachine">
             Usar o servidor desta máquina
           </button>
         </div>
@@ -310,7 +310,7 @@
       </section>
 
       <!-- The configured server did not answer at startup. -->
-      <section class="card" id="recuperacao" hidden>
+      <section class="card" id="recovery" hidden>
         <span class="eyebrow" data-i18n="setup.recoveryEyebrow">
           conexão
         </span>
@@ -322,7 +322,7 @@
         </p>
         <p class="address">
           <span data-i18n="setup.addressInUse">Endereço</span>
-          <strong id="endereco-em-uso">—</strong>
+          <strong id="address-in-use">—</strong>
         </p>
         <p class="status">
           <i class="dot" aria-hidden="true"></i>
@@ -330,13 +330,13 @@
             Tentando reconectar…
           </span>
         </p>
-        <p class="error" id="erro-recuperacao" role="alert"></p>
+        <p class="error" id="recovery-error" role="alert"></p>
         <div class="actions">
-          <button id="tentar-agora" class="primary" data-i18n="setup.retryNow">
+          <button id="retry-now" class="primary" data-i18n="setup.retryNow">
             Tentar agora
           </button>
           <button
-            id="iniciar-local"
+            id="start-local"
             class="secondary"
             data-i18n="setup.startLocal"
             hidden
@@ -344,28 +344,28 @@
             Iniciar servidor local
           </button>
         </div>
-        <button id="trocar" class="link" data-i18n="setup.changeServer">
+        <button id="change" class="link" data-i18n="setup.changeServer">
           Trocar servidor
         </button>
-        <div class="change" id="troca" hidden>
+        <div class="change" id="change-panel" hidden>
           <label for="endereco-recuperacao" data-i18n="setup.address">
             Endereço do servidor
           </label>
           <input
-            id="endereco-recuperacao"
+            id="recovery-address"
             type="url"
             placeholder="https://vertice.exemplo.com"
             spellcheck="false"
           />
           <button
-            id="conectar-recuperacao"
+            id="recovery-connect"
             class="primary"
             data-i18n="setup.saveAndConnect"
           >
             Salvar e conectar
           </button>
         </div>
-        <p class="footer" id="dica-local" data-i18n="setup.localHint" hidden>
+        <p class="footer" id="local-hint" data-i18n="setup.localHint" hidden>
           O servidor desta máquina fica ativo até você fechar o Vértice. Seu
           servidor configurado continua salvo.
         </p>
@@ -374,7 +374,7 @@
 
     <script>
       (() => {
-        const TEXTOS = {
+        const TEXTS = {
           pt: {
             "setup.title": "Vértice — servidor",
             "setup.caption": "conversa sem ruído",
@@ -405,7 +405,7 @@
             "setup.changeServer": "Trocar servidor",
             "setup.saveAndConnect": "Salvar e conectar",
             "setup.localError":
-              "Não consegui iniciar o servidor local: {{motivo}}",
+              "Não consegui iniciar o servidor local: {{reason}}",
           },
           en: {
             "setup.title": "Vértice — server",
@@ -436,7 +436,7 @@
               "This machine's server stays active until you close Vértice. Your configured server remains saved.",
             "setup.changeServer": "Change server",
             "setup.saveAndConnect": "Save and connect",
-            "setup.localError": "Could not start the local server: {{motivo}}",
+            "setup.localError": "Could not start the local server: {{reason}}",
           },
           es: {
             "setup.title": "Vértice — servidor",
@@ -468,213 +468,213 @@
             "setup.changeServer": "Cambiar servidor",
             "setup.saveAndConnect": "Guardar y conectar",
             "setup.localError":
-              "No pude iniciar el servidor local: {{motivo}}",
+              "No pude iniciar el servidor local: {{reason}}",
           },
         };
-        const normalizar = (valor) => {
-          const base = String(valor ?? "").trim().toLowerCase().split(/[-_]/)[0];
+        const normalize = (value) => {
+          const base = String(value ?? "").trim().toLowerCase().split(/[-_]/)[0];
           return base === "pt" || base === "en" || base === "es" ? base : null;
         };
-        const parametros = new URLSearchParams(location.search);
-        const idioma =
-          normalizar(parametros.get("lang")) ??
-          normalizar(navigator.language) ??
+        const params = new URLSearchParams(location.search);
+        const language =
+          normalize(params.get("lang")) ??
+          normalize(navigator.language) ??
           "pt";
-        document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
-        window.__t = (chave, valores = {}) => {
-          const modelo = TEXTOS[idioma][chave] ?? TEXTOS.pt[chave] ?? chave;
-          return modelo.replace(/\{\{(\w+)\}\}/g, (_, nome) =>
-            String(valores[nome] ?? ""),
+        document.documentElement.lang = language === "pt" ? "pt-BR" : language;
+        window.__t = (key, values = {}) => {
+          const template = TEXTS[language][key] ?? TEXTS.pt[key] ?? key;
+          return template.replace(/\{\{(\w+)\}\}/g, (_, name) =>
+            String(values[name] ?? ""),
           );
         };
-        for (const elemento of document.querySelectorAll("[data-i18n]"))
-          elemento.textContent = window.__t(elemento.dataset.i18n);
+        for (const element of document.querySelectorAll("[data-i18n]"))
+          element.textContent = window.__t(element.dataset.i18n);
       })();
     </script>
     <script>
-      const parametros = new URLSearchParams(location.search);
-      const recuperacao = parametros.get("recovery") === "1";
-      const telaSetup = document.querySelector("#setup");
-      const telaRecuperacao = document.querySelector("#recuperacao");
+      const params = new URLSearchParams(location.search);
+      const recovery = params.get("recovery") === "1";
+      const setupScreen = document.querySelector("#setup");
+      const recoveryScreen = document.querySelector("#recovery");
 
-      if (recuperacao) {
-        telaSetup.hidden = true;
-        telaRecuperacao.hidden = false;
+      if (recovery) {
+        setupScreen.hidden = true;
+        recoveryScreen.hidden = false;
       }
 
-      const campo = document.querySelector("#endereco");
-      const erro = document.querySelector("#erro");
-      const botao = document.querySelector("#conectar");
-      const textoDoBotao = botao.textContent;
+      const field = document.querySelector("#address");
+      const error = document.querySelector("#error");
+      const button = document.querySelector("#connect");
+      const buttonText = button.textContent;
 
-      async function salvar(endereco) {
+      async function save(address) {
         // The check talks to the server and takes a few seconds; without this
         // feedback the click seems to have done nothing.
-        erro.textContent = "";
-        botao.disabled = true;
-        botao.textContent = endereco
+        error.textContent = "";
+        button.disabled = true;
+        button.textContent = address
           ? window.__t("setup.checking")
-          : textoDoBotao;
+          : buttonText;
         try {
-          const resposta = await window.verticeSetup.salvar(endereco);
-          if (resposta?.error) erro.textContent = resposta.error;
+          const response = await window.verticeSetup.save(address);
+          if (response?.error) error.textContent = response.error;
         } finally {
-          botao.disabled = false;
-          botao.textContent = textoDoBotao;
+          button.disabled = false;
+          button.textContent = buttonText;
         }
       }
 
-      document.querySelector("#conectar").addEventListener("click", () => {
-        const valor = campo.value.trim();
-        if (!valor) {
-          erro.textContent = window.__t("setup.emptyAddress");
-          return campo.focus();
+      document.querySelector("#connect").addEventListener("click", () => {
+        const value = field.value.trim();
+        if (!value) {
+          error.textContent = window.__t("setup.emptyAddress");
+          return field.focus();
         }
-        salvar(valor);
+        save(value);
       });
-      campo.addEventListener("keydown", (evento) => {
-        if (evento.key === "Enter") document.querySelector("#conectar").click();
+      field.addEventListener("keydown", (evento) => {
+        if (evento.key === "Enter") document.querySelector("#connect").click();
       });
       document
-        .querySelector("#embutido")
-        .addEventListener("click", () => salvar(null));
+        .querySelector("#builtin")
+        .addEventListener("click", () => save(null));
 
       // ---- recovery mode --------------------------------------------------
-      if (recuperacao) {
-        const enderecoEmUso = document.querySelector("#endereco-em-uso");
-        const textoDoStatus = document.querySelector("#status-text");
-        const erroRecuperacao = document.querySelector("#erro-recuperacao");
-        const botaoTentar = document.querySelector("#tentar-agora");
-        const botaoLocal = document.querySelector("#iniciar-local");
-        const dicaLocal = document.querySelector("#dica-local");
-        const botaoTrocar = document.querySelector("#trocar");
-        const troca = document.querySelector("#troca");
-        const campoRecuperacao = document.querySelector("#endereco-recuperacao");
-        const conectarRecuperacao = document.querySelector("#conectar-recuperacao");
+      if (recovery) {
+        const addressInUse = document.querySelector("#address-em-uso");
+        const statusText = document.querySelector("#status-text");
+        const recoveryError = document.querySelector("#error-recuperacao");
+        const retryButton = document.querySelector("#retry-now");
+        const localButton = document.querySelector("#start-local");
+        const localHint = document.querySelector("#local-hint");
+        const changeButton = document.querySelector("#change-panelr");
+        const change = document.querySelector("#change-panel");
+        const recoveryField = document.querySelector("#address-recuperacao");
+        const recoveryConnect = document.querySelector("#connect-recuperacao");
 
-        let enderecoAtual =
-          window.verticeEndereco || parametros.get("server") || "";
-        let tentando = false;
-        let trocando = false;
+        let currentAddress =
+          window.verticeEndereco || params.get("server") || "";
+        let trying = false;
+        let changing = false;
         // Stops new attempts while the local fallback starts, so a check that
         // is already running cannot relaunch the app over it.
-        let encerrando = false;
+        let closing = false;
 
-        const mostrarEndereco = () => {
-          enderecoEmUso.textContent = enderecoAtual || "—";
-          campoRecuperacao.value = enderecoAtual;
+        const showAddress = () => {
+          addressInUse.textContent = currentAddress || "—";
+          recoveryField.value = currentAddress;
         };
-        mostrarEndereco();
+        showAddress();
 
         document.addEventListener("vertice:motivo", () => {
           if (window.verticeEndereco) {
-            enderecoAtual = window.verticeEndereco;
-            mostrarEndereco();
+            currentAddress = window.verticeEndereco;
+            showAddress();
           }
-          erroRecuperacao.textContent = window.verticeMotivo || "";
+          recoveryError.textContent = window.verticeMotivo || "";
         });
 
-        async function tentarReconectar(manual) {
-          if (encerrando || tentando || !enderecoAtual) return;
-          tentando = true;
-          if (manual) erroRecuperacao.textContent = "";
-          textoDoStatus.textContent = window.__t("setup.retrying");
-          if (manual) botaoTentar.disabled = true;
+        async function tryReconnect(manual) {
+          if (closing || trying || !currentAddress) return;
+          trying = true;
+          if (manual) recoveryError.textContent = "";
+          statusText.textContent = window.__t("setup.retrying");
+          if (manual) retryButton.disabled = true;
           try {
-            const resposta = await window.verticeSetup.salvar(enderecoAtual);
-            if (resposta?.error) {
-              textoDoStatus.textContent = window.__t("setup.retryingSoon");
-              if (manual) erroRecuperacao.textContent = resposta.error;
+            const response = await window.verticeSetup.save(currentAddress);
+            if (response?.error) {
+              statusText.textContent = window.__t("setup.retryingSoon");
+              if (manual) recoveryError.textContent = response.error;
             }
-          } catch (falha) {
-            textoDoStatus.textContent = window.__t("setup.retryingSoon");
+          } catch (failure) {
+            statusText.textContent = window.__t("setup.retryingSoon");
             if (manual)
-              erroRecuperacao.textContent = String(
-                falha?.message || falha || "",
+              recoveryError.textContent = String(
+                failure?.message || failure || "",
               );
           } finally {
-            tentando = false;
-            if (manual) botaoTentar.disabled = false;
+            trying = false;
+            if (manual) retryButton.disabled = false;
           }
         }
 
         // Automatic attempts: the window stays open and reconnects by itself
         // as soon as the server answers; then the app relaunches with it.
-        setTimeout(() => tentarReconectar(false), 1200);
+        setTimeout(() => tryReconnect(false), 1200);
         setInterval(() => {
-          if (!trocando) tentarReconectar(false);
+          if (!changing) tryReconnect(false);
         }, 3500);
 
         // Local fallback only after the person had time to see the retries:
         // it is the calm way out, not the first suggestion.
         setTimeout(() => {
-          botaoLocal.hidden = false;
-          dicaLocal.hidden = false;
+          localButton.hidden = false;
+          localHint.hidden = false;
         }, 20000);
 
-        botaoTentar.addEventListener("click", () => {
-          if (trocando) {
-            campoRecuperacao.focus();
+        retryButton.addEventListener("click", () => {
+          if (changing) {
+            recoveryField.focus();
             return;
           }
-          tentarReconectar(true);
+          tryReconnect(true);
         });
 
-        botaoLocal.addEventListener("click", async () => {
-          encerrando = true;
-          botaoTentar.disabled = true;
-          botaoLocal.disabled = true;
-          erroRecuperacao.textContent = "";
-          const texto = botaoLocal.textContent;
-          botaoLocal.textContent = window.__t("setup.localStarting");
+        localButton.addEventListener("click", async () => {
+          closing = true;
+          retryButton.disabled = true;
+          localButton.disabled = true;
+          recoveryError.textContent = "";
+          const text = localButton.textContent;
+          localButton.textContent = window.__t("setup.localStarting");
           // Let an automatic check finish first: if it succeeds, the app
           // relaunches with the remote server and there is nothing left to do.
-          while (tentando) await new Promise((resolve) => setTimeout(resolve, 100));
+          while (trying) await new Promise((resolve) => setTimeout(resolve, 100));
           try {
-            if (window.verticeSetup.iniciarLocal) {
-              const resposta = await window.verticeSetup.iniciarLocal();
-              if (resposta?.error)
-                erroRecuperacao.textContent = window.__t(
+            if (window.verticeSetup.startLocal) {
+              const response = await window.verticeSetup.startLocal();
+              if (response?.error)
+                recoveryError.textContent = window.__t(
                   "setup.localError",
-                  { motivo: resposta.error },
+                  { reason: response.error },
                 );
             } else {
               // Old preload: falls back to the persistent choice.
-              await salvar(null);
+              await save(null);
             }
-          } catch (falha) {
-            erroRecuperacao.textContent = window.__t("setup.localError", {
-              motivo: String(falha?.message || falha || ""),
+          } catch (failure) {
+            recoveryError.textContent = window.__t("setup.localError", {
+              reason: String(failure?.message || failure || ""),
             });
           } finally {
-            encerrando = false;
-            botaoTentar.disabled = false;
-            botaoLocal.disabled = false;
-            botaoLocal.textContent = texto;
+            closing = false;
+            retryButton.disabled = false;
+            localButton.disabled = false;
+            localButton.textContent = text;
           }
         });
 
-        botaoTrocar.addEventListener("click", () => {
-          trocando = !trocando;
-          troca.hidden = !trocando;
-          botaoTrocar.setAttribute("aria-expanded", String(trocando));
-          if (trocando) campoRecuperacao.focus();
+        changeButton.addEventListener("click", () => {
+          changing = !changing;
+          change.hidden = !changing;
+          changeButton.setAttribute("aria-expanded", String(changing));
+          if (changing) recoveryField.focus();
         });
-        troca.addEventListener("submit", (evento) => evento.preventDefault());
-        conectarRecuperacao.addEventListener("click", () => {
-          const valor = campoRecuperacao.value.trim();
-          if (!valor) {
-            erroRecuperacao.textContent = window.__t("setup.emptyAddress");
-            return campoRecuperacao.focus();
+        change.addEventListener("submit", (evento) => evento.preventDefault());
+        recoveryConnect.addEventListener("click", () => {
+          const value = recoveryField.value.trim();
+          if (!value) {
+            recoveryError.textContent = window.__t("setup.emptyAddress");
+            return recoveryField.focus();
           }
-          enderecoAtual = valor;
-          mostrarEndereco();
-          trocando = false;
-          troca.hidden = true;
-          tentarReconectar(true);
+          currentAddress = value;
+          showAddress();
+          changing = false;
+          change.hidden = true;
+          tryReconnect(true);
         });
-        campoRecuperacao.addEventListener("keydown", (evento) => {
-          if (evento.key === "Enter") conectarRecuperacao.click();
+        recoveryField.addEventListener("keydown", (evento) => {
+          if (evento.key === "Enter") recoveryConnect.click();
         });
       }
     </script>

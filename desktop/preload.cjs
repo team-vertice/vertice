@@ -2,9 +2,14 @@
 // `sandbox: true` the preload cannot be ESM.
 const { contextBridge, ipcRenderer } = require("electron");
 
+const appVersion = process.argv
+  .find((argument) => argument.startsWith("--vertice-version="))
+  ?.slice("--vertice-version=".length);
+
 contextBridge.exposeInMainWorld("vertice", {
   desktop: true,
   platform: process.platform,
+  appVersion,
   listSources: () => ipcRenderer.invoke("vertice:sources"),
   listAudioOutputs: () => ipcRenderer.invoke("vertice:audio-outputs"),
   prepareCapture: (options) => ipcRenderer.invoke("vertice:prepare-capture", options),
@@ -21,6 +26,51 @@ contextBridge.exposeInMainWorld("vertice", {
   // Temporary fallback when the configured server is down. The saved address
   // remains, so the next launch tries it again.
   iniciarServidorLocal: () => ipcRenderer.invoke("vertice:iniciar-servidor-local"),
+  themes: {
+    publish: (input) => ipcRenderer.invoke("vertice:themes-publish", input),
+    unpublish: (id) => ipcRenderer.invoke("vertice:themes-unpublish", id),
+    // Device-wide library, persisted in userData by the main process.
+    local: {
+      load: () => ipcRenderer.invoke("vertice:themes-local-load"),
+      save: (library) =>
+        ipcRenderer.invoke("vertice:themes-local-save", library),
+      saveAsset: (input) =>
+        ipcRenderer.invoke("vertice:themes-local-save-asset", input),
+      readAsset: (id) =>
+        ipcRenderer.invoke("vertice:themes-local-read-asset", id),
+      deleteAsset: (id) =>
+        ipcRenderer.invoke("vertice:themes-local-delete-asset", id),
+      loadPreferences: (scope) =>
+        ipcRenderer.invoke("vertice:themes-local-load-preferences", scope),
+      savePreferences: (scope, value) =>
+        ipcRenderer.invoke(
+          "vertice:themes-local-save-preferences",
+          scope,
+          value,
+        ),
+      migrationState: () =>
+        ipcRenderer.invoke("vertice:themes-local-migration-state"),
+      markMigrated: (version) =>
+        ipcRenderer.invoke("vertice:themes-local-mark-migrated", version),
+    },
+  },
+  // Virtual LAN agent (Nuuvia). The renderer never talks to the agent
+  // directly: this is a small JSON-over-IPC bridge.
+  vpn: {
+    disponivel: () => ipcRenderer.invoke("vertice:vpn-disponivel"),
+    status: () => ipcRenderer.invoke("vertice:vpn-status"),
+    install: () => ipcRenderer.invoke("vertice:vpn-install"),
+    connect: (input) => ipcRenderer.invoke("vertice:vpn-connect", input),
+    setFirewall: (profile) =>
+      ipcRenderer.invoke("vertice:vpn-firewall", profile),
+    listApps: () => ipcRenderer.invoke("vertice:vpn-apps"),
+    disconnect: (room) => ipcRenderer.invoke("vertice:vpn-disconnect", room),
+    onStatus: (listener) => {
+      const repassar = (_evento, evento) => listener(evento);
+      ipcRenderer.on("vertice:vpn-event", repassar);
+      return () => ipcRenderer.removeListener("vertice:vpn-event", repassar);
+    },
+  },
   // Auto-update from <server>/updates. The main process decides whether this
   // installation supports it (AppImage/NSIS; not development).
   atualizacao: {

@@ -5,14 +5,14 @@
  * act on what the person is actually seeing — like the "get attention" shake —
  * need to find that document without reaching into the window by name.
  */
-let raiz: HTMLElement | null = null;
+let root: HTMLElement | null = null;
 
-export function registrarRaizDoPalcoDestacado(
-  elemento: HTMLElement | null,
+export function registerDetachedStageRoot(
+  element: HTMLElement | null,
 ): void {
-  raiz = elemento;
+  root = element;
 }
 
-export function raizDoPalcoDestacado(): HTMLElement | null {
-  return raiz && raiz.isConnected ? raiz : null;
+export function detachedStageRoot(): HTMLElement | null {
+  return root && root.isConnected ? root : null;
 }

@@ -1,0 +1,9 @@
+[Unit]
+Description=Vértice privileged TAP helper
+Requires=vertice-helper.socket
+After=network.target vertice-helper.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/vertice-helper --foreground
+Restart=no

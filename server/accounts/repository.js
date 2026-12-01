@@ -133,7 +133,7 @@ export function createRepository(db) {
   const sessions = () => db.selectFrom("account_sessions").selectAll();
 
   return {
-    // ---- contas
+    // ---- accounts
     insertAccount: (account) =>
       db.insertInto("accounts").values(accountValues(account)).execute(),
 
@@ -303,7 +303,7 @@ export function createRepository(db) {
         .where("expires_at", "<", limit)
         .execute(),
 
-    // ---- cargos
+    // ---- roles
     listRoles: () =>
       roles().orderBy("position", "desc").execute().then((rows) =>
         rows.map(roleOf),
@@ -342,7 +342,7 @@ export function createRepository(db) {
       }),
 
     // ---- links
-    vincular: (accountId, roleId, at) =>
+    linkRole: (accountId, roleId, at) =>
       db
         .insertInto("account_role_assignments")
         .values({

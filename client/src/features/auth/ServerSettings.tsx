@@ -2,54 +2,54 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 
-type Dica =
-  | { tipo: "embutido" | "conectado"; endereco: string }
-  | { tipo: "salvo" }
-  | { tipo: "erro"; texto: string };
+type Hint =
+  | { type: "embedded" | "connected"; address: string }
+  | { type: "saved" }
+  | { type: "error"; text: string };
 
-const CHAVES = {
-  embutido: "serverSettings.embedded",
-  conectado: "serverSettings.connected",
-  salvo: "serverSettings.saved",
+const KEYS = {
+  embedded: "serverSettings.embedded",
+  connected: "serverSettings.connected",
+  saved: "serverSettings.saved",
 } as const;
 
 /**
  * It only appears on the desktop: in the browser the server is the origin itself.
  */
-export function ConfiguracaoDoServidor() {
+export function ServerSettings() {
   const { t } = useTranslation();
-  const ponte = getDesktopBridge();
-  const [endereco, setEndereco] = useState("");
-  const [dica, setDica] = useState<Dica | null>(null);
+  const bridge = getDesktopBridge();
+  const [address, setAddress] = useState("");
+  const [hint, setHint] = useState<Hint | null>(null);
 
   useEffect(() => {
-    if (!ponte) return;
-    void ponte.servidor().then((data) => {
-      setEndereco(data.configurado ?? "");
-      setDica(
+    if (!bridge) return;
+    void bridge.servidor().then((data) => {
+      setAddress(data.configurado ?? "");
+      setHint(
         data.embutido
-          ? { tipo: "embutido", endereco: data.emUso }
-          : { tipo: "conectado", endereco: data.emUso },
+          ? { type: "embedded", address: data.emUso }
+          : { type: "connected", address: data.emUso },
       );
     });
-  }, [ponte]);
+  }, [bridge]);
 
-  if (!ponte) return null;
+  if (!bridge) return null;
 
   const save = async (value: string | null) => {
-    const resposta = await ponte.definirServidor(value);
-    if (resposta.error) setDica({ tipo: "erro", texto: resposta.error });
-    else setDica({ tipo: "salvo" });
+    const response = await bridge.definirServidor(value);
+    if (response.error) setHint({ type: "error", text: response.error });
+    else setHint({ type: "saved" });
   };
 
-  const textoDaDica = dica
-    ? dica.tipo === "erro"
-      ? dica.texto
-      : t(CHAVES[dica.tipo], "endereco" in dica ? { endereco: dica.endereco } : {})
+  const hintText = hint
+    ? hint.type === "error"
+      ? hint.text
+      : t(KEYS[hint.type], "address" in hint ? { endereco: hint.address } : {})
     : "";
 
   return (
-    <div className="server-settings" data-testid="config-servidor">
+    <div className="server-settings" data-testid="server-config">
       <h3>{t("serverSettings.title")}</h3>
       <label htmlFor="serverInput">{t("serverSettings.address")}</label>
       <input
@@ -57,15 +57,15 @@ export function ConfiguracaoDoServidor() {
         type="url"
         autoComplete="off"
         placeholder={t("serverSettings.placeholder")}
-        value={endereco}
-        data-testid="entrada-servidor"
-        onChange={(event) => setEndereco(event.target.value)}
+        value={address}
+        data-testid="server-input"
+        onChange={(event) => setAddress(event.target.value)}
       />
       <div className="auth-actions">
         <button
           className="secondary-button"
           type="button"
-          data-testid="servidor-local"
+          data-testid="local-server"
           onClick={() => void save(null)}
         >
           {t("serverSettings.useThisMachine")}
@@ -73,13 +73,13 @@ export function ConfiguracaoDoServidor() {
         <button
           className="primary-button"
           type="button"
-          data-testid="servidor-salvar"
-          onClick={() => void save(endereco.trim() || null)}
+          data-testid="save-server"
+          onClick={() => void save(address.trim() || null)}
         >
           {t("serverSettings.saveAndRestart")}
         </button>
       </div>
-      <p className="modal-hint">{textoDaDica}</p>
+      <p className="modal-hint">{hintText}</p>
     </div>
   );
 }

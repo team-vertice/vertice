@@ -33,7 +33,7 @@ after(async () => {
 
 describe("convidados desligados", () => {
   it("the capability says there are no guests", () => {
-    assert.equal(accountsModule.capabilities.convidados, false);
+    assert.equal(accountsModule.capabilities.guests, false);
   });
 
   it("guest receives auth-error instead of a session", async () => {
@@ -46,7 +46,7 @@ describe("convidados desligados", () => {
       readyState: 1,
     };
     assert.equal(
-      await accountsModule.onMessage(socket, { type: "guest", name: "visita" }),
+      await accountsModule.onMessage(socket, { type: "guest", guestName: "visita" }),
       true,
     );
     assert.match(outbox.at(-1).message, /pede uma conta/i);

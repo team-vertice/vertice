@@ -3,165 +3,165 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useIdentity } from "@/stores/identity";
-import type { Perfil } from "@/types/roles";
-import { EntradaModal } from "./LoginModal";
+import type { Profile } from "@/types/roles";
+import { LoginModal } from "./LoginModal";
 
 vi.mock("@/lib/runtime", () => ({
-  entrarComConta: vi.fn(),
-  entrarComoVisitante: vi.fn(),
-  sairDaConta: vi.fn(),
+  signIn: vi.fn(),
+  enterAsGuest: vi.fn(),
+  signOut: vi.fn(),
 }));
 vi.mock("@/lib/identity/client", () => ({
   setDisplayName: vi.fn(),
-  trocarUsuario: vi.fn(),
+  changeUsername: vi.fn(),
 }));
 vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => null }));
 
-const identidade = await import("@/lib/identity/client");
+const identity = await import("@/lib/identity/client");
 
-const perfil: Perfil = {
+const profile: Profile = {
   id: "conta-1",
-  usuario: "marina",
+  userName: "marina",
   email: "marina@exemplo.com",
-  dono: false,
-  convidado: false,
-  cargos: [
+  owner: false,
+  guest: false,
+  roles: [
     {
       id: "dj",
-      nome: "DJ",
-      cor: "#c7f277",
-      posicao: 40,
-      permissoes: ["gerenciar_cargos"],
-      sistema: false,
+      name: "DJ",
+      color: "#c7f277",
+      position: 40,
+      permissions: ["gerenciar_cargos"],
+      system: false,
     },
   ],
-  permissoes: ["gerenciar_cargos"],
+  permissions: ["gerenciar_cargos"],
 };
 
 describe("DentroModal on the published server", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    useIdentity.setState({ salvando: false, erro: null });
+    useIdentity.setState({ saving: false, error: null });
     useCall.setState({
-      modo: "servidor",
-      autenticado: true,
-      conta: true,
-      nome: "marina",
-      perfil,
+      mode: "server",
+      authenticated: true,
+      account: true,
+      name: "marina",
+      profile: profile,
       google: false,
       googleClientId: null,
-      convidados: false,
-      senhaMinima: 8,
-      sessaoExpirada: null,
-      erroDeAutenticacao: null,
-      entrandoSozinho: false,
+      guests: false,
+      minimumPasswordLength: 8,
+      sessionExpired: null,
+      authenticationError: null,
+      enteringAlone: false,
     });
   });
 
   it("shows the profile and opens roles with permission", async () => {
-    const aoAbrirCargos = vi.fn();
+    const onOpenRoles = vi.fn();
     render(
-      <EntradaModal aberto aoFechar={() => {}} aoAbrirCargos={aoAbrirCargos} />,
+      <LoginModal open onClose={() => {}} onOpenRoles={onOpenRoles} />,
     );
-    expect(screen.getByTestId("conta-resumo")).toBeInTheDocument();
+    expect(screen.getByTestId("account-summary")).toBeInTheDocument();
     expect(screen.getByText("marina@exemplo.com")).toBeInTheDocument();
     expect(screen.getAllByText("DJ").length).toBeGreaterThan(0);
-    await userEvent.click(screen.getByTestId("abrir-cargos"));
-    expect(aoAbrirCargos).toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId("open-roles"));
+    expect(onOpenRoles).toHaveBeenCalled();
   });
 
   it("without guests, the guest tab does not exist", () => {
-    render(<EntradaModal aberto aoFechar={() => {}} />);
+    render(<LoginModal open onClose={() => {}} />);
     expect(screen.queryByText("Convidado")).not.toBeInTheDocument();
   });
 
   it("with guests, the tab is gone after signing in to an account", () => {
-    useCall.setState({ convidados: true });
-    render(<EntradaModal aberto aoFechar={() => {}} />);
-    expect(screen.queryByTestId("aba-convidado")).not.toBeInTheDocument();
+    useCall.setState({ guests: true });
+    render(<LoginModal open onClose={() => {}} />);
+    expect(screen.queryByTestId("tab-guest")).not.toBeInTheDocument();
   });
 
   it("guest does not get the identity editor", () => {
     useCall.setState({
-      perfil: {
+      profile: {
         id: null,
-        usuario: "visita",
-        dono: false,
-        convidado: true,
-        cargos: [],
-        permissoes: [],
+        userName: "visita",
+        owner: false,
+        guest: true,
+        roles: [],
+        permissions: [],
       },
     });
-    render(<EntradaModal aberto aoFechar={() => {}} />);
+    render(<LoginModal open onClose={() => {}} />);
 
-    expect(screen.queryByTestId("conta-identidade")).toBeNull();
-    expect(screen.getByTestId("entrada-usuario")).toBeInTheDocument();
+    expect(screen.queryByTestId("account-identity")).toBeNull();
+    expect(screen.getByTestId("username-input")).toBeInTheDocument();
     expect(screen.getByText("Você é convidado.")).toBeInTheDocument();
   });
 
   it("expired session appears as a notice in the entry", () => {
     useCall.setState({
-      autenticado: false,
-      perfil: null,
-      sessaoExpirada: "Sua sessão expirou. Entre de novo.",
+      authenticated: false,
+      profile: null,
+      sessionExpired: "Sua sessão expirou. Entre de novo.",
     });
-    render(<EntradaModal />);
-    expect(screen.getByTestId("sessao-expirada")).toHaveTextContent(
+    render(<LoginModal />);
+    expect(screen.getByTestId("session-expired")).toHaveTextContent(
       "Sua sessão expirou",
     );
   });
 
   it("the tab account requires the minimum server password", async () => {
-    useCall.setState({ autenticado: false, perfil: null });
-    render(<EntradaModal aberto aoFechar={() => {}} />);
-    await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
-    await userEvent.type(screen.getByTestId("entrada-senha"), "123");
-    await userEvent.click(screen.getByTestId("botao-entrar"));
-    expect(screen.getByTestId("erro-local")).toHaveTextContent("8 caracteres");
+    useCall.setState({ authenticated: false, profile: null });
+    render(<LoginModal open onClose={() => {}} />);
+    await userEvent.type(screen.getByTestId("username-input"), "marina");
+    await userEvent.type(screen.getByTestId("password-input"), "123");
+    await userEvent.click(screen.getByTestId("login-button"));
+    expect(screen.getByTestId("local-error")).toHaveTextContent("8 caracteres");
   });
 
   it("shows nickname and saves display name", async () => {
-    useCall.setState({ perfil: { ...perfil, exibicao: "Marina Costa" } });
-    render(<EntradaModal aberto aoFechar={() => {}} />);
+    useCall.setState({ profile: { ...profile, displayName: "Marina Costa" } });
+    render(<LoginModal open onClose={() => {}} />);
 
-    expect(screen.getByTestId("conta-resumo")).toHaveTextContent("Marina Costa");
-    expect(screen.getByTestId("conta-resumo")).toHaveTextContent("@marina");
+    expect(screen.getByTestId("account-summary")).toHaveTextContent("Marina Costa");
+    expect(screen.getByTestId("account-summary")).toHaveTextContent("@marina");
 
-    const campo = screen.getByTestId("entrada-exibicao");
-    expect(campo).toHaveValue("Marina Costa");
+    const field = screen.getByTestId("display-name-input");
+    expect(field).toHaveValue("Marina Costa");
     // Nothing has changed: the button starts off.
-    expect(screen.getByTestId("salvar-exibicao")).toBeDisabled();
+    expect(screen.getByTestId("save-display-name")).toBeDisabled();
 
-    await userEvent.clear(campo);
-    await userEvent.type(campo, "Marina do Pátio");
-    await userEvent.click(screen.getByTestId("salvar-exibicao"));
+    await userEvent.clear(field);
+    await userEvent.type(field, "Marina do Pátio");
+    await userEvent.click(screen.getByTestId("save-display-name"));
 
-    expect(identidade.setDisplayName).toHaveBeenCalledWith("Marina do Pátio");
+    expect(identity.setDisplayName).toHaveBeenCalledWith("Marina do Pátio");
   });
 
   it("change login with password, within the deadline", async () => {
     useCall.setState({
-      perfil: {
-        ...perfil,
-        comSenha: true,
-        troca: { dias: 30, proximaEm: null, faltamDias: 0 },
+      profile: {
+        ...profile,
+        hasPassword: true,
+        usernameChange: { days: 30, nextChangeAt: null, daysLeft: 0 },
       },
     });
-    render(<EntradaModal aberto aoFechar={() => {}} />);
+    render(<LoginModal open onClose={() => {}} />);
 
-    expect(screen.getByTestId("prazo-do-usuario")).toHaveTextContent(
+    expect(screen.getByTestId("username-deadline")).toHaveTextContent(
       "a cada 30 dias",
     );
-    const login = screen.getByTestId("entrada-novo-usuario");
+    const login = screen.getByTestId("new-username-input");
     expect(login).not.toBeDisabled();
 
     await userEvent.clear(login);
     await userEvent.type(login, "marina-nova");
-    await userEvent.type(screen.getByTestId("entrada-senha-troca"), "senha-boa-123");
-    await userEvent.click(screen.getByTestId("salvar-usuario"));
+    await userEvent.type(screen.getByTestId("change-password-input"), "senha-boa-123");
+    await userEvent.click(screen.getByTestId("save-username"));
 
-    expect(identidade.trocarUsuario).toHaveBeenCalledWith(
+    expect(identity.changeUsername).toHaveBeenCalledWith(
       "marina-nova",
       "senha-boa-123",
     );
@@ -170,36 +170,36 @@ describe("DentroModal on the published server", () => {
   it("with a deadline in progress, login is stuck and the date appears", () => {
     const proximaEm = new Date("2026-03-10T12:00:00Z").getTime();
     useCall.setState({
-      perfil: { ...perfil, troca: { dias: 30, proximaEm, faltamDias: 12 } },
+      profile: { ...profile, usernameChange: { days: 30, nextChangeAt: proximaEm, daysLeft: 12 } },
     });
-    render(<EntradaModal aberto aoFechar={() => {}} />);
+    render(<LoginModal open onClose={() => {}} />);
 
-    expect(screen.getByTestId("entrada-novo-usuario")).toBeDisabled();
-    expect(screen.getByTestId("salvar-usuario")).toBeDisabled();
-    expect(screen.getByTestId("prazo-do-usuario")).toHaveTextContent(
+    expect(screen.getByTestId("new-username-input")).toBeDisabled();
+    expect(screen.getByTestId("save-username")).toBeDisabled();
+    expect(screen.getByTestId("username-deadline")).toHaveTextContent(
       new Date(proximaEm).toLocaleDateString("pt-BR"),
     );
     // Without being able to change it, the password is not even asked for.
-    expect(screen.queryByTestId("entrada-senha-troca")).toBeNull();
+    expect(screen.queryByTestId("change-password-input")).toBeNull();
   });
 
   it("account without password (Google only) changes login without asking for password", () => {
     useCall.setState({
-      perfil: {
-        ...perfil,
-        comSenha: false,
-        troca: { dias: 30, proximaEm: null, faltamDias: 0 },
+      profile: {
+        ...profile,
+        hasPassword: false,
+        usernameChange: { days: 30, nextChangeAt: null, daysLeft: 0 },
       },
     });
-    render(<EntradaModal aberto aoFechar={() => {}} />);
-    expect(screen.queryByTestId("entrada-senha-troca")).toBeNull();
-    expect(screen.getByTestId("entrada-novo-usuario")).not.toBeDisabled();
+    render(<LoginModal open onClose={() => {}} />);
+    expect(screen.queryByTestId("change-password-input")).toBeNull();
+    expect(screen.getByTestId("new-username-input")).not.toBeDisabled();
   });
 
   it("the identity error appears in the account tab", () => {
-    useIdentity.setState({ erro: "Já existe alguém com esse nome de exibição." });
-    render(<EntradaModal aberto aoFechar={() => {}} />);
-    expect(screen.getByTestId("erro-identidade")).toHaveTextContent(
+    useIdentity.setState({ error: "Já existe alguém com esse nome de exibição." });
+    render(<LoginModal open onClose={() => {}} />);
+    expect(screen.getByTestId("identity-error")).toHaveTextContent(
       "Já existe alguém",
     );
   });

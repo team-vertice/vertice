@@ -1,20 +1,20 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
-import { MenuDeModeracao } from "./ModerationMenu";
+import { ModerationMenu } from "./ModerationMenu";
 
-vi.mock("@/lib/runtime", () => ({ moderarUsuario: vi.fn() }));
+vi.mock("@/lib/runtime", () => ({ moderateUser: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 
 const target = () => {
   const element = document.createElement("li");
-  element.setAttribute("data-moderacao", "");
-  element.setAttribute("data-alvo-id", "peer-2");
-  element.setAttribute("data-alvo-nome", "Marina");
-  element.setAttribute("data-alvo-tag", "marina");
-  element.setAttribute("data-alvo-online", "1");
-  element.setAttribute("data-alvo-servidor-mudo", "0");
-  element.setAttribute("data-alvo-servidor-surdo", "1");
+  element.setAttribute("data-moderation", "");
+  element.setAttribute("data-target-id", "peer-2");
+  element.setAttribute("data-target-name", "Marina");
+  element.setAttribute("data-target-tag", "marina");
+  element.setAttribute("data-target-online", "1");
+  element.setAttribute("data-target-server-muted", "0");
+  element.setAttribute("data-target-server-deafened", "1");
   document.body.append(element);
   return element;
 };
@@ -22,74 +22,74 @@ const target = () => {
 const profile = (permissions: string[]) =>
   ({
     id: "me",
-    usuario: "eu",
-    exibicao: "eu",
-    dono: false,
-    convidado: false,
-    cargos: [],
-    permissoes: permissions,
+    userName: "eu",
+    displayName: "eu",
+    owner: false,
+    guest: false,
+    roles: [],
+    permissions: permissions,
   }) as never;
 
 beforeEach(() => {
-  useCall.setState({ nome: "eu", perfil: profile([]) });
+  useCall.setState({ name: "eu", profile: profile([]) });
 });
 
 describe("moderation menu", () => {
   it("shows ban, server mute and server deafen to a moderator", () => {
     useCall.setState({
-      perfil: profile([
+      profile: profile([
         "banir_membros",
         "silenciar_membros",
         "ensurdecer_membros",
       ]),
     });
-    render(<MenuDeModeracao />);
+    render(<ModerationMenu />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
 
-    expect(screen.getByTestId("menu-moderacao")).toBeInTheDocument();
-    expect(screen.getByTestId("moderacao-banir-ip")).toBeInTheDocument();
-    expect(screen.getByTestId("moderacao-banir-tag")).toBeInTheDocument();
-    expect(screen.getByTestId("moderacao-mutar")).toHaveTextContent(
+    expect(screen.getByTestId("moderation-menu")).toBeInTheDocument();
+    expect(screen.getByTestId("moderation-ban-ip")).toBeInTheDocument();
+    expect(screen.getByTestId("moderation-ban-tag")).toBeInTheDocument();
+    expect(screen.getByTestId("moderation-mute")).toHaveTextContent(
       "Mutar voz no servidor",
     );
-    expect(screen.getByTestId("moderacao-ensurdecer")).toHaveTextContent(
+    expect(screen.getByTestId("moderation-deafen")).toHaveTextContent(
       "Retirar surdez do usuário",
     );
   });
 
   it("sends the toggle the user chose", () => {
-    useCall.setState({ perfil: profile(["silenciar_membros"]) });
-    render(<MenuDeModeracao />);
+    useCall.setState({ profile: profile(["silenciar_membros"]) });
+    render(<ModerationMenu />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
-    fireEvent.click(screen.getByTestId("moderacao-mutar"));
+    fireEvent.click(screen.getByTestId("moderation-mute"));
 
-    expect(runtime.moderarUsuario).toHaveBeenCalledWith(
-      "mutar",
-      { id: "peer-2", contaId: undefined, nome: "Marina", tag: "marina" },
+    expect(runtime.moderateUser).toHaveBeenCalledWith(
+      "mute",
+      { id: "peer-2", accountId: undefined, name: "Marina", tag: "marina" },
       true,
       undefined,
       undefined,
     );
-    expect(screen.queryByTestId("menu-moderacao")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("moderation-menu")).not.toBeInTheDocument();
   });
 
   it("keeps the tag ban enabled for an offline account", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    useCall.setState({ perfil: profile(["banir_membros", "silenciar_membros"]) });
-    render(<MenuDeModeracao />);
+    useCall.setState({ profile: profile(["banir_membros", "silenciar_membros"]) });
+    render(<ModerationMenu />);
     const offline = target();
-    offline.setAttribute("data-alvo-online", "0");
+    offline.setAttribute("data-target-online", "0");
     fireEvent.contextMenu(offline, { clientX: 20, clientY: 20 });
 
-    expect(screen.getByTestId("moderacao-banir-tag")).toBeEnabled();
-    expect(screen.getByTestId("moderacao-mutar")).toBeDisabled();
-    fireEvent.click(screen.getByTestId("moderacao-banir-tag"));
-    expect(runtime.moderarUsuario).toHaveBeenCalledWith(
-      "banir",
+    expect(screen.getByTestId("moderation-ban-tag")).toBeEnabled();
+    expect(screen.getByTestId("moderation-mute")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("moderation-ban-tag"));
+    expect(runtime.moderateUser).toHaveBeenCalledWith(
+      "ban",
       {
         id: "peer-2",
-        contaId: undefined,
-        nome: "Marina",
+        accountId: undefined,
+        name: "Marina",
         tag: "marina",
       },
       undefined,
@@ -99,8 +99,8 @@ describe("moderation menu", () => {
   });
 
   it("does not open without a moderation permission", () => {
-    render(<MenuDeModeracao />);
+    render(<ModerationMenu />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
-    expect(screen.queryByTestId("menu-moderacao")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("moderation-menu")).not.toBeInTheDocument();
   });
 });

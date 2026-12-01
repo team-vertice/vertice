@@ -1,23 +1,93 @@
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { describe, it } from "node:test";
-import { PAGINA } from "./page.js";
+import { PAGE } from "./page.js";
+
+const inlineScript = () => {
+  const match = /<script>([\s\S]*?)<\/script>/.exec(PAGE);
+  assert.ok(match, "admin page has an inline script");
+  return match[1];
+};
 
 describe("admin page", () => {
-  it("accepts several installers by selection and by drag-and-drop", () => {
-    assert.match(PAGINA, /id="f-arquivo" type="file" multiple/);
-    assert.match(PAGINA, /id="zona-arrastar"/);
-    assert.match(PAGINA, /class="fila"/);
-    assert.match(PAGINA, /installers\.dropTitle/);
+  it("has a Server tab with a manual container update button", () => {
+    assert.match(PAGE, /id="tab-server"/);
+    assert.match(PAGE, /id="server-tab"/);
+    assert.match(PAGE, /id="server-update"/);
+    assert.match(PAGE, /id="server-version"/);
+    assert.match(PAGE, /\/api\/server\/update/);
+    assert.match(PAGE, /serverUpdate\.confirm/);
   });
 
-  it("classifies Android APKs and offers Android in the system picker", () => {
-    assert.match(PAGINA, /Android \(APK\)/);
-    assert.match(PAGINA, /"windows", "linux", "macos", "android"/);
+  it("has a Users tab to edit names and reset passwords", () => {
+    assert.match(PAGE, /id="tab-users"/);
+    assert.match(PAGE, /id="users-list"/);
+    assert.match(PAGE, /id="u-username"/);
+    assert.match(PAGE, /id="u-display"/);
+    assert.match(PAGE, /id="u-password"/);
+    assert.match(PAGE, /\/api\/usuarios/);
+  });
+
+  it("updates the theme preview while colors or wallpaper change", () => {
+    assert.match(PAGE, /id="te-preview-bg"/);
+    assert.match(PAGE, /id="te-preview-light"/);
+    assert.match(PAGE, /id="te-ink-light"/);
+    assert.match(PAGE, /function updateThemePreview\(\)/);
+    assert.match(PAGE, /te-canvas"\)\.value/);
+    assert.match(PAGE, /URL\.createObjectURL\(file\)/);
+  });
+
+  it("offers the wallpaper picker inside the theme editor", () => {
+    assert.match(PAGE, /id="te-wallpaper"/);
+    assert.match(PAGE, /id="te-wallpaper-file" type="file"/);
+    assert.match(PAGE, /accept="image\/png,image\/jpeg,image\/webp,image\/avif,image\/gif"/);
+    assert.match(PAGE, /te-wallpaper"\)\.onclick = \(\) => \$\("te-wallpaper-file"\)\.click\(\)/);
+  });
+
+  it("opens theme file pickers from an explicit button click", () => {
+    assert.match(PAGE, /sendButton\.onclick = \(\) => filePicker\.click\(\)/);
+    assert.match(PAGE, /filePicker\.value = ""/);
+  });
+
+  it("duplicates a theme and explains the schedule window", () => {
+    assert.match(PAGE, /themes\.duplicate/);
+    assert.match(PAGE, /\/duplicate/);
+    assert.match(PAGE, /themes\.windowAlways/);
+    assert.match(PAGE, /themes\.windowInvalid/);
+  });
+
+  it("has the full theme editor with background, palette, adjustments and sounds", () => {
+    assert.match(PAGE, /id="theme-editor-background"/);
+    assert.match(PAGE, /id="te-bg-kind"/);
+    assert.match(PAGE, /id="te-sounds"/);
+    assert.match(PAGE, /function openEditor\(item\)/);
+    assert.match(PAGE, /function saveEditor\(\)/);
+    assert.match(PAGE, /\/api\/themes\/.*\/asset/);
+  });
+
+  it("deduplicates events that arrive from both load and the live stream", () => {
+    assert.match(PAGE, /const seen = new Set\(\)/);
+    assert.match(PAGE, /if \(seen.has\(e\.id\)\) return;/);
+  });
+
+  it("parses the inline script as real JavaScript", () => {
+    assert.doesNotThrow(() => new vm.Script(inlineScript()));
+  });
+
+  it("starts the initial log load and the live stream before newer tabs", () => {
+    assert.match(PAGE, /\n  load\(\);\n  connectLive\(\);/);
+    assert.match(PAGE, /new EventSource\("\/api\/logs\/ao-vivo"\)/);
+    assert.match(PAGE, /startPolling/);
+    assert.match(PAGE, /status\.polling/);
+    assert.ok(
+      PAGE.indexOf("\n  load();\n  connectLive();") <
+        PAGE.indexOf("// ---- themes"),
+    );
   });
 
   it("keeps the templating regex escaped inside the generated page", () => {
     // The page is one big template literal: single backslashes would be eaten
     // before the browser sees the regular expression.
-    assert.ok(PAGINA.includes("/\\{\\{(\\w+)\\}\\}/g"));
+    assert.ok(PAGE.includes("/\\{\\{(\\w+)\\}\\}/g"));
   });
 });

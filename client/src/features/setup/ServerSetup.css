@@ -6,7 +6,7 @@
   background:
     radial-gradient(
       circle at 50% 8%,
-      rgba(199, 242, 119, 0.1),
+      color-mix(in srgb, var(--lime) 10%, transparent),
       transparent 24rem
     ),
     var(--canvas);
@@ -76,12 +76,12 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   outline: 0;
-  color: var(--ink);
-  background: var(--canvas);
+  color: var(--ink-field);
+  background: var(--field);
 }
 
 .server-setup input:focus {
-  border-color: var(--lime);
+  border-color: var(--lime-text);
 }
 
 .server-setup .primary-button {

@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8300";
+const port = process.env.PORT || "8300";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -36,61 +36,61 @@ const client = (name, extra, roteiro) => {
   );
 };
 
-const observador = client("obs", { PORT: porta }, "drive-observe-speech.js");
-let saidaObs = "";
-observador.stdout.on("data", (c) => (saidaObs += c));
-observador.stderr.on("data", (c) => (saidaObs += c));
+const observer = client("obs", { PORT: port }, "drive-observe-speech.js");
+let observerOutput = "";
+observer.stdout.on("data", (c) => (observerOutput += c));
+observer.stderr.on("data", (c) => (observerOutput += c));
 
 await new Promise((r) => setTimeout(r, 9000));
-const falante = client(
+const speaker = client(
   "fala",
-  { VERTICE_SERVER: `http://localhost:${porta}` },
+  { VERTICE_SERVER: `http://localhost:${port}` },
   "drive-speech-bursts.js",
 );
-let saidaFala = "";
-falante.stdout.on("data", (c) => (saidaFala += c));
-falante.stderr.on("data", (c) => (saidaFala += c));
+let speechOutput = "";
+speaker.stdout.on("data", (c) => (speechOutput += c));
+speaker.stderr.on("data", (c) => (speechOutput += c));
 
-const achar = (text) =>
-  text.split("\n").find((linha) => linha.includes("RESULTADO "));
-const prazo = Date.now() + 200000;
-while (Date.now() < prazo && !achar(saidaObs))
+const findResult = (text) =>
+  text.split("\n").find((line) => line.includes("RESULT "));
+const deadline = Date.now() + 200000;
+while (Date.now() < deadline && !findResult(observerOutput))
   await new Promise((r) => setTimeout(r, 400));
 
-const matar = (p) => {
+const kill = (p) => {
   try {
     process.kill(-p.pid, "SIGKILL");
   } catch {
     p.kill("SIGKILL");
   }
 };
-matar(observador);
-matar(falante);
+kill(observer);
+kill(speaker);
 
-const r = achar(saidaObs)
-  ? JSON.parse(achar(saidaObs).split("RESULTADO ")[1])
+const r = findResult(observerOutput)
+  ? JSON.parse(findResult(observerOutput).split("RESULT ")[1])
   : null;
 console.log("\n" + JSON.stringify(r, null, 2));
 
-if (!r || r.erro) {
-  console.error(`\nFailed: ${r?.erro ?? "the observer did not report anything"}`);
-  console.error("\n--- speaker output ---\n" + saidaFala.slice(-2000));
+if (!r || r.error) {
+  console.error(`\nFailed: ${r?.error ?? "the observer did not report anything"}`);
+  console.error("\n--- speaker output ---\n" + speechOutput.slice(-2000));
   process.exit(1);
 }
 
-const checagens = [
-  ["in silence nobody appears speaking", r.emSilencioNinguemMarcado === true],
+const checks = [
+  ["in silence nobody appears speaking", r.silentNobodyMarked === true],
   ["the border lights up when the other speaks", r.acendeuQuandoFalou === true],
   ["and does not flicker between syllables", r.ficouEstavelDuranteAFala === true],
-  ["turns off when they stop", r.apagouNoSilencio === true],
-  ["and lights up again on the next speech", r.acendeuDeNovo === true],
-  ["a muted person never appears speaking", r.euNuncaMarquei === true],
+  ["turns off when they stop", r.clearedInSilence === true],
+  ["and lights up again on the next speech", r.litAgain === true],
+  ["a muted person never appears speaking", r.iWasNeverMarked === true],
 ];
 
-let falhas = 0;
-for (const [name, ok] of checagens) {
+let failures = 0;
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
-process.exit(falhas ? 1 : 0);
+console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+process.exit(failures ? 1 : 0);

@@ -4,15 +4,15 @@ import { useAudio } from "@/stores/audio";
 /**
  * Input modal configuration tab: turn on/off notifications and their sound.
  */
-export function ConfiguracaoDeNotificacoes() {
+export function NotificationSettings() {
   const { t } = useTranslation();
-  const notifications = useAudio((state) => state.notificacoes);
-  const somDasNotificacoes = useAudio((state) => state.somDasNotificacoes);
-  const { definirNotificacoes, definirSomDasNotificacoes } = useAudio.getState();
+  const notifications = useAudio((state) => state.notifications);
+  const notificationSound = useAudio((state) => state.notificationSound);
+  const { setNotifications, setNotificationSound } = useAudio.getState();
 
   return (
-    <div className="hotkeys" data-testid="configuracao-de-notificacoes">
-      <h3 className="config-titulo">{t("notifications.title")}</h3>
+    <div className="hotkeys" data-testid="notification-settings">
+      <h3 className="config-title">{t("notifications.title")}</h3>
       <label className="hotkey-row option-row">
         <span className="hotkey-label">
           {t("notifications.messages")}{" "}
@@ -21,8 +21,8 @@ export function ConfiguracaoDeNotificacoes() {
         <input
           type="checkbox"
           checked={notifications}
-          data-testid="notificacoes"
-          onChange={(event) => definirNotificacoes(event.target.checked)}
+          data-testid="notifications"
+          onChange={(event) => setNotifications(event.target.checked)}
         />
       </label>
       <label className={`hotkey-row option-row${notifications ? "" : " is-disabled"}`}>
@@ -32,10 +32,10 @@ export function ConfiguracaoDeNotificacoes() {
         </span>
         <input
           type="checkbox"
-          checked={somDasNotificacoes}
+          checked={notificationSound}
           disabled={!notifications}
-          data-testid="som-das-notificacoes"
-          onChange={(event) => definirSomDasNotificacoes(event.target.checked)}
+          data-testid="notification-sound"
+          onChange={(event) => setNotificationSound(event.target.checked)}
         />
       </label>
       <p className="modal-hint">{t("notifications.localOnly")}</p>

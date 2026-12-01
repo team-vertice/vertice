@@ -3,27 +3,27 @@
 // location is updated together, for the next opening already design the groups.
 import { saveLayout, type RoomLayout } from "@/lib/rooms/layout";
 import { useGroups } from "@/stores/groups";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface GroupsChannel {
-  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  enviar: (mensagem: ClientMessage) => void;
+  onMessage: (listener: (message: ServerMessage) => void) => () => void;
+  send: (message: ClientMessage) => void;
 }
 
-let ligacao: GroupsChannel | null = null;
+let connection: GroupsChannel | null = null;
 
-export function connectGroups({ canal }: { canal: GroupsChannel }): () => void {
-  ligacao = canal;
+export function connectGroups({ channel }: { channel: GroupsChannel }): () => void {
+  connection = channel;
   const groups = () => useGroups.getState();
-  const desligar = canal.aoReceber((message) => {
-    if (message.type !== "sala:grupos") return;
-    groups().aplicar(message.layout ?? null, Boolean(message.podeEditar));
+  const unsubscribe = channel.onMessage((message) => {
+    if (message.type !== "room:groups") return;
+    groups().apply(message.layout ?? null, Boolean(message.canEdit));
     // Cache: the next time you open the list, it already contains the right groups.
     if (message.layout) saveLayout(message.layout);
   });
   return () => {
-    desligar();
-    if (ligacao === canal) ligacao = null;
+    unsubscribe();
+    if (connection === channel) connection = null;
   };
 }
 
@@ -31,7 +31,7 @@ export function connectGroups({ canal }: { canal: GroupsChannel }): () => void {
  * Ask for the layout (the server also sends it itself after login).
  */
 export function requestGroups(): void {
-  ligacao?.enviar({ type: "sala:grupos" });
+  connection?.send({ type: "room:groups" });
 }
 
 /**
@@ -39,8 +39,8 @@ export function requestGroups(): void {
  * server confirms by distributing the clean layout to everyone.
  */
 export function saveGroups(layout: RoomLayout): void {
-  if (!useGroups.getState().podeEditar) return;
-  useGroups.getState().definir(layout);
+  if (!useGroups.getState().canEdit) return;
+  useGroups.getState().set(layout);
   saveLayout(layout);
-  ligacao?.enviar({ type: "sala:grupos:salvar", layout });
+  connection?.send({ type: "room:groups:save", layout });
 }

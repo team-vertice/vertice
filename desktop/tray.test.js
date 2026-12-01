@@ -1,47 +1,47 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { criarBandeja } from "./tray.js";
+import { createTray } from "./tray.js";
 
-describe("bandeja", () => {
-  const montar = () => {
-    const chamadas = [];
+describe("tray", () => {
+  const setup = () => {
+    const calls = [];
     let menu = null;
-    let aoClicar = null;
+    let onClick = null;
     class Tray {
-      constructor(imagem) { chamadas.push(["tray", imagem]); }
-      setToolTip(text) { chamadas.push(["dica", text]); }
+      constructor(image) { calls.push(["tray", image]); }
+      setToolTip(text) { calls.push(["tooltip", text]); }
       setContextMenu(m) { menu = m; }
-      on(event, f) { if (event === "click") aoClicar = f; }
+      on(event, f) { if (event === "click") onClick = f; }
     }
-    const Menu = { buildFromTemplate: (itens) => itens };
-    const nativeImage = { createFromBitmap: (bitmap, opcoes) => ({ bitmap, opcoes }) };
-    const bandeja = criarBandeja({
+    const Menu = { buildFromTemplate: (items) => items };
+    const nativeImage = { createFromBitmap: (bitmap, options) => ({ bitmap, options }) };
+    const tray = createTray({
       Tray, Menu, nativeImage,
-      idioma: "pt",
-      mostrar: () => chamadas.push(["mostrar"]),
-      sair: () => chamadas.push(["sair"]),
+      language: "en",
+      show: () => calls.push(["show"]),
+      quit: () => calls.push(["quit"]),
     });
-    return { bandeja, chamadas, menu: () => menu, clicar: () => aoClicar?.() };
+    return { tray, calls, menu: () => menu, click: () => onClick?.() };
   };
 
   it("menu with Open and Quit, each doing its part", () => {
-    const { chamadas, menu } = montar();
-    assert.deepEqual(menu().map((item) => item.label), ["Abrir Vértice", "Sair"]);
+    const { calls, menu } = setup();
+    assert.deepEqual(menu().map((item) => item.label), ["Open Vértice", "Quit"]);
     menu()[0].click();
     menu()[1].click();
-    assert.deepEqual(chamadas.filter(([c]) => c === "mostrar" || c === "sair"), [["mostrar"], ["sair"]]);
+    assert.deepEqual(calls.filter(([c]) => c === "show" || c === "quit"), [["show"], ["quit"]]);
   });
 
   it("clicking the icon shows the window", () => {
-    const { chamadas, clicar } = montar();
-    clicar();
-    assert.deepEqual(chamadas.at(-1), ["mostrar"]);
+    const { calls, click } = setup();
+    click();
+    assert.deepEqual(calls.at(-1), ["show"]);
   });
 
   it("uses the drawn icon and the tooltip with the app name", () => {
-    const { chamadas } = montar();
-    const [, imagem] = chamadas.find(([c]) => c === "tray");
-    assert.equal(imagem.opcoes.width, imagem.opcoes.height);
-    assert.ok(chamadas.some(([c, t]) => c === "dica" && t === "Vértice"));
+    const { calls } = setup();
+    const [, image] = calls.find(([c]) => c === "tray");
+    assert.equal(image.options.width, image.options.height);
+    assert.ok(calls.some(([c, t]) => c === "tooltip" && t === "Vértice"));
   });
 });

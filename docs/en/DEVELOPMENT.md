@@ -777,7 +777,7 @@ on an allowed channel and a `bot.ajuda()` that builds the message from
 # 2. full suite
 pnpm test
 # 3. packages
-pnpm build:linux      # .deb + AppImage
+pnpm build:linux      # .deb + AppImage (x64 and arm64)
 pnpm build:windows    # .exe (uses Wine outside Windows)
 pnpm build:server     # hosting tar.gz
 docker build -t vertice-server .

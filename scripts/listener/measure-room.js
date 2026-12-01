@@ -4,10 +4,11 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const out = { transicoes: [] };
   try {
-    ui.definir("entrada-nome", "ouvinte");
-    ui.clicar("botao-visitante");
+    for (let u = 0; u < 80 && !ui.existe("name-input"); u += 1) await new Promise((r) => setTimeout(r, 250));
+    ui.definir("name-input", "listener");
+    ui.clicar("guest-button");
     await wait(1200);
-    ui.clicar("sala-PATIO");
+    ui.clicar("room-PATIO");
     await wait(1200);
 
     let visivelAntes = false;
@@ -30,13 +31,13 @@
     out.cardApareceu = apareceu;
     out.cardVisivelNoFim = Boolean(document.querySelector(".remote-media-card"));
     out.peersNoFim = state.peers.size;
-    out.participantesNaTela = [
+    out.participantsOnScreen = [
       ...document.querySelectorAll(".participant-state"),
     ].map((e) => e.textContent.trim());
     out.peerCompartilhando = peer?.screenSharing ?? null;
-    out.canaisDeAudio = [...playback.saidas.keys()].length;
+    out.audioChannels = [...playback.saidas.keys()].length;
     return out;
   } catch (failure) {
-    return { ...out, erro: String(failure?.message || failure) };
+    return { ...out, error: String(failure?.message || failure) };
   }
 })();

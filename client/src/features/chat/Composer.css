@@ -18,50 +18,50 @@
   padding: 9px 11px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  color: var(--ink);
-  background: var(--canvas);
+  color: var(--ink-field);
+  background: var(--field);
   font: inherit;
   font-size: 13px;
   resize: none;
   field-sizing: content;
 }
 /* The field gets a wrapper only so the mention list can sit above it. */
-.chat-composer__campo {
+.chat-composer__field {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
   display: flex;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: var(--canvas);
+  background: var(--field);
 }
-.chat-composer__campo textarea {
+.chat-composer__field textarea {
   width: 100%;
   border: 0;
   background: transparent;
   color: transparent;
-  caret-color: var(--ink);
+  caret-color: var(--ink-field);
   position: relative;
   z-index: 1;
 }
-.chat-composer__campo textarea::placeholder {
+.chat-composer__field textarea::placeholder {
   color: var(--faint);
 }
-.chat-composer__campo textarea:focus-visible {
+.chat-composer__field textarea:focus-visible {
   outline: none;
 }
-.chat-composer__campo:focus-within {
+.chat-composer__field:focus-within {
   outline: 2px solid var(--lime);
   outline-offset: 1px;
 }
 /* Mirrors the textarea: it is what shows the colored command while typing. */
-.chat-composer__destaque {
+.chat-composer__highlight {
   position: absolute;
   inset: 0;
   z-index: 0;
   padding: 9px 11px;
   overflow: hidden;
-  color: var(--ink);
+  color: var(--ink-field);
   font: inherit;
   font-size: 13px;
   line-height: normal;
@@ -69,7 +69,7 @@
   overflow-wrap: anywhere;
   pointer-events: none;
 }
-.chat-mencoes {
+.chat-mentions {
   position: absolute;
   bottom: calc(100% + 6px);
   left: 0;
@@ -85,7 +85,7 @@
   background: var(--panel);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 }
-.chat-mencao {
+.chat-mention {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -94,30 +94,30 @@
   cursor: pointer;
   font-size: 12px;
 }
-.chat-mencao small {
+.chat-mention small {
   margin-left: auto;
   color: var(--muted);
   font-size: 10px;
 }
-.chat-mencao__avatar {
+.chat-mention__avatar {
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(199, 242, 119, 0.14);
-  color: var(--lime);
+  background: color-mix(in srgb, var(--mention) 14%, transparent);
+  color: var(--mention);
   font-size: 10px;
   font-weight: 700;
 }
-.chat-mencao__nome {
+.chat-mention__name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.chat-mencao.is-ativa,
-.chat-mencao:hover {
-  background: rgba(199, 242, 119, 0.12);
+.chat-mention.is-active,
+.chat-mention:hover {
+  background: color-mix(in srgb, var(--mention) 12%, transparent);
   color: var(--ink);
 }
 .chat-composer textarea:focus-visible {
@@ -162,7 +162,7 @@
   padding: 8px 12px;
   border: 0;
   border-radius: 8px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-size: 12px;
   font-weight: 700;
@@ -174,8 +174,8 @@
   place-items: center;
   border: 2px dashed var(--lime);
   border-radius: 12px;
-  color: var(--lime);
-  background: rgba(16, 19, 18, 0.88);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
   font-weight: 700;
   pointer-events: none;
 }
@@ -189,16 +189,16 @@
 }
 
 /* Bot commands: same menu as mentions, with the command name on the left. */
-.chat-mencoes--comandos .chat-mencao {
+.chat-mentions--commands .chat-mention {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-.chat-comando__prefix {
-  color: var(--lime);
+.chat-command__prefix {
+  color: var(--command-prefix);
 }
-.chat-comando__nome {
-  color: var(--yellow);
+.chat-command__name {
+  color: var(--command-name);
 }
-.chat-mencoes--comandos .chat-mencao small {
+.chat-mentions--commands .chat-mention small {
   font-family: system-ui, sans-serif;
   max-width: 55%;
   overflow: hidden;

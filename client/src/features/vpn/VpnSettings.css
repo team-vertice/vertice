@@ -1,0 +1,470 @@
+.vpn-config {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vpn-config .config-title {
+  margin: 0;
+}
+
+.vpn-config__modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+}
+
+.vpn-config__mode {
+  padding: 8px 6px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.vpn-config__mode:hover:not(.is-active) {
+  color: var(--ink-panel);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.vpn-config__mode.is-active {
+  color: var(--on-accent);
+  background: var(--lime);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--lime) 16%, transparent);
+}
+
+.vpn-config__description {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.vpn-config__rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 35%, transparent);
+}
+
+.vpn-config__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vpn-config__header span {
+  color: var(--lime-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vpn-config__add,
+.vpn-config__remove {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--lime-text);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.vpn-config__add:hover,
+.vpn-config__remove:hover {
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
+}
+
+.vpn-config__remove {
+  color: var(--coral);
+}
+
+.vpn-config__row {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) 10px minmax(0, 1fr) 26px;
+  align-items: center;
+  gap: 6px;
+}
+
+.vpn-config__row select,
+.vpn-config__row input {
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+  color: var(--ink-field);
+  font-size: 12px;
+}
+
+.vpn-config__row span {
+  color: var(--muted);
+  text-align: center;
+}
+
+.vpn-config__apply {
+  align-self: flex-start;
+  padding: 9px 16px;
+  border-radius: 9px;
+  background: var(--lime);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vpn-config__apply:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vpn-config__notice {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--coral) 28%, transparent);
+  border-radius: 8px;
+  color: var(--coral);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.vpn-config__error {
+  margin: 0;
+  color: var(--coral);
+  font-size: 11px;
+}
+
+@media (max-width: 520px) {
+  .vpn-config__modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vpn-config__row {
+    grid-template-columns: 76px minmax(0, 1fr) 10px minmax(0, 1fr) 26px;
+  }
+}
+
+.vpn-config__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vpn-config__apps-button,
+.vpn-config__add,
+.vpn-config__remove {
+  background: transparent;
+}
+
+.vpn-config__mode {
+  background: transparent;
+}
+
+.vpn-config__apps-button {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--lime-text);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.vpn-config__apps-button:hover {
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
+}
+
+/* ---- listening apps dialog ------------------------------------------- */
+
+.vpn-apps {
+  position: fixed;
+  inset: var(--topo-da-janela) 0 0;
+  z-index: 12000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 6, 5, 0.68);
+  backdrop-filter: blur(3px);
+}
+
+.vpn-apps__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(560px, 100%);
+  max-height: min(640px, 86vh);
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--lime) 14%, transparent);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink-panel);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.vpn-apps__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vpn-apps__title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vpn-apps__eyebrow {
+  color: var(--lime-text);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.vpn-apps__title-block strong {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+.vpn-apps__close-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.vpn-apps__close-icon:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink-panel);
+}
+
+.vpn-apps .modal-hint {
+  margin: 0;
+}
+
+.vpn-apps__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vpn-apps__search {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink-field);
+  font-size: 12px;
+}
+
+.vpn-apps__search::placeholder {
+  color: var(--muted);
+}
+
+.vpn-apps__refresh {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-soft);
+  color: var(--ink-panel);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.vpn-apps__refresh:hover:not(:disabled) {
+  background: var(--panel-soft);
+  color: var(--ink-panel);
+}
+
+.vpn-apps__refresh:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.vpn-apps__list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 2px 0 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.vpn-apps__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.vpn-apps__info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vpn-apps__name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vpn-apps__name strong {
+  flex: 0 0 auto;
+  max-width: 62%;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vpn-apps__name small {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vpn-apps__ports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vpn-apps__port {
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--lime) 14%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--lime) 6%, transparent);
+  color: var(--lime-text);
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vpn-apps__port--more {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+
+.vpn-apps__add,
+.vpn-apps__remove {
+  flex-shrink: 0;
+  min-width: 82px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.vpn-apps__add {
+  border: 1px solid color-mix(in srgb, var(--lime) 45%, transparent);
+  color: var(--lime-text);
+}
+
+.vpn-apps__add:hover {
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
+}
+
+.vpn-apps__remove {
+  border: 1px solid color-mix(in srgb, var(--coral) 40%, transparent);
+  color: var(--coral);
+}
+
+.vpn-apps__remove:hover {
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
+}
+
+.vpn-apps__status {
+  display: grid;
+  place-items: center;
+  min-height: 130px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* While the app picker is open, only its list scrolls. */
+body.vpn-apps-open .modal-backdrop,
+body.vpn-apps-open .modal__body {
+  overflow: hidden;
+}
+
+.vpn-desktop-only {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 18px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 35%, transparent);
+  text-align: center;
+}
+
+.vpn-desktop-only__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--lime) 25%, transparent);
+  border-radius: 50%;
+  color: var(--lime-text);
+}
+
+.vpn-desktop-only p {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}

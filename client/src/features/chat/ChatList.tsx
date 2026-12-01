@@ -5,37 +5,37 @@ import { useTranslation } from "react-i18next";
 import { loadOlder } from "@/lib/chat/client";
 import { requestPeople } from "@/lib/rooms/people";
 import { useChat } from "@/stores/chat";
-import { ItemDoChat } from "./ChatItem";
+import { ChatItem } from "./ChatItem";
 
 /**
  * The list of those who view the channel is the source of the mentions (the green in the text and the
  * autocomplete). Requested once per open chat; the server returns it immediately and
- * then keep it updated. Ordering again is cheap: the store ignores the repeat order.
+ * then keeps it updated. Ordering again is cheap: the store ignores the repeated order.
  */
-function useDiretorioDoChat(): void {
-  const room = useChat((state) => state.sala);
+function useChatDirectory(): void {
+  const room = useChat((state) => state.room);
   useEffect(() => {
     if (room) requestPeople(room);
   }, [room]);
 }
 
-export function Pendentes() {
-  const pendentes = useChat((state) => state.pendentes);
-  const descartar = useChat((state) => state.descartarPendente);
+export function PendingMessages() {
+  const pending = useChat((state) => state.pending);
+  const discard = useChat((state) => state.discardPending);
   return (
     <>
-      {pendentes.map((pendente) => (
-        <div className="chat-pending" key={pendente.idLocal} data-testid="envio-pendente">
-          <span className="chat-file-name">{pendente.rotulo}</span>
-          {pendente.erro ? (
+      {pending.map((item) => (
+        <div className="chat-pending" key={item.idLocal} data-testid="pending-send">
+          <span className="chat-file-name">{item.label}</span>
+          {item.error ? (
             <>
-              <small className="chat-pending-error">{pendente.erro}</small>
-              <button type="button" className="chat-ghost" onClick={() => descartar(pendente.idLocal)}>
+              <small className="chat-pending-error">{item.error}</small>
+              <button type="button" className="chat-ghost" onClick={() => discard(item.idLocal)}>
                 ok
               </button>
             </>
           ) : (
-            <progress value={pendente.progresso ?? undefined} max={1} />
+            <progress value={item.progress ?? undefined} max={1} />
           )}
         </div>
       ))}
@@ -43,60 +43,60 @@ export function Pendentes() {
   );
 }
 
-export function Mensagens() {
+export function Messages() {
   const { t } = useTranslation();
-  const messages = useChat((state) => state.mensagens);
-  const temMais = useChat((state) => state.temMais);
-  const carregando = useChat((state) => state.carregando);
-  useDiretorioDoChat();
+  const messages = useChat((state) => state.messages);
+  const hasMore = useChat((state) => state.hasMore);
+  const loading = useChat((state) => state.loading);
+  useChatDirectory();
   const list = useRef<HTMLDivElement>(null);
-  const ultima = messages.at(-1)?.id;
-  const colado = useRef(true);
+  const last = messages.at(-1)?.id;
+  const atBottom = useRef(true);
 
   // New message scrolls to the end only if the person was already there: reading
   // the history, it is not torn from its place.
   useLayoutEffect(() => {
-    const caixa = list.current;
-    if (caixa && colado.current) caixa.scrollTop = caixa.scrollHeight;
-  }, [ultima]);
+    const box = list.current;
+    if (box && atBottom.current) box.scrollTop = box.scrollHeight;
+  }, [last]);
 
   return (
     <div
       ref={list}
       className="chat-list"
-      data-testid="lista-do-chat"
+      data-testid="chat-list"
       onScroll={(event) => {
-        const caixa = event.currentTarget;
-        colado.current = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 40;
+        const box = event.currentTarget;
+        atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
       }}
     >
-      {temMais && (
-        <button type="button" className="chat-more" disabled={carregando} onClick={loadOlder}>
-          {carregando ? t("chat.list.loading") : t("chat.list.older")}
+      {hasMore && (
+        <button type="button" className="chat-more" disabled={loading} onClick={loadOlder}>
+          {loading ? t("chat.list.loading") : t("chat.list.older")}
         </button>
       )}
-      {!messages.length && !carregando && (
+      {!messages.length && !loading && (
         <p className="chat-empty">{t("chat.list.empty")}</p>
       )}
       {messages.map((message) => (
-        <ItemDoChat key={message.id} mensagem={message} />
+        <ChatItem key={message.id} message={message} />
       ))}
-      <Pendentes />
+      <PendingMessages />
     </div>
   );
 }
 
-export function Fixados() {
+export function PinnedMessages() {
   const { t } = useTranslation();
-  const fixados = useChat((state) => state.fixados);
-  useDiretorioDoChat();
+  const pinned = useChat((state) => state.pinned);
+  useChatDirectory();
   return (
-    <div className="chat-list" data-testid="lista-de-fixados">
-      {!fixados.length && (
+    <div className="chat-list" data-testid="pinned-list">
+      {!pinned.length && (
         <p className="chat-empty">{t("chat.list.pinnedEmpty")}</p>
       )}
-      {fixados.map((message) => (
-        <ItemDoChat key={message.id} mensagem={message} />
+      {pinned.map((message) => (
+        <ChatItem key={message.id} message={message} />
       ))}
     </div>
   );

@@ -1,6 +1,6 @@
 // Screen sharing: selector state, quality and display mode.
 import { create } from "zustand";
-import { STORAGE, PADROES } from "@/config";
+import { STORAGE, DEFAULTS } from "@/config";
 import type {
   CaptureSource,
   ViewMode,
@@ -8,144 +8,146 @@ import type {
   AudioOutput,
 } from "@/types/domain";
 
-function lerQualidade(): Quality {
+function readQuality(): Quality {
   try {
-    const bruto = localStorage.getItem(STORAGE.qualidade);
-    return bruto
-      ? { ...PADROES.qualidade, ...JSON.parse(bruto) }
-      : { ...PADROES.qualidade };
+    const raw = localStorage.getItem(STORAGE.quality);
+    return raw
+      ? { ...DEFAULTS.quality, ...JSON.parse(raw) }
+      : { ...DEFAULTS.quality };
   } catch {
-    return { ...PADROES.qualidade };
+    return { ...DEFAULTS.quality };
   }
 }
 
-function lerModo(): ViewMode {
-  const bruto = localStorage.getItem(STORAGE.visualizacao);
-  return bruto === "destaque" || bruto === "transmissao" ? bruto : "grade";
+function readMode(): ViewMode {
+  const raw = localStorage.getItem(STORAGE.view);
+  if (raw === "spotlight" || raw === "destaque") return "spotlight";
+  if (raw === "stream" || raw === "transmissao") return "stream";
+  return "grid";
 }
 
 interface StreamingState {
-  compartilhando: boolean;
+  sharing: boolean;
   /**
- * Ids of whoever is currently streaming video.
- */
-  transmissoes: string[];
-  qualidade: Quality;
-  modo: ViewMode;
-  modoEscolhidoPeloUsuario: boolean;
+   * Ids of whoever is currently streaming video.
+   */
+  streams: string[];
+  quality: Quality;
+  mode: ViewMode;
+  modeChosenByUser: boolean;
   /** Stage moved to its own window (shared state, same connection). */
-  palcoDestacado: boolean;
+  stageDetached: boolean;
 
-  seletorAberto: boolean;
-  fontes: CaptureSource[];
-  tipoDeFonte: "screen" | "window";
-  fonteEscolhida: string | null;
-  saidas: AudioOutput[];
-  audioDisponivel: boolean;
-  audioExcluiProprio: boolean;
-  modoDeAudio: string;
-  comAudio: boolean;
-  saidaEscolhida: string | null;
+  selectorOpen: boolean;
+  sources: CaptureSource[];
+  sourceType: "screen" | "window";
+  selectedSource: string | null;
+  outputs: AudioOutput[];
+  audioAvailable: boolean;
+  audioExcludesSelf: boolean;
+  audioMode: string;
+  withAudio: boolean;
+  selectedOutput: string | null;
 
-  definirCompartilhando: (ativo: boolean) => void;
-  definirTransmissoes: (ids: string[]) => void;
-  definirQualidade: (qualidade: Quality) => void;
-  definirModo: (modo: ViewMode, doUsuario?: boolean) => void;
-  destacarPalco: () => void;
-  recolherPalco: () => void;
-  abrirSeletor: (dados: {
-    fontes: CaptureSource[];
-    saidas: AudioOutput[];
-    audioDisponivel: boolean;
-    audioExcluiProprio: boolean;
-    modoDeAudio: string;
+  setSharing: (active: boolean) => void;
+  setStreams: (ids: string[]) => void;
+  setQuality: (quality: Quality) => void;
+  setMode: (mode: ViewMode, byUser?: boolean) => void;
+  detachStage: () => void;
+  attachStage: () => void;
+  openSelector: (data: {
+    sources: CaptureSource[];
+    outputs: AudioOutput[];
+    audioAvailable: boolean;
+    audioExcludesSelf: boolean;
+    audioMode: string;
   }) => void;
-  fecharSeletor: () => void;
-  escolherFonte: (id: string) => void;
-  definirTipoDeFonte: (tipo: "screen" | "window") => void;
-  definirComAudio: (ativo: boolean) => void;
-  definirSaida: (id: string) => void;
+  closeSelector: () => void;
+  selectSource: (id: string) => void;
+  setSourceType: (type: "screen" | "window") => void;
+  setWithAudio: (active: boolean) => void;
+  setOutput: (id: string) => void;
 }
 
 export const useStreaming = create<StreamingState>((set) => ({
-  compartilhando: false,
-  transmissoes: [],
-  qualidade: lerQualidade(),
-  modo: lerModo(),
-  modoEscolhidoPeloUsuario: false,
-  palcoDestacado: false,
+  sharing: false,
+  streams: [],
+  quality: readQuality(),
+  mode: readMode(),
+  modeChosenByUser: false,
+  stageDetached: false,
 
-  seletorAberto: false,
-  fontes: [],
-  tipoDeFonte: "screen",
-  fonteEscolhida: null,
-  saidas: [],
-  audioDisponivel: false,
-  audioExcluiProprio: false,
-  modoDeAudio: "desconhecido",
-  comAudio: true,
-  saidaEscolhida: null,
+  selectorOpen: false,
+  sources: [],
+  sourceType: "screen",
+  selectedSource: null,
+  outputs: [],
+  audioAvailable: false,
+  audioExcludesSelf: false,
+  audioMode: "unknown",
+  withAudio: true,
+  selectedOutput: null,
 
-  definirCompartilhando: (sharing) => set({ compartilhando: sharing }),
-  definirTransmissoes: (transmissoes) =>
+  setSharing: (sharing) => set({ sharing }),
+  setStreams: (streams) =>
     set((state) => {
       // The first broadcast highlights itself, like on Discord — but
       // a manual choice by the user dictates more.
       if (
-        transmissoes.length &&
-        !state.modoEscolhidoPeloUsuario &&
-        state.modo === "grade"
+        streams.length &&
+        !state.modeChosenByUser &&
+        state.mode === "grid"
       )
-        return { transmissoes, modo: "destaque" };
-      if (!transmissoes.length && state.modo !== "grade")
-        return { transmissoes, modo: "grade" };
-      return { transmissoes };
+        return { streams, mode: "spotlight" };
+      if (!streams.length && state.mode !== "grid")
+        return { streams, mode: "grid" };
+      return { streams };
     }),
-  definirQualidade: (qualidade) => {
+  setQuality: (quality) => {
     try {
-      localStorage.setItem(STORAGE.qualidade, JSON.stringify(qualidade));
+      localStorage.setItem(STORAGE.quality, JSON.stringify(quality));
     } catch {
       /*
- * no persistence in private mode
- */
+       * no persistence in private mode
+       */
     }
-    set({ qualidade });
+    set({ quality });
   },
-  definirModo: (modo, doUsuario = true) => {
-    if (doUsuario) {
+  setMode: (mode, byUser = true) => {
+    if (byUser) {
       try {
-        localStorage.setItem(STORAGE.visualizacao, modo);
+        localStorage.setItem(STORAGE.view, mode);
       } catch {
         /*
- * no persistence in private mode
- */
+         * no persistence in private mode
+         */
       }
     }
     set((state) => ({
-      modo,
-      modoEscolhidoPeloUsuario: doUsuario || state.modoEscolhidoPeloUsuario,
+      mode,
+      modeChosenByUser: byUser || state.modeChosenByUser,
     }));
   },
-  destacarPalco: () => set({ palcoDestacado: true }),
-  recolherPalco: () => set({ palcoDestacado: false }),
-  abrirSeletor: ({ fontes, saidas, audioDisponivel, audioExcluiProprio, modoDeAudio }) =>
+  detachStage: () => set({ stageDetached: true }),
+  attachStage: () => set({ stageDetached: false }),
+  openSelector: ({ sources, outputs, audioAvailable, audioExcludesSelf, audioMode }) =>
     set({
-      seletorAberto: true,
-      fontes,
-      saidas,
-      audioDisponivel,
-      audioExcluiProprio,
-      modoDeAudio,
-      comAudio: audioDisponivel,
-      fonteEscolhida: null,
-      tipoDeFonte: fontes.some((f) => f.kind === "screen") ? "screen" : "window",
-      saidaEscolhida: saidas.find((s) => s.isDefault)?.id ?? saidas[0]?.id ?? null,
+      selectorOpen: true,
+      sources,
+      outputs,
+      audioAvailable,
+      audioExcludesSelf,
+      audioMode,
+      withAudio: audioAvailable,
+      selectedSource: null,
+      sourceType: sources.some((source) => source.kind === "screen") ? "screen" : "window",
+      selectedOutput: outputs.find((output) => output.isDefault)?.id ?? outputs[0]?.id ?? null,
     }),
   // Closing does not unselect: transmission begins after the selector leaves the
-  // screen and still need to know which source was stung. Whoever cleans is abrirSeletor.
-  fecharSeletor: () => set({ seletorAberto: false }),
-  escolherFonte: (fonteEscolhida) => set({ fonteEscolhida }),
-  definirTipoDeFonte: (tipoDeFonte) => set({ tipoDeFonte, fonteEscolhida: null }),
-  definirComAudio: (comAudio) => set({ comAudio }),
-  definirSaida: (saidaEscolhida) => set({ saidaEscolhida }),
+  // screen and still needs to know which source was picked. Whoever cleans is openSelector.
+  closeSelector: () => set({ selectorOpen: false }),
+  selectSource: (selectedSource) => set({ selectedSource }),
+  setSourceType: (sourceType) => set({ sourceType, selectedSource: null }),
+  setWithAudio: (withAudio) => set({ withAudio }),
+  setOutput: (selectedOutput) => set({ selectedOutput }),
 }));

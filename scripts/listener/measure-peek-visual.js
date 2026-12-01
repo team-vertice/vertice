@@ -5,20 +5,21 @@
   const q = (id) => document.querySelector(`[data-testid="${id}"]`);
   const r = {};
   try {
-    ui.definir("entrada-nome", "ouvinte"); ui.clicar("botao-visitante");
+    await waitFor(() => ui.existe("name-input"), 80);
+    ui.definir("name-input", "listener"); ui.clicar("guest-button");
     await waitFor(() => state.authenticated);
-    await waitFor(() => q("participantes-PATIO"));
-    r.participantesNaLista = [...q("participantes-PATIO").querySelectorAll("li")].map((li) => li.innerText.replace(/\s+/g, " ").trim());
-    r.cadeadoEmSalaComSenha = Boolean(q("cadeado-PATIO"));
-    q("chat-da-sala-PATIO").click();
+    await waitFor(() => q("participants-PATIO"));
+    r.participantsInList = [...q("participants-PATIO").querySelectorAll("li")].map((li) => li.innerText.replace(/\s+/g, " ").trim());
+    r.lockInPasswordRoom = Boolean(q("lock-PATIO"));
+    q("room-chat-PATIO").click();
     r.leu = await waitFor(() => document.querySelectorAll(".chat-item").length >= 2, 60);
-    r.mensagens = [...document.querySelectorAll(".chat-item .chat-text")].map((t) => t.innerText.trim());
-    r.semCampoDeEscrever = !q("campo-do-chat");
-    r.avisoDeLeitura = q("chat-somente-leitura")?.innerText.replace(/\s+/g, " ");
-    r.semFixarNemApagar = !document.querySelector('[data-testid^="fixar-"], [data-testid^="apagar-"]');
-    r.naoEntrouNaSala = !state.room;
-    r.aoVivo = await waitFor(() => [...document.querySelectorAll(".chat-item .chat-text")].some((t) => /AO VIVO/.test(t.innerText)), 80);
+    r.messages = [...document.querySelectorAll(".chat-item .chat-text")].map((t) => t.innerText.trim());
+    r.noWritingField = !q("chat-field");
+    r.readingNotice = q("chat-somente-leitura")?.innerText.replace(/\s+/g, " ");
+    r.noPinOrDelete = !document.querySelector('[data-testid^="fixar-"], [data-testid^="apagar-"]');
+    r.didNotJoinRoom = !state.room;
+    r.liveNow = await waitFor(() => [...document.querySelectorAll(".chat-item .chat-text")].some((t) => /AO VIVO/.test(t.innerText)), 80);
     await wait(800);
-  } catch (e) { r.erro = String(e?.message || e); }
+  } catch (e) { r.error = String(e?.message || e); }
   return r;
 })();

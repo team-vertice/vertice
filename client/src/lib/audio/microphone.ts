@@ -1,9 +1,9 @@
 // Microphone: capture, output gain and sensitivity gate.
 //
-// The gain is applied after the capture, so moving the control is worth it right away,
-// without renegotiating anything. The gate is after the gain: the level that the meter
-// shows is the same as deciding whether to open or close.
-import { AUDIO, EXPERIMENTO_AUDIO } from "@/config";
+// The gain is applied after the capture, so moving the control takes effect right away,
+// without renegotiating anything. The gate comes after the gain: the level that the meter
+// shows is the same one that decides whether to open or close.
+import { AUDIO, AUDIO_EXPERIMENT } from "@/config";
 import type { NoiseInsert } from "@/lib/noise";
 import type {
   MicrophonePreferences,
@@ -11,12 +11,12 @@ import type {
 } from "@/types/domain";
 import { getContext } from "./graph";
 
-interface Cadeia {
-  ganho: GainNode;
-  portao: GainNode;
-  analisador: AnalyserNode;
+interface Chain {
+  gain: GainNode;
+  gate: GainNode;
+  analyzer: AnalyserNode;
   buffer: Float32Array<ArrayBuffer>;
-  destino: MediaStreamAudioDestinationNode;
+  destination: MediaStreamAudioDestinationNode;
   insert: NoiseInsert | null;
 }
 
@@ -38,55 +38,55 @@ export function compensatedGain(
   return (
     Math.max(0, Number(userGain) || 0) *
     (MICROPHONE_COMPENSATION[mode] ?? 1) *
-    EXPERIMENTO_AUDIO.escalaDeGanho
+    AUDIO_EXPERIMENT.gainScale
   );
 }
 
-let cadeia: Cadeia | null = null;
-let relogio: number | null = null;
-let ultimoSom = 0;
-let nivelAtual = 0;
-let limiar = 0;
+let chain: Chain | null = null;
+let timer: number | null = null;
+let lastSound = 0;
+let currentLevel = 0;
+let threshold = 0;
 
-export const microphoneLevel = (): number => nivelAtual;
+export const microphoneLevel = (): number => currentLevel;
 
 export function setSensitivity(value: number): void {
-  limiar = value;
-  if (cadeia && value <= 0) cadeia.portao.gain.value = 1;
+  threshold = value;
+  if (chain && value <= 0) chain.gate.gain.value = 1;
 }
 
 export function setGain(value: number): void {
-  if (cadeia) cadeia.ganho.gain.value = value;
+  if (chain) chain.gain.gain.value = value;
 }
 
-type Captura = (restricoes: MediaTrackConstraints) => Promise<MediaStream>;
+type Capture = (constraints: MediaTrackConstraints) => Promise<MediaStream>;
 
-const capturaDoNavegador: Captura = (restricoes) =>
-  navigator.mediaDevices.getUserMedia({ audio: restricoes });
+const browserCapture: Capture = (constraints) =>
+  navigator.mediaDevices.getUserMedia({ audio: constraints });
 
 /**
- * Captures the chosen microphone (empty `id` is the system default). If he doesn't
- * there is more — unplugged, or id from another machine —, it falls to the default instead
- * leaving the person without a microphone; `idUsado` says which one was worth it. Permission denied
- * it doesn't fall: changing devices doesn't solve the problem and would hide the reason.
+ * Captures the chosen microphone (empty `id` is the system default). If it no
+ * longer exists — unplugged, or an id from another machine —, it falls back to the default instead
+ * of leaving the person without a microphone; `usedId` says which one was used. Permission denied
+ * does not fall back: changing devices does not solve the problem and would hide the reason.
  */
-export async function capturarDispositivo(
-  capturar: Captura,
-  preferencias: MicrophonePreferences,
+export async function captureDevice(
+  capture: Capture,
+  preferences: MicrophonePreferences,
   id: string,
-): Promise<{ fluxo: MediaStream; idUsado: string }> {
+): Promise<{ stream: MediaStream; usedId: string }> {
   const base = {
-    ...preferencias,
-    autoGainControl: EXPERIMENTO_AUDIO.semGanhoAutomatico
+    ...preferences,
+    autoGainControl: AUDIO_EXPERIMENT.withoutAutoGain
       ? false
-      : preferencias.autoGainControl,
+      : preferences.autoGainControl,
     channelCount: 1,
   };
   if (id) {
     try {
       return {
-        fluxo: await capturar({ ...base, deviceId: { exact: id } }),
-        idUsado: id,
+        stream: await capture({ ...base, deviceId: { exact: id } }),
+        usedId: id,
       };
     } catch (failure) {
       const name = (failure as { name?: string })?.name;
@@ -94,134 +94,131 @@ export async function capturarDispositivo(
       console.warn("Chosen microphone unavailable; using the default:", failure);
     }
   }
-  return { fluxo: await capturar(base), idUsado: "" };
+  return { stream: await capture(base), usedId: "" };
 }
 
 /**
  * Assembles the chain and returns the stream that must be sent to the participants.
  */
 export function processMicrophone(
-  bruto: MediaStream,
-  ganhoInicial: number,
-  sensibilidade: number,
+  raw: MediaStream,
+  initialGain: number,
+  sensitivity: number,
   insert: NoiseInsert | null = null,
 ): MediaStream {
-  const contexto = getContext();
-  limiar = sensibilidade;
-  if (!contexto) {
+  const context = getContext();
+  threshold = sensitivity;
+  if (!context) {
     void insert?.dispose();
-    return bruto;
+    return raw;
   }
 
   try {
-    const fonte = contexto.createMediaStreamSource(bruto);
-    const ganho = contexto.createGain();
-    ganho.gain.value = ganhoInicial;
-    const portao = contexto.createGain();
-    portao.gain.value = sensibilidade > 0 ? 0 : 1;
-    const analisador = contexto.createAnalyser();
-    analisador.fftSize = 1024;
-    const destination = contexto.createMediaStreamDestination();
+    const source = context.createMediaStreamSource(raw);
+    const gain = context.createGain();
+    gain.gain.value = initialGain;
+    const gate = context.createGain();
+    gate.gain.value = sensitivity > 0 ? 0 : 1;
+    const analyzer = context.createAnalyser();
+    analyzer.fftSize = 1024;
+    const destination = context.createMediaStreamDestination();
 
     if (insert) {
-      fonte.connect(insert.input);
-      insert.output.connect(ganho);
+      source.connect(insert.input);
+      insert.output.connect(gain);
     } else {
-      fonte.connect(ganho);
+      source.connect(gain);
     }
-    ganho.connect(analisador);
-    ganho.connect(portao).connect(destination);
+    gain.connect(analyzer);
+    gain.connect(gate).connect(destination);
 
-    cadeia = {
-      ganho,
-      portao,
-      analisador,
-      buffer: new Float32Array(new ArrayBuffer(analisador.fftSize * 4)),
-      destino: destination,
+    chain = {
+      gain,
+      gate,
+      analyzer,
+      buffer: new Float32Array(new ArrayBuffer(analyzer.fftSize * 4)),
+      destination,
       insert,
     };
-    if (relogio) clearInterval(relogio);
-    relogio = window.setInterval(atualizarPortao, 60);
+    if (timer) clearInterval(timer);
+    timer = window.setInterval(updateGate, 60);
     return destination.stream;
   } catch (failure) {
-    console.warn("Microfone sem ajuste de ganho:", failure);
+    console.warn("Microphone without gain adjustment:", failure);
     void insert?.dispose();
-    cadeia = null;
-    return bruto;
+    chain = null;
+    return raw;
   }
 }
 
-function atualizarPortao(): void {
-  const contexto = getContext();
-  if (!cadeia || !contexto) return;
-  cadeia.analisador.getFloatTimeDomainData(cadeia.buffer);
-  let pico = 0;
-  for (const value of cadeia.buffer) pico = Math.max(pico, Math.abs(value));
-  nivelAtual = pico;
+function updateGate(): void {
+  const context = getContext();
+  if (!chain || !context) return;
+  chain.analyzer.getFloatTimeDomainData(chain.buffer);
+  let peak = 0;
+  for (const value of chain.buffer) peak = Math.max(peak, Math.abs(value));
+  currentLevel = peak;
 
-  if (limiar <= 0) {
-    cadeia.portao.gain.value = 1;
+  if (threshold <= 0) {
+    chain.gate.gain.value = 1;
     return;
   }
-  if (pico >= limiar) ultimoSom = performance.now();
-  // Open quickly so as not to cut off the beginning of the speech; closes slowly so as not to
+  if (peak >= threshold) lastSound = performance.now();
+  // Open quickly so as not to cut off the beginning of the speech; close slowly so as not to
   // puncture between syllables.
-  const aberto =
-    performance.now() - ultimoSom < AUDIO.esperaDoPortaoDoMicrofone;
-  cadeia.portao.gain.setTargetAtTime(
-    aberto ? 1 : 0,
-    contexto.currentTime,
-    aberto ? 0.01 : 0.12,
+  const open = performance.now() - lastSound < AUDIO.microphoneGateHold;
+  chain.gate.gain.setTargetAtTime(
+    open ? 1 : 0,
+    context.currentTime,
+    open ? 0.01 : 0.12,
   );
 }
 
 export function closeMicrophone(): void {
-  if (relogio) clearInterval(relogio);
-  relogio = null;
-  const atual = cadeia;
-  cadeia = null;
-  nivelAtual = 0;
-  if (atual?.insert) void atual.insert.dispose();
+  if (timer) clearInterval(timer);
+  timer = null;
+  const current = chain;
+  chain = null;
+  currentLevel = 0;
+  if (current?.insert) void current.insert.dispose();
 }
 
 /**
  * Changes processing (noise, echo, automatic gain). The browser sometimes
  * accepts the change and does not apply it, and a new capture with the old one still open
- * inherits the already configured source — that's why the old one closes first.
+ * inherits the already configured source — that is why the old one closes first.
  */
-export async function aplicarPreferencias(
-  atual: MediaStream | null,
-  preferencias: MicrophonePreferences,
+export async function applyPreferences(
+  current: MediaStream | null,
+  preferences: MicrophonePreferences,
   device = "",
 ): Promise<MediaStream | null> {
-  const track = atual?.getAudioTracks()[0];
+  const track = current?.getAudioTracks()[0];
   if (!track) return null;
 
   try {
     await track.applyConstraints({
-      ...preferencias,
-      autoGainControl: EXPERIMENTO_AUDIO.semGanhoAutomatico
+      ...preferences,
+      autoGainControl: AUDIO_EXPERIMENT.withoutAutoGain
         ? false
-        : preferencias.autoGainControl,
+        : preferences.autoGainControl,
       channelCount: 1,
     });
-    const aplicado = track.getSettings() as Record<string, unknown>;
-    const valeu = Object.entries(preferencias).every(
-      ([campo, value]) =>
-        aplicado[campo] === undefined || aplicado[campo] === value,
+    const applied = track.getSettings() as Record<string, unknown>;
+    const accepted = Object.entries(preferences).every(
+      ([field, value]) => applied[field] === undefined || applied[field] === value,
     );
-    if (valeu) return atual;
+    if (accepted) return current;
     console.warn("Adjustment not accepted on the track; recapturing the microphone.");
   } catch (failure) {
     console.warn("Recapturing the microphone to change processing:", failure);
   }
 
-  atual?.getTracks().forEach((item) => item.stop());
+  current?.getTracks().forEach((item) => item.stop());
   closeMicrophone();
   // Recapture of the SAME device: without the id, changing processing sent the
   // person back to the default microphone without warning.
-  return (await capturarDispositivo(capturaDoNavegador, preferencias, device))
-    .fluxo;
+  return (await captureDevice(browserCapture, preferences, device)).stream;
 }
 
 /**
@@ -229,7 +226,7 @@ export async function aplicarPreferencias(
  *  of the controls — and not just what the store saved.
  */
 export const appliedChain = () => ({
-  ganho: cadeia?.ganho.gain.value ?? null,
-  portao: cadeia?.portao.gain.value ?? null,
-  limiar,
+  gain: chain?.gain.gain.value ?? null,
+  gate: chain?.gate.gain.value ?? null,
+  threshold,
 });

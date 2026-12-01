@@ -1,79 +1,77 @@
 // Audio feedback protection.
 //
 // When the system capture still includes what the app itself plays (Windows
-// prior to process-loopback and Linux without pw-link), mix-minus subtracts our
+// before process-loopback and Linux without pw-link), mix-minus subtracts our
 // signal. The gate is reserved only for the Linux fallback; Windows never lowers the
-// mix inteiro.
+// whole mix.
 //
 // The meter listens to the app's OUTPUT — exactly the signal that leaks to the
 // loopback. Measuring each participant separately doesn't work: a second source
 // Web Audio for the same remote track returns silence in Chromium, and the gate
-// it stayed open forever.
+// stays open forever.
 import { AUDIO } from "@/config";
 import { estimateEchoPath } from "./echoEstimator";
 import { getContext, getMaster } from "./graph";
 
 export interface CancellerReport {
-  confiavel: boolean;
-  ganho: number;
-  atraso_ms: number;
-  reducao_dB: number;
+  reliable: boolean;
+  gain: number;
+  delayMs: number;
+  reductionDb: number;
 }
 
 interface State {
-  no: AudioWorkletNode | null;
+  node: AudioWorkletNode | null;
   /**
  * Where the master comes into protection: it is from it that it needs to be turned off,
  *  Otherwise, the worklet of a finished transmission continues listening to the app.
  */
-  entradaDaReferencia: GainNode | null;
-  juntador: ChannelMergerNode | null;
-  ganho: GainNode | null;
-  analisador: AnalyserNode | null;
+  referenceInput: GainNode | null;
+  merger: ChannelMergerNode | null;
+  gain: GainNode | null;
+  analyzer: AnalyserNode | null;
   buffer: Float32Array<ArrayBuffer> | null;
-  relogio: number | null;
-  ultimoSom: number;
-  relatorio: CancellerReport | null;
-  ativo: boolean;
+  timer: number | null;
+  lastSound: number;
+  report: CancellerReport | null;
+  active: boolean;
 }
 
 const state: State = {
-  no: null,
-  entradaDaReferencia: null,
-  juntador: null,
-  ganho: null,
-  analisador: null,
+  node: null,
+  referenceInput: null,
+  merger: null,
+  gain: null,
+  analyzer: null,
   buffer: null,
-  relogio: null,
-  ultimoSom: 0,
-  relatorio: null,
-  ativo: false,
+  timer: null,
+  lastSound: 0,
+  report: null,
+  active: false,
 };
 
-let workletCarregado = false;
+let workletLoaded = false;
 
-export const cancellerReport = (): CancellerReport | null =>
-  state.relatorio;
-export const cancellationActive = (): boolean => state.ativo;
-export const gateGain = (): number | null =>
-  state.ganho?.gain.value ?? null;
+export const cancellerReport = (): CancellerReport | null => state.report;
+export const cancellationActive = (): boolean => state.active;
+export const gateGain = (): number | null => state.gain?.gain.value ?? null;
 
 /**
  * Try the mix-minus; returns null if it doesn't, so the gate can take over on its own.
  */
-export async function iniciarCancelamento(
-  capturado: MediaStream,
+export async function startCancellation(
+  captured: MediaStream,
 ): Promise<MediaStream | null> {
-  const contexto = getContext();
+  const context = getContext();
   const master = getMaster();
-  if (!contexto?.audioWorklet || !master) return null;
+  if (!context?.audioWorklet || !master) return null;
 
   try {
-    if (!workletCarregado) {
-      await contexto.audioWorklet.addModule("mix-minus.js");
-      workletCarregado = true;
+    if (!workletLoaded) {
+      await context.audioWorklet.addModule("mix-minus.js");
+      workletLoaded = true;
     }
-    const no = new AudioWorkletNode(contexto, "mix-minus", {
+    const node = new AudioWorkletNode(context, "mix-minus", {
       numberOfInputs: 1,
       numberOfOutputs: 1,
       outputChannelCount: [2],
@@ -81,59 +79,65 @@ export async function iniciarCancelamento(
       channelCountMode: "explicit",
       channelInterpretation: "discrete",
     });
-    const destination = contexto.createMediaStreamDestination();
+    const destination = context.createMediaStreamDestination();
 
     // Channels 0 and 1: what was captured. Channels 2 and 3: what we're playing.
     // Two separate entries were not enough to deliver the reference.
-    const juntador = contexto.createChannelMerger(4);
-    const separaCaptura = contexto.createChannelSplitter(2);
-    const separaReferencia = contexto.createChannelSplitter(2);
+    const merger = context.createChannelMerger(4);
+    const captureSplitter = context.createChannelSplitter(2);
+    const referenceSplitter = context.createChannelSplitter(2);
     // The master outputs mono when there are only mono voices playing, and the splitter (always
     // "discrete", does not accept anything else) does not spread mono: the right channel
     // came in silence. The reference was half as much — an estimated gain of
     // double — and the subtraction took away twice as much of the echo on the left and nothing on the left.
     // right. A stereo node before each splitter makes the mono become L=R.
-    const emEstereo = () =>
-      new GainNode(contexto, {
+    const toStereo = () =>
+      new GainNode(context, {
         channelCount: 2,
         channelCountMode: "explicit",
         channelInterpretation: "speakers",
       });
-    const capturaEstereo = emEstereo();
-    const referenciaEstereo = emEstereo();
-    contexto
-      .createMediaStreamSource(capturado)
-      .connect(capturaEstereo)
-      .connect(separaCaptura);
-    master.connect(referenciaEstereo).connect(separaReferencia);
-    separaCaptura.connect(juntador, 0, 0);
-    separaCaptura.connect(juntador, 1, 1);
-    separaReferencia.connect(juntador, 0, 2);
-    separaReferencia.connect(juntador, 1, 3);
-    juntador.connect(no);
-    no.connect(destination);
+    const captureStereo = toStereo();
+    const referenceStereo = toStereo();
+    context
+      .createMediaStreamSource(captured)
+      .connect(captureStereo)
+      .connect(captureSplitter);
+    master.connect(referenceStereo).connect(referenceSplitter);
+    captureSplitter.connect(merger, 0, 0);
+    captureSplitter.connect(merger, 1, 1);
+    referenceSplitter.connect(merger, 0, 2);
+    referenceSplitter.connect(merger, 1, 3);
+    merger.connect(node);
+    node.connect(destination);
 
-    no.port.onmessage = ({ data }) => {
+    node.port.onmessage = ({ data }) => {
       // The worklet asks to search for the echo path (FFTs too large for the
       // audio thread) and receives the response through the same port.
-      if (data?.tipo === "amostras") {
+      if (data?.type === "samples") {
         const path = estimateEchoPath(
-          data.capturado,
-          data.referencia,
-          contexto.sampleRate,
+          data.captured,
+          data.reference,
+          context.sampleRate,
         );
-        no.port.postMessage({
-          tipo: "caminho",
-          ...(path ?? { atraso: 0, ganho: 0, confianca: 0 }),
+        node.port.postMessage({
+          type: "path",
+          ...(path
+            ? {
+                delay: path.delay,
+                gain: path.gain,
+                confidence: path.confidence,
+              }
+            : { delay: 0, gain: 0, confidence: 0 }),
         });
         return;
       }
-      state.relatorio = data as CancellerReport;
+      state.report = data as CancellerReport;
     };
-    state.no = no;
-    state.entradaDaReferencia = referenciaEstereo;
-    state.juntador = juntador;
-    state.ativo = true;
+    state.node = node;
+    state.referenceInput = referenceStereo;
+    state.merger = merger;
+    state.active = true;
     return destination.stream;
   } catch (failure) {
     console.warn("Mix-minus unavailable:", failure);
@@ -144,98 +148,98 @@ export async function iniciarCancelamento(
 /**
  * Gate: last line of defense, over the signal that goes out to others.
  */
-export function startGate(fluxo: MediaStream): MediaStream {
-  const contexto = getContext();
+export function startGate(stream: MediaStream): MediaStream {
+  const context = getContext();
   const master = getMaster();
-  if (!contexto || !master) return fluxo;
+  if (!context || !master) return stream;
 
   try {
-    state.ganho = contexto.createGain();
-    const destination = contexto.createMediaStreamDestination();
-    contexto.createMediaStreamSource(fluxo).connect(state.ganho).connect(destination);
+    state.gain = context.createGain();
+    const destination = context.createMediaStreamDestination();
+    context.createMediaStreamSource(stream).connect(state.gain).connect(destination);
 
-    state.analisador = contexto.createAnalyser();
-    state.analisador.fftSize = 512;
+    state.analyzer = context.createAnalyser();
+    state.analyzer.fftSize = 512;
     state.buffer = new Float32Array(
-      new ArrayBuffer(state.analisador.fftSize * 4),
+      new ArrayBuffer(state.analyzer.fftSize * 4),
     );
-    master.connect(state.analisador);
+    master.connect(state.analyzer);
 
-    if (state.relogio) clearInterval(state.relogio);
-    state.relogio = window.setInterval(atualizarPortao, 90);
+    if (state.timer) clearInterval(state.timer);
+    state.timer = window.setInterval(updateGate, 90);
     return destination.stream;
   } catch (failure) {
     console.warn("No echo protection:", failure);
     closeProtection();
-    return fluxo;
+    return stream;
   }
 }
 
-function atualizarPortao(): void {
-  const contexto = getContext();
-  if (!state.ganho || !state.analisador || !state.buffer || !contexto) return;
+function updateGate(): void {
+  const context = getContext();
+  if (!state.gain || !state.analyzer || !state.buffer || !context) return;
 
-  state.analisador.getFloatTimeDomainData(state.buffer);
-  let pico = 0;
-  for (const value of state.buffer) pico = Math.max(pico, Math.abs(value));
+  state.analyzer.getFloatTimeDomainData(state.buffer);
+  let peak = 0;
+  for (const value of state.buffer) peak = Math.max(peak, Math.abs(value));
 
-  const emitindo = pico > AUDIO.limiarDeEmissao;
-  if (emitindo) state.ultimoSom = performance.now();
-  const segurando = performance.now() - state.ultimoSom < AUDIO.esperaDoPortao;
-  const agindo = emitindo || segurando;
+  const emitting = peak > AUDIO.emissionThreshold;
+  if (emitting) state.lastSound = performance.now();
+  const holding = performance.now() - state.lastSound < AUDIO.gateHold;
+  const acting = emitting || holding;
 
-  // Only reduction MEDIDA eliminates the gate.
+  // Only MEASURED reduction eliminates the gate.
   //
   // "reliable" just says that the estimator accepted a gain multiple times
-  // in a row — not that I took anything away. Trusting him left the
-  // gate open with reducao_dB = 0, that is, without any cancellation, and the
+  // in a row — not that it took anything away. Trusting it left the
+  // gate open with reductionDb = 0, that is, without any cancellation, and the
   // return came back. What proves that the sound itself came out of the signal is the energy that
   // entered against the one that left.
-  const cancelandoBem =
-    state.ativo &&
-    Boolean(state.relatorio?.confiavel) &&
-    (state.relatorio?.reducao_dB ?? 0) >= AUDIO.reducaoQueDispensaOPortao;
-  const alvo = agindo && !cancelandoBem ? 0 : 1;
-  state.ganho.gain.setTargetAtTime(
-    alvo,
-    contexto.currentTime,
+  const cancellingWell =
+    state.active &&
+    Boolean(state.report?.reliable) &&
+    (state.report?.reductionDb ?? 0) >= AUDIO.reductionThatSkipsGate;
+  const target = acting && !cancellingWell ? 0 : 1;
+  state.gain.gain.setTargetAtTime(
+    target,
+    context.currentTime,
     // It closes quickly (the echo doesn't wait) and reopens slowly, for the sound to return
     // not sound like a bump.
-    alvo === 0 ? 0.01 : 0.2,
+    target === 0 ? 0.01 : 0.2,
   );
 }
 
 export function closeProtection(): void {
   const master = getMaster();
-  if (state.relogio) clearInterval(state.relogio);
-  state.relogio = null;
-  if (state.analisador && master) {
+  if (state.timer) clearInterval(state.timer);
+  state.timer = null;
+  if (state.analyzer && master) {
     try {
-      master.disconnect(state.analisador);
+      master.disconnect(state.analyzer);
     } catch {
       /*
  * already disconnected
  */
     }
   }
-  if (state.entradaDaReferencia && master) {
+  if (state.referenceInput && master) {
     try {
-      master.disconnect(state.entradaDaReferencia);
+      master.disconnect(state.referenceInput);
     } catch {
       /*
  * already disconnected
  */
     }
   }
-  state.juntador?.disconnect();
-  if (state.no) state.no.port.onmessage = null;
-  state.no?.disconnect();
-  state.no = null;
-  state.entradaDaReferencia = null;
-  state.juntador = null;
-  state.analisador = null;
+  state.merger?.disconnect();
+  if (state.node) state.node.port.onmessage = null;
+  state.node?.disconnect();
+  state.node = null;
+  state.referenceInput = null;
+  state.merger = null;
+  state.analyzer = null;
   state.buffer = null;
-  state.ganho = null;
-  state.relatorio = null;
-  state.ativo = false;
+  state.gain = null;
+  state.report = null;
+  state.active = false;
 }

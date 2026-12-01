@@ -249,3 +249,25 @@ migrations["009_avatar"] = {
     await db.schema.alterTable("accounts").dropColumn("avatar").execute();
   },
 };
+
+migrations["010_account_themes"] = {
+  // Private themes linked to an account. Media lives in the theme storage;
+  // this table keeps only the metadata JSON and the ownership.
+  async up(db) {
+    await db.schema
+      .createTable("account_themes")
+      .addColumn("id", "text", (c) => c.primaryKey())
+      .addColumn("account_id", "text", (c) => c.notNull())
+      .addColumn("json", "text", (c) => c.notNull())
+      .addColumn("updated_at", "bigint", (c) => c.notNull())
+      .execute();
+    await db.schema
+      .createIndex("account_themes_by_account")
+      .on("account_themes")
+      .column("account_id")
+      .execute();
+  },
+  async down(db) {
+    await db.schema.dropTable("account_themes").execute();
+  },
+};

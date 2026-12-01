@@ -71,7 +71,7 @@ describe("bots OpenAPI", () => {
     for (const { caminho: path, metodo } of metodosDe(openapi)) {
       const politica = httpPolicy(metodo, concretizar(path));
       assert.notEqual(
-        politica.acesso,
+        politica.access,
         "inexistente",
         `${metodo} ${path} is not in policies.js`
       );

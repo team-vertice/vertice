@@ -1,4 +1,4 @@
-import { appNativoAndroid } from "./background";
+import { isAndroidNativeApp } from "./background";
 
 interface LocalNotifyPlugin {
   requestPermission(): Promise<{ granted?: boolean }>;
@@ -17,12 +17,12 @@ const plugin = (): LocalNotifyPlugin | undefined =>
     }
   ).Capacitor?.Plugins?.LocalNotify as LocalNotifyPlugin | undefined;
 
-export function notificacaoNativaDisponivel(): boolean {
-  return appNativoAndroid();
+export function nativeNotificationsAvailable(): boolean {
+  return isAndroidNativeApp();
 }
 
-export async function pedirPermissaoNotificacaoNativa(): Promise<boolean> {
-  if (!notificacaoNativaDisponivel()) return false;
+export async function requestNativeNotificationPermission(): Promise<boolean> {
+  if (!nativeNotificationsAvailable()) return false;
   const native = plugin();
   if (!native) return false;
   try {
@@ -33,23 +33,23 @@ export async function pedirPermissaoNotificacaoNativa(): Promise<boolean> {
   }
 }
 
-export async function notificarNativo(
-  titulo: string,
-  corpo: string,
-  codigoDaSala: string,
-  som: boolean,
+export async function notifyNative(
+  title: string,
+  body: string,
+  roomCode: string,
+  sound: boolean,
 ): Promise<boolean> {
-  if (!notificacaoNativaDisponivel()) return false;
+  if (!nativeNotificationsAvailable()) return false;
   const native = plugin();
   if (!native) return false;
   try {
     return Boolean(
       (
         await native.show({
-          titulo,
-          corpo,
-          codigoDaSala,
-          som,
+          titulo: title,
+          corpo: body,
+          codigoDaSala: roomCode,
+          som: sound,
         })
       ).shown,
     );

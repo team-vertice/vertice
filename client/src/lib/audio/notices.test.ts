@@ -8,35 +8,35 @@ const contexto = vi.hoisted(() => ({
 }));
 vi.mock("./graph", () => ({ getContext: () => contexto, getMaster: () => ({}) }));
 
-describe("avisos sonoros", () => {
+describe("sound notices", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("only searches for files that exist: no assets/sounds/undefined", async () => {
     const search = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
     vi.stubGlobal("fetch", search);
-    const { tocarAviso } = await import("./notices");
-    await tocarAviso("surdez", true);
-    const pedidos = search.mock.calls.map(([url]) => String(url));
-    expect(pedidos).toEqual(["assets/sounds/daefen.mp3"]);
+    const { playNotice } = await import("./notices");
+    await playNotice("deafened", true);
+    const requests = search.mock.calls.map(([url]) => String(url));
+    expect(requests).toEqual(["assets/sounds/daefen.mp3"]);
   });
 
   it("plays the move file when someone is moved between rooms", async () => {
     const search = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
     vi.stubGlobal("fetch", search);
-    const { tocarAviso } = await import("./notices");
-    await tocarAviso("moveu", true);
-    const pedidos = search.mock.calls.map(([url]) => String(url));
-    expect(pedidos).toEqual(["assets/sounds/move.mp3"]);
+    const { playNotice } = await import("./notices");
+    await playNotice("moved", true);
+    const requests = search.mock.calls.map(([url]) => String(url));
+    expect(requests).toEqual(["assets/sounds/move.mp3"]);
   });
 
   it("uses the files for turning on when the action is unmute/undeafen", async () => {
     const search = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
     vi.stubGlobal("fetch", search);
-    const { tocarAviso } = await import("./notices");
-    await tocarAviso("microfone", true, true);
-    await tocarAviso("surdez", true, true);
-    const pedidos = search.mock.calls.map(([url]) => String(url));
-    expect(pedidos).toEqual([
+    const { playNotice } = await import("./notices");
+    await playNotice("microphone", true, true);
+    await playNotice("deafened", true, true);
+    const requests = search.mock.calls.map(([url]) => String(url));
+    expect(requests).toEqual([
       "assets/sounds/unmute.mp3",
       "assets/sounds/undaefen.mp3",
     ]);
@@ -45,9 +45,9 @@ describe("avisos sonoros", () => {
   it("uses the mute file when the microphone is turned off", async () => {
     const search = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
     vi.stubGlobal("fetch", search);
-    const { tocarAviso } = await import("./notices");
-    await tocarAviso("microfone", true, false);
-    const pedidos = search.mock.calls.map(([url]) => String(url));
-    expect(pedidos).toEqual(["assets/sounds/mute.mp3"]);
+    const { playNotice } = await import("./notices");
+    await playNotice("microphone", true, false);
+    const requests = search.mock.calls.map(([url]) => String(url));
+    expect(requests).toEqual(["assets/sounds/mute.mp3"]);
   });
 });

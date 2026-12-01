@@ -1,99 +1,110 @@
-// The role client: speaks protocol `cargo:*` through the channel that already exists and
+// The role client: speaks protocol `role:*` through the channel that already exists and
 // gather what arrives at the store. It depends only on the channel interface — not the runtime,
 // neither WebRTC nor audio.
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useRoles } from "@/stores/roles";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface RolesChannel {
-  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  enviar: (mensagem: ClientMessage) => void;
+  onMessage: (listener: (message: ServerMessage) => void) => () => void;
+  send: (message: ClientMessage) => void;
 }
 
-let ligacao: RolesChannel | null = null;
+let connection: RolesChannel | null = null;
 
-export function connectRoles({ canal }: { canal: RolesChannel }): () => void {
-  ligacao = canal;
+export function connectRoles({ channel }: { channel: RolesChannel }): () => void {
+  connection = channel;
   const roles = () => useRoles.getState();
-  const desligar = canal.aoReceber((message) => {
+  const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
-      case "cargo:lista":
-        roles().aplicarLista(message.cargos, message.meuCargoMaximo);
-        roles().definirErro(null);
+      case "role:listed":
+        roles().applyList(message.roles, message.myMaxRole);
+        roles().setError(null);
         return;
-      case "cargo:criado":
-      case "cargo:atualizado":
+      case "role:created":
+      case "role:updated":
         // The full list arrives soon after; here we just remove the "saving".
-        roles().definirSalvando(false);
+        roles().setSaving(false);
         return;
-      case "cargo:removido":
-        roles().definirSalvando(false);
+      case "role:removed":
+        roles().setSaving(false);
         return;
-      case "membro:lista":
-        roles().aplicarMembros(message.membros);
+      case "member:listed":
+        roles().applyMembers(message.members);
         return;
-      case "membro:atualizado":
-        roles().aplicarMembro(message.membro);
-        roles().definirSalvando(false);
+      case "member:updated":
+        roles().applyMember(message.member);
+        roles().setSaving(false);
         return;
-      case "conta:erro":
-        roles().definirErro(translateServerMessage(message.message));
-        roles().definirSalvando(false);
+      case "account:error":
+        if (
+          !message.origin?.startsWith("role:") &&
+          !message.origin?.startsWith("member:")
+        )
+          return;
+        roles().setError(translateServerMessage(message.message));
+        roles().setSaving(false);
         return;
-      case "sessao-expirada":
-      case "deslogado":
-        roles().limpar();
+      case "session-expired":
+      case "logged-out":
+        roles().clear();
         return;
     }
   });
   return () => {
-    desligar();
-    if (ligacao === canal) ligacao = null;
+    unsubscribe();
+    if (connection === channel) connection = null;
   };
 }
 
 export function listRoles(): void {
-  useRoles.getState().definirCarregando(true);
-  ligacao?.enviar({ type: "cargo:listar" });
+  useRoles.getState().setLoading(true);
+  connection?.send({ type: "role:list" });
 }
 
 export function listMembers(): void {
-  ligacao?.enviar({ type: "membro:listar" });
+  connection?.send({ type: "member:list" });
 }
 
 export function createRole(name: string, color: string, permissions: string[]): void {
-  useRoles.getState().definirSalvando(true);
-  useRoles.getState().definirErro(null);
-  ligacao?.enviar({ type: "cargo:criar", nome: name, cor: color, permissoes: permissions });
+  useRoles.getState().setSaving(true);
+  useRoles.getState().setError(null);
+  connection?.send({ type: "role:create", name, color, permissions: permissions });
 }
 
 export function editRole(
   id: string,
-  values: { nome?: string; cor?: string; permissoes?: string[] },
+  values: { name?: string; color?: string; permissions?: string[] },
 ): void {
-  useRoles.getState().definirSalvando(true);
-  useRoles.getState().definirErro(null);
-  ligacao?.enviar({ type: "cargo:editar", id, ...values });
+  useRoles.getState().setSaving(true);
+  useRoles.getState().setError(null);
+  connection?.send({
+    type: "role:edit",
+    id,
+    name: values.name,
+    color: values.color,
+    permissions: values.permissions,
+  });
 }
 
 export function removeRole(id: string): void {
-  useRoles.getState().definirSalvando(true);
-  useRoles.getState().definirErro(null);
-  ligacao?.enviar({ type: "cargo:remover", id });
+  useRoles.getState().setSaving(true);
+  useRoles.getState().setError(null);
+  connection?.send({ type: "role:remove", id });
 }
 
 export function reorderRoles(ids: string[]): void {
-  ligacao?.enviar({ type: "cargo:reordenar", ids });
+  connection?.send({ type: "role:reorder", ids });
 }
 
-export function assignRole(contaId: string, cargoId: string): void {
-  useRoles.getState().definirErro(null);
-  useRoles.getState().definirSalvando(true);
-  ligacao?.enviar({ type: "membro:atribuir", contaId, cargoId });
+export function assignRole(accountId: string, roleId: string): void {
+  useRoles.getState().setError(null);
+  useRoles.getState().setSaving(true);
+  connection?.send({ type: "member:assign", accountId, roleId });
 }
 
-export function removeRoleFrom(contaId: string, cargoId: string): void {
-  useRoles.getState().definirErro(null);
-  useRoles.getState().definirSalvando(true);
-  ligacao?.enviar({ type: "membro:retirar", contaId, cargoId });
+export function removeRoleFrom(accountId: string, roleId: string): void {
+  useRoles.getState().setError(null);
+  useRoles.getState().setSaving(true);
+  connection?.send({ type: "member:remove", accountId, roleId });
 }

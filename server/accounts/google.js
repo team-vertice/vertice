@@ -8,10 +8,10 @@ const GOOGLE_JWKS = new URL(
 );
 
 /**
- * @param {object} opcoes
- * @param {string} opcoes.clientId   GOOGLE_CLIENT_ID (public)
- * @param {object} [opcoes.jwks]     JWKS alternative (tests)
- * @param {Function} [opcoes.agora]  injectable clock
+ * @param {object} options
+ * @param {string} options.clientId   GOOGLE_CLIENT_ID (public)
+ * @param {object} [options.jwks]     JWKS alternative (tests)
+ * @param {Function} [options.now]    injectable clock
  */
 export function createGoogleVerifier({
   clientId,
@@ -22,11 +22,11 @@ export function createGoogleVerifier({
   const keys = jwks ?? createRemoteJWKSet(GOOGLE_JWKS);
 
   /**
-   * @param {string} credencial ID token returned by GIS
-   * @param {object} [opcoes]
-   * @param {string} [opcoes.nonceEsperado]
+   * @param {string} credential ID token returned by GIS
+   * @param {object} [options]
+   * @param {string} [options.expectedNonce]
    */
-  return async function verify(credential, { nonceEsperado: expectedNonce } = {}) {
+  return async function verify(credential, { expectedNonce } = {}) {
     const { payload } = await jwtVerify(String(credential ?? ""), keys, {
       issuer: ["https://accounts.google.com", "accounts.google.com"],
       audience: clientId,
@@ -35,16 +35,16 @@ export function createGoogleVerifier({
       currentDate: new Date(now()),
     });
 
-    if (!payload.sub) throw new Error("token sem identificador");
+    if (!payload.sub) throw new Error("token without an identifier");
     if (payload.email_verified !== true && payload.email_verified !== "true")
-      throw new Error("e-mail não verificado");
+      throw new Error("email not verified");
     if (expectedNonce && payload.nonce !== expectedNonce)
-      throw new Error("desafio não confere");
+      throw new Error("challenge does not match");
 
     return {
-      sujeito: String(payload.sub),
+      subject: String(payload.sub),
       email: String(payload.email ?? "").trim().toLowerCase() || null,
-      nome: String(payload.name ?? "").trim() || null,
+      name: String(payload.name ?? "").trim() || null,
     };
   };
 }

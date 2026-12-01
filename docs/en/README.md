@@ -147,7 +147,7 @@ current mesh (see Open issues in the development guide).
 | --- | --- |
 | `pnpm build:client` | Front-end build into `client/dist` (runs before packaging). |
 | `pnpm build` | `build:client` + `.deb`/AppImage + `.exe` installer. |
-| `pnpm build:linux` | AppImage and `.deb`. |
+| `pnpm build:linux` | AppImage and `.deb` (x64 and arm64). |
 | `pnpm build:windows` | `.exe` installer (uses Wine outside Windows). |
 | `pnpm build:dir` | Packages without generating an installer (quick test; compiles the native helper). |
 | `pnpm build:process-loopback` | Compiles the C# system-audio capture helper on Windows. |
@@ -420,6 +420,27 @@ included.
 ```bash
 docker compose up -d --build     # builds from the Dockerfile and publishes on port 8080
 ```
+
+### Updating the server from the admin panel
+
+The stack includes an opt-in Watchtower sidecar. It is the only service with
+access to the Docker socket; the admin panel only calls its internal HTTP API.
+Publish the image with the **Publish server image** workflow, then:
+
+```bash
+export VERTICE_UPDATE_TOKEN=$(openssl rand -hex 32)
+docker compose pull vertice
+docker compose --profile update up -d
+```
+
+Open **Admin → Server** and click **Update server**. The container is recreated
+from the newest image and the `vertice-dados` volume is preserved. The panel
+reconnects and shows the new version.
+
+For a private GHCR image, run `docker login ghcr.io` on the host and uncomment
+the `config.json` volume in the `updater` service. Keep
+`VERTICE_IMAGE_TAG=latest` to follow new builds; pin a version for a
+reproducible deployment.
 
 ### Without Docker
 

@@ -46,7 +46,7 @@
   border-radius: 9px;
 }
 .people-row:hover {
-  background: rgba(199, 242, 119, 0.05);
+  background: color-mix(in srgb, var(--lime) 5%, transparent);
 }
 /* Offline is dimmed but still readable: the list is also a directory. */
 .people-row[data-online="false"] .people-avatar,
@@ -60,7 +60,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: linear-gradient(140deg, var(--lime), #7ea94a);
   font-size: 11px;
   font-weight: 700;
@@ -95,20 +95,20 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.people-state[data-status="disponivel"] {
-  color: var(--lime);
+.people-state[data-status="online"] {
+  color: var(--status-online);
 }
-.people-state[data-status="ausente"] {
-  color: var(--yellow);
+.people-state[data-status="away"] {
+  color: var(--status-away);
 }
-.people-state[data-status="ocupado"] {
-  color: var(--coral);
+.people-state[data-status="busy"] {
+  color: var(--status-busy);
 }
-.people-state[data-status="invisivel"] {
-  color: var(--faint);
+.people-state[data-status="invisible"] {
+  color: var(--status-offline);
 }
 .people-state[data-status="offline"] {
-  color: var(--muted);
+  color: var(--status-offline);
 }
 .people-dot {
   width: 7px;
@@ -116,34 +116,23 @@
   border-radius: 50%;
   background: currentColor;
 }
-.people-state[data-status="disponivel"] .people-dot {
-  box-shadow: 0 0 0 3px rgba(199, 242, 119, 0.16);
+.people-state[data-status="online"] .people-dot {
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--status-online) 16%, transparent);
 }
-.people-state[data-status="invisivel"] .people-dot {
+.people-state[data-status="invisible"] .people-dot {
   border: 1px solid currentColor;
   background: transparent;
 }
 
-/* ---- gaveta de quem enxerga --------------------------------------------- */
+/* ---- visibility drawer --------------------------------------------- */
 /*
  * It is the same `.chat-drawer` as the chat bubble: width, border, shadow, fit and animation
  * come from ChatDrawer.css. Here, only the title replaces the tabs.
  */
-.people-drawer .chat-tabs {
-  padding: 3px;
-}
-.people-drawer__titulo {
-  padding: 6px 12px;
-  border-radius: 7px;
-  color: var(--canvas);
-  background: var(--lime);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
 /* Like the chat drawer, it pushes the room instead of covering it. */
 @media (min-width: 760px) {
-  body.pessoas-aberto .app-shell {
+  body.people-open .app-shell {
     padding-right: var(--chat-largura);
   }
 }
@@ -154,14 +143,14 @@
   flex: none;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(120, 170, 255, 0.16);
-  color: #9dc0ff;
+  background: color-mix(in srgb, var(--bot) 16%, transparent);
+  color: var(--bot);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.06em;
 }
 
 /* Compact layout: the people drawer floats over the room. */
-body.layout-mobile.pessoas-aberto .app-shell {
+body.layout-mobile.people-open .app-shell {
   padding: 0;
 }

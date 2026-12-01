@@ -1,68 +1,68 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useNotifications } from "@/stores/notifications";
-import { SinoDeNotificacoes } from "./NotificationBell";
+import { NotificationBell } from "./NotificationBell";
 
-const item = (id: string, tipo: "atencao" | "mensagem" | "mencao") => ({
+const item = (id: string, type: "attention" | "message" | "mention") => ({
   id,
-  tipo,
-  titulo: "Bia",
-  texto: tipo === "atencao" ? "Chamou sua atenção na sala Pátio." : "oi",
-  sala: { code: "PATIO", name: "Pátio" },
-  autorId: "peer-1",
-  autorNome: "Bia",
-  criadaEm: Date.now(),
-  lida: false,
+  type,
+  title: "Bia",
+  body: type === "attention" ? "Called your attention in room Pátio." : "hi",
+  room: { code: "PATIO", name: "Pátio" },
+  authorId: "peer-1",
+  authorName: "Bia",
+  createdAt: Date.now(),
+  read: false,
 });
 
-describe("SinoDeNotificacoes", () => {
+describe("NotificationBell", () => {
   beforeEach(() => {
     useNotifications.setState({
-      itens: [item("a", "atencao"), item("m", "mensagem")],
+      items: [item("a", "attention"), item("m", "message")],
     });
   });
 
   it("shows the unread badge and opens the notification center", () => {
-    render(<SinoDeNotificacoes />);
-    expect(screen.getByTestId("nao-lidas-sino")).toHaveTextContent("2");
-    fireEvent.click(screen.getByTestId("sino-notificacoes"));
+    render(<NotificationBell />);
+    expect(screen.getByTestId("notification-unread")).toHaveTextContent("2");
+    fireEvent.click(screen.getByTestId("notification-bell"));
 
-    const painel = screen.getByTestId("painel-notificacoes");
-    expect(painel).toBeTruthy();
-    expect(screen.getByTestId("notificacao-a")).toHaveAttribute(
-      "data-tipo",
-      "atencao",
+    const panel = screen.getByTestId("notifications-panel");
+    expect(panel).toBeTruthy();
+    expect(screen.getByTestId("notification-a")).toHaveAttribute(
+      "data-type",
+      "attention",
     );
-    expect(screen.getByTestId("notificacao-a")).toHaveAttribute(
-      "data-sala",
+    expect(screen.getByTestId("notification-a")).toHaveAttribute(
+      "data-room",
       "PATIO",
     );
-    expect(screen.getByTestId("notificacao-a")).toHaveAttribute(
-      "data-autor",
+    expect(screen.getByTestId("notification-a")).toHaveAttribute(
+      "data-author",
       "peer-1",
     );
-    expect(screen.getByTestId("notificacao-a")).toHaveTextContent(
+    expect(screen.getByTestId("notification-a")).toHaveTextContent(
       "chamada de atenção",
     );
-    expect(screen.queryByTestId("nao-lidas-sino")).toBeNull();
+    expect(screen.queryByTestId("notification-unread")).toBeNull();
   });
 
   it("opens the room of the clicked notification", () => {
-    const abrir = vi.fn();
-    render(<SinoDeNotificacoes aoAbrir={abrir} />);
-    fireEvent.click(screen.getByTestId("sino-notificacoes"));
-    fireEvent.click(screen.getByTestId("notificacao-a"));
-    expect(abrir).toHaveBeenCalledWith(
-      expect.objectContaining({ tipo: "atencao", autorId: "peer-1" }),
+    const open = vi.fn();
+    render(<NotificationBell onOpen={open} />);
+    fireEvent.click(screen.getByTestId("notification-bell"));
+    fireEvent.click(screen.getByTestId("notification-a"));
+    expect(open).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "attention", authorId: "peer-1" }),
     );
-    expect(screen.queryByTestId("painel-notificacoes")).toBeNull();
+    expect(screen.queryByTestId("notifications-panel")).toBeNull();
   });
 
   it("clears all notifications", () => {
-    render(<SinoDeNotificacoes />);
-    fireEvent.click(screen.getByTestId("sino-notificacoes"));
-    fireEvent.click(screen.getByTestId("limpar-notificacoes"));
-    expect(screen.getByTestId("notificacoes-vazias")).toBeInTheDocument();
-    expect(useNotifications.getState().itens).toEqual([]);
+    render(<NotificationBell />);
+    fireEvent.click(screen.getByTestId("notification-bell"));
+    fireEvent.click(screen.getByTestId("clear-notifications"));
+    expect(screen.getByTestId("notifications-empty")).toBeInTheDocument();
+    expect(useNotifications.getState().items).toEqual([]);
   });
 });

@@ -2,10 +2,10 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
-import { AvisoDeServidorFora } from "./ConnectionLostNotice";
+import { ConnectionLostNotice } from "./ConnectionLostNotice";
 
 vi.mock("@/lib/runtime", () => ({
-  reconectarAgora: vi.fn(),
+  reconnectNow: vi.fn(),
 }));
 
 const runtime = await import("@/lib/runtime");
@@ -25,58 +25,58 @@ function desktopBridge(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe("AvisoDeServidorFora", () => {
+describe("ConnectionLostNotice", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useCall.setState({ situacao: "sem-conexao", incompatibilidade: null });
+    useCall.setState({ connection: "offline", incompatibility: null });
     delete (window as unknown as Record<string, unknown>).vertice;
   });
 
   it("appears when the connection was given up and retries immediately", async () => {
-    render(<AvisoDeServidorFora />);
-    expect(screen.getByTestId("aviso-de-servidor-fora")).toBeInTheDocument();
+    render(<ConnectionLostNotice />);
+    expect(screen.getByTestId("server-offline-notice")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Sem conexão com o servidor." }),
     ).toBeInTheDocument();
 
-    await userEvent.click(screen.getByTestId("reconectar-agora"));
-    expect(runtime.reconectarAgora).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByTestId("reconnect-now"));
+    expect(runtime.reconnectNow).toHaveBeenCalledOnce();
   });
 
   it("does not replace the incompatibility screen", () => {
-    useCall.setState({ incompatibilidade: "versão diferente" });
-    render(<AvisoDeServidorFora />);
+    useCall.setState({ incompatibility: "versão diferente" });
+    render(<ConnectionLostNotice />);
     expect(
-      screen.queryByTestId("aviso-de-servidor-fora"),
+      screen.queryByTestId("server-offline-notice"),
     ).not.toBeInTheDocument();
   });
 
   it("disappears as soon as the server answers again", () => {
-    const { rerender } = render(<AvisoDeServidorFora />);
-    expect(screen.getByTestId("aviso-de-servidor-fora")).toBeInTheDocument();
+    const { rerender } = render(<ConnectionLostNotice />);
+    expect(screen.getByTestId("server-offline-notice")).toBeInTheDocument();
 
-    act(() => useCall.setState({ situacao: "conectado" }));
-    rerender(<AvisoDeServidorFora />);
+    act(() => useCall.setState({ connection: "connected" }));
+    rerender(<ConnectionLostNotice />);
     expect(
-      screen.queryByTestId("aviso-de-servidor-fora"),
+      screen.queryByTestId("server-offline-notice"),
     ).not.toBeInTheDocument();
   });
 
   it("in the browser only offers retry", () => {
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
     expect(
-      screen.queryByTestId("iniciar-servidor-local"),
+      screen.queryByTestId("start-local-server"),
     ).not.toBeInTheDocument();
     expect(screen.getByText(/Esta página foi aberta/)).toBeInTheDocument();
   });
 
   it("on the desktop starts the embedded server and keeps the remote setting", async () => {
-    const ponte = desktopBridge();
-    (window as unknown as Record<string, unknown>).vertice = ponte;
-    render(<AvisoDeServidorFora />);
+    const bridge = desktopBridge();
+    (window as unknown as Record<string, unknown>).vertice = bridge;
+    render(<ConnectionLostNotice />);
 
-    await userEvent.click(screen.getByTestId("iniciar-servidor-local"));
-    expect(ponte.iniciarServidorLocal).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByTestId("start-local-server"));
+    expect(bridge.iniciarServidorLocal).toHaveBeenCalledOnce();
     expect(screen.getByText(/configuração remota continua salva/)).toBeInTheDocument();
   });
 
@@ -88,31 +88,31 @@ describe("AvisoDeServidorFora", () => {
         embutido: true,
       })),
     });
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
 
     await waitFor(() =>
       expect(
-        screen.queryByTestId("iniciar-servidor-local"),
+        screen.queryByTestId("start-local-server"),
       ).not.toBeInTheDocument(),
     );
   });
 
   it("on the desktop changes the address", async () => {
-    const ponte = desktopBridge();
-    (window as unknown as Record<string, unknown>).vertice = ponte;
-    render(<AvisoDeServidorFora />);
+    const bridge = desktopBridge();
+    (window as unknown as Record<string, unknown>).vertice = bridge;
+    render(<ConnectionLostNotice />);
 
     await waitFor(() =>
-      expect(ponte.servidor).toHaveBeenCalledOnce(),
+      expect(bridge.servidor).toHaveBeenCalledOnce(),
     );
-    await userEvent.click(screen.getByTestId("abrir-troca-de-servidor"));
-    const field = screen.getByTestId("endereco-do-servidor");
+    await userEvent.click(screen.getByTestId("open-server-switch"));
+    const field = screen.getByTestId("server-address");
     await waitFor(() => expect(field).toHaveValue("https://vertice.exemplo.com"));
     await userEvent.clear(field);
     await userEvent.type(field, "https://outro.exemplo.com");
-    await userEvent.click(screen.getByTestId("salvar-servidor"));
+    await userEvent.click(screen.getByTestId("save-server-address"));
 
-    expect(ponte.definirServidor).toHaveBeenCalledWith(
+    expect(bridge.definirServidor).toHaveBeenCalledWith(
       "https://outro.exemplo.com",
     );
   });
@@ -121,9 +121,9 @@ describe("AvisoDeServidorFora", () => {
     (window as unknown as Record<string, unknown>).vertice = desktopBridge({
       iniciarServidorLocal: vi.fn(async () => ({ error: "porta ocupada" })),
     });
-    render(<AvisoDeServidorFora />);
+    render(<ConnectionLostNotice />);
 
-    await userEvent.click(screen.getByTestId("iniciar-servidor-local"));
+    await userEvent.click(screen.getByTestId("start-local-server"));
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Não consegui iniciar o servidor local: porta ocupada",
     );

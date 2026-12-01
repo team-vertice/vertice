@@ -3,12 +3,10 @@
  * features/auth/LoginModal.tsx. The global CSS is styles/base.css.
  */
 
-/* ---- sistema de modais -------------------------------------------------- */
+/* ---- modal system -------------------------------------------------- */
 /*
- * Two wrappers coexist: `.modal-fundo` (Modal component) and `.modal-backdrop` (input
- * screen). They both use the same glass.
+ * The Modal component and the input screen share the same glass backdrop.
  */
-.modal-fundo,
 .modal-backdrop {
   position: fixed;
   inset: var(--topo-da-janela) 0 0;
@@ -22,12 +20,12 @@
   background:
     radial-gradient(
       circle at 50% -10%,
-      rgba(78, 112, 74, 0.2),
+      color-mix(in srgb, var(--lime) 14%, transparent),
       transparent 55%
     ),
     rgba(6, 8, 7, 0.78);
   backdrop-filter: blur(10px) saturate(0.85);
-  animation: modal-fundo-entra 0.16s ease-out both;
+  animation: modal-backdrop-enter 0.16s ease-out both;
 }
 
 .modal {
@@ -35,20 +33,20 @@
   width: min(100%, 420px);
   max-height: calc(100dvh - 48px - var(--topo-da-janela));
   padding: 26px;
-  border: 1px solid rgba(224, 231, 218, 0.12);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   border-radius: 18px;
   background:
     radial-gradient(
       circle at 16% -12%,
-      rgba(199, 242, 119, 0.08),
+      color-mix(in srgb, var(--lime) 8%, transparent),
       transparent 44%
     ),
-    linear-gradient(180deg, #232927 0%, #1a1e1c 58%, #171a19 100%);
+    linear-gradient(180deg, var(--panel-soft) 0%, var(--panel) 58%, var(--panel) 100%);
   box-shadow:
     0 40px 120px rgba(0, 0, 0, 0.55),
     0 1px 0 rgba(255, 255, 255, 0.05) inset,
     0 0 0 1px rgba(0, 0, 0, 0.35);
-  animation: modal-entra 0.22s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+  animation: modal-enter 0.22s cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
 /* The line of light at the top gives it a glass look without weighing it down. */
 .modal::before {
@@ -59,7 +57,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(199, 242, 119, 0.5),
+    color-mix(in srgb, var(--lime) 50%, transparent),
     transparent
   );
   pointer-events: none;
@@ -76,7 +74,7 @@
   padding: 0;
   overflow: hidden;
 }
-.modal__cabecalho {
+.modal__header {
   flex: none;
   display: flex;
   align-items: flex-start;
@@ -85,11 +83,11 @@
   border-bottom: 1px solid var(--line);
   background: linear-gradient(
     180deg,
-    rgba(40, 47, 43, 0.72),
-    rgba(30, 35, 32, 0.22)
+    var(--panel-soft),
+    color-mix(in srgb, var(--panel) 80%, transparent)
   );
 }
-.modal__titulos {
+.modal__titles {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -97,27 +95,27 @@
   gap: 5px;
 }
 .modal__eyebrow {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.modal__cabecalho h2 {
+.modal__header h2 {
   margin: 0;
   font:
     600 21px/1.2 "Space Grotesk",
     sans-serif;
   letter-spacing: -0.02em;
 }
-.modal__descricao {
+.modal__description {
   margin: 0;
   max-width: 58ch;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
 }
-.modal__fechar {
+.modal__close {
   flex: none;
   width: 34px;
   height: 34px;
@@ -127,36 +125,37 @@
   border: 1px solid var(--line);
   border-radius: 50%;
   color: var(--muted);
-  background: rgba(16, 19, 18, 0.5);
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
   font-size: 13px;
   transition:
     color 0.16s ease,
     border-color 0.16s ease,
     background 0.16s ease;
 }
-.modal__fechar:hover {
-  color: var(--ink);
-  border-color: rgba(239, 128, 107, 0.45);
-  background: rgba(239, 128, 107, 0.1);
+.modal__close:hover {
+  color: var(--ink-panel);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
-.modal__corpo {
+.modal__body {
   flex: 1 1 auto;
   min-height: 0;
+  color: var(--ink-panel);
   margin: 0;
   padding: 20px 24px 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(224, 231, 218, 0.18) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent;
 }
-.modal__corpo::-webkit-scrollbar {
+.modal__body::-webkit-scrollbar {
   width: 8px;
 }
-.modal__corpo::-webkit-scrollbar-thumb {
+.modal__body::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(224, 231, 218, 0.18);
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
-.modal__rodape {
+.modal__footer {
   flex: none;
   display: flex;
   align-items: center;
@@ -165,48 +164,46 @@
   margin: 0;
   padding: 14px 24px 18px;
   border-top: 1px solid var(--line);
-  background: rgba(23, 26, 25, 0.9);
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
 }
-.modal__rodape .primary-button,
-.modal__rodape .secondary-button {
+.modal__footer .primary-button,
+.modal__footer .secondary-button {
   margin-top: 0;
 }
 /* Forms: a breather between label, field and action. */
-.modal__corpo > form > label {
+.modal__body > form > label {
   margin-top: 4px;
 }
-.modal__corpo .primary-button,
-.modal__corpo .secondary-button {
+.modal__body .primary-button,
+.modal__body .secondary-button {
   margin-top: 14px;
 }
-.modal__corpo .auth-actions {
+.modal__body .auth-actions {
   margin-top: 16px;
 }
-.modal__corpo .auth-actions .primary-button,
-.modal__corpo .auth-actions .secondary-button {
+.modal__body .auth-actions .primary-button,
+.modal__body .auth-actions .secondary-button {
   margin-top: 0;
 }
 
-@keyframes modal-fundo-entra {
+@keyframes modal-backdrop-enter {
   from {
     opacity: 0;
   }
 }
-@keyframes modal-entra {
+@keyframes modal-enter {
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.985);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .modal-fundo,
   .modal-backdrop,
   .modal {
     animation: none;
   }
 }
 @media (max-width: 560px) {
-  .modal-fundo,
   .modal-backdrop {
     align-items: start;
     padding: 12px;
@@ -216,13 +213,13 @@
     max-height: calc(100dvh - 24px - var(--topo-da-janela));
     border-radius: 16px;
   }
-  .modal__cabecalho {
+  .modal__header {
     padding: 18px 18px 14px;
   }
-  .modal__corpo {
+  .modal__body {
     padding: 16px 18px 18px;
   }
-  .modal__rodape {
+  .modal__footer {
     padding: 12px 18px 16px;
   }
 }
@@ -238,9 +235,9 @@
   height: 17px;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(224, 231, 218, 0.26);
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
   border-radius: 5px;
-  background: rgba(16, 19, 18, 0.85);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -257,8 +254,8 @@
   width: 8px;
   height: 4px;
   margin-top: -2px;
-  border-left: 2px solid #10130f;
-  border-bottom: 2px solid #10130f;
+  border-left: 2px solid var(--on-accent);
+  border-bottom: 2px solid var(--on-accent);
   transform: rotate(-45deg) scale(0.3);
   opacity: 0;
   transition:
@@ -266,7 +263,7 @@
     opacity 0.12s ease;
 }
 .modal input[type="checkbox"]:checked {
-  border-color: var(--lime);
+  border-color: var(--lime-text);
   background: var(--lime);
 }
 .modal input[type="checkbox"]:checked::after {
@@ -274,11 +271,11 @@
   opacity: 1;
 }
 .modal input[type="checkbox"]:hover:not(:disabled) {
-  border-color: rgba(199, 242, 119, 0.55);
+  border-color: color-mix(in srgb, var(--lime) 55%, transparent);
 }
 .modal input[type="checkbox"]:focus-visible,
 .modal input[type="radio"]:focus-visible {
-  outline: 2px solid rgba(199, 242, 119, 0.5);
+  outline: 2px solid color-mix(in srgb, var(--lime) 50%, transparent);
   outline-offset: 2px;
 }
 .modal input[type="checkbox"]:disabled {
@@ -317,18 +314,18 @@
     transform 0.15s ease;
 }
 .modal .primary-button {
-  box-shadow: 0 8px 20px -10px rgba(199, 242, 119, 0.7);
+  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--lime) 70%, transparent);
 }
 .modal .primary-button:hover:not(:disabled) {
-  background: #d3fa8a;
+  background: var(--lime-hover);
 }
 .modal .primary-button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .modal .secondary-button:hover:not(:disabled) {
-  border-color: rgba(224, 231, 218, 0.28);
-  background: rgba(224, 231, 218, 0.04);
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
 /* Checkbox with its own card (e.g. "Ask for a password to enter"). */
@@ -340,14 +337,14 @@
   padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  color: var(--ink);
-  background: rgba(16, 19, 18, 0.5);
+  color: var(--ink-panel);
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
   font-size: 12px;
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
 .modal .panel-check:hover {
-  border-color: rgba(199, 242, 119, 0.3);
+  border-color: color-mix(in srgb, var(--lime) 30%, transparent);
 }
 .modal .panel-check input[type="checkbox"] {
   flex: none;
@@ -365,11 +362,11 @@
   font-size: 10px;
   line-height: 1.4;
 }
-.modal .panel-check.is-travada {
+.modal .panel-check.is-locked {
   opacity: 0.72;
   cursor: default;
 }
-.modal .panel-check.is-travada input[type="checkbox"] {
+.modal .panel-check.is-locked input[type="checkbox"] {
   cursor: default;
 }
 
@@ -378,7 +375,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   margin-bottom: 0;
-  color: var(--ink);
+  color: var(--ink-panel);
   font-size: inherit;
   cursor: pointer;
 }
@@ -395,6 +392,6 @@
   height: 16px;
   padding: 0;
   margin: 0;
-  accent-color: var(--lime);
+  accent-color: var(--lime-text);
   cursor: inherit;
 }

@@ -8,6 +8,7 @@ import {
   Menu,
   nativeImage,
   powerSaveBlocker,
+  protocol,
   screen,
   session,
   shell,
@@ -16,49 +17,81 @@ import {
 import { createRequire } from "node:module";
 import { createConnection } from "node:net";
 import { WebSocket } from "ws";
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
-import { atalhoGlobalValido, criarEscutaPassiva } from "./shortcuts.js";
-import { criarBandeja } from "./tray.js";
-import { idiomaDoDesktop, normalizeLanguage, traduzir } from "./i18n.js";
-import { desenharIcone } from "./icon.js";
-import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notifications.js";
+import { createThemeLibrary } from "./theme-library.js";
+import { createPassiveListener, isValidGlobalShortcut } from "./shortcuts.js";
+import { createTray } from "./tray.js";
+import { desktopLanguage, normalizeLanguage, translate } from "./i18n.js";
+import { drawIcon } from "./icon.js";
+import { MAX_STACK, stackPosition } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
+import { createVpnAgent } from "./vpn/agent.js";
+import { createSessionJob } from "./session-job.js";
 import {
-  criarAtualizador,
-  estadoIndisponivel,
+  createUpdater,
+  unavailableState,
   UPDATE_EVENT,
 } from "./updater.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
+
+// The device theme library is served through its own scheme so assets keep
+// working when the app is loaded from a remote server or when the embedded
+// server changes ports.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "vertice-tema",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true,
+    },
+  },
+]);
+
+/** Local theme library, created once the app knows its userData folder. */
+let themeLibrary = null;
+
+// Windows: one job object owns the VPN agent and the audio helper. It is
+// started before any of them (in `whenReady`) so neither survives the app.
+const sessionJob = createSessionJob({
+  app,
+  log: (line) => writeLog("vpn", line),
+});
+
 const systemAudio = createSystemAudioCapture({
   platform: process.platform,
   onFrame: (pcm) =>
     mainWindow?.webContents.send("vertice:process-loopback-frame", pcm),
+  onSpawn: (pid) => sessionJob.track(pid),
 });
 
 const requestedPort = Number(process.env.PORT || 8080);
 
 // Same number as the server and the web client: the handshake only makes sense if
 // all three ends of the project carry the same notion of compatibility.
-const PROTOCOLO = 1;
-const VERSAO = JSON.parse(
+const PROTOCOL = 2;
+const VERSION = JSON.parse(
   readFileSync(join(currentDir, "..", "package.json"), "utf8"),
 ).version;
 
 // Language of the main-process screens. `VERTICE_IDIOMA` wins; without it, the
 // system locale decides (Chromium is already born with it).
-let idiomaDesktop = idiomaDoDesktop();
-const idiomaDoAmbiente = normalizeLanguage(process.env.VERTICE_IDIOMA);
-if (idiomaDoAmbiente) app.commandLine.appendSwitch("lang", idiomaDoAmbiente);
+let currentLanguage = desktopLanguage();
+const environmentLanguage = normalizeLanguage(process.env.VERTICE_IDIOMA);
+if (environmentLanguage) app.commandLine.appendSwitch("lang", environmentLanguage);
 
 // Remote server: the app becomes only the client and starts no server at all.
 // Precedence: --server=... > VERTICE_SERVER > the user's config.json.
-function normalizarServidor(bruto) {
-  const text = String(bruto ?? "").trim();
+function normalizeServer(raw) {
+  const text = String(raw ?? "").trim();
   if (!text) return null;
   // A machine address on the local network is usually typed without a scheme
   // ("192.168.0.10:8080", "servidor.local"). Requiring http:// by hand only creates
@@ -77,46 +110,46 @@ function normalizarServidor(bruto) {
   }
 }
 
-function servidorConfigurado() {
-  const daLinhaDeComando = process.argv
+function configuredServer() {
+  const fromCommandLine = process.argv
     .find((arg) => arg.startsWith("--server="))
     ?.slice("--server=".length);
-  const bruto =
-    daLinhaDeComando || process.env.VERTICE_SERVER || lerConfig()?.server;
-  if (!bruto) return null;
-  const origem = normalizarServidor(bruto);
-  if (!origem)
-    console.error(`[vertice] invalid server address: ${bruto}`);
-  return origem;
+  const raw =
+    fromCommandLine || process.env.VERTICE_SERVER || readConfig()?.server;
+  if (!raw) return null;
+  const origin = normalizeServer(raw);
+  if (!origin)
+    console.error(`[vertice] invalid server address: ${raw}`);
+  return origin;
 }
 
 // "Never configured" is different from "chose this machine's server": the
 // latter writes server: null, and it makes no sense to ask again.
-function precisaConfigurar() {
+function needsSetup() {
   // On Windows, the installer asks.
   if (process.platform === "win32") return false;
   if (process.env.VERTICE_SMOKE === "1") return false;
   if (process.env.VERTICE_TEST_SCRIPT && !process.env.VERTICE_SETUP_SCRIPT)
     return false;
-  if (servidorConfigurado()) return false;
-  return lerConfig() === null;
+  if (configuredServer()) return false;
+  return readConfig() === null;
 }
 
 // Two configuration sources: the user's (editable at any time) and the
 // one the Windows installer writes with the address provided during installation.
-function arquivosDeConfig() {
+function configFiles() {
   const files = [join(app.getPath("userData"), "config.json")];
   if (app.isPackaged)
     files.push(join(process.resourcesPath, "app-config.json"));
   return files;
 }
 
-function arquivoDeConfigDoUsuario() {
+function userConfigFile() {
   return join(app.getPath("userData"), "config.json");
 }
 
-function lerConfig() {
-  for (const file of arquivosDeConfig()) {
+function readConfig() {
+  for (const file of configFiles()) {
     try {
       const conteudo = JSON.parse(readFileSync(file, "utf8"));
       if (conteudo && typeof conteudo === "object" && "server" in conteudo)
@@ -130,13 +163,13 @@ function lerConfig() {
 
 // First-run screen: runs before any connection, loaded from a
 // local file, because at this point it is not yet known which server to use.
-let escolhaDeServidor = null;
+let serverChoice = null;
 // Between closing the setup screen and opening the main window there is
 // no window; without this flag Electron would quit the app in that interval.
-let configurando = false;
+let settingUp = false;
 
-function abrirConfiguracaoInicial(motivo = null) {
-  configurando = true;
+function openInitialSetup(reason = null) {
+  settingUp = true;
   return new Promise((resolve) => {
     const appWindow = new BrowserWindow({
       width: 480,
@@ -144,7 +177,7 @@ function abrirConfiguracaoInicial(motivo = null) {
       resizable: false,
       backgroundColor: "#101312",
       title: "Vértice",
-      icon: obterIconeDaJanela(),
+      icon: getWindowIcon(),
       webPreferences: {
         preload: join(currentDir, "setup-preload.cjs"),
         contextIsolation: true,
@@ -153,39 +186,39 @@ function abrirConfiguracaoInicial(motivo = null) {
       },
     });
     appWindow.setMenuBarVisibility(false);
-    escolhaDeServidor = { resolve, janela: appWindow };
+    serverChoice = { resolve, window: appWindow };
     appWindow
       .loadFile(join(currentDir, "setup.html"), {
         query: {
-          lang: idiomaDesktop,
-          recovery: motivo ? "1" : "0",
-          server: servidorConfigurado() ?? "",
+          lang: currentLanguage,
+          recovery: reason ? "1" : "0",
+          server: configuredServer() ?? "",
         },
       })
       .then(async () => {
       // The reason the screen came back must appear on it, otherwise the person
       // retypes the same address.
-      if (motivo)
+      if (reason)
         await appWindow.webContents.executeJavaScript(
-          `window.verticeMotivo = ${JSON.stringify(motivo)};` +
-            `window.verticeEndereco = ${JSON.stringify(servidorConfigurado())};` +
-            `document.dispatchEvent(new Event("vertice:motivo"));`,
+          `window.verticeMotivo = ${JSON.stringify(reason)};` +
+            `window.verticeEndereco = ${JSON.stringify(configuredServer())};` +
+            `document.dispatchEvent(new Event("vertice:reason"));`,
         );
       if (app.isPackaged || !process.env.VERTICE_SETUP_SCRIPT) return;
-      const roteiro = await readFile(process.env.VERTICE_SETUP_SCRIPT, "utf8");
+      const script = await readFile(process.env.VERTICE_SETUP_SCRIPT, "utf8");
       appWindow.webContents
         .executeJavaScript(
           `window.VERTICE_SETUP_URL = ${JSON.stringify(process.env.VERTICE_SETUP_URL || "")};` +
             `window.VERTICE_IMPOSTOR = ${JSON.stringify(process.env.VERTICE_IMPOSTOR || "")};`,
         )
-        .then(() => appWindow.webContents.executeJavaScript(roteiro, true))
-        .then((resultado) => console.log(`SETUP ${JSON.stringify(resultado)}`))
+        .then(() => appWindow.webContents.executeJavaScript(script, true))
+        .then((result) => console.log(`SETUP ${JSON.stringify(result)}`))
         .catch((error) => console.error("[vertice] screen script:", error));
     });
     appWindow.on("closed", () => {
       // Closing without choosing means giving up on opening the app.
-      if (!escolhaDeServidor) return;
-      escolhaDeServidor = null;
+      if (!serverChoice) return;
+      serverChoice = null;
       resolve(false);
     });
   });
@@ -204,61 +237,59 @@ function abrirConfiguracaoInicial(motivo = null) {
  * 200" is true and helps no one: whoever typed a website's address
  * needs to read that it is not a Vértice server.
  */
-function explicarFalha(origem, error) {
+function explainFailure(origin, error) {
   const text = String(error?.message || error?.code || "");
   if (/Unexpected server response/i.test(text))
-    return traduzir("setup.notVertice", { origem }, idiomaDesktop);
+    return translate("setup.notVertice", { origin: origin }, currentLanguage);
   if (/ECONNREFUSED/i.test(text))
-    return traduzir("setup.refused", { origem }, idiomaDesktop);
+    return translate("setup.refused", { origin: origin }, currentLanguage);
   if (/ENOTFOUND|EAI_AGAIN/i.test(text))
-    return traduzir("setup.notFound", { origem }, idiomaDesktop);
+    return translate("setup.notFound", { origin: origin }, currentLanguage);
   if (/ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/i.test(text))
-    return traduzir("setup.unreachable", { origem }, idiomaDesktop);
+    return translate("setup.unreachable", { origin: origin }, currentLanguage);
   if (/certificate|SSL|TLS/i.test(text))
-    return traduzir("setup.certificate", { origem }, idiomaDesktop);
+    return translate("setup.certificate", { origin: origin }, currentLanguage);
   return text
-    ? traduzir("setup.genericDetail", { origem, detalhe: text }, idiomaDesktop)
-    : traduzir("setup.generic", { origem }, idiomaDesktop);
+    ? translate("setup.genericDetail", { origin: origin, detail: text }, currentLanguage)
+    : translate("setup.generic", { origin: origin }, currentLanguage);
 }
 
-function verificarServidor(origem, tempoLimite = 8000) {
+function verifyServer(origin, timeoutMs = 8000) {
   return new Promise((resolve) => {
     let socket;
-    let encerrado = false;
-    const terminar = (resultado) => {
-      if (encerrado) return;
-      encerrado = true;
-      clearTimeout(relogio);
+    let finished = false;
+    const finish = (result) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
       try {
         socket?.terminate();
       } catch {
         /* already down */
       }
-      resolve(resultado);
+      resolve(result);
     };
-    const relogio = setTimeout(
+    const timer = setTimeout(
       () =>
-        terminar({
-          error: traduzir("setup.timeout", { origem }, idiomaDesktop),
+        finish({
+          error: translate("setup.timeout", { origin: origin }, currentLanguage),
         }),
-      tempoLimite,
+      timeoutMs,
     );
 
     try {
-      socket = new WebSocket(origem.replace(/^http/, "ws"));
+      socket = new WebSocket(origin.replace(/^http/, "ws"));
     } catch (failure) {
-      return terminar({ error: explicarFalha(origem, failure) });
+      return finish({ error: explainFailure(origin, failure) });
     }
 
-    socket.on("open", () =>
-      socket.send(
-        JSON.stringify({ type: "cliente", protocolo: PROTOCOLO, versao: VERSAO }),
-      ),
-    );
-    socket.on("error", (error) => terminar({ error: explicarFalha(origem, error) }));
+    // Do not present the client here. The handshake is enough to prove that the
+    // address is a Vértice server; presenting it would make an old client fail
+    // in the setup screen instead of reaching the in-app update notice.
+    socket.on("error", (error) => finish({ error: explainFailure(origin, error) }));
     socket.on("close", () =>
-      terminar({
-        error: traduzir("setup.closed", { origem }, idiomaDesktop),
+      finish({
+        error: translate("setup.closed", { origin: origin }, currentLanguage),
       }),
     );
     socket.on("message", (data) => {
@@ -266,49 +297,49 @@ function verificarServidor(origem, tempoLimite = 8000) {
       try {
         message = JSON.parse(String(data));
       } catch {
-        return terminar({
-          error: traduzir("setup.notVertice", { origem }, idiomaDesktop),
+        return finish({
+          error: translate("setup.notVertice", { origin: origin }, currentLanguage),
         });
       }
-      if (message?.type === "incompativel")
-        return terminar({ error: message.message });
+      if (message?.type === "incompatible")
+        return finish({ error: message.message });
       if (message?.type !== "vertice")
-        return terminar({
-          error: traduzir("setup.notVertice", { origem }, idiomaDesktop),
+        return finish({
+          error: translate("setup.notVertice", { origin: origin }, currentLanguage),
         });
-      if (message.protocolo !== PROTOCOLO)
-        return terminar({
-          error: traduzir(
+      if (message.protocol !== PROTOCOL)
+        return finish({
+          error: translate(
             "setup.versionMismatch",
             {
-              origem,
-              versao: message.versao,
-              protocolo: message.protocolo,
-              versaoApp: VERSAO,
-              protocoloApp: PROTOCOLO,
+              origin,
+              version: message.version,
+              protocol: message.protocol,
+              appVersion: VERSION,
+              appProtocol: PROTOCOL,
             },
-            idiomaDesktop,
+            currentLanguage,
           ),
         });
-      terminar({ ok: true, versao: message.versao });
+      finish({ ok: true, version: message.version });
     });
   });
 }
 
-async function gravarServidor(bruto) {
-  const origem = bruto === null || bruto === "" ? null : normalizarServidor(bruto);
-  if (bruto && !origem)
-    return { error: traduzir("setup.invalidAddress", {}, idiomaDesktop) };
-  if (origem) {
-    const verificacao = await verificarServidor(origem);
-    if (verificacao.error) return verificacao;
+async function saveServer(raw) {
+  const origin = raw === null || raw === "" ? null : normalizeServer(raw);
+  if (raw && !origin)
+    return { error: translate("setup.invalidAddress", {}, currentLanguage) };
+  if (origin) {
+    const verification = await verifyServer(origin);
+    if (verification.error) return verification;
   }
   await writeFile(
-    arquivoDeConfigDoUsuario(),
-    `${JSON.stringify({ server: origem }, null, 2)}\n`,
+    userConfigFile(),
+    `${JSON.stringify({ server: origin }, null, 2)}\n`,
   );
-  log(origem ? `saved server: ${origem}` : "saved server: this machine");
-  return { ok: true, server: origem };
+  log(origin ? `saved server: ${origin}` : "saved server: this machine");
+  return { ok: true, server: origin };
 }
 const secure = Boolean(process.env.HTTPS_KEY && process.env.HTTPS_CERT);
 const isDev =
@@ -318,29 +349,30 @@ const isDev =
 const isSmokeTest = process.env.VERTICE_SMOKE === "1";
 
 let server = null;
+let vpnAgent = null;
 let appUrl = "";
 let appOrigin = "";
 let mainWindow = null;
 // The configured server did not answer the startup handshake. Instead of
 // leaving a blank window while Chromium times out, the setup screen opens
 // with the reason and the way out (retry, another address, this machine).
-let falhaDoServidor = null;
+let serverFailure = null;
 // Starts only in the packaged app; in development the interface explains why.
-let atualizador = null;
-let motivoSemAtualizacao = app.isPackaged ? null : "desenvolvimento";
-// Closing the window only hides it in the tray; `saindo` marks the actual
+let updater = null;
+let unavailableReason = app.isPackaged ? null : "desenvolvimento";
+// Closing the window only hides it in the tray; `quitting` marks the actual
 // shutdown (Quit from the tray, system logout), when it really closes.
-let bandeja = null;
-let saindo = false;
+let tray = null;
+let quitting = false;
 // Keeps the app running (and WebRTC alive) while the window is hidden in the tray.
-let bloqueioDeSegundoPlano = null;
-const SEM_MOLDURA = process.platform !== "darwin";
+let backgroundBlocker = null;
+const FRAMELESS = process.platform !== "darwin";
 
 // Window icon (taskbar, alt-tab). The packages' one comes from
 // build/icon.png, generated from the same drawing.
-let iconeDaJanela;
-const obterIconeDaJanela = () =>
-  (iconeDaJanela ??= nativeImage.createFromBitmap(desenharIcone(256, { fundo: true }), {
+let windowIcon;
+const getWindowIcon = () =>
+  (windowIcon ??= nativeImage.createFromBitmap(drawIcon(256, { background: true }), {
     width: 256,
     height: 256,
   }));
@@ -356,31 +388,73 @@ if (!app.requestSingleInstanceLock()) app.exit(0);
 // Chromium only grants microphone and screen capture in a secure context. A
 // home server at http://network-ip is not considered secure, and without this the
 // app would open with audio simply nonexistent, with no explanation.
-const servidorInseguro = (() => {
-  const configurado = servidorConfigurado();
-  if (!configurado || configurado.startsWith("https://")) return null;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(configurado)) return null;
-  return configurado;
+const insecureServer = (() => {
+  const configured = configuredServer();
+  if (!configured || configured.startsWith("https://")) return null;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(configured)) return null;
+  return configured;
 })();
 
-if (servidorInseguro) {
+if (insecureServer) {
   app.commandLine.appendSwitch(
     "unsafely-treat-insecure-origin-as-secure",
-    servidorInseguro,
+    insecureServer,
   );
 }
 
 if (process.platform === "linux") {
   // Native screen capture via portal/PipeWire only works under Wayland.
   if (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === "wayland") {
-    app.commandLine.appendSwitch("enable-features", "WebRTCPipeWireCapturer");
+    // PipeWire for screen capture; GlobalShortcutsPortal lets Electron's
+    // exclusive shortcuts reach GNOME/KDE on Wayland (no program can read
+    // other programs' keys there, so the passive libuiohook path is disabled).
+    app.commandLine.appendSwitch(
+      "enable-features",
+      "WebRTCPipeWireCapturer,GlobalShortcutsPortal",
+    );
     app.commandLine.appendSwitch("ozone-platform-hint", "auto");
   }
 }
 
-function log(message) {
-  console.log(`[vertice] ${message}`);
+const LOG_LIMIT = 2 * 1024 * 1024;
+let logsFolder = null;
+
+/** Appends one line to userData/logs/<name>.log, rotating once at 2 MB. */
+function writeLog(name, line) {
+  try {
+    if (!logsFolder) logsFolder = join(app.getPath("userData"), "logs");
+    mkdirSync(logsFolder, { recursive: true });
+    const file = join(logsFolder, `${name}.log`);
+    try {
+      if (statSync(file).size > LOG_LIMIT)
+        renameSync(file, `${file}.1`);
+    } catch {
+      /* first write */
+    }
+    appendFileSync(file, `${new Date().toISOString()} ${line}\n`, "utf8");
+  } catch {
+    /* diagnostics must never break the app */
+  }
 }
+
+function log(message) {
+  const line = `[vertice] ${message}`;
+  console.log(line);
+  writeLog("vertice", line);
+}
+
+process.on("uncaughtException", (error) => {
+  log(`uncaughtException: ${error?.stack || error}`);
+});
+process.on("unhandledRejection", (reason) => {
+  log(`unhandledRejection: ${reason?.stack || String(reason)}`);
+});
+app.on("child-process-gone", (_event, details) => {
+  log(
+    `child process exited: ${details?.type} ${details?.reason}` +
+      ` (exit ${details?.exitCode ?? "?"})`,
+  );
+});
 
 function isPortOpen(port) {
   return new Promise((resolve) => {
@@ -399,6 +473,10 @@ function isPortOpen(port) {
 async function startEmbeddedServer() {
   server = await startVerticeServer({
     port: requestedPort,
+    // The local VPN makes the host's embedded server reachable through the
+    // TAP; bind all interfaces explicitly (IPv4) instead of relying on Node's
+    // platform default.
+    host: "0.0.0.0",
     fallbackToFreePort: true,
     // The desktop app is always local: even if the environment has DATABASE_URL,
     // persistent accounts and roles must not turn on by themselves here.
@@ -411,20 +489,20 @@ async function startEmbeddedServer() {
 }
 
 async function resolveServer() {
-  falhaDoServidor = null;
-  const remoto = servidorConfigurado();
+  serverFailure = null;
+  const remoto = configuredServer();
   if (remoto) {
     // Ask before loading the page. A dead server leaves loadURL pending for a
     // long time, with no window contents and no way to choose another address.
-    const verificacao = await verificarServidor(remoto, 6000);
-    if (verificacao.error) {
-      falhaDoServidor = verificacao.error;
-      log(`configured server did not answer: ${verificacao.error}`);
+    const verification = await verifyServer(remoto, 6000);
+    if (verification.error) {
+      serverFailure = verification.error;
+      log(`configured server did not answer: ${verification.error}`);
       return;
     }
     appUrl = remoto;
     log(`using the server ${appUrl} (no local server will be started)`);
-    if (servidorInseguro)
+    if (insecureServer)
       console.warn(
         `[vertice] warning: ${appUrl} does not use HTTPS. The microphone was allowed` +
           " for this address, but signaling (including account passwords)" +
@@ -439,13 +517,13 @@ async function resolveServer() {
   // whoever speaks the protocol; otherwise the embedded server starts on another port.
   if (await isPortOpen(requestedPort)) {
     const local = `${secure ? "https" : "http"}://localhost:${requestedPort}`;
-    const verificacao = await verificarServidor(local, 3000);
-    if (verificacao.ok) {
+    const verification = await verifyServer(local, 3000);
+    if (verification.ok) {
       appUrl = local;
       log(`reusing the server already running at ${appUrl}`);
       return;
     }
-    log(`port ${requestedPort} is taken by another program (${verificacao.error})`);
+    log(`port ${requestedPort} is taken by another program (${verification.error})`);
   }
   const started = await startEmbeddedServer();
   appUrl = started.url;
@@ -506,22 +584,22 @@ function configureSession() {
       // If this callback is not called, the renderer's getDisplayMedia hangs
       // forever and sharing gets stuck with no error at all.
       log(`capture requested (source ${pendingCapture?.sourceId || "default"})`);
-      let respondido = false;
-      const respond = (resposta) => {
-        if (respondido) return;
-        respondido = true;
-        callback(resposta);
+      let responded = false;
+      const respond = (response) => {
+        if (responded) return;
+        responded = true;
+        callback(response);
       };
-      const desistir = setTimeout(() => {
+      const giveUp = setTimeout(() => {
         console.error("[vertice] could not list screens in time.");
         respond({});
       }, 8000);
       try {
-        const escolhida = cachedSources.find(
+        const chosen = cachedSources.find(
           (item) => item.id === pendingCapture?.sourceId,
         );
-        const sources = escolhida
-          ? [escolhida]
+        const sources = chosen
+          ? [chosen]
           : await desktopCapturer.getSources({
               types: ["screen", "window"],
               thumbnailSize: { width: 0, height: 0 },
@@ -539,16 +617,16 @@ function configureSession() {
           : request.audioRequested;
         const audio =
           wantsAudio && pendingCapture?.windowsLoopback ? "loopback" : undefined;
-        const temAudio = Boolean(
+        const hasAudio = Boolean(
           audio || (wantsAudio && pendingCapture?.processLoopback),
         );
-        log(`capture delivered: ${source.name}${temAudio ? " with audio" : ""}`);
+        log(`capture delivered: ${source.name}${hasAudio ? " with audio" : ""}`);
         respond(audio ? { video: source, audio } : { video: source });
       } catch (error) {
         console.error("[vertice] screen capture failed:", error);
         respond({});
       } finally {
-        clearTimeout(desistir);
+        clearTimeout(giveUp);
       }
     },
   );
@@ -563,6 +641,92 @@ function fromAppWindow(event) {
   }
 }
 
+/**
+ * Local theme library: metadata, assets and per-user preferences in userData.
+ * The page talks to it through the preload bridge; rendering reads assets from
+ * the `vertice-tema://asset/<id>` scheme below.
+ */
+function registerThemeLibrary() {
+  themeLibrary = createThemeLibrary({
+    folder: join(app.getPath("userData"), "themes"),
+  });
+
+  const handle = (channel, task) => {
+    ipcMain.handle(channel, async (event, ...args) => {
+      if (!fromAppWindow(event)) throw new Error("unauthorized origin");
+      return task(...args);
+    });
+  };
+
+  handle("vertice:themes-local-load", () => themeLibrary.loadLibrary());
+  handle("vertice:themes-local-save", (library) =>
+    themeLibrary.saveLibrary(library),
+  );
+  handle("vertice:themes-local-save-asset", (input) =>
+    themeLibrary.saveAsset(input),
+  );
+  handle("vertice:themes-local-read-asset", (id) =>
+    themeLibrary.readAsset(id),
+  );
+  handle("vertice:themes-local-delete-asset", (id) =>
+    themeLibrary.deleteAsset(id),
+  );
+  handle("vertice:themes-local-load-preferences", (scope) =>
+    themeLibrary.loadPreferences(scope),
+  );
+  handle("vertice:themes-local-save-preferences", (scope, value) =>
+    themeLibrary.savePreferences(scope, value),
+  );
+  handle("vertice:themes-local-migration-state", () =>
+    themeLibrary.migrationState(),
+  );
+  handle("vertice:themes-local-mark-migrated", (version) =>
+    themeLibrary.markMigrated(version),
+  );
+
+  protocol.handle("vertice-tema", async (request) => {
+    try {
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return new Response(null, {
+          status: 405,
+          headers: { Allow: "GET, HEAD" },
+        });
+      const url = new URL(request.url);
+      if (url.host !== "asset")
+        return new Response(null, { status: 404 });
+      const id = decodeURIComponent(url.pathname.replace(/^\/+/, ""));
+      const opened = await themeLibrary.openAsset(
+        id,
+        request.headers.get("range"),
+      );
+      if (!opened) return new Response(null, { status: 404 });
+      const headers = {
+        "Content-Type": opened.mime || "application/octet-stream",
+        "Accept-Ranges": "bytes",
+        "Access-Control-Allow-Origin": "*",
+        "Cross-Origin-Resource-Policy": "cross-origin",
+        "Cache-Control": "private, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+      };
+      if (opened.status === 416) {
+        headers["Content-Range"] = `bytes */${opened.size}`;
+        return new Response(null, { status: 416, headers });
+      }
+      if (opened.status === 206)
+        headers["Content-Range"] =
+          `bytes ${opened.start}-${opened.end}/${opened.size}`;
+      headers["Content-Length"] = String(opened.bytes.length);
+      return new Response(request.method === "HEAD" ? null : opened.bytes, {
+        status: opened.status,
+        headers,
+      });
+    } catch (error) {
+      log(`theme asset failed: ${error?.message || error}`);
+      return new Response(null, { status: 500 });
+    }
+  });
+}
+
 // Global shortcuts requested by the page. The format is Electron's
 // "accelerator"; validation repeats the page's, because nothing coming from
 // there is trusted (rules and tests in desktop/shortcuts.js).
@@ -571,107 +735,131 @@ function fromAppWindow(event) {
 // the focused program — with M bound to mute, M keeps typing M — and the
 // action happens alongside. globalShortcut, by contrast, takes the key from the whole
 // system; it remains only for when listening does not start (Wayland, missing library).
-const ACOES_DE_ATALHO = new Set(["microfone", "som", "audio"]);
-const atalhosRegistrados = new Set();
-let escutaPassiva;
+const SHORTCUT_ACTIONS = new Set(["microfone", "som", "audio"]);
+const registeredShortcuts = new Set();
+let passiveListener;
 
-function obterEscutaPassiva() {
-  if (escutaPassiva !== undefined) return escutaPassiva;
-  escutaPassiva = null;
+function getPassiveListener() {
+  if (passiveListener !== undefined) return passiveListener;
+  passiveListener = null;
   // On Wayland no program sees other programs' keys.
   if (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === "wayland") {
     log("shortcuts: Wayland session, using exclusive system shortcuts");
-    return escutaPassiva;
+    return passiveListener;
   }
   try {
     const { uIOhook } = createRequire(import.meta.url)("uiohook-napi");
-    escutaPassiva = criarEscutaPassiva({
-      teclado: uIOhook,
-      aoAcionar: (acao) => mainWindow?.webContents.send("vertice:atalho", acao),
+    passiveListener = createPassiveListener({
+      keyboard: uIOhook,
+      onTrigger: (action) => mainWindow?.webContents.send("vertice:atalho", action),
     });
     uIOhook.start();
     app.on("will-quit", () => uIOhook.stop());
     log("shortcuts: passive keyboard listening active");
   } catch (failure) {
-    escutaPassiva = null;
-    log(`shortcuts: passive listening unavailable (${failure.message}); using exclusive shortcuts`);
+    passiveListener = null;
+    // uiohook-napi 1.5.5 ships an x64 binary inside prebuilds/linux-arm64, so
+    // the native addon cannot load on ARM64. Exclusive shortcuts still work on
+    // X11; Wayland already used them. Say why instead of a cryptic ELF error.
+    const detalhe =
+      process.platform === "linux" && process.arch === "arm64"
+        ? " (uiohook-napi não publica binário arm64 correto)"
+        : "";
+    log(
+      `shortcuts: passive listening unavailable${detalhe} (${failure.message}); using exclusive shortcuts`,
+    );
   }
-  return escutaPassiva;
+  return passiveListener;
 }
 
-function registrarAtalhos(mapa) {
-  const pedidos = Object.fromEntries(
-    Object.entries(mapa ?? {}).filter(([acao]) => ACOES_DE_ATALHO.has(acao)),
+function registerShortcuts(bindings) {
+  const requested = Object.fromEntries(
+    Object.entries(bindings ?? {}).filter(([action]) => SHORTCUT_ACTIONS.has(action)),
   );
-  const passiva = obterEscutaPassiva();
-  if (passiva) return passiva.definir(pedidos);
+  const passive = getPassiveListener();
+  if (passive) return passive.apply(requested);
 
-  for (const shortcut of atalhosRegistrados) globalShortcut.unregister(shortcut);
-  atalhosRegistrados.clear();
-  const recusados = {};
-  for (const [acao, shortcut] of Object.entries(pedidos)) {
+  for (const shortcut of registeredShortcuts) globalShortcut.unregister(shortcut);
+  registeredShortcuts.clear();
+  const rejected = {};
+  for (const [action, shortcut] of Object.entries(requested)) {
     if (shortcut === null) continue;
-    if (!atalhoGlobalValido(shortcut)) {
-      recusados[acao] = traduzir("shortcuts.invalid", {}, idiomaDesktop);
+    if (!isValidGlobalShortcut(shortcut)) {
+      rejected[action] = translate("shortcuts.invalid", {}, currentLanguage);
       continue;
     }
     // False when another program (or the system) already uses the combination.
-    const aceito = globalShortcut.register(shortcut, () =>
-      mainWindow?.webContents.send("vertice:atalho", acao),
+    const accepted = globalShortcut.register(shortcut, () =>
+      mainWindow?.webContents.send("vertice:atalho", action),
     );
-    if (aceito) atalhosRegistrados.add(shortcut);
-    else recusados[acao] = traduzir("shortcuts.inUse", {}, idiomaDesktop);
+    if (accepted) registeredShortcuts.add(shortcut);
+    else rejected[action] = translate("shortcuts.inUse", {}, currentLanguage);
   }
-  return { recusados };
+  return { recusados: rejected };
+}
+
+function ensureVpnAgent() {
+  if (!vpnAgent) {
+    vpnAgent = createVpnAgent({
+      app,
+      log: (line) => writeLog("vpn", line),
+      onSpawn: (pid) => sessionJob.track(pid),
+    });
+    vpnAgent.onEvent((event) => {
+      if (mainWindow && !mainWindow.isDestroyed())
+        mainWindow.webContents.send("vertice:vpn-event", event);
+    });
+  }
+  return vpnAgent;
 }
 
 function registerBridge() {
   // Used by the first-run screen and the app settings.
-  ipcMain.handle("vertice:definir-servidor", async (event, bruto) => {
+  ipcMain.handle("vertice:definir-servidor", async (event, raw) => {
     // Only the initial setup screen or the app window change this.
-    const daTelaInicial =
-      escolhaDeServidor?.janela?.webContents === event.sender;
-    if (!daTelaInicial && !fromAppWindow(event))
-      return { error: "origem não autorizada" };
-    const resultado = await gravarServidor(bruto).catch((error) => ({
+    const fromSetupWindow =
+      serverChoice?.window?.webContents === event.sender;
+    if (!fromSetupWindow && !fromAppWindow(event))
+      return { error: "unauthorized origin" };
+    const result = await saveServer(raw).catch((error) => ({
       error: error.message,
     }));
-    if (resultado.error) return resultado;
+    if (result.error) return result;
 
-    if (daTelaInicial) {
+    if (fromSetupWindow) {
       // The person closed the setup window while the check was running: there
       // is nowhere to deliver the result, and this must not be mistaken for a
       // settings change (which would relaunch the app behind their back).
-      if (!escolhaDeServidor) return resultado;
+      if (!serverChoice) return result;
       // First run: continues the normal flow with the choice made.
-      const { resolve, janela: window } = escolhaDeServidor;
-      escolhaDeServidor = null;
+      const { resolve, window } = serverChoice;
+      serverChoice = null;
       window.destroy();
       resolve(true);
-      return resultado;
+      return result;
     }
     // Change from settings: the address only takes effect from the next start.
     app.relaunch();
     app.exit(0);
-    return resultado;
+    return result;
   });
 
   // The startup recovery screen asks for the local server without giving up
   // the configured address: this fallback lasts until the app is closed.
   ipcMain.handle("vertice:setup-local", async (event) => {
-    const escolha = escolhaDeServidor;
-    if (!escolha || escolha.janela?.webContents !== event.sender)
-      return { error: "origem não autorizada" };
+    const choice = serverChoice;
+    if (!choice || choice.window?.webContents !== event.sender)
+      return { error: "unauthorized origin" };
     try {
       if (!server) await startEmbeddedServer();
       appUrl = server.url;
       appOrigin = new URL(appUrl).origin;
       configureSession();
       log(`startup recovery: using the local server at ${appUrl}`);
-      if (escolhaDeServidor !== escolha) return { ok: true, url: appUrl };
-      escolhaDeServidor = null;
-      escolha.janela.destroy();
-      escolha.resolve("local");
+      if (serverChoice !== choice) return { ok: true, url: appUrl };
+      serverChoice = null;
+      choice.window.destroy();
+      choice.resolve("local");
       return { ok: true, url: appUrl };
     } catch (error) {
       console.error("[vertice] could not start the local server:", error);
@@ -681,7 +869,7 @@ function registerBridge() {
 
   // Only the app's own window talks to these channels.
   const guard = (handler) => async (event, payload) => {
-    if (!fromAppWindow(event)) return { error: "origem não autorizada" };
+    if (!fromAppWindow(event)) return { error: "unauthorized origin" };
     try {
       return await handler(payload);
     } catch (error) {
@@ -716,7 +904,7 @@ function registerBridge() {
 
   ipcMain.handle(
     "vertice:atalhos",
-    guard(async (mapa) => registrarAtalhos(mapa)),
+    guard(async (bindings) => registerShortcuts(bindings)),
   );
 
   // Custom title bar buttons (frameless window). Closing goes through the
@@ -726,101 +914,160 @@ function registerBridge() {
     "vertice:notificar",
     guard(async (notice) => {
       const text = (value, max) => String(value ?? "").trim().slice(0, max);
-      const codigo = text(notice?.codigoDaSala, 8).toUpperCase();
-      if (!/^[A-Z0-9]{1,8}$/.test(codigo)) return { error: "sala inválida" };
-      mostrarNotificacao({
+      const roomCode = text(notice?.codigoDaSala, 8).toUpperCase();
+      if (!/^[A-Z0-9]{1,8}$/.test(roomCode)) return { error: "invalid room" };
+      showNotification({
         titulo: text(notice?.titulo, 60) || "Vértice",
         corpo: text(notice?.corpo, 160),
         sala: text(notice?.sala, 40),
-        codigoDaSala: codigo,
+        codigoDaSala: roomCode,
       });
       return { ok: true };
     }),
   );
   ipcMain.on("notificacao:clicar", (event) => {
     const appWindow = BrowserWindow.fromWebContents(event.sender);
-    const data = appWindow ? avisoDaNotificacao.get(appWindow) : null;
+    const data = appWindow ? notificationNotice.get(appWindow) : null;
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mostrarJanela();
+      showWindow();
       if (data) mainWindow.webContents.send("vertice:abrir-sala", data.codigoDaSala);
     }
-    if (appWindow) fecharNotificacao(appWindow);
+    if (appWindow) closeNotification(appWindow);
   });
   ipcMain.on("notificacao:fechar", (event) => {
     const appWindow = BrowserWindow.fromWebContents(event.sender);
-    if (appWindow) fecharNotificacao(appWindow);
+    if (appWindow) closeNotification(appWindow);
   });
 
   ipcMain.handle(
     "vertice:segundo-plano",
-    guard(async (ativo) => {
-      const ligado = Boolean(ativo);
-      const atual =
-        bloqueioDeSegundoPlano !== null &&
-        powerSaveBlocker.isStarted(bloqueioDeSegundoPlano);
-      if (ligado && !atual) {
-        bloqueioDeSegundoPlano =
+    guard(async (enabled) => {
+      const isEnabled = Boolean(enabled);
+      const current =
+        backgroundBlocker !== null &&
+        powerSaveBlocker.isStarted(backgroundBlocker);
+      if (isEnabled && !current) {
+        backgroundBlocker =
           powerSaveBlocker.start("prevent-app-suspension");
-      } else if (!ligado && bloqueioDeSegundoPlano !== null) {
-        if (powerSaveBlocker.isStarted(bloqueioDeSegundoPlano))
-          powerSaveBlocker.stop(bloqueioDeSegundoPlano);
-        bloqueioDeSegundoPlano = null;
+      } else if (!isEnabled && backgroundBlocker !== null) {
+        if (powerSaveBlocker.isStarted(backgroundBlocker))
+          powerSaveBlocker.stop(backgroundBlocker);
+        backgroundBlocker = null;
       }
       return {
         ativo:
-          bloqueioDeSegundoPlano !== null &&
-          powerSaveBlocker.isStarted(bloqueioDeSegundoPlano),
+          backgroundBlocker !== null &&
+          powerSaveBlocker.isStarted(backgroundBlocker),
       };
     }),
   );
 
   ipcMain.handle(
     "vertice:janela",
-    guard(async (acao) => {
+    guard(async (action) => {
       if (!mainWindow) return { maximizada: false };
-      if (acao === "minimizar") mainWindow.minimize();
-      else if (acao === "alternar-maximizar")
+      if (action === "minimizar") mainWindow.minimize();
+      else if (action === "alternar-maximizar")
         mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
-      else if (acao === "fechar") mainWindow.close();
+      else if (action === "fechar") mainWindow.close();
       return { maximizada: mainWindow.isMaximized() };
     }),
   );
+
+  ipcMain.handle("vertice:themes-publish", async (event, input) => {
+    if (!fromAppWindow(event)) return { error: "unauthorized origin" };
+    const store = server?.themes;
+    if (!store) return { error: "local server unavailable" };
+    try {
+      const theme = input?.theme ?? {};
+      const payload = {
+        name: String(input?.name ?? theme.name ?? "Theme").slice(0, 64),
+        startsAt: input?.startsAt ?? null,
+        endsAt: input?.endsAt ?? null,
+        forced: Boolean(input?.forced),
+        local: true,
+        theme: {
+          background: theme.background ?? { kind: "solid", color: "#101312" },
+          overlay: theme.overlay,
+          blur: theme.blur,
+          fit: theme.fit,
+          position: theme.position,
+          soundPackId: theme.soundPackId ?? null,
+          soundOverrides: theme.soundOverrides ?? {},
+        },
+      };
+      const item = input?.publishedId
+        ? await store.updateTheme(input.publishedId, payload)
+        : await store.createTheme(payload);
+      if (input?.background?.bytes) {
+        await store.saveThemeAsset(item.id, {
+          kind: "background",
+          stream: Readable.from(Buffer.from(input.background.bytes)),
+          mime: input.background.mime,
+          declaredSize: input.background.bytes.byteLength,
+        });
+      }
+      for (const [slot, asset] of Object.entries(input?.sounds ?? {})) {
+        if (!asset?.bytes) continue;
+        await store.saveThemeAsset(item.id, {
+          kind: "sound",
+          slot,
+          stream: Readable.from(Buffer.from(asset.bytes)),
+          mime: asset.mime,
+          declaredSize: asset.bytes.byteLength,
+        });
+      }
+      return { ok: true, id: item.id };
+    } catch (error) {
+      return { error: String(error?.message ?? error) };
+    }
+  });
+
+  ipcMain.handle("vertice:themes-unpublish", async (event, id) => {
+    if (!fromAppWindow(event)) return { error: "unauthorized origin" };
+    try {
+      await server?.themes?.deleteTheme(id);
+      return { ok: true };
+    } catch (error) {
+      return { error: String(error?.message ?? error) };
+    }
+  });
 
   ipcMain.handle(
     "vertice:servidor",
     guard(async () => ({
       emUso: appUrl,
-      configurado: lerConfig()?.server ?? null,
+      configurado: readConfig()?.server ?? null,
       // After the temporary fallback the saved address is still remote, but
       // the window is already being served by the embedded server.
       embutido:
-        Boolean(server && appUrl === server.url) || !servidorConfigurado(),
+        Boolean(server && appUrl === server.url) || !configuredServer(),
     })),
   );
 
   ipcMain.handle(
     "vertice:atualizacao-status",
     guard(async () =>
-      atualizador?.status() ??
-      (motivoSemAtualizacao
-        ? estadoIndisponivel(motivoSemAtualizacao, app.getVersion())
+      updater?.status() ??
+      (unavailableReason
+        ? unavailableState(unavailableReason, app.getVersion())
         : { estado: "verificando", versaoAtual: app.getVersion() }),
     ),
   );
   ipcMain.handle(
     "vertice:atualizacao-verificar",
     guard(async () =>
-      atualizador?.verificar() ??
-      (motivoSemAtualizacao
-        ? estadoIndisponivel(motivoSemAtualizacao, app.getVersion())
+      updater?.check() ??
+      (unavailableReason
+        ? unavailableState(unavailableReason, app.getVersion())
         : { estado: "verificando", versaoAtual: app.getVersion() }),
     ),
   );
   ipcMain.handle(
     "vertice:atualizacao-instalar",
     guard(async () =>
-      atualizador?.instalar() ?? {
-        error: "Atualizações disponíveis apenas no aplicativo instalado.",
+      updater?.install() ?? {
+        error: "Updates are only available in the installed app.",
       },
     ),
   );
@@ -828,11 +1075,34 @@ function registerBridge() {
   ipcMain.handle(
     "vertice:sources",
     guard(async () => {
-      const sources = await desktopCapturer.getSources({
-        types: ["screen", "window"],
-        thumbnailSize: { width: 320, height: 180 },
-        fetchWindowIcons: true,
-      });
+      // Headless end-to-end tests have no desktop portal. Electron's Linux
+      // implementation can block the main process enumerating screens there,
+      // so the bridge answers with an empty catalogue instead of hanging.
+      if (process.env.VERTICE_TEST_EMPTY_SCREENS === "1") return { sources: [] };
+      const screenOnly = process.env.VERTICE_TEST_SCREEN_ONLY === "1";
+      const timeoutMs = Number(process.env.VERTICE_TEST_SCREEN_TIMEOUT_MS) || 8000;
+      let sources;
+      try {
+        sources = await Promise.race([
+          desktopCapturer.getSources({
+            types: screenOnly ? ["screen"] : ["screen", "window"],
+            thumbnailSize: { width: 320, height: 180 },
+            fetchWindowIcons: !screenOnly,
+          }),
+          new Promise((_, reject) => {
+            const timer = setTimeout(
+              () => reject(new Error("could not list screens in time")),
+              timeoutMs,
+            );
+            timer.unref?.();
+          }),
+        ]);
+      } catch (error) {
+        // A portal without a screen picker must not leave the selector
+        // spinning forever; the interface treats an empty list as "none".
+        console.error("[vertice] could not list screens:", error.message);
+        return { sources: [], error: "sources-unavailable" };
+      }
       cachedSources = sources;
       return {
         sources: sources.map((source) => ({
@@ -899,6 +1169,31 @@ function registerBridge() {
       return { ok: true };
     }),
   );
+
+  // Virtual LAN. The agent is started only when the renderer asks for it;
+  // the browser and builds without the component receive a clear error.
+  ipcMain.handle(
+    "vertice:vpn-disponivel",
+    guard(async () => ensureVpnAgent().disponivel()),
+  );
+  ipcMain.handle("vertice:vpn-status", guard(async () => ensureVpnAgent().status()));
+  ipcMain.handle("vertice:vpn-install", guard(async () => ensureVpnAgent().install()));
+  ipcMain.handle(
+    "vertice:vpn-connect",
+    guard(async (input) => ensureVpnAgent().connect(input ?? {})),
+  );
+  ipcMain.handle(
+    "vertice:vpn-disconnect",
+    guard(async (room) => ensureVpnAgent().disconnect(room)),
+  );
+  ipcMain.handle(
+    "vertice:vpn-firewall",
+    guard(async (profile) => ensureVpnAgent().setFirewall(profile)),
+  );
+  ipcMain.handle(
+    "vertice:vpn-apps",
+    guard(async () => ensureVpnAgent().listApps()),
+  );
 }
 
 function fail(title, error) {
@@ -923,15 +1218,18 @@ async function createWindow() {
     show: false,
     backgroundColor: "#101312",
     title: "Vértice",
-    icon: obterIconeDaJanela(),
+    icon: getWindowIcon(),
     // Linux and Windows: without the system frame, the page draws the title
     // bar (BarraDeTitulo). On macOS the native one remains, with the system buttons.
-    frame: !SEM_MOLDURA,
+    frame: !FRAMELESS,
     webPreferences: {
       preload: join(currentDir, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // The renderer shows the version of the app actually installed, not the
+      // package.json value frozen into the client bundle at build time.
+      additionalArguments: [`--vertice-version=${app.getVersion()}`],
       autoplayPolicy: "no-user-gesture-required",
       // The watchdog and the reconnect backoff must keep their rhythm when the
       // window is hidden in the tray. Audio already keeps the renderer awake;
@@ -949,8 +1247,8 @@ async function createWindow() {
     mainWindow = null;
   });
   // The title bar toggles the button between maximize and restore.
-  for (const [event, maximizada] of [["maximize", true], ["unmaximize", false]])
-    mainWindow.on(event, () => mainWindow?.webContents.send("vertice:janela-maximizada", maximizada));
+  for (const [event, maximized] of [["maximize", true], ["unmaximize", false]])
+    mainWindow.on(event, () => mainWindow?.webContents.send("vertice:janela-maximizada", maximized));
   // External links (invites, docs) open in the browser, not in orphan windows.
   // The only windows the page can open are the detached chat and the detached
   // stage: blank, fixed names, drawn by the page itself (same connection, same
@@ -972,7 +1270,7 @@ async function createWindow() {
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
-          title: "Palco — Vértice",
+          title: "Stage — Vértice",
           minWidth: 360,
           minHeight: 240,
           backgroundColor: "#171a19",
@@ -985,23 +1283,23 @@ async function createWindow() {
   });
   // The chat window is a child of this page: without the main one, it has nothing to
   // show — and, if open, it would prevent the app from quitting.
-  const filhas = new Set();
+  const children = new Set();
   mainWindow.webContents.on("did-create-window", (appWindow) => {
-    filhas.add(appWindow);
-    appWindow.on("closed", () => filhas.delete(appWindow));
+    children.add(appWindow);
+    appWindow.on("closed", () => children.delete(appWindow));
   });
   mainWindow.on("close", (event) => {
     // With a tray, closing hides the window and the call keeps running. Without
     // one (GNOME without an extension, for example), hiding would leave the app
     // inaccessible — but closing during a call would drop it. In that case the
     // window minimizes instead, and the taskbar brings it back.
-    if (!saindo && (bandeja || bloqueioDeSegundoPlano !== null)) {
+    if (!quitting && (tray || backgroundBlocker !== null)) {
       event.preventDefault();
-      if (bandeja) mainWindow.hide();
+      if (tray) mainWindow.hide();
       else mainWindow.minimize();
       return;
     }
-    for (const appWindow of filhas) appWindow.close();
+    for (const appWindow of children) appWindow.close();
   });
   mainWindow.webContents.on(
     "did-fail-load",
@@ -1010,41 +1308,66 @@ async function createWindow() {
       // A configured address that does not open left the application with no way out: the
       // setup screen did not come back, and only editing the file by hand could
       // fix it. Now it comes back, with the reason written.
-      if (servidorConfigurado()) {
+      if (configuredServer()) {
         log(`configured server did not respond: ${description} (${code})`);
         mainWindow?.destroy();
         mainWindow = null;
-        const escolheu = await abrirConfiguracaoInicial(
+        const chosen = await openInitialSetup(
           `Could not open ${url}: ${description}.`,
         );
-        if (escolheu) app.relaunch();
+        if (chosen) app.relaunch();
         app.exit(0);
         return;
       }
-      fail("Vértice não carregou", `${description} (${code}) ao abrir ${url}`);
+      fail("Vértice did not load", `${description} (${code}) opening ${url}`);
     },
   );
-  mainWindow.webContents.on("render-process-gone", (_event, details) =>
-    console.error("[vertice] renderer encerrou:", details.reason),
-  );
-  // In development, an error on the page appears in the terminal: without this a
-  // renderer problem stays invisible to whoever is debugging.
-  if (!app.isPackaged)
-    mainWindow.webContents.on("console-message", (...args) => {
-      // The signature changed between Electron versions: accept both.
-      const event = args[0];
-      const level = typeof event === "object" ? event.level : args[1];
-      const text = typeof event === "object" ? event.message : args[2];
-      if (level === "error" || level === "warning" || level >= 2)
-        console.error(`[página] ${text}`);
-    });
+  mainWindow.webContents.on("preload-error", (_event, path, error) => {
+    log(`preload failed (${path}): ${error?.stack || error}`);
+  });
+  mainWindow.on("unresponsive", () => log("the window stopped responding"));
+  // A renderer crash used to leave a black window with no way back. Log the
+  // reason and reload once or twice, so a GPU/driver hiccup recovers by itself.
+  const recentReloads = [];
+  mainWindow.webContents.on("render-process-gone", (_event, details) => {
+    log(
+      `renderer exited: ${details?.reason}` +
+        ` (exit ${details?.exitCode ?? "?"})`,
+    );
+    if (quitting || isSmokeTest) return;
+    const now = Date.now();
+    const recent = recentReloads.filter((t) => now - t < 120000);
+    recent.push(now);
+    recentReloads.splice(0, recentReloads.length, ...recent);
+    if (recent.length > 2) {
+      log("renderer crashed again; not reloading another time");
+      return;
+    }
+    setTimeout(() => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
+    }, 800);
+  });
+  // Renderer errors go to userData/logs/pagina.log in every build: a black
+  // window must leave a trace even when the app was opened from the menu.
+  mainWindow.webContents.on("console-message", (...args) => {
+    // The signature changed between Electron versions: accept both.
+    const event = args[0];
+    const level = typeof event === "object" ? event.level : args[1];
+    const text = typeof event === "object" ? event.message : args[2];
+    const isError = level === "error" || level >= 2;
+    const isWarning = level === "warning" || level === 1;
+    if (isError || (isDev && isWarning)) {
+      console.error(`[page] ${text}`);
+      writeLog("pagina", `[${level}] ${text}`);
+    }
+  });
 
   // The end-to-end scripts observe the client's internal state; it is only
   // published when the page is opened this way, never in normal use.
-  const urlDaJanela = process.env.VERTICE_TEST_SCRIPT
+  const windowUrl = process.env.VERTICE_TEST_SCRIPT
     ? new URL("?teste=1", appUrl).href
     : appUrl;
-  await mainWindow.loadURL(urlDaJanela);
+  await mainWindow.loadURL(windowUrl);
   log("window ready");
   await runDevHooks();
   if (isSmokeTest) {
@@ -1060,18 +1383,28 @@ async function runDevHooks() {
   if (app.isPackaged) return;
   const scriptPath = process.env.VERTICE_TEST_SCRIPT;
   if (scriptPath) {
+    // The test surface is published by a React effect; the script must not run
+    // before `ui`/`state` exist.
+    const readyUntil = Date.now() + 20000;
+    while (Date.now() < readyUntil) {
+      const ready = await mainWindow.webContents
+        .executeJavaScript("Boolean(window.ui && window.state)", true)
+        .catch(() => false);
+      if (ready) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
     const source = await readFile(scriptPath, "utf8");
     try {
       const result = await mainWindow.webContents.executeJavaScript(
         source,
         true,
       );
-      console.log(`RESULTADO ${JSON.stringify(result)}`);
+      console.log(`RESULT ${JSON.stringify(result)}`);
       // Window out of view, as when the person streams a game: that is when
       // Chromium throttles the page's timers.
       if (process.env.VERTICE_TEST_ESCONDER === "1") mainWindow.hide();
     } catch (error) {
-      console.error(`RESULTADO ${JSON.stringify({ error: error.message })}`);
+      console.error(`RESULT ${JSON.stringify({ error: error.message })}`);
       app.exit(1);
       return;
     }
@@ -1109,40 +1442,39 @@ app.on("certificate-error", (event, _contents, url, _error, _cert, callback) => 
 });
 
 // Vértice notifications (Steam style): their own small windows, in the corner of the screen.
-const notificacoesAbertas = [];
+const openNotifications = [];
 // Who was shown with each window: the click needs to know the room.
-const avisoDaNotificacao = new WeakMap();
-const TAMANHO_DA_NOTIFICACAO = { largura: 340, altura: 84 };
+const notificationNotice = new WeakMap();
+const NOTIFICATION_SIZE = { width: 340, height: 84 };
 
-// Electron calls width/height what the stack calls largura/altura.
-const areaDeTrabalho = () => {
+const workArea = () => {
   const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
-  return { x, y, largura: width, altura: height };
+  return { x, y, width, height };
 };
 
-function reposicionarNotificacoes() {
-  const area = areaDeTrabalho();
-  notificacoesAbertas.forEach((appWindow, indice) => {
+function repositionNotifications() {
+  const area = workArea();
+  openNotifications.forEach((appWindow, index) => {
     if (appWindow.isDestroyed()) return;
-    const { x, y } = posicaoDaPilha({ indice, area, ...TAMANHO_DA_NOTIFICACAO });
+    const { x, y } = stackPosition({ index, area, ...NOTIFICATION_SIZE });
     appWindow.setPosition(x, y, false);
   });
 }
 
-function fecharNotificacao(appWindow) {
-  const indice = notificacoesAbertas.indexOf(appWindow);
-  if (indice >= 0) notificacoesAbertas.splice(indice, 1);
+function closeNotification(appWindow) {
+  const index = openNotifications.indexOf(appWindow);
+  if (index >= 0) openNotifications.splice(index, 1);
   if (!appWindow.isDestroyed()) appWindow.close();
-  reposicionarNotificacoes();
+  repositionNotifications();
 }
 
-function mostrarNotificacao(notice) {
+function showNotification(notice) {
   // The oldest gives way when the stack fills up.
-  while (notificacoesAbertas.length >= MAXIMO_NA_PILHA) fecharNotificacao(notificacoesAbertas[0]);
-  const { x, y } = posicaoDaPilha({ indice: 0, area: areaDeTrabalho(), ...TAMANHO_DA_NOTIFICACAO });
+  while (openNotifications.length >= MAX_STACK) closeNotification(openNotifications[0]);
+  const { x, y } = stackPosition({ index: 0, area: workArea(), ...NOTIFICATION_SIZE });
   const appWindow = new BrowserWindow({
-    width: TAMANHO_DA_NOTIFICACAO.largura,
-    height: TAMANHO_DA_NOTIFICACAO.altura,
+    width: NOTIFICATION_SIZE.width,
+    height: NOTIFICATION_SIZE.height,
     x,
     y,
     frame: false,
@@ -1160,28 +1492,28 @@ function mostrarNotificacao(notice) {
     },
   });
   // The new one goes at the bottom (index 0); the old ones move up.
-  notificacoesAbertas.unshift(appWindow);
-  avisoDaNotificacao.set(appWindow, notice);
-  reposicionarNotificacoes();
+  openNotifications.unshift(appWindow);
+  notificationNotice.set(appWindow, notice);
+  repositionNotifications();
   appWindow.once("ready-to-show", () => appWindow.showInactive());
   appWindow.webContents.once("did-finish-load", () =>
     appWindow.webContents.send("notificacao:dados", notice),
   );
   appWindow.on("closed", () => {
-    const indice = notificacoesAbertas.indexOf(appWindow);
-    if (indice >= 0) notificacoesAbertas.splice(indice, 1);
-    reposicionarNotificacoes();
+    const index = openNotifications.indexOf(appWindow);
+    if (index >= 0) openNotifications.splice(index, 1);
+    repositionNotifications();
   });
   appWindow.loadFile(join(currentDir, "notification.html"), {
-    query: { lang: idiomaDesktop },
+    query: { lang: currentLanguage },
   });
   // Disappears on its own: whoever does not click is not left with a screen full of notices.
   setTimeout(() => {
-    if (!appWindow.isDestroyed()) fecharNotificacao(appWindow);
+    if (!appWindow.isDestroyed()) closeNotification(appWindow);
   }, 6200);
 }
 
-function mostrarJanela() {
+function showWindow() {
   if (!mainWindow) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
@@ -1191,24 +1523,26 @@ function mostrarJanela() {
 // Opening Vértice again (app menu) brings the window back, even
 // hidden in the tray — it is the way out when the tray icon does not appear
 // (GNOME without a tray extension, for example).
-app.on("second-instance", mostrarJanela);
+app.on("second-instance", showWindow);
 
 async function startUpdater() {
-  if (atualizador || !app.isPackaged || isSmokeTest) return;
-  const avisarInterface = (estado) => {
+  if (updater || !app.isPackaged || isSmokeTest) return;
+  const notifyInterface = (estado) => {
     if (mainWindow && !mainWindow.isDestroyed())
       mainWindow.webContents.send(UPDATE_EVENT, estado);
   };
+  // Updates always come from the official release feed, never from the server
+  // this installation is connected to. The feed is fixed in update-source.js.
   // On Linux the AppImage replaces itself silently. The .deb cannot do that
   // without root, so the simplest safe flow downloads the package and asks the
   // system (pkexec/polkit) to install it.
   if (process.platform === "linux" && !process.env.APPIMAGE) {
     try {
-      const { criarAtualizadorDeb } = await import("./deb-updater.js");
-      atualizador = criarAtualizadorDeb({ app, aoMudar: avisarInterface });
-      atualizador.iniciar(appUrl);
+      const { createDebUpdater } = await import("./deb-updater.js");
+      updater = createDebUpdater({ app, onChange: notifyInterface });
+      updater.start();
     } catch (error) {
-      motivoSemAtualizacao = "falha";
+      unavailableReason = "falha";
       console.error("[vertice] deb updater unavailable:", error);
     }
     return;
@@ -1217,76 +1551,80 @@ async function startUpdater() {
     // Loaded only in the packaged app: development has no update metadata,
     // and importing the module earlier would only add noise.
     const { default: electronUpdater } = await import("electron-updater");
-    atualizador = criarAtualizador({
+    updater = createUpdater({
       app,
       autoUpdater: electronUpdater.autoUpdater,
-      estaEmpacotado: app.isPackaged,
-      plataforma: process.platform,
-      ambiente: process.env,
-      aoMudar: avisarInterface,
+      isPackaged: app.isPackaged,
+      platform: process.platform,
+      env: process.env,
+      onChange: notifyInterface,
     });
-    atualizador.iniciar(appUrl);
+    updater.start();
   } catch (error) {
-    motivoSemAtualizacao = "falha";
+    unavailableReason = "falha";
     console.error("[vertice] updater unavailable:", error);
   }
 }
 
-function montarBandeja() {
+function mountTray() {
   if (isSmokeTest) return;
   try {
-    bandeja = criarBandeja({
+    tray = createTray({
       Tray,
       Menu,
       nativeImage,
-      mostrar: mostrarJanela,
-      idioma: idiomaDesktop,
-      sair: () => {
-        saindo = true;
+      show: showWindow,
+      language: currentLanguage,
+      quit: () => {
+        quitting = true;
         app.quit();
       },
     });
   } catch (failure) {
-    bandeja = null;
+    tray = null;
     log(`tray unavailable (${failure.message}); closing the window quits the app`);
   }
 }
 
 app.whenReady().then(async () => {
-  idiomaDesktop =
+  // Before the window, the agent or the audio helper: everything they spawn
+  // must be inside the job from the start.
+  sessionJob.start();
+  currentLanguage =
     normalizeLanguage(process.env.VERTICE_IDIOMA) ??
     normalizeLanguage(app.getLocale()) ??
-    idiomaDesktop;
+    currentLanguage;
   try {
     // Without the menu bar (File, Edit…) on Linux and Windows: the custom
     // title bar has no menus. On macOS the system menu remains — that is
     // where Cmd+Q and copy/paste come from.
-    if (SEM_MOLDURA) Menu.setApplicationMenu(null);
+    if (FRAMELESS) Menu.setApplicationMenu(null);
+    registerThemeLibrary();
     registerBridge();
-    if (precisaConfigurar() && !(await abrirConfiguracaoInicial())) {
+    if (needsSetup() && !(await openInitialSetup())) {
       app.exit(0);
       return;
     }
     await resolveServer();
-    if (falhaDoServidor) {
+    if (serverFailure) {
       // Same way out as a page that fails to load, but without waiting for the
       // browser's own timeout: retry, change the address, or use this machine.
-      const escolha = await abrirConfiguracaoInicial(falhaDoServidor);
-      configurando = false;
-      if (!escolha) {
+      const choice = await openInitialSetup(serverFailure);
+      settingUp = false;
+      if (!choice) {
         app.exit(0);
         return;
       }
-      if (escolha === "local") {
+      if (choice === "local") {
         // The setup bridge already started the embedded server and set appUrl.
       } else {
         // The address was verified while saving, so continue without
         // restarting the process. If "this machine" was chosen persistently
         // (old preload), resolveServer starts the embedded server.
-        appUrl = servidorConfigurado() ?? "";
+        appUrl = configuredServer() ?? "";
         if (!appUrl) {
           await resolveServer();
-          if (falhaDoServidor || !appUrl) {
+          if (serverFailure || !appUrl) {
             app.exit(0);
             return;
           }
@@ -1294,47 +1632,53 @@ app.whenReady().then(async () => {
           log(`using the server ${appUrl} after the recovery screen`);
         }
       }
-      falhaDoServidor = null;
+      serverFailure = null;
     }
     appOrigin = new URL(appUrl).origin;
     configureSession();
     // The tray comes before the window: an X right at opening (page still
     // loading) already has somewhere to go, instead of quitting the app.
-    montarBandeja();
+    mountTray();
     await createWindow();
-    configurando = false;
+    settingUp = false;
     // After the window: the status dialog and the "restart to update" chip
     // need somewhere to receive events.
     void startUpdater();
   } catch (error) {
-    configurando = false;
-    fail(traduzir("app.startFailed", {}, idiomaDesktop), error);
+    settingUp = false;
+    fail(translate("app.startFailed", {}, currentLanguage), error);
   }
 
   app.on("activate", async () => {
     if (BrowserWindow.getAllWindows().length === 0) await createWindow();
-    else mostrarJanela();
+    else showWindow();
   });
 });
 
+app.on("will-quit", () => {
+  vpnAgent?.stop();
+  vpnAgent = null;
+});
+
 app.on("window-all-closed", () => {
-  if (configurando) return;
+  if (settingUp) return;
   if (process.platform !== "darwin") app.quit();
 });
 
 app.on("will-quit", () => {
   if (
-    bloqueioDeSegundoPlano !== null &&
-    powerSaveBlocker.isStarted(bloqueioDeSegundoPlano)
+    backgroundBlocker !== null &&
+    powerSaveBlocker.isStarted(backgroundBlocker)
   )
-    powerSaveBlocker.stop(bloqueioDeSegundoPlano);
-  bloqueioDeSegundoPlano = null;
+    powerSaveBlocker.stop(backgroundBlocker);
+  backgroundBlocker = null;
   globalShortcut.unregisterAll();
-  atualizador?.parar();
+  updater?.stop();
+  sessionJob.stop();
 });
 
 app.on("before-quit", (event) => {
-  saindo = true;
+  quitting = true;
   if (!server && !systemAudio.isRunning()) return;
   event.preventDefault();
   Promise.allSettled([stopServer(), systemAudio.stop()]).then(() => app.quit());

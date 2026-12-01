@@ -12,9 +12,9 @@ import {
 import { createGoogleVerifier } from "./google.js";
 import { createJwt } from "./jwt.js";
 
-const SECRET = "um-segredo-de-teste-com-mais-de-32-caracteres";
+const SECRET = "a-test-secret-with-more-than-32-characters";
 
-describe("JWT de acesso", () => {
+describe("access JWT", () => {
   it("signs and verifies with the expected claims", async () => {
     let now = 1_700_000_000_000;
     const jwt = createJwt({ secret: SECRET, now: () => now });
@@ -88,31 +88,31 @@ describe("Google ID token", () => {
         .setIssuedAt()
         .setExpirationTime("5m")
         .sign(privateKey);
-    return { verificar: verify, assinar: sign };
+    return { verify, sign };
   }
 
   it("accepts a valid token and returns the identity", async () => {
-    const { verificar: verify, assinar: sign } = await setup();
+    const { verify, sign } = await setup();
     const data = await verify(await sign(), {
-      nonceEsperado: "n".repeat(20),
+      expectedNonce: "n".repeat(20),
     });
-    assert.equal(data.sujeito, "google-123");
+    assert.equal(data.subject, "google-123");
     assert.equal(data.email, "marina@exemplo.com");
-    assert.equal(data.nome, "Marina");
+    assert.equal(data.name, "Marina");
   });
 
-  it("recusa nonce diferente", async () => {
-    const { verificar: verify, assinar: sign } = await setup();
+  it("refuses a different nonce", async () => {
+    const { verify, sign } = await setup();
     await assert.rejects(async () =>
-      verify(await sign(), { nonceEsperado: "outro-nonce" }),
+      verify(await sign(), { expectedNonce: "outro-nonce" }),
     );
   });
 
   it("rejects an unverified email", async () => {
-    const { verificar: verify, assinar: sign } = await setup();
+    const { verify, sign } = await setup();
     await assert.rejects(async () =>
       verify(await sign({ email_verified: false }), {
-        nonceEsperado: "n".repeat(20),
+        expectedNonce: "n".repeat(20),
       }),
     );
   });

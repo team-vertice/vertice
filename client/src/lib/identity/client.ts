@@ -1,53 +1,53 @@
-// The client's own account identity: nickname and login change. Speak the
-// protocol `conta:*` over the channel that already exists. It just depends on the interface
-// channel — not from the runtime, not from WebRTC.
+// The client's own account identity: nickname and login change. Speaks the
+// `account:*` protocol over the channel that already exists. It depends only on the
+// channel interface — not on the runtime, not on WebRTC.
 //
-// The new profile for this account arrives via `conta:perfil` (the same route as a
-// change of role) and the call store is the one who stores it. Here are just the
-// "recording" and the Account tab error: `conta:erro` is divided with the roles, and
-// `origem` says who the message is from.
+// The new profile arrives via `account:profile` (the same route as a role change)
+// and the call store keeps it. Here we only track the "saving" state and the
+// Account tab error: `account:error` is shared with roles, and `origin` says who
+// the message belongs to.
 import { i18n } from "@/i18n";
 import type { Language } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { serverHttpAddress } from "@/lib/signaling/client";
 import { useIdentity } from "@/stores/identity";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
-export interface CanalDeIdentidade {
-  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  enviar: (mensagem: ClientMessage) => void;
+export interface IdentityChannel {
+  onMessage: (listener: (message: ServerMessage) => void) => () => void;
+  send: (message: ClientMessage) => void;
   /** Access JWT; authenticates the avatar upload. */
   readonly token: string | null;
 }
 
-let ligacao: CanalDeIdentidade | null = null;
+let connection: IdentityChannel | null = null;
 
-export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => void {
-  ligacao = canal;
-  const identidade = () => useIdentity.getState();
-  const desligar = canal.aoReceber((message) => {
+export function connectIdentity({ channel }: { channel: IdentityChannel }): () => void {
+  connection = channel;
+  const identity = () => useIdentity.getState();
+  const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
       // The server resent the profile: it worked, and the form can be returned.
-      case "conta:perfil":
-        identidade().definirSalvando(false);
-        identidade().definirErro(null);
+      case "account:profile":
+        identity().setSaving(false);
+        identity().setError(null);
         return;
-      case "conta:erro":
-        if (!message.origem?.startsWith("conta:")) return;
-        identidade().definirSalvando(false);
-        identidade().definirErro(
+      case "account:error":
+        if (!message.origin?.startsWith("account:")) return;
+        identity().setSaving(false);
+        identity().setError(
           translateServerMessage(message.message),
         );
         return;
-      case "sessao-expirada":
-      case "deslogado":
-        identidade().limpar();
+      case "session-expired":
+      case "logged-out":
+        identity().clear();
         return;
     }
   });
   return () => {
-    desligar();
-    if (ligacao === canal) ligacao = null;
+    unsubscribe();
+    if (connection === channel) connection = null;
   };
 }
 
@@ -55,27 +55,27 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
  * Change the name that appears to others. No deadline: the deadline is upon login. O
  * server refuses repeated name (nickname or login) and returns the reason.
  */
-export function setDisplayName(exibicao: string): void {
-  useIdentity.getState().definirSalvando(true);
-  useIdentity.getState().definirErro(null);
-  ligacao?.enviar({ type: "conta:exibicao", exibicao });
+export function setDisplayName(displayName: string): void {
+  useIdentity.getState().setSaving(true);
+  useIdentity.getState().setError(null);
+  connection?.send({ type: "account:display", displayName });
 }
 
 /**
  * Change login. Asks for the current password — the account without a password (Google only) changes without
  * her, and the server knows this.
  */
-export function trocarUsuario(user: string, password: string): void {
-  useIdentity.getState().definirSalvando(true);
-  useIdentity.getState().definirErro(null);
-  ligacao?.enviar({ type: "conta:usuario", usuario: user, senha: password });
+export function changeUsername(user: string, password: string): void {
+  useIdentity.getState().setSaving(true);
+  useIdentity.getState().setError(null);
+  connection?.send({ type: "account:username", username: user, password });
 }
 
 /**
  * Save the preference in the account; the new profile returns to `conta:perfil`.
  */
 export function setLanguage(language: Language): void {
-  ligacao?.enviar({ type: "conta:idioma", idioma: language });
+  connection?.send({ type: "account:language", language });
 }
 
 /**
@@ -83,16 +83,16 @@ export function setLanguage(language: Language): void {
  * updates the profile and re-announces it through `conta:perfil`.
  */
 export async function uploadAvatar(file: File): Promise<void> {
-  const token = ligacao?.token;
+  const token = connection?.token;
   const identity = useIdentity.getState();
   if (!token) {
-    identity.definirErro(i18n.t("auth.account.avatarOffline"));
+    identity.setError(i18n.t("auth.account.avatarOffline"));
     throw new Error("offline");
   }
-  identity.definirSalvando(true);
-  identity.definirErro(null);
+  identity.setSaving(true);
+  identity.setError(null);
   try {
-    const response = await fetch(`${enderecoHttpDoServidor()}/conta/avatar`, {
+    const response = await fetch(`${serverHttpAddress()}/conta/avatar`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -102,10 +102,10 @@ export async function uploadAvatar(file: File): Promise<void> {
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.erro ?? i18n.t("auth.account.avatarError"));
-    identity.definirSalvando(false);
+    identity.setSaving(false);
   } catch (error) {
-    identity.definirSalvando(false);
-    identity.definirErro(
+    identity.setSaving(false);
+    identity.setError(
       error instanceof Error ? error.message : i18n.t("auth.account.avatarError"),
     );
     throw error;

@@ -1,36 +1,36 @@
-// Room groups, as the server ordered. Everyone sees the same ones; only owner and
-// Administrator can edit (`podeEditar`). Whoever talks to the socket is
+// Room groups, as the server ordered. Everyone sees the same ones; only Owner and
+// Administrator can edit (`canEdit`). Whoever talks to the socket is
 // lib/rooms/groups; here is just what the screen draws.
 import { create } from "zustand";
 import type { RoomLayout } from "@/lib/rooms/layout";
 
 interface GroupsState {
   /**
- * Server layout; `null` = it has no groups (the client assembles the layout).
- */
+   * Server layout; `null` = it has no groups (the client assembles the layout).
+   */
   layout: RoomLayout | null;
-  podeEditar: boolean;
+  canEdit: boolean;
   /**
- * The server has already responded in this session.
- */
-  recebido: boolean;
+   * The server has already responded in this session.
+   */
+  received: boolean;
 
-  aplicar: (layout: RoomLayout | null, podeEditar: boolean) => void;
+  apply: (layout: RoomLayout | null, canEdit: boolean) => void;
   /**
- * Optimistic local change (server confirms with a broadcast).
- */
-  definir: (layout: RoomLayout) => void;
-  esquecer: () => void;
+   * Optimistic local change (server confirms with a broadcast).
+   */
+  set: (layout: RoomLayout) => void;
+  forget: () => void;
 }
 
 export const useGroups = create<GroupsState>((set) => ({
   layout: null,
-  podeEditar: false,
-  recebido: false,
+  canEdit: false,
+  received: false,
 
-  aplicar: (layout, podeEditar) => set({ layout, podeEditar, recebido: true }),
+  apply: (layout, canEdit) => set({ layout, canEdit, received: true }),
 
-  definir: (layout) => set({ layout }),
+  set: (layout) => set({ layout }),
 
-  esquecer: () => set({ layout: null, podeEditar: false, recebido: false }),
+  forget: () => set({ layout: null, canEdit: false, received: false }),
 }));

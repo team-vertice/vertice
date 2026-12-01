@@ -1,48 +1,48 @@
 // Commands that the bots on each channel announce, to autocomplete the
-// composer. Same idea as the people store: a list per room, and who is speaking
-// with the socket it is lib/rooms/comandos.
+// composer. Same idea as the people store: a list per room, and whoever talks
+// to the socket is lib/rooms/commands.
 import { create } from "zustand";
-import type { BotWithCommands } from "@/types/signaling-internal";
+import type { BotWithCommands } from "@/types/signaling";
 
 interface CommandsState {
   /**
- * By room code: the bots that write in it and what they announce.
- */
-  listas: Record<string, BotWithCommands[]>;
+   * By room code: the bots that write in it and what they announce.
+   */
+  lists: Record<string, BotWithCommands[]>;
   /**
- * Rooms whose response has not yet arrived.
- */
-  carregando: Record<string, boolean>;
+   * Rooms whose response has not yet arrived.
+   */
+  loading: Record<string, boolean>;
 
-  carregar: (code: string) => void;
-  aplicar: (code: string, bots: BotWithCommands[]) => void;
-  esquecer: (code: string) => void;
-  limpar: () => void;
+  load: (code: string) => void;
+  apply: (code: string, bots: BotWithCommands[]) => void;
+  forget: (code: string) => void;
+  clear: () => void;
 }
 
 export const useCommands = create<CommandsState>((set) => ({
-  listas: {},
-  carregando: {},
+  lists: {},
+  loading: {},
 
-  carregar: (code) =>
-    set((state) => ({ carregando: { ...state.carregando, [code]: true } })),
+  load: (code) =>
+    set((state) => ({ loading: { ...state.loading, [code]: true } })),
 
-  aplicar: (code, bots) =>
+  apply: (code, bots) =>
     set((state) => ({
-      listas: { ...state.listas, [code]: bots },
-      carregando: { ...state.carregando, [code]: false },
+      lists: { ...state.lists, [code]: bots },
+      loading: { ...state.loading, [code]: false },
     })),
 
-  esquecer: (code) =>
+  forget: (code) =>
     set((state) => {
-      const listas = { ...state.listas };
-      const carregando = { ...state.carregando };
-      delete listas[code];
-      delete carregando[code];
-      return { listas, carregando };
+      const lists = { ...state.lists };
+      const loading = { ...state.loading };
+      delete lists[code];
+      delete loading[code];
+      return { lists, loading };
     }),
 
-  limpar: () => set({ listas: {}, carregando: {} }),
+  clear: () => set({ lists: {}, loading: {} }),
 }));
 
 /**
@@ -51,7 +51,7 @@ export const useCommands = create<CommandsState>((set) => ({
 export const channelPrefixes = (bots: BotWithCommands[] | undefined): string[] => [
   ...new Set(
     (bots ?? [])
-      .map((bot) => bot.prefix ?? bot.prefixo)
+      .map((bot) => bot.prefix)
       .filter((prefix): prefix is string => Boolean(prefix)),
   ),
 ];

@@ -4,10 +4,10 @@
     <string name="title_activity_main">Vértice</string>
     <string name="package_name">com.vertice.app</string>
     <string name="custom_url_scheme">com.vertice.app</string>
-    <string name="background_call_channel">Chamada em andamento</string>
-    <string name="background_call_title">Vértice em chamada</string>
-    <string name="background_call_text">Sua chamada continua em segundo plano.</string>
-    <string name="screen_capture_channel">Compartilhamento de tela</string>
+    <string name="background_call_channel">Ongoing call</string>
+    <string name="background_call_title">Vértice in a call</string>
+    <string name="background_call_text">Your call continues in the background.</string>
+    <string name="screen_capture_channel">Screen sharing</string>
     <string name="screen_capture_title">Vértice</string>
-    <string name="screen_capture_text">Compartilhando a tela.</string>
+    <string name="screen_capture_text">Sharing the screen.</string>
 </resources>

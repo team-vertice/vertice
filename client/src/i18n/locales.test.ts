@@ -28,8 +28,8 @@ describe("locales", () => {
         const value = path
           .split(".")
           .reduce<unknown>(
-            (atual, parte) =>
-              (atual as Record<string, unknown> | undefined)?.[parte],
+            (current, part) =>
+              (current as Record<string, unknown> | undefined)?.[part],
             locale,
           );
         expect(String(value ?? "").trim(), `${language}:${path}`).not.toBe(

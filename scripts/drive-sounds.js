@@ -2,11 +2,12 @@
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
-  ui.definir("entrada-nome", "teste");
-  ui.clicar("botao-visitante");
+  await waitFor(() => ui.existe("name-input"), 80);
+  ui.definir("name-input", "test");
+  ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
-  await waitFor(() => ui.elemento("sala-PATIO"));
-  ui.clicar("sala-PATIO");
+  await waitFor(() => ui.elemento("room-PATIO"));
+  ui.clicar("room-PATIO");
   await waitFor(() => state.room);
 
   const ctx = playback.context;
@@ -15,7 +16,7 @@
   medidor.fftSize = 2048;
   playback.master.connect(medidor);
   const buffer = new Float32Array(medidor.fftSize);
-  const pico = async (ms) => {
+  const peak = async (ms) => {
     let p = 0;
     const endTime = Date.now() + ms;
     while (Date.now() < endTime) {
@@ -26,10 +27,10 @@
     return Number(p.toFixed(4));
   };
 
-  const result = { silencioDeBase: await pico(400), avisos: {} };
-  for (const event of ["entrou", "saiu", "microfone", "surdez", "tela"]) {
+  const result = { baselineSilence: await peak(400), notices: {} };
+  for (const event of ["joined", "left", "microphone", "deafened", "screen"]) {
     avisos.tocar(event);
-    result.avisos[event] = await pico(1200);
+    result.notices[event] = await peak(1200);
     await wait(400);
   }
   result.decodificados = [...avisos.decodificados().entries()].map(
@@ -40,16 +41,16 @@
   // notification itself plays, as confirmation. Room notifications (someone entered)
   // are muted in the runtime, which is what decides what plays while deaf.
   await wait(300);
-  await acoes.alternarSurdez();
-  result.confirmacaoDaSurdez = await pico(1200);
-  result.vozesComSurdez = playback.vozes?.gain.value ?? null;
+  await acoes.toggleDeafened();
+  result.confirmacaoDaSurdez = await peak(1200);
+  result.voicesWhenDeafened = playback.vozes?.gain.value ?? null;
   result.masterComSurdez = playback.master?.gain.value ?? null;
-  await acoes.alternarSurdez();
+  await acoes.toggleDeafened();
   await wait(1500);
 
   // Turned off in the settings, it does not play either.
   avisos.definirAtivos(false);
-  avisos.tocar("entrou");
-  result.desligado = await pico(1200);
+  avisos.tocar("joined");
+  result.desligado = await peak(1200);
   return result;
 })();

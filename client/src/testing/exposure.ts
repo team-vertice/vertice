@@ -3,16 +3,16 @@
 //
 // The names are those that the scripts already used before the migration: what changed was
 // the engine underneath, not what needs to be looked at.
-import { soundCache, tocarAviso } from "@/lib/audio/notices";
+import { soundCache, playNotice } from "@/lib/audio/notices";
 import { playbackOutputs, getContext, getMaster, getVoices } from "@/lib/audio/graph";
 import { appliedChain } from "@/lib/audio/microphone";
 import { gateGain, cancellerReport } from "@/lib/audio/protection";
 import {
-  alternarMicrofone,
-  alternarSurdez,
+  toggleMicrophone,
+  toggleDeafened,
   setMicrophoneCapture,
-  internos,
-  publicarSomDaTransmissaoParaTeste,
+  internals,
+  publishStreamSoundForTest,
 } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
@@ -37,80 +37,80 @@ export function expor(): void {
 
   alvo.state = {
     get authenticated() {
-      return useCall.getState().autenticado;
+      return useCall.getState().authenticated;
     },
     get room() {
-      return useCall.getState().sala;
+      return useCall.getState().room;
     },
     get muted() {
-      return useAudio.getState().mudo;
+      return useAudio.getState().muted;
     },
     get deafened() {
-      return useAudio.getState().surdo;
+      return useAudio.getState().deafened;
     },
-    get avisosSonoros() {
-      return useAudio.getState().avisosSonoros;
+    get soundNotices() {
+      return useAudio.getState().soundNotices;
     },
     get micPrefs() {
-      return useAudio.getState().preferenciasDoMicrofone;
+      return useAudio.getState().microphonePreferences;
     },
     get qualidade() {
-      return useStreaming.getState().qualidade;
+      return useStreaming.getState().quality;
     },
     get screenSharing() {
-      return useStreaming.getState().compartilhando;
+      return useStreaming.getState().sharing;
     },
     get modo() {
-      return useStreaming.getState().modo;
+      return useStreaming.getState().mode;
     },
     get transmissoes() {
-      return useStreaming.getState().transmissoes;
+      return useStreaming.getState().streams;
     },
     get microfone() {
       return appliedChain();
     },
     get reconectando() {
-      return useCall.getState().situacao === "reconectando";
+      return useCall.getState().connection === "reconnecting";
     },
     get socket() {
-      return internos().sinalizacao.socket;
+      return internals().signaling.socket;
     },
     get micStream() {
-      return internos().microfoneProcessado;
+      return internals().processedMicrophone;
     },
     get micSource() {
-      return internos().microfoneBruto;
+      return internals().rawMicrophone;
     },
     get screenStream() {
-      return internos().telaStream;
+      return internals().screenStream;
     },
     get systemAudioStream() {
-      return internos().somDaTransmissao;
+      return internals().streamSound;
     },
     /**
  * The system sound as captured, before mix-minus and gate.
  */
     get systemAudioRaw() {
-      return internos().somDaTransmissaoBruto;
+      return internals().rawStreamSound;
     },
     /**
  * Map with the old names (connection/remoteStream) that the routes read.
  */
     get peers() {
-      const names = useCall.getState().participantes;
+      const names = useCall.getState().participants;
       return new Map(
-        internos()
-          .pares.listar()
-          .map((par) => [
-            par.id,
+        internals()
+          .peers.list()
+          .map((peer) => [
+            peer.id,
             {
-              id: par.id,
-              name: names.find((person) => person.id === par.id)?.nome ?? null,
-              connection: par.conexao,
-              remoteStream: par.fluxoRemoto,
+              id: peer.id,
+              name: names.find((person) => person.id === peer.id)?.name ?? null,
+              connection: peer.connection,
+              remoteStream: peer.remoteStream,
               // Channels negotiated with this person: this is what it says if the channel
               // voice or transmission sound exists on this side.
-              trilhas: internos().pares.trilhasRecebidas(par.id),
+              trilhas: internals().peers.receivedTracks(peer.id),
             },
           ]),
       );
@@ -152,20 +152,20 @@ export function expor(): void {
   // isolated warning, for example, that in real life comes from a room event.
   alvo.avisos = {
     tocar: (event: SoundNotice, ligado = false) =>
-      tocarAviso(event, useAudio.getState().avisosSonoros, ligado),
+      playNotice(event, useAudio.getState().soundNotices, ligado),
     decodificados: () => soundCache(),
     definirAtivos: (ativo: boolean) =>
-      useAudio.getState().definirAvisosSonoros(ativo),
+      useAudio.getState().setSoundNotices(ativo),
   };
 
   alvo.share = {
     get audioExcludesSelf() {
-      return internos().capturaExcluiProprio;
+      return internals().captureExcludesSelf;
     },
   };
 
   alvo.acoes = {
-    alternarSurdez,
+    toggleDeafened,
     /**
  * Speaks a pure tone through the actual microphone path: capture is switched by
  * an oscillator and the rest remains the same — gain, gate, transceiver, codec.
@@ -184,16 +184,23 @@ export function expor(): void {
       await contexto.resume();
       const oscilador = contexto.createOscillator();
       const ganho = contexto.createGain();
-      const destination = contexto.createMediaStreamDestination();
       oscilador.frequency.value = hz;
       ganho.gain.value = volume;
-      oscilador.connect(ganho).connect(destination);
+      oscilador.connect(ganho);
       ganhoDoTom = ganho;
       oscilador.start();
-      setMicrophoneCapture(async () => destination.stream);
-      if (!useAudio.getState().mudo) await alternarMicrofone();
-      await alternarMicrofone();
-      return { tocando: !useAudio.getState().mudo };
+      // The capture may already be on. Muting first stops the current stream, and a
+      // MediaStreamDestination whose track was stopped does not produce audio again: every
+      // capture gets a new destination instead of reusing the old stream.
+      const novaSaida = () => {
+        const destination = contexto.createMediaStreamDestination();
+        ganho.connect(destination);
+        return destination.stream;
+      };
+      setMicrophoneCapture(async () => novaSaida());
+      if (!useAudio.getState().muted) await toggleMicrophone();
+      await toggleMicrophone();
+      return { tocando: !useAudio.getState().muted };
     },
     /**
  * Publishes a tone as system sound. There is no browser path
@@ -214,14 +221,14 @@ export function expor(): void {
       osciladorDoSistema?.stop();
       oscilador.start();
       osciladorDoSistema = oscilador;
-      await publicarSomDaTransmissaoParaTeste(destination.stream);
+      await publishStreamSoundForTest(destination.stream);
       return { transmitindo: true };
     },
   };
 
   // What's actually coming out, with each track's bandwidth limit: it's like
   // os roteiros conferem qualidade e taxa de envio.
-  alvo.trilhasEnviadas = () => internos().pares.trilhasEnviadas();
+  alvo.trilhasEnviadas = () => internals().peers.sentTracks();
 
   // The list of ICE coming from the server, to the script that proves the TURN.
   alvo.__iceConfig = undefined;

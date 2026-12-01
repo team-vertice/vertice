@@ -1,108 +1,141 @@
-// Audible warnings. Touch the master of the conversation graph: follow the general volume
-// and, because they are the sound of the app itself, they do not leak into the transmission (in Linux
-// stay out of capture; on Windows the canceller removes them). Go deafened shut up
-// the voices, not the master — the runtime decides which warning sounds deafened.
+// Audible notices. They use the conversation graph's master, so they follow
+// the general volume and never leak into the transmission. A theme may provide
+// a sound pack; anything missing falls back to the bundled files.
 import { AUDIO } from "@/config";
 import type { SoundNotice } from "@/types/domain";
+import type { SoundSlot, SoundSource } from "@/types/theme";
+import { themeAssetUrl } from "@/lib/theme/local-library";
+import { absoluteThemeUrl } from "@/lib/theme/url";
 import { getContext, getMaster } from "./graph";
+import { sourceForSlot } from "./sound-packs";
 
-// Each event accepts more than one file name: the first one that exists wins.
-// This way you can rename "daefen.mp3" to "deafen.mp3" without changing the code.
-const ARQUIVOS: Record<SoundNotice, string[]> = {
-  entrou: ["connect", "join"],
-  moveu: ["move", "move-wav"],
-  saiu: ["disconnect", "leave"],
-  microfone: ["mute", "unmute"],
-  surdez: ["deafen", "daefen", "undeafen"],
-  tela: ["share-screen", "screen-share", "share"],
-  shake: ["shaking"],
-  notificacao: ["notification"],
-};
-
-const soundsName: { [key: string]: string } = {
-  connect: "connect.wav",
+const BUILTIN_FILES: Record<SoundSlot, string> = {
+  join: "connect.wav",
   move: "move.mp3",
-  "move-wav": "move.wav",
-  daefen: "daefen.mp3",
-  disconnect: "disconnect.wav",
-  mute: "mute.mp3",
-  unmute: "unmute.mp3",
-  undaefen: "undaefen.mp3",
+  leave: "disconnect.wav",
+  micOn: "unmute.mp3",
+  micOff: "mute.mp3",
+  deafenOn: "daefen.mp3",
+  deafenOff: "undaefen.mp3",
+  screen: "share-screen.mp3",
+  shake: "shaking.mp3",
   notification: "notification.mp3",
-  "share-screen": "share-screen.mp3",
-  shaking: "shaking.mp3",
 };
 
 const cache = new Map<string, AudioBuffer | null>();
-let ganho: GainNode | null = null;
+let gain: GainNode | null = null;
 
-async function carregar(name: string): Promise<AudioBuffer | null> {
-  const guardado = cache.get(name);
-  if (guardado !== undefined) return guardado;
+export function slotForNotice(
+  event: SoundNotice,
+  on = false,
+): SoundSlot {
+  switch (event) {
+    case "joined":
+      return "join";
+    case "moved":
+      return "move";
+    case "left":
+      return "leave";
+    case "microphone":
+      return on ? "micOn" : "micOff";
+    case "deafened":
+      return on ? "deafenOff" : "deafenOn";
+    case "screen":
+      return "screen";
+    case "shake":
+      return "shake";
+    case "notification":
+      return "notification";
+  }
+}
 
-  // Alternative name without file: skip, instead of asking for "assets/sounds/undefined"
-  // (the server returns the page, and the decoder complains to the console).
-  const file = soundsName[name];
-  if (!file) return null;
-  const contexto = getContext();
-  if (!contexto) return null;
+function builtinSource(slot: SoundSlot): SoundSource {
+  return { kind: "builtin", file: BUILTIN_FILES[slot] };
+}
+
+async function sourceUrl(source: SoundSource): Promise<string | null> {
+  if (source.kind === "builtin") return `assets/sounds/${source.file}`;
+  if (source.kind === "url") return absoluteThemeUrl(source.url);
+  return themeAssetUrl(source.assetId);
+}
+
+async function load(source: SoundSource): Promise<AudioBuffer | null> {
+  const url = await sourceUrl(source);
+  if (!url) return null;
+  const cached = cache.get(url);
+  if (cached !== undefined) return cached;
+
+  const context = getContext();
+  if (!context) return null;
   try {
-    const resposta = await fetch(`assets/sounds/${file}`);
-    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-    const buffer = await contexto.decodeAudioData(await resposta.arrayBuffer());
-    cache.set(name, buffer);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const buffer = await context.decodeAudioData(await response.arrayBuffer());
+    cache.set(url, buffer);
     return buffer;
   } catch (failure) {
-    console.warn(`Sound notice ${name} unavailable:`, (failure as Error).message);
-    cache.set(name, null);
+    console.warn(`Sound notice ${url} unavailable:`, (failure as Error).message);
+    cache.set(url, null);
     return null;
   }
 }
 
-export async function tocarAviso(
-  event: SoundNotice,
-  ativo: boolean,
-  ligado = false,
-): Promise<void> {
-  if (!ativo) return;
-  const contexto = getContext();
-  const master = getMaster();
-  if (!contexto || !master) return;
-
-  // Toggle events have one file per direction: turning on (unmute/undeafen) is
-  // not the same sound as turning off. Other events keep their single list.
-  const names =
-    event === "microfone"
-      ? ligado
-        ? ["unmute", "mute"]
-        : ["mute", "unmute"]
-      : event === "surdez"
-        ? ligado
-          ? ["undaefen", "undeafen"]
-          : ["daefen", "deafen"]
-        : ARQUIVOS[event];
-
-  let buffer: AudioBuffer | null = null;
-  for (const name of names) {
-    buffer = await carregar(name);
-    if (buffer) break;
+async function bufferForSlot(
+  slot: SoundSlot,
+  source?: SoundSource | null,
+): Promise<AudioBuffer | null> {
+  const selected = source ?? sourceForSlot(slot);
+  if (selected) {
+    const buffer = await load(selected);
+    if (buffer) return buffer;
   }
-  if (!buffer) return;
+  return load(builtinSource(slot));
+}
 
+function play(buffer: AudioBuffer): void {
+  const context = getContext();
+  const master = getMaster();
+  if (!context || !master) return;
   try {
-    ganho ??= contexto.createGain();
-    ganho.gain.value = AUDIO.ganhoDosAvisos;
-    ganho.connect(master);
-    const fonte = contexto.createBufferSource();
-    fonte.buffer = buffer;
-    fonte.connect(ganho);
-    fonte.start();
+    gain ??= context.createGain();
+    gain.gain.value = AUDIO.noticeGain;
+    gain.connect(master);
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(gain);
+    source.start();
   } catch (failure) {
     console.warn("Could not play the sound notice:", failure);
   }
 }
 
+export async function playNotice(
+  event: SoundNotice,
+  active: boolean,
+  on = false,
+): Promise<void> {
+  if (!active) return;
+  if (!getContext() || !getMaster()) return;
+  const buffer = await bufferForSlot(slotForNotice(event, on));
+  if (buffer) play(buffer);
+}
+
+/** Play one slot from the theme editor, even when notices are disabled. */
+export async function previewSound(
+  slot: SoundSlot,
+  source?: SoundSource | null,
+): Promise<void> {
+  if (!getContext() || !getMaster()) return;
+  const buffer = await bufferForSlot(slot, source);
+  if (buffer) play(buffer);
+}
+
+/** Theme changes must decode the new files, not reuse the previous ones. */
+export function clearSoundCache(): void {
+  cache.clear();
+}
+
 /**
- * Only for scripts: what has already been decoded, by file name.
+ * Only for scripts: what has already been decoded, by URL.
  */
 export const soundCache = (): ReadonlyMap<string, AudioBuffer | null> => cache;

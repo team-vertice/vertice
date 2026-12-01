@@ -122,6 +122,19 @@ export const ROOM_PERMISSIONS = [
     descricao: "Tocar os efeitos sonoros na sala.",
     categoria: "voz",
   },
+  {
+    chave: "usar_rede",
+    rotulo: "Usar LAN virtual",
+    descricao: "Entrar na VPN/LAN virtual da sala pelo app desktop.",
+    categoria: "voz",
+  },
+  {
+    chave: "gerenciar_rede",
+    rotulo: "Gerenciar LAN virtual",
+    descricao: "Ativar, desativar e mudar o limite da VPN da sala.",
+    categoria: "voz",
+    padrao: "negar",
+  },
 ];
 
 export const ROOM_KEYS = ROOM_PERMISSIONS.map((item) => item.chave);

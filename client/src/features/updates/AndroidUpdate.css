@@ -8,9 +8,9 @@
   gap: 12px;
   max-width: min(92vw, 620px);
   padding: 10px 10px 10px 15px;
-  border: 1px solid rgba(199, 242, 119, 0.32);
+  border: 1px solid color-mix(in srgb, var(--lime) 32%, transparent);
   border-radius: 16px;
-  background: rgba(20, 24, 22, 0.97);
+  background: color-mix(in srgb, var(--panel) 97%, transparent);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
   color: var(--ink);
   font-size: 12px;
@@ -29,7 +29,7 @@
 }
 
 .android-update-banner strong {
-  color: var(--lime);
+  color: var(--lime-text);
   font-weight: 700;
 }
 
@@ -47,7 +47,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--lime);
-  color: #101312;
+  color: var(--on-accent);
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
@@ -71,7 +71,7 @@
 
 .android-update-banner__close:hover {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 @keyframes android-update-in {

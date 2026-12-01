@@ -27,7 +27,7 @@ describe("persistence of rooms", () => {
       name: "Sala de Teste",
       description: "sala com senha · temporária",
       icon: "🔒",
-      senha: { sal: Buffer.from("sal-de-teste"), chave: Buffer.from("chave-secreta") },
+      senha: { sal: Buffer.from("sal-de-teste"), key: Buffer.from("chave-secreta") },
       owner: "conta-1",
       permanente: false,
       temporaria: true,
@@ -45,7 +45,7 @@ describe("persistence of rooms", () => {
     assert.equal(room.permanente, false);
     assert.equal(room.criadaEm, 1234);
     assert.equal(room.senha.sal.toString(), "sal-de-teste");
-    assert.equal(room.senha.chave.toString(), "chave-secreta");
+    assert.equal(room.senha.key.toString(), "chave-secreta");
     assert.deepEqual(room.permissoes, { "@all": { conversar: "negar" } });
   });
 

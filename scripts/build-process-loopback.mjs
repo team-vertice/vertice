@@ -25,7 +25,7 @@ execFileSync(
     "/optimize+",
     "/target:exe",
     "/platform:anycpu",
-    `/out:${join(projectRoot, "desktop", "process-loopback.exe")}`,
+    `/out:${join(projectRoot, "desktop", "Vertice Audio.exe")}`,
     join(projectRoot, "desktop", "process-loopback.cs"),
   ],
   { cwd: projectRoot, stdio: "inherit" },

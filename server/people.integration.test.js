@@ -53,7 +53,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 2, version: "2.10.1" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -67,12 +67,12 @@ async function registrar(name) {
 
 async function guest(name) {
   const c = await client();
-  c.falar({ type: "guest", name: name });
+  c.falar({ type: "guest", guestName: name });
   await c.esperar((m) => m.type === "authenticated");
   return c;
 }
 
-describe("quem enxerga o canal", () => {
+describe("who can see the channel", () => {
   let owner;
   let marina;
   let visita;
@@ -81,36 +81,54 @@ describe("quem enxerga o canal", () => {
     owner = await registrar("dono");
     marina = await registrar("marina");
     visita = await guest("visita");
-    owner.falar({ type: "create-room", code: ROOM, name: "Mural", kind: "texto" });
-    await owner.esperar((m) => m.type === "sala-aberta" && m.code === ROOM);
+    owner.falar({ type: "create-room", code: ROOM, roomName: "Mural", kind: "text" });
+    await owner.esperar((m) => m.type === "room:opened" && m.code === ROOM);
   });
 
   it("lists the accounts with access and the guest, all online", async () => {
-    owner.falar({ type: "sala:pessoas", code: ROOM });
-    const list = await owner.esperar((m) => m.type === "sala:pessoas" && m.code === ROOM);
-    const porNome = Object.fromEntries(list.pessoas.map((p) => [p.usuario, p]));
+    owner.falar({ type: "room:people", code: ROOM });
+    const list = await owner.esperar((m) => m.type === "room:people" && m.code === ROOM);
+    const porNome = Object.fromEntries(list.people.map((p) => [p.userName, p]));
 
     assert.deepEqual(Object.keys(porNome).sort(), ["dono", "marina", "visita"]);
-    assert.equal(porNome.dono.dono, true);
-    assert.equal(porNome.dono.cargo.nome, "Dono");
+    assert.equal(porNome.dono.owner, true);
+    assert.equal(porNome.dono.role.name, "Dono");
     assert.equal(porNome.marina.online, true);
     assert.equal(porNome.visita.online, true);
-    assert.equal(porNome.visita.visitante, true);
+    assert.equal(porNome.visita.guest, true);
+  });
+
+  it("translates the server-wide list to the same contract as the room", async () => {
+    owner.falar({ type: "server:people" });
+    const list = await owner.esperar(
+      (m) => m.type === "room:people" && m.code === "",
+    );
+    const dono = list.people.find((p) => p.userName === "dono");
+    assert.ok(dono, "the owner is in the server-wide list");
+    assert.equal(dono.displayName, "dono");
+    assert.equal(dono.usuario, undefined);
+    assert.equal(dono.exibicao, undefined);
+    assert.equal(dono.owner, true);
+    assert.equal(dono.role.name, "Dono");
+    assert.equal(
+      list.people.find((p) => p.userName === "visita")?.guest,
+      true,
+    );
   });
 
   it("the status chosen by an account arrives in the people list", async () => {
-    marina.falar({ type: "status", status: "invisivel" });
+    marina.falar({ type: "status", status: "invisible" });
     const atualizada = await owner.esperar(
       (m) =>
-        m.type === "sala:pessoas" &&
+        m.type === "room:people" &&
         m.code === ROOM &&
-        m.pessoas.some(
-          (p) => p.usuario === "marina" && p.status === "invisivel",
+        m.people.some(
+          (p) => p.userName === "marina" && p.status === "invisible",
         ),
     );
-    const pessoa = atualizada.pessoas.find((p) => p.usuario === "marina");
+    const pessoa = atualizada.people.find((p) => p.userName === "marina");
     assert.equal(pessoa.online, true);
-    assert.equal(pessoa.status, "invisivel");
+    assert.equal(pessoa.status, "invisible");
   });
 
   it("whoever drops appears offline without asking again", async () => {
@@ -118,37 +136,37 @@ describe("quem enxerga o canal", () => {
     // The server notifies who has the list open; nothing new order.
     const atualizada = await owner.esperar(
       (m) =>
-        m.type === "sala:pessoas" &&
+        m.type === "room:people" &&
         m.code === ROOM &&
-        m.pessoas.some((p) => p.usuario === "marina" && !p.online),
+        m.people.some((p) => p.userName === "marina" && !p.online),
     );
-    assert.equal(atualizada.pessoas.find((p) => p.usuario === "dono").online, true);
+    assert.equal(atualizada.people.find((p) => p.userName === "dono").online, true);
   });
 
   it("@all closing access removes the room from the list for non-managers", async () => {
     owner.falar({
-      type: "sala:permissao",
+      type: "room:permission",
       code: ROOM,
-      alvo: "@all",
-      chave: "acessar",
-      valor: "negar",
+      target: "@all",
+      key: "acessar",
+      value: "negar",
     });
     await owner.esperar(
-      (m) => m.type === "sala:permissoes" && m.code === ROOM && m.permissoes?.["@all"]?.acessar === "negar",
+      (m) => m.type === "room:permissions" && m.code === ROOM && m.permissions?.["@all"]?.acessar === "negar",
     );
 
-    owner.falar({ type: "sala:pessoas", code: ROOM });
+    owner.falar({ type: "room:people", code: ROOM });
     const list = await owner.esperar(
-      (m) => m.type === "sala:pessoas" && m.code === ROOM && m.pessoas.length === 1,
+      (m) => m.type === "room:people" && m.code === ROOM && m.people.length === 1,
     );
-    assert.equal(list.pessoas[0].usuario, "dono");
+    assert.equal(list.people[0].userName, "dono");
 
     // The visitor has lost access: he cannot even request the list.
-    visita.falar({ type: "sala:pessoas", code: ROOM });
+    visita.falar({ type: "room:people", code: ROOM });
     const recusa = await visita.esperar(
-      (m) => m.type === "sala:pessoas" && m.code === ROOM && m.erro,
+      (m) => m.type === "room:people" && m.code === ROOM && m.error,
     );
-    assert.match(recusa.erro, /não enxerga/i);
-    assert.deepEqual(recusa.pessoas, []);
+    assert.match(recusa.error, /não enxerga/i);
+    assert.deepEqual(recusa.people, []);
   });
 });

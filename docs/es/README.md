@@ -148,7 +148,7 @@ revisado para la malla actual (ver Pendientes en la guía de desarrollo).
 | --- | --- |
 | `pnpm build:client` | Build del front-end en `client/dist` (se ejecuta antes de empaquetar). |
 | `pnpm build` | `build:client` + `.deb`/AppImage + instalador `.exe`. |
-| `pnpm build:linux` | AppImage y `.deb`. |
+| `pnpm build:linux` | AppImage y `.deb` (x64 y arm64). |
 | `pnpm build:windows` | Instalador `.exe` (usa Wine fuera de Windows). |
 | `pnpm build:dir` | Empaqueta sin generar instalador (prueba rápida; compila el helper nativo). |
 | `pnpm build:process-loopback` | Compila el helper C# de captura de audio del sistema en Windows. |
@@ -421,6 +421,27 @@ El servidor solo necesita `server/` y `client/` — nada de Electron va con él.
 docker compose up -d --build     # construye con el Dockerfile y publica en el puerto 8080
 ```
 
+### Actualizar el servidor desde el panel
+
+La pila incluye un Watchtower opcional. Es el único servicio con acceso al
+socket de Docker; el panel de administración solo llama a su API interna.
+Publica la imagen con el workflow **Publish server image** y después:
+
+```bash
+export VERTICE_UPDATE_TOKEN=$(openssl rand -hex 32)
+docker compose pull vertice
+docker compose --profile update up -d
+```
+
+Abre **Admin → Servidor** y pulsa **Actualizar servidor**. El contenedor se
+recrea con la imagen más nueva y el volumen `vertice-dados` se conserva. El
+panel se reconecta y muestra la versión nueva.
+
+Para una imagen privada en GHCR, ejecuta `docker login ghcr.io` en el host y
+descomenta el volumen `config.json` del servicio `updater`. Mantén
+`VERTICE_IMAGE_TAG=latest` para seguir builds nuevos; fija una versión para un
+deploy reproducible.
+
 ### Sin Docker
 
 Copia las dos carpetas a la máquina e instala solo las dependencias del servidor:
@@ -500,7 +521,7 @@ principales:
 | `VERTICE_CHAT_PREVIAS` | `0` desactiva la vista previa de enlaces en el chat. |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Latido y tiempo de retomada de la plaza (por defecto: 25 s y 20 s). |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Panel de administración (puerto separado, Basic auth). La pestaña **Bots** crea los bots y muestra el token una vez. |
-| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB` | Retención de logs y límite de subida del instalador. |
+| `VERTICE_LOG_DIAS` | Retención de los logs del panel. |
 
 ### Levantar con Docker, junto con TURN
 

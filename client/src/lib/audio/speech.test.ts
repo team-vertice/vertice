@@ -2,24 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AUDIO } from "@/config";
 import { SELF, forgetSpeaker, whoIsSpeaking } from "./speech";
 
-const nivelRemoto = vi.hoisted(() => ({ valor: 0 }));
-const microfone = vi.hoisted(() => ({ nivel: 0, portao: 1 }));
+const remoteLevel = vi.hoisted(() => ({ value: 0 }));
+const microphone = vi.hoisted(() => ({ level: 0, gate: 1 }));
 
-vi.mock("./graph", () => ({ voiceLevelOf: () => nivelRemoto.valor }));
+vi.mock("./graph", () => ({ voiceLevelOf: () => remoteLevel.value }));
 vi.mock("./microphone", () => ({
-  microphoneLevel: () => microfone.nivel,
-  appliedChain: () => ({ ganho: 1, portao: microfone.portao, limiar: 0 }),
+  microphoneLevel: () => microphone.level,
+  appliedChain: () => ({ gain: 1, gate: microphone.gate, threshold: 0 }),
 }));
 
-const alto = AUDIO.limiarDeFala * 2;
+const loud = AUDIO.speechThreshold * 2;
 
 describe("who is speaking", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     forgetSpeaker();
-    nivelRemoto.valor = 0;
-    microfone.nivel = 0;
-    microfone.portao = 1;
+    remoteLevel.value = 0;
+    microphone.level = 0;
+    microphone.gate = 1;
   });
   afterEach(() => vi.useRealTimers());
 
@@ -28,52 +28,52 @@ describe("who is speaking", () => {
   });
 
   it("marks those who cross the threshold", () => {
-    nivelRemoto.valor = alto;
+    remoteLevel.value = loud;
     expect(whoIsSpeaking(["ana"], true).has("ana")).toBe(true);
   });
 
   it("hold the mark between syllables", () => {
-    nivelRemoto.valor = alto;
+    remoteLevel.value = loud;
     whoIsSpeaking(["ana"], true);
-    nivelRemoto.valor = 0;
-    vi.advanceTimersByTime(AUDIO.esperaDaFala - 50);
+    remoteLevel.value = 0;
+    vi.advanceTimersByTime(AUDIO.speechHold - 50);
     expect(whoIsSpeaking(["ana"], true).has("ana")).toBe(true);
   });
 
   it("deletes the mark after silence", () => {
-    nivelRemoto.valor = alto;
+    remoteLevel.value = loud;
     whoIsSpeaking(["ana"], true);
-    nivelRemoto.valor = 0;
-    vi.advanceTimersByTime(AUDIO.esperaDaFala + 50);
+    remoteLevel.value = 0;
+    vi.advanceTimersByTime(AUDIO.speechHold + 50);
     expect(whoIsSpeaking(["ana"], true).has("ana")).toBe(false);
   });
 
   it("with the microphone closed I never appear speaking", () => {
-    microfone.nivel = alto;
+    microphone.level = loud;
     expect(whoIsSpeaking([], false).has(SELF)).toBe(false);
   });
 
   it("with the gate closed neither can I: no one is listening to me", () => {
-    microfone.nivel = alto;
-    microfone.portao = 0;
+    microphone.level = loud;
+    microphone.gate = 0;
     expect(whoIsSpeaking([], true).has(SELF)).toBe(false);
   });
 
   it("with the microphone open and sound, I appear", () => {
-    microfone.nivel = alto;
+    microphone.level = loud;
     expect(whoIsSpeaking([], true).has(SELF)).toBe(true);
   });
 
   it("closing the microphone deletes the mark instantly, without waiting", () => {
-    microfone.nivel = alto;
+    microphone.level = loud;
     whoIsSpeaking([], true);
     expect(whoIsSpeaking([], false).has(SELF)).toBe(false);
   });
 
   it("forget who left the room", () => {
-    nivelRemoto.valor = alto;
+    remoteLevel.value = loud;
     whoIsSpeaking(["ana"], true);
-    nivelRemoto.valor = 0;
+    remoteLevel.value = 0;
     expect(whoIsSpeaking([], true).size).toBe(0);
   });
 });

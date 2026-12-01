@@ -1,193 +1,224 @@
 // Call status the screen shows. What changes in audio frequency stays
-// Outside of here, in lib/ — store only stores what causes rendering.
+// outside of here, in lib/ — the store only stores what causes rendering.
 import { create } from "zustand";
 import { STORAGE } from "@/config";
-import type { Perfil } from "@/types/roles";
+import type { Profile } from "@/types/roles";
 import type { Participant } from "@/types/domain";
 import { isPresenceStatus, type PresenceStatus } from "@/types/presence";
-import type { Room, RoomSummary } from "@/types/signaling-internal";
+import type { Room, RoomSummary } from "@/types/signaling";
+import type { RoomVpn } from "@/types/vpn";
 
-export type ConnectionStatus = "conectando" | "conectado" | "reconectando" | "sem-conexao";
+export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "offline";
 
 interface CallState {
-  meuId: string | null;
-  nome: string;
-  conta: boolean;
-  autenticado: boolean;
+  myId: string | null;
+  name: string;
+  account: boolean;
+  authenticated: boolean;
   /**
  * "local" = accounts in memory; "server" = JWT, Google and roles.
  */
-  modo: "local" | "servidor";
-  perfil: Perfil | null;
+  mode: "local" | "server";
+  /**
+   * Room LAN is only offered by a deployed server (accounts module). The local
+   * desktop mode has no persistent identity, so the feature stays hidden.
+   */
+  vpnAvailable: boolean;
+  profile: Profile | null;
   google: boolean;
   googleClientId: string | null;
-  convidados: boolean;
-  senhaMinima: number;
-  sessaoExpirada: string | null;
-  situacao: ConnectionStatus;
-  salas: RoomSummary[];
-  sala: Room | null;
+  guests: boolean;
+  minimumPasswordLength: number;
+  sessionExpired: string | null;
+  connection: ConnectionStatus;
+  rooms: RoomSummary[];
+  room: Room | null;
   /**
  * Open text room: read/write channel, without joining the call.
  */
-  salaDeTexto: Room | null;
-  participantes: Participant[];
-  erroDeAutenticacao: string | null;
+  textRoom: Room | null;
+  participants: Participant[];
+  authenticationError: string | null;
   /**
  * Entering remembered name: input modal waits instead of blinking.
  */
-  entrandoSozinho: boolean;
+  enteringAlone: boolean;
   /**
  * Room that asked for a password, waiting for what the person will type.
  */
-  salaPedindoSenha: { codigo: string; tentativaErrada: boolean; texto?: boolean } | null;
+  roomAskingPassword: { code: string; wrongAttempt: boolean; text?: boolean } | null;
   /**
  * Incompatible server: reconnecting is no use, just changing the address.
  */
-  incompatibilidade: string | null;
+  incompatibility: string | null;
   /**
  * Round trip time to the server, in milliseconds.
  */
-  latencia: number | null;
+  latency: number | null;
   /** Own status shown in the footer and sent to the server. */
   status: PresenceStatus;
   /** Server-side mute/deafen imposed on this account by a moderator. */
-  mudoServidor: boolean;
-  surdoServidor: boolean;
+  serverMuted: boolean;
+  serverDeafened: boolean;
 
-  definirStatus: (status: PresenceStatus) => void;
-  definirModeracaoServidor: (mudanca: {
-    mudo?: boolean;
-    surdo?: boolean;
+  setStatus: (status: PresenceStatus) => void;
+  setServerModeration: (change: {
+    muted?: boolean;
+    deafened?: boolean;
   }) => void;
-  definirSessao: (id: string, nome: string, conta: boolean, perfil?: Perfil | null) => void;
-  definirConfiguracaoDeAuth: (config: {
-    modo: "local" | "servidor";
+  setSession: (id: string, name: string, account: boolean, profile?: Profile | null) => void;
+  setAuthConfig: (config: {
+    mode: "local" | "server";
+    vpn?: boolean;
     google: boolean;
     googleClientId?: string;
-    convidados: boolean;
-    senhaMinima: number;
+    guests: boolean;
+    minimumPasswordLength: number;
   }) => void;
-  definirPerfil: (perfil: Perfil) => void;
-  definirSessaoExpirada: (mensagem: string | null) => void;
-  limparSessao: () => void;
-  definirSituacao: (situacao: ConnectionStatus) => void;
-  definirSalas: (salas: RoomSummary[]) => void;
-  definirSala: (sala: Room | null) => void;
-  definirSalaDeTexto: (sala: Room | null) => void;
-  sincronizarParticipantes: (participantes: Participant[]) => void;
-  alterarParticipante: (id: string, mudanca: Partial<Participant>) => void;
+  setProfile: (profile: Profile) => void;
+  setSessionExpired: (message: string | null) => void;
+  clearSession: () => void;
+  setConnection: (connection: ConnectionStatus) => void;
+  setRooms: (rooms: RoomSummary[]) => void;
+  setRoom: (room: Room | null) => void;
+  updateRoomNetwork: (code: string, vpn: RoomVpn) => void;
+  setTextRoom: (room: Room | null) => void;
+  syncParticipants: (participants: Participant[]) => void;
+  updateParticipant: (id: string, change: Partial<Participant>) => void;
   removeParticipant: (id: string) => void;
-  definirErroDeAutenticacao: (mensagem: string | null) => void;
-  pedirSenhaDaSala: (codigo: string, tentativaErrada: boolean, texto?: boolean) => void;
-  fecharPedidoDeSenha: () => void;
-  definirIncompatibilidade: (motivo: string | null) => void;
-  definirLatencia: (ms: number | null) => void;
+  setAuthenticationError: (message: string | null) => void;
+  requestRoomPassword: (code: string, wrongAttempt: boolean, text?: boolean) => void;
+  closePasswordPrompt: () => void;
+  setIncompatibility: (reason: string | null) => void;
+  setLatency: (ms: number | null) => void;
 }
 
 export const useCall = create<CallState>((set) => ({
-  meuId: null,
-  nome: "",
-  conta: false,
-  autenticado: false,
-  modo: "local",
-  perfil: null,
+  myId: null,
+  name: "",
+  account: false,
+  authenticated: false,
+  mode: "local",
+  vpnAvailable: false,
+  profile: null,
   google: false,
   googleClientId: null,
-  convidados: true,
-  senhaMinima: 4,
-  sessaoExpirada: null,
-  situacao: "conectando",
-  salas: [],
-  sala: null,
-  salaDeTexto: null,
-  participantes: [],
-  erroDeAutenticacao: null,
-  entrandoSozinho: false,
-  salaPedindoSenha: null,
-  incompatibilidade: null,
-  latencia: null,
+  guests: true,
+  minimumPasswordLength: 4,
+  sessionExpired: null,
+  connection: "connecting",
+  rooms: [],
+  room: null,
+  textRoom: null,
+  participants: [],
+  authenticationError: null,
+  enteringAlone: false,
+  roomAskingPassword: null,
+  incompatibility: null,
+  latency: null,
   status: (() => {
     const value = localStorage.getItem(STORAGE.status);
-    return isPresenceStatus(value) ? value : "disponivel";
+    const legacy = ({ disponivel: "online", ausente: "away", ocupado: "busy", invisivel: "invisible" } as const)[value as string];
+    return isPresenceStatus(value) ? value : (legacy ?? "online");
   })(),
-  mudoServidor: false,
-  surdoServidor: false,
+  serverMuted: false,
+  serverDeafened: false,
 
-  definirStatus: (status) => {
+  setStatus: (status) => {
     localStorage.setItem(STORAGE.status, status);
     set({ status });
   },
-  definirModeracaoServidor: (mudanca) =>
+  setServerModeration: (change) =>
     set((state) => ({
-      mudoServidor: mudanca.mudo ?? state.mudoServidor,
-      surdoServidor: mudanca.surdo ?? state.surdoServidor,
+      serverMuted: change.muted ?? state.serverMuted,
+      serverDeafened: change.deafened ?? state.serverDeafened,
     })),
-  definirSessao: (meuId, name, account, perfil) =>
+  setSession: (myId, name, account, profile) =>
     set((state) => ({
-      meuId,
-      nome: name,
-      conta: account,
-      autenticado: true,
-      erroDeAutenticacao: null,
-      entrandoSozinho: false,
-      sessaoExpirada: null,
-      ...(perfil === undefined ? { perfil: null } : { perfil }),
+      myId,
+      name,
+      account,
+      authenticated: true,
+      authenticationError: null,
+      enteringAlone: false,
+      sessionExpired: null,
+      ...(profile === undefined ? { profile: null } : { profile }),
     })),
-  definirConfiguracaoDeAuth: ({ modo, google, googleClientId, convidados, senhaMinima }) =>
+  setAuthConfig: ({
+    mode,
+    vpn,
+    google,
+    googleClientId,
+    guests,
+    minimumPasswordLength,
+  }) =>
     set({
-      modo,
+      mode,
+      vpnAvailable: Boolean(vpn),
       google,
       googleClientId: googleClientId ?? null,
-      convidados,
-      senhaMinima,
+      guests,
+      minimumPasswordLength,
     }),
-  definirPerfil: (perfil) =>
+  setProfile: (profile) =>
     set((state) => ({
-      perfil,
+      profile,
       // The name the interface uses (`@`, "my message") is the display name, and
-      // he may have changed now: the new profile is the source of truth.
-      ...(perfil?.id
-        ? { nome: perfil.exibicao ?? perfil.usuario }
-        : { nome: state.nome }),
+      // it may have changed now: the new profile is the source of truth.
+      ...(profile?.id
+        ? { name: profile.displayName ?? profile.userName }
+        : { name: state.name }),
     })),
-  definirSessaoExpirada: (sessaoExpirada) =>
-    set({ sessaoExpirada, autenticado: false, perfil: null, entrandoSozinho: false }),
-  limparSessao: () =>
+  setSessionExpired: (sessionExpired) =>
+    set({ sessionExpired, authenticated: false, profile: null, enteringAlone: false }),
+  clearSession: () =>
     set({
-      meuId: null,
-      nome: "",
-      conta: false,
-      autenticado: false,
-      perfil: null,
-      sala: null,
-      salaDeTexto: null,
-      participantes: [],
-      salaPedindoSenha: null,
-      entrandoSozinho: false,
-      mudoServidor: false,
-      surdoServidor: false,
+      myId: null,
+      name: "",
+      account: false,
+      authenticated: false,
+      profile: null,
+      room: null,
+      textRoom: null,
+      participants: [],
+      roomAskingPassword: null,
+      enteringAlone: false,
+      serverMuted: false,
+      serverDeafened: false,
     }),
-  definirSituacao: (situacao) => set({ situacao }),
-  definirSalas: (rooms) => set({ salas: rooms }),
-  definirSala: (room) => set({ sala: room }),
-  definirSalaDeTexto: (salaDeTexto) => set({ salaDeTexto }),
-  sincronizarParticipantes: (participantes) => set({ participantes }),
-  alterarParticipante: (id, mudanca) =>
+  setConnection: (connection) => set({ connection }),
+  setRooms: (rooms) => set({ rooms }),
+  setRoom: (room) => set({ room }),
+  // The server broadcasts `room:network:state` on every VPN connect/disconnect;
+  // the open room and the sidebar entry must follow it immediately instead of
+  // waiting for the next room snapshot.
+  updateRoomNetwork: (code, vpn) =>
     set((state) => ({
-      participantes: state.participantes.map((item) =>
-        item.id === id ? { ...item, ...mudanca } : item,
+      room:
+        state.room?.code === code
+          ? { ...state.room, vpn: { ...state.room.vpn, ...vpn } }
+          : state.room,
+      rooms: state.rooms.map((item) =>
+        item.code === code ? { ...item, vpn: { ...item.vpn, ...vpn } } : item,
+      ),
+    })),
+  setTextRoom: (textRoom) => set({ textRoom }),
+  syncParticipants: (participants) => set({ participants }),
+  updateParticipant: (id, change) =>
+    set((state) => ({
+      participants: state.participants.map((item) =>
+        item.id === id ? { ...item, ...change } : item,
       ),
     })),
   removeParticipant: (id) =>
     set((state) => ({
-      participantes: state.participantes.filter((item) => item.id !== id),
+      participants: state.participants.filter((item) => item.id !== id),
     })),
-  definirErroDeAutenticacao: (erroDeAutenticacao) =>
-    set({ erroDeAutenticacao, entrandoSozinho: false }),
-  pedirSenhaDaSala: (codigo, tentativaErrada, text = false) =>
-    set({ salaPedindoSenha: { codigo, tentativaErrada, texto: text } }),
-  fecharPedidoDeSenha: () => set({ salaPedindoSenha: null }),
-  definirIncompatibilidade: (incompatibilidade) => set({ incompatibilidade }),
-  definirLatencia: (latencia) => set({ latencia }),
+  setAuthenticationError: (authenticationError) =>
+    set({ authenticationError, enteringAlone: false }),
+  requestRoomPassword: (code, wrongAttempt, text = false) =>
+    set({ roomAskingPassword: { code, wrongAttempt, text } }),
+  closePasswordPrompt: () => set({ roomAskingPassword: null }),
+  setIncompatibility: (incompatibility) => set({ incompatibility }),
+  setLatency: (latency) => set({ latency }),
 }));

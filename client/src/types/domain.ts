@@ -1,7 +1,7 @@
-import type { CargoResumido } from "@/types/roles";
+import type { RoleSummary } from "@/types/roles";
 // Interface domain types: what the screen shows and what the user adjusts.
 
-export type ChannelType = "voz" | "transmissao";
+export type ChannelType = "voice" | "stream";
 
 /**
  * CSS of a button: object or the string that the bot sends.
@@ -60,24 +60,24 @@ export type BotButton = IconButton | TextButton;
 /**
  * Discriminant of the text item (the icon has `action` at the top).
  */
-export const ehBotaoDeTexto = (botao: BotButton): botao is TextButton =>
-  "actions" in botao && Boolean(botao.texto);
+export const isTextButton = (button: BotButton): button is TextButton =>
+  "actions" in button && Boolean(button.texto);
 
 export interface Participant {
   id: string;
-  nome: string;
-  conta: boolean;
-  mudo: boolean;
-  compartilhando: boolean;
-  surdo: boolean;
+  name: string;
+  account: boolean;
+  muted: boolean;
+  sharing: boolean;
+  deafened: boolean;
   /** Camera on: the card on the stage shows the video, with only the name over it. */
   camera?: boolean;
   avatar?: string | null;
   avatarMime?: string | null;
   /**
- * Connection status P2P; "failed" is what explains "I don't listen to so-and-so".
+ * Connection status P2P; "failed" is what explains "I don't hear so-and-so".
  */
-  conexao?: RTCPeerConnectionState;
+  connection?: RTCPeerConnectionState;
   /**
  * It's a bot (server/bots/): the stage shows the badge BOT.
  */
@@ -85,14 +85,18 @@ export interface Participant {
   /**
  * Buttons that the bot placed on the card (only exists in bots).
  */
-  botoes?: BotButton[];
-  contaId?: string | null;
-  usuario?: string;
-  cargo?: CargoResumido | null;
-  cargos?: CargoResumido[];
+  buttons?: BotButton[];
+  accountId?: string | null;
+  userName?: string;
+  role?: RoleSummary | null;
+  roles?: RoleSummary[];
   /** Server mute/deafen, imposed by a moderator. */
-  mudoServidor?: boolean;
-  surdoServidor?: boolean;
+  serverMuted?: boolean;
+  serverDeafened?: boolean;
+  /** This participant is connected to the room's VPN. */
+  vpn?: boolean;
+  /** VPN address, reported by the desktop agent (10.240.0.0/16). */
+  vpnIp?: string | null;
 }
 
 export interface ParticipantVolumes {
@@ -121,7 +125,7 @@ export interface Quality {
   audio: number;
 }
 
-export type ViewMode = "grade" | "destaque" | "transmissao";
+export type ViewMode = "grid" | "spotlight" | "stream";
 
 export interface CaptureSource {
   id: string;
@@ -138,23 +142,23 @@ export interface AudioOutput {
 }
 
 export type SoundNotice =
-  | "entrou"
-  | "moveu"
-  | "saiu"
-  | "microfone"
-  | "surdez"
-  | "tela"
+  | "joined"
+  | "moved"
+  | "left"
+  | "microphone"
+  | "deafened"
+  | "screen"
   | "shake"
-  | "notificacao";
+  | "notification";
 
 /**
  * A global panel effect: icon, text and a short audio saved on the server.
  */
 export interface Effect {
   id: string;
-  texto: string;
-  icone: string;
-  autor: string;
+  text: string;
+  icon: string;
+  author: string;
   mime: string;
-  criadoEm: number;
+  createdAt: number;
 }

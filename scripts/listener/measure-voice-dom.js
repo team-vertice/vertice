@@ -1,15 +1,16 @@
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
-  ui.definir("entrada-nome", "ouvinte");
-  ui.clicar("botao-visitante");
+  await waitFor(() => ui.existe("name-input"), 80);
+  ui.definir("name-input", "listener");
+  ui.clicar("guest-button");
   await waitFor(() => state.authenticated);
-  await waitFor(() => ui.elemento("sala-PATIO"));
-  ui.clicar("sala-PATIO");
+  await waitFor(() => ui.elemento("room-PATIO"));
+  ui.clicar("room-PATIO");
   await waitFor(() => state.room);
-  await waitFor(() => Number(ui.texto("nao-lidas")) >= 1);
-  ui.clicar("botao-chat");
-  if (!(await waitFor(() => document.querySelector(".chat-audio")))) return { erro: "no player appeared" };
+  await waitFor(() => Number(ui.texto("unread")) >= 1);
+  ui.clicar("chat-button");
+  if (!(await waitFor(() => document.querySelector(".chat-audio")))) return { error: "no player appeared" };
   const audio = document.querySelector(".chat-audio");
   let error = null;
   audio.onerror = () => (error = `${audio.error?.code} ${audio.error?.message}`);
@@ -27,9 +28,9 @@
     duracao: Number(audio.duration.toFixed(2)),
     tocou: before > 0.2,
     pulou: Math.abs(audio.currentTime - 1.5) < 0.6,
-    erro: error,
-    caixa: { largura: Math.round(caixa.width), altura: Math.round(caixa.height) },
-    estilo: { display: style.display, visibility: style.visibility, opacity: style.opacity, color: style.color },
+    error: error,
+    caixa: { width: Math.round(caixa.width), height: Math.round(caixa.height) },
+    style: { display: style.display, visibility: style.visibility, opacity: style.opacity, color: style.color },
     html: audio.outerHTML,
   };
 })();

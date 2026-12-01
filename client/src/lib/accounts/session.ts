@@ -1,53 +1,54 @@
 // What survives reloading the page in published mode: just the refresh token.
-// Access JWT remains in memory (15 min) and is renewed with each use.
+// The access JWT remains in memory (15 min) and is renewed with each use.
 import { STORAGE } from "@/config";
 
-interface SessaoSalva {
+interface SavedSession {
   refresh: string;
+  /** Persisted key kept in Portuguese for compatibility with saved sessions. */
   expiraEm: number;
 }
 
-export function saveRefresh(refresh?: string, expiraEm?: number): void {
-  if (!refresh || !expiraEm) return;
+export function saveRefresh(refresh?: string, expiresAt?: number): void {
+  if (!refresh || !expiresAt) return;
   try {
     localStorage.setItem(
-      STORAGE.sessao,
-      JSON.stringify({ refresh, expiraEm }),
+      STORAGE.session,
+      JSON.stringify({ refresh, expiraEm: expiresAt }),
     );
   } catch {
     /*
- * private mode: valid only in this session
- */
+     * private mode: valid only in this session
+     */
   }
 }
 
-export function readRefresh(): SessaoSalva | null {
+export function readRefresh(): SavedSession | null {
   try {
-    const bruto = JSON.parse(
-      localStorage.getItem(STORAGE.sessao) ?? "null",
-    ) as Partial<SessaoSalva> | null;
+    const raw = JSON.parse(
+      localStorage.getItem(STORAGE.session) ?? "null",
+    ) as Partial<SavedSession> | null;
     if (
-      bruto &&
-      typeof bruto.refresh === "string" &&
-      typeof bruto.expiraEm === "number" &&
-      bruto.expiraEm > Date.now()
+      raw &&
+      typeof raw.refresh === "string" &&
+      typeof raw.expiraEm === "number" &&
+      raw.expiraEm > Date.now()
     )
-      return { refresh: bruto.refresh, expiraEm: bruto.expiraEm };
+      return { refresh: raw.refresh, expiraEm: raw.expiraEm };
   } catch {
     /*
- * spoiled: as if there were none
- */
+     * spoiled: as if there were none
+     */
   }
   return null;
 }
 
 export function forgetRefresh(): void {
   try {
-    localStorage.removeItem(STORAGE.sessao);
+    localStorage.removeItem(STORAGE.session);
   } catch {
     /*
- * no storage
- */
+     * no storage
+     */
   }
 }
 
@@ -55,11 +56,11 @@ export function forgetRefresh(): void {
  * Schedule renewal at 80% of validity; return how to cancel.
  */
 export function scheduleRenewal(
-  expiraEm: number,
-  renovar: () => void,
+  expiresAt: number,
+  renew: () => void,
 ): () => void {
-  const restante = Math.max(0, expiraEm - Date.now());
-  const id = window.setTimeout(renovar, Math.max(1_000, restante * 0.8));
+  const remaining = Math.max(0, expiresAt - Date.now());
+  const id = window.setTimeout(renew, Math.max(1_000, remaining * 0.8));
   return () => window.clearTimeout(id);
 }
 
@@ -67,7 +68,7 @@ export function scheduleRenewal(
  * Google nonce: the server stores exactly this single-use value.
  */
 export function newNonce(): string {
-  const sorte = globalThis.crypto?.randomUUID?.();
-  if (sorte) return sorte.replace(/-/g, "");
+  const random = globalThis.crypto?.randomUUID?.();
+  if (random) return random.replace(/-/g, "");
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 }

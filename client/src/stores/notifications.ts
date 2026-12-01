@@ -3,64 +3,64 @@
 // needed to open the right room from the bell.
 import { create } from "zustand";
 
-export type NotificationKind = "atencao" | "mensagem" | "mencao";
+export type NotificationKind = "attention" | "message" | "mention";
 
 export interface AppNotification {
   id: string;
-  tipo: NotificationKind;
-  titulo: string;
-  texto: string;
-  sala?: { code: string; name: string };
-  autorId?: string;
-  autorNome?: string;
-  criadaEm: number;
-  lida: boolean;
+  type: NotificationKind;
+  title: string;
+  body: string;
+  room?: { code: string; name: string };
+  authorId?: string;
+  authorName?: string;
+  createdAt: number;
+  read: boolean;
 }
 
 interface NotificationState {
-  itens: AppNotification[];
-  adicionar: (
-    entrada: Omit<AppNotification, "id" | "criadaEm" | "lida">,
+  items: AppNotification[];
+  add: (
+    entry: Omit<AppNotification, "id" | "createdAt" | "read">,
   ) => AppNotification;
-  marcarLida: (id: string) => void;
-  marcarTodasLidas: () => void;
-  limpar: () => void;
+  markRead: (id: string) => void;
+  markAllRead: () => void;
+  clear: () => void;
 }
 
-const MAXIMO = 50;
+const MAX_ITEMS = 50;
 
-const novoId = () =>
+const newId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `n-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export const useNotifications = create<NotificationState>((set) => ({
-  itens: [],
-  adicionar: (entrada) => {
+  items: [],
+  add: (entry) => {
     const item: AppNotification = {
-      ...entrada,
-      id: novoId(),
-      criadaEm: Date.now(),
-      lida: false,
+      ...entry,
+      id: newId(),
+      createdAt: Date.now(),
+      read: false,
     };
     set((state) => ({
-      itens: [item, ...state.itens].slice(0, MAXIMO),
+      items: [item, ...state.items].slice(0, MAX_ITEMS),
     }));
     return item;
   },
-  marcarLida: (id) =>
+  markRead: (id) =>
     set((state) => ({
-      itens: state.itens.map((item) =>
-        item.id === id ? { ...item, lida: true } : item,
+      items: state.items.map((item) =>
+        item.id === id ? { ...item, read: true } : item,
       ),
     })),
-  marcarTodasLidas: () =>
+  markAllRead: () =>
     set((state) => ({
-      itens: state.itens.map((item) =>
-        item.lida ? item : { ...item, lida: true },
+      items: state.items.map((item) =>
+        item.read ? item : { ...item, read: true },
       ),
     })),
-  limpar: () => set({ itens: [] }),
+  clear: () => set({ items: [] }),
 }));
 
-export const naoLidas = (itens: AppNotification[]): number =>
-  itens.filter((item) => !item.lida).length;
+export const unreadCount = (items: AppNotification[]): number =>
+  items.filter((item) => !item.read).length;

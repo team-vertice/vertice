@@ -2,39 +2,39 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
-import { AvisoDeReconexao } from "./ReconnectingBanner";
+import { ReconnectingBanner } from "./ReconnectingBanner";
 
 vi.mock("@/lib/runtime", () => ({
-  reconectarAgora: vi.fn(),
+  reconnectNow: vi.fn(),
 }));
 
 const runtime = await import("@/lib/runtime");
 
-describe("AvisoDeReconexao", () => {
+describe("ReconnectingBanner", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useCall.setState({ situacao: "conectado" });
+    useCall.setState({ connection: "connected" });
   });
 
   it("warns while the signaling channel is being re-established", () => {
-    useCall.setState({ situacao: "reconectando" });
-    render(<AvisoDeReconexao />);
-    expect(screen.getByTestId("aviso-de-reconexao")).toHaveTextContent(
+    useCall.setState({ connection: "reconnecting" });
+    render(<ReconnectingBanner />);
+    expect(screen.getByTestId("reconnect-notice")).toHaveTextContent(
       "Sem conexão com o servidor. Reconectando…",
     );
   });
 
   it("lets the person force an attempt without waiting", async () => {
-    useCall.setState({ situacao: "reconectando" });
-    render(<AvisoDeReconexao />);
+    useCall.setState({ connection: "reconnecting" });
+    render(<ReconnectingBanner />);
     await userEvent.click(screen.getByRole("button", { name: "Tentar agora" }));
-    expect(runtime.reconectarAgora).toHaveBeenCalledOnce();
+    expect(runtime.reconnectNow).toHaveBeenCalledOnce();
   });
 
   it("stays out of the way when connected", () => {
-    render(<AvisoDeReconexao />);
+    render(<ReconnectingBanner />);
     expect(
-      screen.queryByTestId("aviso-de-reconexao"),
+      screen.queryByTestId("reconnect-notice"),
     ).not.toBeInTheDocument();
   });
 });

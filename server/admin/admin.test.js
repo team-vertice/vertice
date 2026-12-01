@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { createAdmin } from "./admin.js";
-import { createInstallers } from "./installers.js";
 import { createLog } from "./log.js";
+import { AccountError } from "../accounts/service.js";
+import { createThemeStore } from "../themes/store.js";
 
 const folders = [];
 const openPanels = [];
@@ -19,27 +20,124 @@ async function start(options = {}) {
   const folder = mkdtempSync(join(tmpdir(), "admin-"));
   folders.push(folder);
   const log = createLog();
-  const installers = createInstallers({ folder });
-  const admin = createAdmin({ log, installers, password: "segredo", ...options });
+  const admin = createAdmin({ log, password: "segredo", ...options });
   const { porta } = await admin.open({ porta: 0, host: "127.0.0.1" });
   openPanels.push(admin);
   const base = `http://127.0.0.1:${porta}`;
   const basic = "Basic " + Buffer.from("admin:segredo").toString("base64");
   const request = (path, init = {}) =>
     fetch(base + path, { ...init, headers: { authorization: basic, ...init.headers } });
-  return { admin, log, installers, base, request, basic };
+  return { admin, log, base, request, basic };
 }
 const brand = { "x-vertice-admin": "1" };
 
+async function startUpdater() {
+  const requests = [];
+  let activeUpdate;
+  const updated = new Promise((resolve) => {
+    activeUpdate = resolve;
+  });
+  const server = http.createServer((request, response) => {
+    requests.push({
+      method: request.method,
+      url: request.url,
+      authorization: request.headers.authorization,
+    });
+    if (request.url === "/v1/metrics") {
+      response.writeHead(200, { "Content-Type": "text/plain" });
+      response.end("watchtower_scans_total 1\n");
+      return;
+    }
+    if (request.url === "/v1/update" && request.method === "POST") {
+      response.writeHead(200, { "Content-Type": "text/plain" });
+      response.end("ok\n");
+      activeUpdate();
+      return;
+    }
+    response.writeHead(404);
+    response.end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { server, port: server.address().port, requests, updated };
+}
+
 describe("admin panel", () => {
+  it("manages event themes: create, upload, force and delete", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "admin-themes-"));
+    folders.push(folder);
+    const themes = createThemeStore({ folder });
+    const { request } = await start({ themes });
+
+    const created = await request("/api/themes", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({ name: "Winter", theme: { background: { kind: "solid", color: "#001122" } } }),
+    });
+    assert.equal(created.status, 201);
+    const { theme } = await created.json();
+
+    const upload = await request(`/api/themes/${theme.id}/asset?kind=background`, {
+      method: "POST",
+      headers: { "content-type": "image/webp", ...brand },
+      body: Buffer.from("image"),
+    });
+    assert.equal(upload.status, 201);
+
+    const list = await (await request("/api/themes")).json();
+    assert.equal(list.themes[0].name, "Winter");
+    assert.equal(list.themes[0].assets.background.mime, "image/webp");
+
+    const forced = await request(`/api/themes/${theme.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({ forced: true }),
+    });
+    assert.equal((await forced.json()).theme.forced, true);
+
+    const removed = await request(`/api/themes/${theme.id}`, {
+      method: "DELETE",
+      headers: brand,
+    });
+    assert.equal(removed.status, 200);
+  });
+
+  it("duplicates an event theme with a new id", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "admin-themes-copy-"));
+    folders.push(folder);
+    const themes = createThemeStore({ folder });
+    const { request } = await start({ themes });
+    const startsAt = Date.now() + 60_000;
+    const created = await request("/api/themes", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({
+        name: "Original",
+        startsAt,
+        theme: { background: { kind: "solid", color: "#001122" } },
+      }),
+    });
+    const { theme } = await created.json();
+    const duplicated = await request(`/api/themes/${theme.id}/duplicate`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({ name: "Cópia" }),
+    });
+    assert.equal(duplicated.status, 201);
+    const body = await duplicated.json();
+    assert.notEqual(body.theme.id, theme.id);
+    assert.equal(body.theme.name, "Cópia");
+    assert.equal(body.theme.startsAt, startsAt);
+  });
+
   it("without a configured password, it does not even open", () => {
-    assert.throws(() => createAdmin({ log: createLog(), installers: {}, password: "" }), /senha/i);
+    assert.throws(() => createAdmin({ log: createLog(), password: "" }), /senha/i);
   });
 
   it("requires the password: without it, 401 asking for login; wrong too; the right one enters", async () => {
     const { base, request } = await start();
     const without = await fetch(base + "/");
     assert.equal(without.status, 401);
+    assert.equal(without.headers.get("x-vertice-admin-build"), "2026-12-01-server1");
     assert.match(without.headers.get("www-authenticate"), /Basic/);
     const errada = await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:outra").toString("base64") } });
     assert.equal(errada.status, 401);
@@ -113,41 +211,188 @@ describe("admin panel", () => {
     assert.match(text, /evento ao vivo/);
   });
 
-  it("installers: upload, list and delete — and each action becomes an event", async () => {
-    const { request, log } = await start();
-    const enviado = await request(
-      `/api/instaladores?sistema=linux&rotulo=${encodeURIComponent("Linux (.deb)")}&versao=1.4.3&nome=vertice.deb`,
-      { method: "POST", headers: brand, body: "conteudo do deb" },
-    );
-    assert.equal(enviado.status, 201);
-    const { instalador } = await enviado.json();
-    assert.equal(instalador.tamanho, 15);
-    const list = await (await request("/api/instaladores")).json();
-    assert.deepEqual(list.instaladores.map((i) => i.id), [instalador.id]);
-    const apagado = await request(`/api/instaladores/${instalador.id}`, { method: "DELETE", headers: brand });
-    assert.equal(apagado.status, 204);
-    assert.deepEqual((await (await request("/api/instaladores")).json()).instaladores, []);
-    const messages = log.recent({ busca: "installer" }).map((e) => e.mensagem);
-    assert.ok(messages.some((m) => /uploaded/.test(m)) && messages.some((m) => /deleted/.test(m)));
-  });
-
-  it("actions that change something require their own header (blocks requests from another page)", async () => {
-    const { request, installers } = await start();
-    const without = await request("/api/instaladores?sistema=linux&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", body: "x" });
-    assert.equal(without.status, 403);
-    assert.deepEqual(await installers.list(), []);
-  });
-
-  it("invalid data returns 400 with the reason", async () => {
-    const { request } = await start();
-    const r = await request("/api/instaladores?sistema=amiga&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", headers: brand, body: "x" });
-    assert.equal(r.status, 400);
-    assert.match((await r.json()).erro, /sistema/i);
-  });
-
   it("route that does not exist: 404", async () => {
     const { request } = await start();
     assert.equal((await request("/nao-existe")).status, 404);
+  });
+});
+
+describe("admin server tab", () => {
+  it("reports the installed version and triggers the updater after responding", async () => {
+    const updater = await startUpdater();
+    try {
+      const { request, log } = await start({
+        version: "2.10.1",
+        activeRooms: () => 2,
+        update: {
+          url: `http://127.0.0.1:${updater.port}`,
+          token: "segredo-do-updater",
+        },
+      });
+      const info = await (await request("/api/server")).json();
+      assert.equal(info.versao, "2.10.1");
+      assert.equal(info.salasAtivas, 2);
+      assert.equal(info.atualizacao.habilitada, true);
+
+      const resposta = await request("/api/server/update", {
+        method: "POST",
+        headers: brand,
+      });
+      assert.equal(resposta.status, 202);
+      assert.deepEqual(await resposta.json(), { ok: true, versao: "2.10.1" });
+
+      await updater.updated;
+      assert.ok(
+        updater.requests.some(
+          (entry) =>
+            entry.url === "/v1/metrics" &&
+            entry.authorization === "Bearer segredo-do-updater",
+        ),
+      );
+      assert.ok(
+        updater.requests.some(
+          (entry) => entry.url === "/v1/update" && entry.method === "POST",
+        ),
+      );
+      assert.ok(
+        log.recent().some((event) => /server update requested/.test(event.mensagem)),
+        "the request is written to the admin log",
+      );
+    } finally {
+      await new Promise((resolve) => updater.server.close(resolve));
+    }
+  });
+
+  it("keeps the button disabled when no updater is configured", async () => {
+    const { request } = await start({ version: "2.10.1" });
+    const info = await (await request("/api/server")).json();
+    assert.equal(info.versao, "2.10.1");
+    assert.equal(info.atualizacao.habilitada, false);
+    const resposta = await request("/api/server/update", {
+      method: "POST",
+      headers: brand,
+    });
+    assert.equal(resposta.status, 503);
+    assert.equal((await resposta.json()).codigo, "atualizacao-indisponivel");
+  });
+
+  it("requires the anti-CSRF header to request an update", async () => {
+    const { request } = await start({
+      version: "2.10.1",
+      update: { url: "http://127.0.0.1:9", token: "token" },
+    });
+    const resposta = await request("/api/server/update", { method: "POST" });
+    assert.equal(resposta.status, 403);
+  });
+});
+
+describe("admin users tab", () => {
+  const usuario = {
+    id: "u1",
+    usuario: "ana",
+    exibicao: "Ana",
+    email: null,
+    dono: false,
+    cargo: null,
+    comSenha: true,
+    online: true,
+    criadaEm: 1_700_000_000_000,
+  };
+
+  function fakeAccounts(overrides = {}) {
+    const calls = [];
+    const accounts = {
+      adminList: async () => [usuario],
+      adminUpdate: async (id, changes) => {
+        calls.push({ id, changes });
+        const { senha: _senha, ...visible } = changes;
+        return { ...usuario, ...visible, id };
+      },
+      ...overrides,
+    };
+    return { accounts, calls };
+  }
+
+  it("lists accounts from the accounts module", async () => {
+    const { accounts } = fakeAccounts();
+    const { request } = await start({ accounts });
+    const resposta = await request("/api/usuarios");
+    assert.equal(resposta.status, 200);
+    const { usuarios } = await resposta.json();
+    assert.equal(usuarios.length, 1);
+    assert.equal(usuarios[0].usuario, "ana");
+    assert.equal(usuarios[0].online, true);
+  });
+
+  it("without accounts (local mode), the tab is unavailable", async () => {
+    const { request } = await start();
+    const resposta = await request("/api/usuarios");
+    assert.equal(resposta.status, 409);
+    assert.equal((await resposta.json()).codigo, "sem-contas");
+  });
+
+  it("updates the name and password with the admin header, never echoing the password", async () => {
+    const { accounts, calls } = fakeAccounts();
+    const { request, log } = await start({ accounts });
+    const resposta = await request("/api/usuarios/u1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...brand },
+      body: JSON.stringify({
+        exibicao: "Ana Maria",
+        senha: "nova-senha-123",
+      }),
+    });
+    assert.equal(resposta.status, 200);
+    assert.deepEqual(calls[0], {
+      id: "u1",
+      changes: { exibicao: "Ana Maria", senha: "nova-senha-123" },
+    });
+    const { usuario: atualizado } = await resposta.json();
+    assert.equal(atualizado.exibicao, "Ana Maria");
+    assert.equal("senha" in atualizado, false);
+    assert.equal(JSON.stringify(log.recent()).includes("nova-senha-123"), false);
+  });
+
+  it("requires the anti-CSRF header for a password change", async () => {
+    const { accounts, calls } = fakeAccounts();
+    const { request } = await start({ accounts });
+    const resposta = await request("/api/usuarios/u1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ senha: "nova-senha-123" }),
+    });
+    assert.equal(resposta.status, 403);
+    assert.deepEqual(calls, []);
+  });
+
+  it("returns the account validation error as 400", async () => {
+    const { accounts } = fakeAccounts({
+      adminUpdate: async () => {
+        throw new AccountError("Já existe alguém com esse nome de exibição.", "conflito");
+      },
+    });
+    const { request } = await start({ accounts });
+    const resposta = await request("/api/usuarios/u1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...brand },
+      body: JSON.stringify({ exibicao: "Ana Maria" }),
+    });
+    assert.equal(resposta.status, 400);
+    const corpo = await resposta.json();
+    assert.equal(corpo.codigo, "conflito");
+    assert.match(corpo.erro, /nome de exibição/);
+  });
+
+  it("rejects an empty change", async () => {
+    const { accounts } = fakeAccounts();
+    const { request } = await start({ accounts });
+    const resposta = await request("/api/usuarios/u1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...brand },
+      body: "{}",
+    });
+    assert.equal(resposta.status, 400);
+    assert.equal((await resposta.json()).codigo, "invalido");
   });
 });
 
@@ -167,7 +412,7 @@ describe("bots contract on the admin port", () => {
     assert.equal(openapi.status, 200);
     const spec = await openapi.json();
     assert.equal(spec.openapi, "3.1.0");
-    assert.equal(spec.info.version, "2026-10");
+    assert.equal(spec.info.version, "2026-11");
     assert.ok(spec.paths["/api/bots/channels/{code}/messages"]);
     // The documentation is not the bot's API route: it does not appear in the contract.
     assert.equal(spec.paths["/api/bots/docs"], undefined);

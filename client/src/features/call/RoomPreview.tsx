@@ -1,10 +1,10 @@
 import "./RoomPreview.css";
 import { useTranslation } from "react-i18next";
 import { StatusIcons } from "@/components/Icons/status";
-import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
+import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useCall } from "@/stores/call";
-import type { RoomSummary } from "@/types/signaling-internal";
+import type { RoomSummary } from "@/types/signaling";
 
 /**
  * The voice room whose chat is open in the drawer, designed for reading only.
@@ -14,24 +14,24 @@ import type { RoomSummary } from "@/types/signaling-internal";
  * volume, "drawing attention" or any other gesture that only makes sense for
  * who is inside. Enter is the button on the drawer itself.
  */
-export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
+export function RoomPreview({ room }: { room: RoomSummary }) {
   const { t } = useTranslation();
-  const minha = useCall((state) => state.sala);
-  const people = room.participantes ?? [];
+  const current = useCall((state) => state.room);
+  const people = room.participants ?? [];
 
   return (
     <section
-      className="voice-stage previa"
-      aria-labelledby="previaTitulo"
-      data-testid="previa-da-sala"
+      className="voice-stage preview"
+      aria-labelledby="previewTitle"
+      data-testid="room-preview"
     >
       <div className="section-heading">
         <div>
           <span className="eyebrow">
             {t("call.preview.readingWithoutJoining")}
           </span>
-          <h3 id="previaTitulo">
-            <span data-testid="previa-contagem">{room.count}</span>{" "}
+          <h3 id="previewTitle">
+            <span data-testid="preview-count">{room.count}</span>{" "}
             {room.count === 1
               ? t("call.preview.onePerson")
               : t("call.preview.manyPeople")}
@@ -42,38 +42,38 @@ export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
         </span>
       </div>
 
-      <p className="previa-aviso" data-testid="previa-aviso">
-        {minha
+      <p className="preview-notice" data-testid="notice-preview">
+        {current
           ? t("call.preview.continuesInVoice", {
-              sala: minha.name,
-              salaLida: room.name,
+              sala: current.roomName,
+              salaLida: room.roomName,
             })
-          : t("call.preview.reading", { sala: room.name })}
+          : t("call.preview.reading", { sala: room.roomName })}
       </p>
 
       {people.length > 0 ? (
         <div className="participant-grid">
-          {people.map((person, indice) => (
+          {people.map((person, index) => (
             <article
               className="participant"
               key={person.id}
-              data-testid={`previa-${person.id}`}
+              data-testid={`preview-${person.id}`}
             >
               <UserAvatar
-                name={person.name}
+                name={person.displayName ?? person.userName}
                 avatar={person.avatar}
                 avatarMime={person.avatarMime}
                 speaking={false}
-                colorIndex={indice}
+                colorIndex={index}
               />
-              <strong className="participant-name">{person.name}</strong>
+              <strong className="participant-name">{person.displayName ?? person.userName}</strong>
               {person.bot && (
                 <small className="bot-tag" title={t("call.stage.bot")}>
                   BOT
                 </small>
               )}
               <span className="participant-state">
-                <EtiquetaDeCargo cargo={person.cargo ?? null} pequena />
+                <RoleBadge role={person.role ?? null} small />
                 {(person.deafened ||
                   person.muted ||
                   person.screenSharing ||
@@ -107,7 +107,7 @@ export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
           ))}
         </div>
       ) : (
-        <p className="previa-vazia" data-testid="previa-vazia">
+        <p className="preview-empty" data-testid="empty-preview">
           {t("call.preview.empty")}
         </p>
       )}

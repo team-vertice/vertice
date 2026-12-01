@@ -23,7 +23,7 @@ export function toRoom(row) {
       row.password_salt && row.password_hash
         ? {
             sal: Buffer.from(row.password_salt, "base64"),
-            chave: Buffer.from(row.password_hash, "base64"),
+            key: Buffer.from(row.password_hash, "base64"),
           }
         : null,
     owner: row.owner_account_id ?? null,
@@ -47,7 +47,7 @@ export function toRow(room, now = Date.now()) {
       ? Buffer.from(room.senha.sal).toString("base64")
       : null,
     password_hash: room.senha
-      ? Buffer.from(room.senha.chave).toString("base64")
+      ? Buffer.from(room.senha.key).toString("base64")
       : null,
     owner_account_id: room.owner ?? null,
     permanent: room.permanente ? 1 : 0,
@@ -113,7 +113,7 @@ export async function createRoomPersistence({
           : null;
       if (fields.senha !== undefined)
         row.password_hash = fields.senha
-          ? Buffer.from(fields.senha.chave).toString("base64")
+          ? Buffer.from(fields.senha.key).toString("base64")
           : null;
       if (Object.keys(row).length > 0)
         await db
@@ -125,6 +125,47 @@ export async function createRoomPersistence({
 
     async delete(code) {
       await db.deleteFrom("rooms").where("code", "=", code).execute();
+    },
+
+    /** VPN/LAN state per room. The secret is not persisted. */
+    async listNetworks() {
+      const rows = await db
+        .selectFrom("room_networks")
+        .selectAll()
+        .execute();
+      return rows.map((row) => ({
+        roomCode: row.room_code,
+        provider: row.provider,
+        networkId: row.network_id,
+        capacity: Number(row.capacity) || 0,
+        enabled: Boolean(row.enabled),
+        createdAt: Number(row.created_at) || 0,
+        updatedAt: Number(row.updated_at) || 0,
+      }));
+    },
+
+    async saveNetwork(network) {
+      const row = {
+        room_code: network.roomCode,
+        provider: network.provider,
+        network_id: network.networkId,
+        capacity: network.capacity,
+        enabled: network.enabled ? 1 : 0,
+        created_at: network.createdAt ?? Date.now(),
+        updated_at: network.updatedAt ?? Date.now(),
+      };
+      await db
+        .insertInto("room_networks")
+        .values(row)
+        .onConflict((oc) => oc.column("room_code").doUpdateSet(row))
+        .execute();
+    },
+
+    async deleteNetwork(roomCode) {
+      await db
+        .deleteFrom("room_networks")
+        .where("room_code", "=", roomCode)
+        .execute();
     },
 
     /** Group layout (JSON) — a single row, key "layout". */

@@ -1,60 +1,60 @@
 import "./ChatButton.css";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { closeChat } from "@/lib/chat/client";
-import { useChat } from "@/stores/chat";
+import { CHAT_SIDE_CLASS, useChat } from "@/stores/chat";
 import { openWindowAt } from "./ChatWindow";
 import { useButtonDrag } from "./useButtonDrag";
 
 /**
- * Floating button that opens and closes the drawer, with the unread counter. Give
- * to drag it: it sticks to the edge closest to where it is dropped — whatever
- * four o'clock — and the drawer opens from there. Pulled out of the window, the chat becomes
- * highlights in its own window, opened where the button was released.
+ * Floating button that opens and closes the drawer, with the unread counter. It can
+ * be dragged: it sticks to the edge closest to where it is dropped — whichever
+ * of the four — and the drawer opens from there. Pulled out of the window, the chat becomes
+ * detached in its own window, opened where the button was released.
  */
-export function BotaoDoChat() {
+export function ChatButton() {
   const { t } = useTranslation();
-  const aberto = useChat((state) => state.aberto);
-  const naoLidas = useChat((state) => state.naoLidas);
-  const lado = useChat((state) => state.lado);
-  const posicao = useChat((state) => state.posicao);
-  const { alternar, posicionar, destacar } = useChat.getState();
-  const arraste = useButtonDrag((soltura) => {
-    if (!soltura.fora) return posicionar(soltura.lado, soltura.posicao);
-    openWindowAt({ x: soltura.telaX, y: soltura.telaY });
-    destacar();
+  const open = useChat((state) => state.open);
+  const unread = useChat((state) => state.unread);
+  const side = useChat((state) => state.lado);
+  const position = useChat((state) => state.posicao);
+  const { toggleChat: toggle, position: place, detach } = useChat.getState();
+  const drag = useButtonDrag((drop) => {
+    if (!drop.outside) return place(drop.side, drop.position);
+    openWindowAt({ x: drop.screenX, y: drop.screenY });
+    detach();
   });
 
-  // When stopped, the role is the proportion of the window: it survives resizing. THE
+  // When stopped, the role is the proportion of the window: it survives resizing. The
   // button never touches the corners (52 px of the button + 16 px of clearance on each side).
-  const nasLaterais = lado === "esquerda" || lado === "direita";
+  const onSides = side === "esquerda" || side === "direita";
   const style =
-    arraste.posicao ??
-    (nasLaterais
-      ? { top: `calc(${posicao} * (100dvh - 84px - var(--topo-da-janela)) + 16px + var(--topo-da-janela))` }
-      : { left: `calc(${posicao} * (100vw - 84px) + 16px)` });
+    drag.position ??
+    (onSides
+      ? { top: `calc(${position} * (100dvh - 84px - var(--topo-da-janela)) + 16px + var(--topo-da-janela))` }
+      : { left: `calc(${position} * (100vw - 84px) + 16px)` });
 
   return (
     <button
       type="button"
-      className={`chat-fab lado-${lado}${aberto ? " is-open" : ""}${arraste.arrastando ? " is-dragging" : ""}`}
+      className={`chat-fab side-${CHAT_SIDE_CLASS[side]}${open ? " is-open" : ""}${drag.dragging ? " is-dragging" : ""}`}
       style={style}
-      aria-label={aberto ? t("chat.fab.close") : t("chat.fab.open")}
-      aria-pressed={aberto}
+      aria-label={open ? t("chat.fab.close") : t("chat.fab.open")}
+      aria-pressed={open}
       title={t("chat.fab.hint")}
-      data-testid="botao-chat"
-      {...arraste.manipuladores}
+      data-testid="chat-button"
+      {...drag.handlers}
       onClick={() => {
-        if (arraste.foiArrasto()) return;
+        if (drag.wasDrag()) return;
         // Closing a reading drawer from outside returns the chat to the room itself.
-        if (aberto) closeChat();
-        else alternar();
+        if (open) closeChat();
+        else toggle();
       }}
     >
-      <Icone nome="chat" tamanho={22} />
-      {naoLidas > 0 && (
-        <span className="chat-badge" data-testid="nao-lidas">
-          {naoLidas > 99 ? "99+" : naoLidas}
+      <Icon name="chat" size={22} />
+      {unread > 0 && (
+        <span className="chat-badge" data-testid="unread">
+          {unread > 99 ? "99+" : unread}
         </span>
       )}
     </button>

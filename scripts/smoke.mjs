@@ -14,7 +14,7 @@ const child = spawn(
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
     // Own userData: without this, the test would inherit the server configured on the machine.
-    "--user-data-dir=/tmp/vertice-teste-smoke",
+    "--user-data-dir=/tmp/vertice-test-smoke",
   ],
   {
     cwd: projectRoot,

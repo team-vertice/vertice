@@ -8,43 +8,43 @@ import { useUpdateStatus } from "./useUpdateStatus";
  * Update section of the account settings. The actual download runs in the
  * background; this is where the person sees it and can restart to install.
  */
-export function ConfiguracaoDeAtualizacoes() {
+export function UpdateSettings() {
   const { t } = useTranslation();
   const api = getDesktopBridge()?.atualizacao;
   const status = useUpdateStatus();
-  const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!api) return null;
 
-  const versao = status?.versao ?? status?.versaoAtual ?? "";
-  const percentual = Math.max(0, Math.min(100, status?.percentual ?? 0));
+  const version = status?.versao ?? status?.versaoAtual ?? "";
+  const percent = Math.max(0, Math.min(100, status?.percentual ?? 0));
 
-  let texto: string;
+  let text: string;
   switch (status?.estado) {
     case "verificando":
-      texto = t("updates.checking");
+      text = t("updates.checking");
       break;
     case "disponivel":
-      texto = t("updates.available", { versao });
+      text = t("updates.available", { versao: version });
       break;
     case "baixando":
-      texto = t("updates.downloading", { versao, percentual });
+      text = t("updates.downloading", { versao: version, percentual: percent });
       break;
     case "pronta":
-      texto = t("updates.ready", { versao });
+      text = t("updates.ready", { versao: version });
       break;
     case "instalando":
-      texto = t("updates.installing");
+      text = t("updates.installing");
       break;
     case "atualizada":
-      texto = t("updates.upToDate", { versao: status.versaoAtual ?? versao });
+      text = t("updates.upToDate", { versao: status.versaoAtual ?? version });
       break;
     case "erro":
-      texto = t("updates.error");
+      text = t("updates.error");
       break;
     case "indisponivel":
-      texto =
+      text =
         status.motivo === "desenvolvimento"
           ? t("updates.development")
           : status.motivo === "sem-feed"
@@ -54,60 +54,60 @@ export function ConfiguracaoDeAtualizacoes() {
               : t("updates.unavailable");
       break;
     default:
-      texto = t("updates.checking");
+      text = t("updates.checking");
   }
 
-  const verificar = async () => {
-    setOcupado(true);
-    setErro(null);
+  const check = async () => {
+    setBusy(true);
+    setError(null);
     try {
-      const resposta = await api.verificar();
-      if (resposta.estado === "erro" && resposta.erro) setErro(resposta.erro);
+      const response = await api.verificar();
+      if (response.estado === "erro" && response.erro) setError(response.erro);
     } catch (failure) {
-      setErro(failure instanceof Error ? failure.message : String(failure));
+      setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
-      setOcupado(false);
+      setBusy(false);
     }
   };
 
-  const instalar = async () => {
-    setErro(null);
-    const resposta = await api.instalar();
-    if (resposta?.error) setErro(resposta.error);
+  const install = async () => {
+    setError(null);
+    const response = await api.instalar();
+    if (response?.error) setError(response.error);
   };
 
-  const semSuporte = status?.motivo === "desenvolvimento";
+  const unsupported = status?.motivo === "desenvolvimento";
 
   return (
     <div
       className="server-settings update-settings"
-      data-testid="config-atualizacoes"
+      data-testid="update-settings"
     >
       <h3>{t("updates.title")}</h3>
-      <p className="modal-hint" data-testid="estado-da-atualizacao">
-        {texto}
+      <p className="modal-hint" data-testid="update-status">
+        {text}
       </p>
       {status?.estado === "baixando" && (
         <progress
           className="update-progress"
           max={100}
-          value={percentual}
-          aria-label={t("updates.downloading", { versao, percentual })}
+          value={percent}
+          aria-label={t("updates.downloading", { versao: version, percentual: percent })}
         />
       )}
       <div className="auth-actions">
         <button
           type="button"
           className="secondary-button"
-          data-testid="verificar-atualizacao"
+          data-testid="check-update"
           disabled={
-            ocupado ||
-            semSuporte ||
+            busy ||
+            unsupported ||
             status?.estado === "verificando" ||
             status?.estado === "baixando" ||
             status?.estado === "instalando"
           }
-          onClick={() => void verificar()}
+          onClick={() => void check()}
         >
           {status?.estado === "verificando"
             ? t("updates.checkingShort")
@@ -117,8 +117,8 @@ export function ConfiguracaoDeAtualizacoes() {
           <button
             type="button"
             className="primary-button"
-            data-testid="instalar-atualizacao"
-            onClick={() => void instalar()}
+            data-testid="install-update"
+            onClick={() => void install()}
           >
             {status.motivo === "deb"
               ? t("updates.install")
@@ -126,9 +126,9 @@ export function ConfiguracaoDeAtualizacoes() {
           </button>
         )}
       </div>
-      {erro && (
+      {error && (
         <p className="modal-hint update-error" role="alert">
-          {erro}
+          {error}
         </p>
       )}
     </div>

@@ -15,142 +15,142 @@ import {
  * same rule on every route.
  */
 export function LocalAccountsModal({
-  aberto,
-  aoFechar,
+  open,
+  onClose,
 }: {
-  aberto: boolean;
-  aoFechar: () => void;
+  open: boolean;
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [contas, setContas] = useState<LocalAccountSummary[]>([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [senhaDe, setSenhaDe] = useState<string | null>(null);
-  const [senha, setSenha] = useState("");
-  const [salvando, setSalvando] = useState(false);
-  const [confirmando, setConfirmando] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<LocalAccountSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [passwordFor, setPasswordFor] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState<string | null>(null);
 
-  const carregar = async () => {
-    setCarregando(true);
-    setErro(null);
+  const load = async () => {
+    setLoading(true);
+    setError(null);
     try {
-      setContas(await listLocalAccounts());
+      setAccounts(await listLocalAccounts());
     } catch (error) {
-      setErro(error instanceof Error ? error.message : t("auth.account.localError"));
+      setError(error instanceof Error ? error.message : t("auth.account.localError"));
     } finally {
-      setCarregando(false);
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (!aberto) return;
-    void carregar();
+    if (!open) return;
+    void load();
     // The list is requested each time the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aberto]);
+  }, [open]);
 
-  const salvarSenha = async (accountId: string) => {
-    setSalvando(true);
-    setErro(null);
-    setAviso(null);
+  const savePassword = async (accountId: string) => {
+    setSaving(true);
+    setError(null);
+    setNotice(null);
     try {
-      await changeLocalPassword(accountId, senha);
-      setSenha("");
-      setSenhaDe(null);
-      setAviso(t("auth.account.localPasswordChanged"));
+      await changeLocalPassword(accountId, password);
+      setPassword("");
+      setPasswordFor(null);
+      setNotice(t("auth.account.localPasswordChanged"));
     } catch (error) {
-      setErro(error instanceof Error ? error.message : t("auth.account.localError"));
+      setError(error instanceof Error ? error.message : t("auth.account.localError"));
     } finally {
-      setSalvando(false);
+      setSaving(false);
     }
   };
 
-  const excluir = async (accountId: string) => {
-    setSalvando(true);
-    setErro(null);
-    setAviso(null);
+  const deleteAccount = async (accountId: string) => {
+    setSaving(true);
+    setError(null);
+    setNotice(null);
     try {
       await deleteLocalAccount(accountId);
-      setConfirmando(null);
-      setAviso(t("auth.account.localAccountDeleted"));
-      await carregar();
+      setConfirming(null);
+      setNotice(t("auth.account.localAccountDeleted"));
+      await load();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : t("auth.account.localError"));
+      setError(error instanceof Error ? error.message : t("auth.account.localError"));
     } finally {
-      setSalvando(false);
+      setSaving(false);
     }
   };
 
   return (
     <Modal
-      titulo={t("auth.account.localAccounts")}
-      descricao={t("auth.account.localAccountsHint")}
-      aberto={aberto}
-      aoFechar={aoFechar}
-      testId="modal-contas-locais"
-      className="contas-locais-modal"
+      title={t("auth.account.localAccounts")}
+      description={t("auth.account.localAccountsHint")}
+      open={open}
+      onClose={onClose}
+      testId="local-accounts-modal"
+      className="local-accounts-modal"
     >
-      <div className="contas-locais" data-testid="contas-locais">
-      {carregando && (
+      <div className="local-accounts" data-testid="local-accounts">
+      {loading && (
         <p className="modal-hint" role="status">
           {t("auth.account.localLoading")}
         </p>
       )}
-      {erro && (
-        <p className="modal-hint conta-identidade__erro" role="alert">
-          {erro}
+      {error && (
+        <p className="modal-hint account-identity__error" role="alert">
+          {error}
         </p>
       )}
-      {aviso && (
-        <p className="modal-hint conta-identidade__aviso" role="status">
-          {aviso}
+      {notice && (
+        <p className="modal-hint account-identity__notice" role="status">
+          {notice}
         </p>
       )}
-      <ul className="contas-locais__lista">
-        {contas.map((conta, indice) => (
+      <ul className="local-accounts__list">
+        {accounts.map((account, index) => (
           <li
-            className="conta-local"
-            key={conta.id}
-            data-testid={`conta-local-${conta.id}`}
+            className="local-account"
+            key={account.id}
+            data-testid={`local-account-${account.id}`}
           >
-            <div className="conta-local__pessoa">
+            <div className="local-account__person">
               <UserAvatar
-                name={conta.exibicao ?? conta.username}
-                avatar={conta.avatar}
-                avatarMime={conta.avatarMime}
-                colorIndex={indice}
+                name={account.exibicao ?? account.username}
+                avatar={account.avatar}
+                avatarMime={account.avatarMime}
+                colorIndex={index}
               />
-              <div className="conta-local__identidade">
-                <strong>{conta.exibicao ?? conta.username}</strong>
+              <div className="local-account__identity">
+                <strong>{account.exibicao ?? account.username}</strong>
                 <small>
-                  @{conta.username}
-                  {conta.current ? ` · ${t("auth.account.localHost")}` : ""}
-                  {conta.online ? ` · ${t("auth.account.localOnline")}` : ""}
+                  @{account.username}
+                  {account.current ? ` · ${t("auth.account.localHost")}` : ""}
+                  {account.online ? ` · ${t("auth.account.localOnline")}` : ""}
                 </small>
               </div>
             </div>
-            <div className="conta-local__acoes">
+            <div className="local-account__actions">
               <button
                 type="button"
                 className="link-button"
-                data-testid={`alterar-senha-local-${conta.id}`}
+                data-testid={`change-local-password-${account.id}`}
                 onClick={() => {
-                  setConfirmando(null);
-                  setSenhaDe(senhaDe === conta.id ? null : conta.id);
-                  setSenha("");
+                  setConfirming(null);
+                  setPasswordFor(passwordFor === account.id ? null : account.id);
+                  setPassword("");
                 }}
               >
                 {t("auth.account.localChangePassword")}
               </button>
-              {!conta.current && (
+              {!account.current && (
                 <button
                   type="button"
-                  className="link-button perigo"
-                  data-testid={`excluir-local-${conta.id}`}
+                  className="link-button danger"
+                  data-testid={`delete-local-account-${account.id}`}
                   onClick={() => {
-                    setSenhaDe(null);
-                    setConfirmando(conta.id);
+                    setPasswordFor(null);
+                    setConfirming(account.id);
                   }}
                 >
                   {t("auth.account.localDelete")}
@@ -158,12 +158,12 @@ export function LocalAccountsModal({
               )}
             </div>
 
-            {senhaDe === conta.id && (
+            {passwordFor === account.id && (
               <form
-                className="conta-local__senha"
+                className="local-account__password"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (senha.length >= 4) void salvarSenha(conta.id);
+                  if (password.length >= 4) void savePassword(account.id);
                 }}
               >
                 <input
@@ -171,15 +171,15 @@ export function LocalAccountsModal({
                   minLength={4}
                   autoComplete="new-password"
                   placeholder={t("auth.account.localNewPassword")}
-                  value={senha}
-                  data-testid={`senha-local-${conta.id}`}
-                  onChange={(event) => setSenha(event.target.value)}
+                  value={password}
+                  data-testid={`local-password-${account.id}`}
+                  onChange={(event) => setPassword(event.target.value)}
                 />
                 <button
                   type="submit"
                   className="secondary-button"
-                  data-testid={`salvar-senha-local-${conta.id}`}
-                  disabled={salvando || senha.length < 4}
+                  data-testid={`save-local-password-${account.id}`}
+                  disabled={saving || password.length < 4}
                 >
                   {t("common.save")}
                 </button>
@@ -187,8 +187,8 @@ export function LocalAccountsModal({
                   type="button"
                   className="link-button"
                   onClick={() => {
-                    setSenhaDe(null);
-                    setSenha("");
+                    setPasswordFor(null);
+                    setPassword("");
                   }}
                 >
                   {t("common.cancel")}
@@ -196,22 +196,22 @@ export function LocalAccountsModal({
               </form>
             )}
 
-            {confirmando === conta.id && (
-              <div className="conta-local__confirmar">
+            {confirming === account.id && (
+              <div className="local-account__confirm">
                 <span>{t("auth.account.localDeleteConfirm")}</span>
                 <button
                   type="button"
-                  className="secondary-button perigo"
-                  data-testid={`confirmar-excluir-local-${conta.id}`}
-                  disabled={salvando}
-                  onClick={() => void excluir(conta.id)}
+                  className="secondary-button danger"
+                  data-testid={`confirm-delete-local-account-${account.id}`}
+                  disabled={saving}
+                  onClick={() => void deleteAccount(account.id)}
                 >
                   {t("auth.account.localDelete")}
                 </button>
                 <button
                   type="button"
                   className="link-button"
-                  onClick={() => setConfirmando(null)}
+                  onClick={() => setConfirming(null)}
                 >
                   {t("common.cancel")}
                 </button>

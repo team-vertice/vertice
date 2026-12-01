@@ -5,13 +5,16 @@ import { resolve } from "node:path";
 
 // The client is served by the Vértice server itself, so the build goes to
 // client/dist with relative paths.
-const { version } = JSON.parse(
+const { version, minimumVersion } = JSON.parse(
   readFileSync(resolve(__dirname, "..", "package.json"), "utf8"),
 );
 
 export default defineConfig({
   // The version comes from package.json: the handshake must say which client this is.
-  define: { __VERSAO__: JSON.stringify(version) },
+  define: {
+    __VERSAO__: JSON.stringify(version),
+    __MIN_VERSION__: JSON.stringify(minimumVersion ?? version),
+  },
   root: __dirname,
   base: "./",
   plugins: [react()],

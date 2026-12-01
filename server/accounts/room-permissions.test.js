@@ -127,7 +127,7 @@ describe("permissions per room", () => {
     assert.equal(canInRoom(account({ id: "bot-1" }), permissions, "acessar"), false);
   });
 
-  it("resolvedPermissions entrega todas as chaves do catálogo resolvidas", () => {
+  it("resolvedPermissions returns every catalog key resolved", () => {
     const permissions = { [TARGET_ALL]: { conversar: "negar" } };
     const resolved = resolvedPermissions(account(), permissions);
     assert.equal(Object.keys(resolved).length, ROOM_PERMISSIONS.length);

@@ -9,130 +9,130 @@ import { useCall } from "@/stores/call";
 import { useEffects } from "@/stores/effects";
 import type { ChatChannel } from "@/lib/chat/client";
 
-interface Ligacao {
-  canal: ChatChannel;
-  servidor: () => string;
+interface Connection {
+  channel: ChatChannel;
+  server: () => string;
 }
 
 /**
  * How long the icon stays on the card of the person who touched it.
  */
-const TEMPO_DO_ICONE_MS = 3500;
+const ICON_DURATION_MS = 3500;
 
-let ligacao: Ligacao | null = null;
+let connection: Connection | null = null;
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
-function carregar(id: string): Promise<AudioBuffer | null> {
-  let pronto = buffers.get(id);
-  if (!pronto) {
-    pronto = (async () => {
-      const contexto = getContext();
-      if (!contexto || !ligacao) return null;
+function load(id: string): Promise<AudioBuffer | null> {
+  let ready = buffers.get(id);
+  if (!ready) {
+    ready = (async () => {
+      const context = getContext();
+      if (!context || !connection) return null;
       try {
-        const resposta = await fetch(`${ligacao.servidor()}/efeitos/${id}`);
-        if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-        return await contexto.decodeAudioData(await resposta.arrayBuffer());
+        const response = await fetch(`${connection.server()}/efeitos/${id}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return await context.decodeAudioData(await response.arrayBuffer());
       } catch (failure) {
         console.warn(`Effect ${id} unavailable:`, (failure as Error).message);
         buffers.delete(id); // try again on the next touch
         return null;
       }
     })();
-    buffers.set(id, pronto);
+    buffers.set(id, ready);
   }
-  return pronto;
+  return ready;
 }
 
-async function tocarSom(id: string): Promise<void> {
+async function playSound(id: string): Promise<void> {
   // The deafened person does not hear anything about the call, nor does the panel; the icon appears the same way.
-  if (useAudio.getState().surdo) return;
-  const buffer = await carregar(id);
-  const contexto = getContext();
+  if (useAudio.getState().deafened) return;
+  const buffer = await load(id);
+  const context = getContext();
   const master = getMaster();
-  if (!buffer || !contexto || !master) return;
-  const fonte = contexto.createBufferSource();
-  fonte.buffer = buffer;
+  if (!buffer || !context || !master) return;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
   // Volume only of effects, local: applies to mine and others.
-  const ganho = contexto.createGain();
-  ganho.gain.value = useAudio.getState().volumeDosEfeitos;
-  fonte.connect(ganho);
-  ganho.connect(master);
-  fonte.start();
+  const gain = context.createGain();
+  gain.gain.value = useAudio.getState().effectsVolume;
+  source.connect(gain);
+  gain.connect(master);
+  source.start();
 }
 
-export function ligarEfeitos(newItem: Ligacao): () => void {
-  ligacao = newItem;
-  const pedirLista = () => newItem.canal.enviar({ type: "efeito:listar" });
-  const desligar = newItem.canal.aoReceber((message) => {
+export function connectEffects(newConnection: Connection): () => void {
+  connection = newConnection;
+  const requestList = () => newConnection.channel.send({ type: "effect:list" });
+  const disconnect = newConnection.channel.onMessage((message) => {
     switch (message.type) {
       // Once identified (or after returning from a fall), ask for the list.
       case "authenticated":
-      case "retomado":
-        pedirLista();
+      case "resumed":
+        requestList();
         return;
-      case "efeito:lista":
-        useEffects.getState().definirLista(message.efeitos);
+      case "effect:listed":
+        useEffects.getState().setList(message.effects);
         return;
-      case "efeito:novo":
-        useEffects.getState().adicionar(message.efeito);
-        void carregar(message.efeito.id); // already leaves it decoded for the first ring
+      case "effect:new":
+        useEffects.getState().add(message.effect);
+        void load(message.effect.id); // already leaves it decoded for the first ring
         return;
-      case "efeito:removido":
-        useEffects.getState().remover(message.id);
+      case "effect:removed":
+        useEffects.getState().remove(message.id);
         buffers.delete(message.id);
         return;
-      case "efeito:tocou": {
-        const { mostrar: show, esconder: hide } = useEffects.getState();
-        show(message.from, { icone: message.icone, texto: message.texto });
-        const toque = useEffects.getState().tocando[message.from]?.toque;
-        if (toque !== undefined)
-          window.setTimeout(() => hide(message.from, toque), TEMPO_DO_ICONE_MS);
-        void tocarSom(message.id);
+      case "effect:played": {
+        const { show, hide } = useEffects.getState();
+        show(message.from, { icon: message.icon, text: message.text });
+        const tap = useEffects.getState().playing[message.from]?.tap;
+        if (tap !== undefined)
+          window.setTimeout(() => hide(message.from, tap), ICON_DURATION_MS);
+        void playSound(message.id);
         return;
       }
     }
   });
   // Already authenticated when the connection is created (e.g. recharging the module): order now.
-  if (useCall.getState().autenticado) pedirLista();
+  if (useCall.getState().authenticated) requestList();
   return () => {
-    desligar();
-    if (ligacao === newItem) ligacao = null;
+    disconnect();
+    if (connection === newConnection) connection = null;
   };
 }
 
 export const playEffect = (id: string): void => {
   // Surdo does not use the effects (the server also refuses).
-  if (useAudio.getState().surdo) return;
-  ligacao?.canal.enviar({ type: "efeito:tocar", id });
+  if (useAudio.getState().deafened) return;
+  connection?.channel.send({ type: "effect:play", id });
 };
 
 export const removeEffect = (id: string): void =>
-  ligacao?.canal.enviar({ type: "efeito:remover", id });
+  connection?.channel.send({ type: "effect:remove", id });
 
-function paraBase64(blob: Blob): Promise<string> {
-  return new Promise((ok, failure) => {
-    const leitor = new FileReader();
-    leitor.onload = () => ok(String(leitor.result).split(",")[1] ?? "");
-    leitor.onerror = () => failure(leitor.error);
-    leitor.readAsDataURL(blob);
+function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
   });
 }
 
 /**
  * A new effect appears. Returns the reason when it fails, or null if it succeeds.
  */
-export async function criarEfeito(
+export async function createEffect(
   audio: Blob,
   text: string,
   icon: string,
 ): Promise<string | null> {
-  const atual = ligacao;
-  if (!atual?.canal.token) return i18n.t("effects.errors.offline");
+  const current = connection;
+  if (!current?.channel.token) return i18n.t("effects.errors.offline");
   try {
-    const resposta = await fetch(`${atual.servidor()}/efeitos`, {
+    const response = await fetch(`${current.server()}/efeitos`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${atual.canal.token}`,
+        Authorization: `Bearer ${current.channel.token}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -140,19 +140,19 @@ export async function criarEfeito(
         icone: icon,
         // File without declared type: the decoder recognizes it by content.
         mime: audio.type.startsWith("audio/") ? audio.type : "audio/mpeg",
-        audio: await paraBase64(audio),
+        audio: await toBase64(audio),
       }),
     });
-    if (resposta.ok) return null;
-    const error = (await resposta.json().catch(() => ({}))).erro as
+    if (response.ok) return null;
+    const serverError = (await response.json().catch(() => ({}))).erro as
       | string
       | undefined;
-    if (error) return translateServerMessage(error);
+    if (serverError) return translateServerMessage(serverError);
     // No body: The responder is not a server with the effects panel.
-    if (resposta.status === 404 || resposta.status === 503)
+    if (response.status === 404 || response.status === 503)
       return i18n.t("effects.errors.unsupported");
     return i18n.t("effects.errors.createFailed", {
-      status: resposta.status,
+      status: response.status,
     });
   } catch {
     return i18n.t("effects.errors.server");

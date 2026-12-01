@@ -1,7 +1,7 @@
 // Links within chat messages: which excerpts are links and which are links
 // are from YouTube. Pure: the component is the one who designs it.
 
-export type TextPart = { tipo: "texto"; valor: string } | { tipo: "link"; url: string };
+export type TextPart = { type: "text"; value: string } | { type: "link"; url: string };
 
 // Only http and https — `javascript:` and the like never saw a link.
 const LINK = /\bhttps?:\/\/[^\s<>"']+/gi;
@@ -18,16 +18,16 @@ export function textParts(text: string): TextPart[] {
     const closesInside = remainder.startsWith(")") && url.slice(0, -remainder.length).includes("(");
     if (remainder && !closesInside) url = url.slice(0, -remainder.length);
     const start = found.index ?? 0;
-    if (start > last) parts.push({ tipo: "texto", valor: text.slice(last, start) });
-    parts.push({ tipo: "link", url });
+    if (start > last) parts.push({ type: "text", value: text.slice(last, start) });
+    parts.push({ type: "link", url });
     last = start + url.length;
   }
-  if (last < text.length) parts.push({ tipo: "texto", valor: text.slice(last) });
+  if (last < text.length) parts.push({ type: "text", value: text.slice(last) });
   return parts;
 }
 
 export const textLinks = (text: string): string[] =>
-  textParts(text).flatMap((part) => (part.tipo === "link" ? [part.url] : []));
+  textParts(text).flatMap((part) => (part.type === "link" ? [part.url] : []));
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"]);

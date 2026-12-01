@@ -2,7 +2,7 @@
 // return JSON; nothing here knows WebSocket.
 import { LIMITS, publicBot, channelToSpeak, channelToListen, cleanCode, botProfile } from "./contract.js";
 import { BotError } from "./service.js";
-import { withEnglishAliases } from "./contract-english.js";
+import { toEnglish } from "./contract-english.js";
 
 const STATUS = {
   validacao: 400,
@@ -19,7 +19,7 @@ const json = (response, status, body) => {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   });
-  response.end(JSON.stringify(withEnglishAliases(body)));
+  response.end(JSON.stringify(toEnglish(body)));
   // The caller returns true: this is how the server knows that the route responded
   // (and does not try to serve the index of SPA above).
   return true;
@@ -45,13 +45,13 @@ async function readJson(request, limit = 64 * 1024) {
 }
 
 /**
- * `Authorization: Bot <token>` or `Bearer <sessão>`.
+ * `Authorization: Bot <token>` or `Bearer <session>`.
  */
 function requestCredential(request) {
   const [kind, value] = String(request.headers.authorization ?? "").split(" ");
   if (!value) return null;
-  if (kind === "Bot") return { tipo: "token", valor: value.trim() };
-  if (kind === "Bearer") return { tipo: "sessao", valor: value.trim() };
+  if (kind === "Bot") return { type: "token", value: value.trim() };
+  if (kind === "Bearer") return { type: "session", value: value.trim() };
   return null;
 }
 
@@ -131,9 +131,9 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
         "Mande `Authorization: Bot <token>` (ou Bearer <sessão>).",
         "credencial",
       );
-    return credential.tipo === "token"
-      ? service.botByToken(credential.valor)
-      : service.authenticate(credential.valor);
+    return credential.type === "token"
+      ? service.botByToken(credential.value)
+      : service.authenticate(credential.value);
   }
 
   return async function onHttp(request, response) {
@@ -158,13 +158,13 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
       // a session, or it would renew itself forever).
       if (request.method === "POST" && url.pathname === "/api/bots/session") {
         const credential = requestCredential(request);
-        if (credential?.tipo !== "token")
+        if (credential?.type !== "token")
           throw new BotError(
             "Mande o token do bot para abrir uma sessão.",
             "credencial",
           );
         const { sessao: session, expiraEm: expiresAt, bot } = await service.changeToken(
-          credential.valor,
+          credential.value,
           { ip: request.socket?.remoteAddress },
         );
         return json(response, 200, {
@@ -212,8 +212,8 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
               "permissao",
             );
           const before =
-            Number(url.searchParams.get("antesDe")) || null;
-          const history = await chat.historyOf(socket, code, { antesDe: before });
+            Number(url.searchParams.get("before")) || null;
+          const history = await chat.historyOf(socket, code, { before });
           if (history.erro)
             throw new BotError(history.erro, "permissao");
           return json(response, 200, history);
@@ -232,11 +232,11 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
           .toLowerCase();
         if (contentType && contentType !== "application/json") {
           const result = await chat.uploadFileTo(socket, code, {
-            fluxo: request,
-            nome: String(request.headers["x-vertice-nome"] ?? "arquivo"),
+            stream: request,
+            name: String(request.headers["x-vertice-name"] ?? "file"),
             mime: contentType,
-            tipo:
-              String(request.headers["x-vertice-tipo"] ?? "").toLowerCase() === "voz"
+            kind:
+              String(request.headers["x-vertice-kind"] ?? "").toLowerCase() === "voice"
                 ? "voz"
                 : "arquivo",
           });

@@ -55,12 +55,12 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  send({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocol: 2, version: "2.10.1" });
   await esperar(doHumano, (m) => m.type === "session");
   send({ type: "register", username: "maicon", password: "senha-boa-123" });
   const auth = await esperar(doHumano, (m) => m.type === "auth");
   await esperar(doHumano, (m) => m.type === "authenticated");
-  assert.equal(auth.perfil.dono, true, "the owner is the one who changes the group");
+  assert.equal(auth.profile.owner, true, "the owner is the one who changes the group");
 
   // Customized rooms, without your own permission: the group is in charge.
   send({ type: "create-room", code: "RADIO", name: "Radio", kind: "texto" });
@@ -82,26 +82,26 @@ before(async () => {
   ).json();
   idDoBot = criado.bot.id;
 
-  // As duas salas dentro de um grupo.
+  // Both rooms inside one group.
   send({
-    type: "sala:grupos:salvar",
+    type: "room:groups:save",
     layout: {
       grupos: [{ id: GRUPO, nome: "Privadas", salas: ["RADIO", "EQUIPE"] }],
       soltas: [],
     },
   });
-  await esperar(doHumano, (m) => m.type === "sala:grupos");
+  await esperar(doHumano, (m) => m.type === "room:groups");
 
   const grupoPerm = (alvo, key, value) =>
-    send({ type: "sala:grupo:permissao", grupoId: GRUPO, alvo, chave: key, valor: value });
+    send({ type: "room:group:permission", grupoId: GRUPO, alvo, chave: key, valor: value });
   grupoPerm("@all", "acessar", "negar");
   grupoPerm("@all", "conversar", "negar");
-  grupoPerm(`conta:${auth.perfil.id}`, "acessar", "permitir");
-  grupoPerm(`conta:${auth.perfil.id}`, "conversar", "permitir");
+  grupoPerm(`conta:${auth.profile.id}`, "acessar", "permitir");
+  grupoPerm(`conta:${auth.profile.id}`, "conversar", "permitir");
   // No exception for the bot on purpose: it doesn't need any. The room inherits (without this,
   // the group's permissions do not apply to it).
   for (const code of ["RADIO", "EQUIPE"])
-    send({ type: "sala:herdar", code, herdar: true });
+    send({ type: "room:inherit", code, herdar: true });
   await new Promise((r) => setTimeout(r, 500));
 
   const session = (
@@ -111,17 +111,17 @@ before(async () => {
         headers: { Authorization: `Bot ${criado.token}` },
       })
     ).json()
-  ).sessao;
+  ).session;
   gateway = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
-  gateway.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
+  gateway.send(JSON.stringify({ op: 2, d: { session: session, intents: ["MESSAGES"] } }));
 
   // The owner enters the voice of the room he inherits and begins to read the text.
   send({ type: "join-room", code: "EQUIPE" });
   await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "EQUIPE");
-  send({ type: "chat:espiar", sala: "RADIO" });
-  await esperar(doHumano, (m) => m.type === "chat:historico" && m.sala === "RADIO");
+  send({ type: "chat:peek", room: "RADIO" });
+  await esperar(doHumano, (m) => m.type === "chat:history" && m.room === "RADIO");
 });
 
 after(async () => {
@@ -135,21 +135,21 @@ after(async () => {
 describe("room that inherits group permissions", () => {
   it("the bot joins text and voice without any exception", async () => {
     const pronto = await esperar(doBot, (m) => m.t === "ready");
-    assert.deepEqual(pronto.d.ouvindo, ["RADIO"]);
+    assert.deepEqual(pronto.d.listening, ["RADIO"]);
 
-    send({ type: "chat:enviar", texto: "!ping", idLocal: "g1" });
+    send({ type: "chat:send", messageText: "!ping", idLocal: "g1" });
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!ping",
+      (m) => m.t === "message.created" && m.d.text === "!ping",
     );
-    assert.equal(event.d.sala, "RADIO");
+    assert.equal(event.d.room, "RADIO");
 
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
     const joined = await esperar(doBot, (m) => m.t === "voice.joined");
     assert.equal(joined.d.code, "EQUIPE");
     await esperar(
       doHumano,
-      (m) => m.type === "peer-joined" && /grupo/i.test(m.peer?.name ?? ""),
+      (m) => m.type === "peer-joined" && /grupo/i.test(m.peer?.displayName ?? ""),
       5000,
       "o dono ver o bot entrar",
     );
@@ -157,8 +157,8 @@ describe("room that inherits group permissions", () => {
 
   it("with the group closed (@all deny), the bot keeps playing", async () => {
     // The room inherits: closing @all in the group closes the text and voice for people.
-    send({ type: "sala:grupo:permissao", grupoId: "privadas", alvo: "@all", chave: "acessar", valor: "negar" });
-    send({ type: "sala:grupo:permissao", grupoId: "privadas", alvo: "@all", chave: "conversar", valor: "negar" });
+    send({ type: "room:group:permission", grupoId: "privadas", alvo: "@all", chave: "acessar", valor: "negar" });
+    send({ type: "room:group:permission", grupoId: "privadas", alvo: "@all", chave: "conversar", valor: "negar" });
     await new Promise((r) => setTimeout(r, 500));
 
     assert.equal(
@@ -169,18 +169,18 @@ describe("room that inherits group permissions", () => {
 
     // And the text continues to arrive (the owner continues to be able to speak for the
     // exception).
-    send({ type: "chat:enviar", texto: "!ping2", idLocal: "g2" });
+    send({ type: "chat:send", messageText: "!ping2", idLocal: "g2" });
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!ping2",
+      (m) => m.t === "message.created" && m.d.text === "!ping2",
       5000,
       "o texto com o grupo fechado",
     );
-    assert.equal(event.d.sala, "RADIO");
+    assert.equal(event.d.room, "RADIO");
   });
 
   it("disabling inheritance also changes nothing for the bot", async () => {
-    for (const code of ["RADIO", "EQUIPE"]) send({ type: "sala:herdar", code, herdar: false });
+    for (const code of ["RADIO", "EQUIPE"]) send({ type: "room:inherit", code, herdar: false });
     await new Promise((r) => setTimeout(r, 400));
 
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));

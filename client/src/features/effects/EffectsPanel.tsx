@@ -3,34 +3,34 @@ import "@/components/Panel.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
-import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
+import { openMicrophone } from "@/lib/audio/microphoneRecording";
 import { startRecording, type Recording } from "@/lib/chat/recorder";
 import {
-  ajustarImagem,
-  decodificar,
-  DURACAO_MAXIMA_S,
-  recortar,
-  TAMANHO_MAXIMO,
-  playSnippet,
-  trechoInicial,
+  resizeImage,
+  decodeAudio,
+  MAX_DURATION_S,
+  trimAudio,
+  MAX_SIZE,
+  playClip,
+  initialClip,
   type Snippet,
 } from "@/lib/effects/audio";
-import { criarEfeito, removeEffect, playEffect } from "@/lib/effects/client";
+import { createEffect, removeEffect, playEffect } from "@/lib/effects/client";
 import { useCall } from "@/stores/call";
 import { useAudio } from "@/stores/audio";
 import { useEffects } from "@/stores/effects";
-import { EditorDeTrecho } from "./ClipEditor";
-import { IconeDoEfeito } from "./EffectIcon";
+import { ClipEditor } from "./ClipEditor";
+import { EffectIcon } from "./EffectIcon";
 
 interface Props {
   /**
  * Rectangle of the button that opened the panel; null when it is closed.
  */
-  ancora: DOMRect | null;
-  aoFechar: () => void;
+  anchor: DOMRect | null;
+  onClose: () => void;
 }
 
-const SUGESTOES = [
+const SUGGESTIONS = [
   "🔊",
   "👏",
   "😂",
@@ -45,182 +45,182 @@ const SUGESTOES = [
   "❤️",
 ];
 
-function New({ aoVoltar }: { aoVoltar: () => void }) {
+function NewEffect({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
-  const [icone, setIcone] = useState<string>("🔊");
-  const [text, setTexto] = useState("");
+  const [icon, setIcon] = useState<string>("🔊");
+  const [text, setText] = useState("");
   // The entire chosen audio; what goes to the server is just the excerpt.
   const [original, setOriginal] = useState<Blob | null>(null);
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
-  const [trecho, setTrecho] = useState<Snippet | null>(null);
-  const [ouvindo, setOuvindo] = useState(false);
+  const [clip, setClip] = useState<Snippet | null>(null);
+  const [listening, setListening] = useState(false);
   const stop = useRef<(() => void) | null>(null);
-  const [gravando, setGravando] = useState<Recording | null>(null);
-  const [restante, setRestante] = useState(DURACAO_MAXIMA_S);
-  const [ocupado, setOcupado] = useState(false);
-  const [failure, setErro] = useState<string | null>(null);
-  const emCurso = useRef<Recording | null>(null);
+  const [recording, setRecording] = useState<Recording | null>(null);
+  const [remaining, setRemaining] = useState(MAX_DURATION_S);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inProgress = useRef<Recording | null>(null);
 
   // Closing the panel in the middle of a recording cannot leave the microphone on.
   useEffect(
     () => () => {
-      emCurso.current?.cancel();
+      inProgress.current?.cancel();
       stop.current?.();
     },
     [],
   );
 
-  function esquecerAudio() {
+  function forgetAudio() {
     stop.current?.();
     setOriginal(null);
     setBuffer(null);
-    setTrecho(null);
+    setClip(null);
   }
 
-  async function usarAudio(blob: Blob) {
-    esquecerAudio();
+  async function loadAudio(blob: Blob) {
+    forgetAudio();
     try {
-      const decodificado = await decodificar(blob);
+      const decoded = await decodeAudio(blob);
       setOriginal(blob);
-      setBuffer(decodificado);
-      setTrecho(trechoInicial(decodificado.duration));
+      setBuffer(decoded);
+      setClip(initialClip(decoded.duration));
     } catch {
-      setErro(t("effects.newEffect.errors.readAudio"));
+      setError(t("effects.newEffect.errors.readAudio"));
     }
   }
 
-  function ouvir() {
-    if (ouvindo) return stop.current?.();
-    if (!buffer || !trecho) return;
-    setOuvindo(true);
-    stop.current = playSnippet(buffer, trecho, () => setOuvindo(false));
+  function listen() {
+    if (listening) return stop.current?.();
+    if (!buffer || !clip) return;
+    setListening(true);
+    stop.current = playClip(buffer, clip, () => setListening(false));
   }
 
-  async function terminar(gravacao: Recording) {
-    if (emCurso.current !== gravacao) return;
-    emCurso.current = null;
-    setGravando(null);
-    await usarAudio(await gravacao.stop());
+  async function finish(capture: Recording) {
+    if (inProgress.current !== capture) return;
+    inProgress.current = null;
+    setRecording(null);
+    await loadAudio(await capture.stop());
   }
 
-  async function gravar() {
-    setErro(null);
+  async function record() {
+    setError(null);
     try {
-      const gravacao = await startRecording(abrirMicrofone);
-      emCurso.current = gravacao;
-      setGravando(gravacao);
-      esquecerAudio();
-      setRestante(DURACAO_MAXIMA_S);
+      const capture = await startRecording(openMicrophone);
+      inProgress.current = capture;
+      setRecording(capture);
+      forgetAudio();
+      setRemaining(MAX_DURATION_S);
       const start = Date.now();
-      const relogio = window.setInterval(() => {
-        const falta =
-          DURACAO_MAXIMA_S - Math.floor((Date.now() - start) / 1000);
-        setRestante(Math.max(0, falta));
+      const timer = window.setInterval(() => {
+        const left =
+          MAX_DURATION_S - Math.floor((Date.now() - start) / 1000);
+        setRemaining(Math.max(0, left));
         // It went beyond 10 seconds or was stopped in another way: it closes by itself.
-        if (falta <= 0 || emCurso.current !== gravacao) {
-          clearInterval(relogio);
-          void terminar(gravacao);
+        if (left <= 0 || inProgress.current !== capture) {
+          clearInterval(timer);
+          void finish(capture);
         }
       }, 200);
     } catch {
-      setErro(t("effects.newEffect.errors.openMic"));
+      setError(t("effects.newEffect.errors.openMic"));
     }
   }
 
-  async function escolherImagem(file: File | undefined) {
+  async function chooseImage(file: File | undefined) {
     if (!file) return;
-    setErro(null);
+    setError(null);
     try {
-      setIcone(await ajustarImagem(file));
+      setIcon(await resizeImage(file));
     } catch {
-      setErro(t("effects.newEffect.errors.readImage"));
+      setError(t("effects.newEffect.errors.readImage"));
     }
   }
 
-  async function escolherArquivo(file: File | undefined) {
+  async function chooseFile(file: File | undefined) {
     if (!file) return;
-    setErro(null);
-    await usarAudio(file);
+    setError(null);
+    await loadAudio(file);
   }
 
-  async function salvar() {
-    if (!original || !buffer || !trecho || !text.trim() || !icone.trim())
+  async function save() {
+    if (!original || !buffer || !clip || !text.trim() || !icon.trim())
       return;
-    setOcupado(true);
+    setBusy(true);
     // Entire audio that already fits remains as it is; otherwise, just the section, at WAV.
-    const inteiro = trecho.inicio < 0.01 && trecho.fim > buffer.duration - 0.01;
+    const whole = clip.start < 0.01 && clip.end > buffer.duration - 0.01;
     const audio =
-      inteiro &&
+      whole &&
       original.type.startsWith("audio/") &&
-      original.size <= TAMANHO_MAXIMO
+      original.size <= MAX_SIZE
         ? original
-        : await recortar(buffer, trecho);
-    const motivo = await criarEfeito(audio, text.trim(), icone.trim());
-    setOcupado(false);
-    if (motivo) setErro(motivo);
-    else aoVoltar();
+        : await trimAudio(buffer, clip);
+    const reason = await createEffect(audio, text.trim(), icon.trim());
+    setBusy(false);
+    if (reason) setError(reason);
+    else onBack();
   }
 
-  const pronto =
-    Boolean(trecho) && text.trim() !== "" && icone.trim() !== "" && !ocupado;
-  const comImagem = icone.startsWith("data:image/");
+  const ready =
+    Boolean(clip) && text.trim() !== "" && icon.trim() !== "" && !busy;
+  const hasImage = icon.startsWith("data:image/");
 
   return (
-    <div className="efeitos-novo" data-testid="efeitos-novo">
-      <div className="efeitos-campo">
-        <span className="efeitos-rotulo">{t("effects.newEffect.icon")}</span>
-        <div className="efeitos-linha">
-          <div className="efeitos-grande" aria-hidden="true">
-            <IconeDoEfeito icone={icone} />
+    <div className="effects-new" data-testid="new-effects">
+      <div className="effects-field">
+        <span className="effects-label">{t("effects.newEffect.icon")}</span>
+        <div className="effects-row">
+          <div className="effects-large" aria-hidden="true">
+            <EffectIcon icon={icon} />
           </div>
           <div
-            className="efeitos-icones"
+            className="effects-icons"
             role="group"
             aria-label={t("effects.newEffect.suggestedIcons")}
           >
-            {SUGESTOES.map((s) => (
+            {SUGGESTIONS.map((s) => (
               <button
                 key={s}
                 type="button"
-                className={s === icone ? "ativo" : ""}
-                aria-pressed={s === icone}
-                onClick={() => setIcone(s)}
+                className={s === icon ? "is-active" : ""}
+                aria-pressed={s === icon}
+                onClick={() => setIcon(s)}
               >
                 {s}
               </button>
             ))}
           </div>
         </div>
-        <div className="efeitos-linha">
-          {comImagem ? (
+        <div className="effects-row">
+          {hasImage ? (
             <button
               type="button"
-              className="efeitos-botao"
-              data-testid="efeito-icone-imagem"
-              onClick={() => setIcone("🔊")}
+              className="effects-button"
+              data-testid="effect-icon-image"
+              onClick={() => setIcon("🔊")}
             >
               {t("effects.newEffect.removeImage")}
             </button>
           ) : (
             <input
-              className="efeitos-texto-campo"
+              className="effects-text-field"
               aria-label={t("effects.newEffect.otherEmoji")}
               placeholder={t("effects.newEffect.otherEmojiPlaceholder")}
-              data-testid="efeito-icone"
-              value={icone}
+              data-testid="effect-icon"
+              value={icon}
               maxLength={8}
-              onChange={(e) => setIcone(e.target.value)}
+              onChange={(e) => setIcon(e.target.value)}
             />
           )}
-          <label className="efeitos-botao">
+          <label className="effects-button">
             {t("effects.newEffect.useImage")}
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif"
               hidden
-              data-testid="efeito-icone-arquivo"
+              data-testid="effect-icon-file"
               onChange={(e) => {
-                void escolherImagem(e.target.files?.[0]);
+                void chooseImage(e.target.files?.[0]);
                 e.target.value = "";
               }}
             />
@@ -228,92 +228,92 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
         </div>
       </div>
 
-      <label className="efeitos-campo">
-        <span className="efeitos-rotulo">{t("effects.newEffect.name")}</span>
+      <label className="effects-field">
+        <span className="effects-label">{t("effects.newEffect.name")}</span>
         <input
-          className="efeitos-texto-campo"
+          className="effects-text-field"
           placeholder={t("effects.newEffect.namePlaceholder")}
-          data-testid="efeito-texto"
+          data-testid="effect-text"
           value={text}
           maxLength={40}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => setText(e.target.value)}
         />
       </label>
 
-      <div className="efeitos-campo">
-        <span className="efeitos-rotulo">
-          {t("effects.newEffect.sound", { segundos: DURACAO_MAXIMA_S })}
+      <div className="effects-field">
+        <span className="effects-label">
+          {t("effects.newEffect.sound", { segundos: MAX_DURATION_S })}
         </span>
-        <div className="efeitos-linha">
-          {gravando ? (
+        <div className="effects-row">
+          {recording ? (
             <button
               type="button"
-              className="efeitos-botao gravando"
-              data-testid="efeito-parar"
-              onClick={() => void terminar(gravando)}
+              className="effects-button recording"
+              data-testid="effect-stop"
+              onClick={() => void finish(recording)}
             >
-              {t("effects.newEffect.stop", { segundos: restante })}
+              {t("effects.newEffect.stop", { segundos: remaining })}
             </button>
           ) : (
             <button
               type="button"
-              className="efeitos-botao"
-              data-testid="efeito-gravar"
-              onClick={() => void gravar()}
+              className="effects-button"
+              data-testid="effect-record"
+              onClick={() => void record()}
             >
               {t("effects.newEffect.record")}
             </button>
           )}
-          <label className="efeitos-botao">
+          <label className="effects-button">
             {t("effects.newEffect.upload")}
             <input
               type="file"
               accept="audio/*"
               hidden
-              data-testid="efeito-arquivo"
+              data-testid="effect-file"
               onChange={(e) => {
-                void escolherArquivo(e.target.files?.[0]);
+                void chooseFile(e.target.files?.[0]);
                 e.target.value = "";
               }}
             />
           </label>
         </div>
-        {buffer && trecho && (
+        {buffer && clip && (
           <>
-            <EditorDeTrecho
+            <ClipEditor
               buffer={buffer}
-              trecho={trecho}
-              aoMudar={(newItem) => {
+              clip={clip}
+              onChange={(newItem) => {
                 stop.current?.();
-                setTrecho(newItem);
+                setClip(newItem);
               }}
             />
-            <div className="efeitos-linha efeitos-trecho-info">
-              <span data-testid="trecho-duracao">
+            <div className="effects-row effects-clip-info">
+              <span data-testid="clip-duration">
                 {t("effects.newEffect.segment", {
-                  inicio: trecho.inicio.toFixed(1),
-                  fim: trecho.fim.toFixed(1),
-                  duracao: (trecho.fim - trecho.inicio).toFixed(1),
-                  maximo: DURACAO_MAXIMA_S,
+                  inicio: clip.start.toFixed(1),
+                  fim: clip.end.toFixed(1),
+                  duracao: (clip.end - clip.start).toFixed(1),
+                  maximo: MAX_DURATION_S,
                 })}
               </span>
             </div>
-            <div className="efeitos-linha">
+            <div className="effects-row">
               <button
                 type="button"
-                className="efeitos-botao"
-                data-testid="efeito-ouvir"
-                onClick={ouvir}
+                className="effects-button"
+                data-testid="effect-listen"
+                onClick={listen}
               >
-                {ouvindo
+                {listening
                   ? t("effects.newEffect.stopListen")
                   : t("effects.newEffect.listen")}
               </button>
               <button
                 type="button"
-                className="efeitos-botao"
-                data-testid="efeito-resetar"
-                onClick={esquecerAudio}
+                className="effects-button"
+                data-testid="effect-reset"
+                onClick={forgetAudio}
               >
                 {t("effects.newEffect.chooseOther")}
               </button>
@@ -322,20 +322,20 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
         )}
       </div>
 
-      {failure && (
-        <p className="efeitos-erro" role="alert">
-          {failure}
+      {error && (
+        <p className="effects-error" role="alert">
+          {error}
         </p>
       )}
 
       <button
         type="button"
-        className="efeitos-botao principal efeitos-salvar"
-        disabled={!pronto}
-        data-testid="efeito-salvar"
-        onClick={() => void salvar()}
+        className="effects-button principal effects-save"
+        disabled={!ready}
+        data-testid="effect-save"
+        onClick={() => void save()}
       >
-        {ocupado
+        {busy
           ? t("effects.newEffect.saving")
           : t("effects.newEffect.save")}
       </button>
@@ -343,122 +343,122 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
   );
 }
 
-export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
+export function EffectsPanel({ anchor, onClose }: Props) {
   const { t } = useTranslation();
-  const aberto = Boolean(ancora);
-  const [criando, setCriando] = useState(false);
-  const list = useEffects((e) => e.lista);
-  const room = useCall((e) => e.sala);
+  const open = Boolean(anchor);
+  const [creating, setCreating] = useState(false);
+  const effects = useEffects((e) => e.list);
+  const room = useCall((e) => e.room);
   // Creating effect requires role permission in server mode; on site, everyone creates.
-  const modo = useCall((e) => e.modo);
-  const perfil = useCall((e) => e.perfil);
-  const podeAdicionar =
-    modo === "local" ||
-    Boolean(perfil?.dono) ||
-    Boolean(perfil?.permissoes?.includes("adicionar_efeitos"));
-  const deafened = useAudio((e) => e.surdo);
-  const volume = useAudio((e) => e.volumeDosEfeitos);
-  const definirVolume = useAudio((e) => e.definirVolumeDosEfeitos);
+  const mode = useCall((e) => e.mode);
+  const profile = useCall((e) => e.profile);
+  const canAdd =
+    mode === "local" ||
+    Boolean(profile?.owner) ||
+    Boolean(profile?.permissions?.includes("adicionar_efeitos"));
+  const deafened = useAudio((e) => e.deafened);
+  const volume = useAudio((e) => e.effectsVolume);
+  const setVolume = useAudio((e) => e.setEffectsVolume);
   // New screen or more items change height: panel is repositioned.
-  const { painel: panel, estilo } = useFloatingPanel<HTMLElement>(
-    ancora,
-    aoFechar,
-    `${criando}-${list.length}`,
+  const { panel, style } = useFloatingPanel<HTMLElement>(
+    anchor,
+    onClose,
+    `${creating}-${effects.length}`,
   );
 
   useEffect(() => {
-    if (!aberto) return setCriando(false);
-    const aoTeclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") aoFechar();
+    if (!open) return setCreating(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
     };
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [aberto, aoFechar]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
-  if (!aberto) return null;
+  if (!open) return null;
 
   return (
     <section
       ref={panel}
-      className="floating-panel efeitos-panel"
+      className="floating-panel effects-panel"
       role="dialog"
       aria-label={t("effects.panelAria")}
-      style={estilo}
-      data-testid="painel-de-efeitos"
+      style={style}
+      data-testid="effects-panel"
     >
-      <div className="efeitos-topo">
-        {criando ? (
+      <div className="effects-top">
+        {creating ? (
           <button
             type="button"
-            className="efeitos-botao"
-            data-testid="efeito-voltar"
-            onClick={() => setCriando(false)}
+            className="effects-button"
+            data-testid="effect-back"
+            onClick={() => setCreating(false)}
           >
             {t("effects.back")}
           </button>
         ) : (
           <h3>{t("effects.title")}</h3>
         )}
-        {criando ? (
+        {creating ? (
           <h3>{t("effects.newTitle")}</h3>
-        ) : podeAdicionar ? (
+        ) : canAdd ? (
           <button
             type="button"
-            className="efeitos-botao"
-            data-testid="efeito-novo"
-            onClick={() => setCriando(true)}
+            className="effects-button"
+            data-testid="new-effect"
+            onClick={() => setCreating(true)}
           >
             {t("effects.new")}
           </button>
         ) : (
-          <span className="efeitos-sem-permissao" data-testid="efeito-sem-permissao">
+          <span className="effects-no-permission" data-testid="effect-no-permission">
             {t("effects.noPermission")}
           </span>
         )}
       </div>
 
-      {criando && podeAdicionar ? (
-        <New aoVoltar={() => setCriando(false)} />
-      ) : list.length === 0 ? (
+      {creating && canAdd ? (
+        <NewEffect onBack={() => setCreating(false)} />
+      ) : effects.length === 0 ? (
         <p className="panel-note">
-          {podeAdicionar
+          {canAdd
             ? t("effects.emptyCanCreate")
             : t("effects.emptyAsk")}
         </p>
       ) : (
         <>
-          <div className="efeitos-grade" data-testid="efeitos-grade">
-            {list.map((effect) => (
-              <div key={effect.id} className="efeito">
+          <div className="effects-grid" data-testid="effects-grid">
+            {effects.map((effect) => (
+              <div key={effect.id} className="effect">
                 <button
                   type="button"
-                  className="efeito-tocar"
+                  className="effect-play"
                   title={t("effects.playTitle", {
-                    nome: effect.texto,
-                    autor: effect.autor,
+                    nome: effect.text,
+                    autor: effect.author,
                   })}
                   disabled={!room || deafened}
-                  data-testid={`efeito-${effect.id}`}
+                  data-testid={`effect-${effect.id}`}
                   onClick={() => playEffect(effect.id)}
                 >
-                  <IconeDoEfeito
-                    icone={effect.icone}
-                    className="efeito-icone"
+                  <EffectIcon
+                    icon={effect.icon}
+                    className="effect-icon"
                   />
-                  <span className="efeito-texto">{effect.texto}</span>
+                  <span className="effect-text">{effect.text}</span>
                 </button>
                 <button
                   type="button"
-                  className="efeito-remover"
-                  title={t("effects.removeTitle", { nome: effect.texto })}
+                  className="effect-remove"
+                  title={t("effects.removeTitle", { nome: effect.text })}
                   aria-label={t("effects.removeTitle", {
-                    nome: effect.texto,
+                    nome: effect.text,
                   })}
-                  data-testid={`remover-efeito-${effect.id}`}
+                  data-testid={`remove-effect-${effect.id}`}
                   onClick={() => {
                     if (
                       window.confirm(
-                        t("effects.removeConfirm", { nome: effect.texto }),
+                        t("effects.removeConfirm", { nome: effect.text }),
                       )
                     )
                       removeEffect(effect.id);
@@ -470,7 +470,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
             ))}
           </div>
           {deafened ? (
-            <p className="panel-note" data-testid="efeitos-surdo">
+            <p className="panel-note" data-testid="effects-deafened">
               {t("effects.deaf")}
             </p>
           ) : (
@@ -481,10 +481,10 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
         </>
       )}
 
-      <label className="panel-slider efeitos-volume">
+      <label className="panel-slider effects-volume">
         <span>
           {t("effects.volume")}{" "}
-          <b data-testid="valor-volume-efeitos">{Math.round(volume * 100)}%</b>
+          <b data-testid="effects-volume-value">{Math.round(volume * 100)}%</b>
         </span>
         <input
           type="range"
@@ -493,8 +493,8 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
           step={5}
           value={Math.round(volume * 100)}
           aria-label={t("effects.volumeAria")}
-          data-testid="volume-efeitos"
-          onChange={(e) => definirVolume(Number(e.target.value) / 100)}
+          data-testid="effects-volume"
+          onChange={(e) => setVolume(Number(e.target.value) / 100)}
         />
         <small className="panel-note">{t("effects.volumeHint")}</small>
       </label>

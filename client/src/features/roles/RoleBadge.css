@@ -1,7 +1,7 @@
 /* Role badge.
    Owner: features/roles/RoleBadge.tsx. Global CSS lives in styles/base.css. */
 
-.etiqueta-cargo {
+.role-badge {
   display: inline-flex;
   align-items: center;
   max-width: 12rem;
@@ -16,7 +16,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.etiqueta-cargo--pequena {
+.role-badge--small {
   margin-left: 6px;
   padding: 0 5px;
   font-size: 9px;
@@ -26,7 +26,7 @@
  * `.profile-details span` (base.css) applies to the entire span; the label is a pill, not a
  * line of text.
  */
-.profile-details .etiqueta-cargo {
+.profile-details .role-badge {
   display: inline-flex;
   flex: 0 0 auto;
   width: fit-content;

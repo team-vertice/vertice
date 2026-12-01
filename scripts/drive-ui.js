@@ -2,20 +2,21 @@
 // characters without spaces, the worst case for the grid) and opens a room.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  ui.definir("entrada-nome", "marianadossantosxy");
-  ui.clicar("botao-visitante");
+  for (let u = 0; u < 80 && !ui.existe("name-input"); u += 1) await new Promise((r) => setTimeout(r, 250));
+  ui.definir("name-input", "marianadossantosxy");
+  ui.clicar("guest-button");
   for (let i = 0; i < 40 && !state.authenticated; i += 1) await wait(250);
-  for (let i = 0; i < 40 && !ui.elemento("sala-PATIO"); i += 1) await wait(250);
-  ui.clicar("sala-PATIO");
+  for (let i = 0; i < 40 && !ui.elemento("room-PATIO"); i += 1) await wait(250);
+  ui.clicar("room-PATIO");
   for (let i = 0; i < 40 && !state.room; i += 1) await wait(250);
   return {
-    autenticado: !ui.existe("modal-entrada"),
-    sala: ui.texto("titulo-da-sala"),
-    participantes: ui.texto("contagem"),
-    controlesVisiveis: (() => {
-      const rect = ui.elemento("botao-microfone").getBoundingClientRect();
+    authenticated: !ui.existe("login-modal"),
+    room: ui.texto("room-title"),
+    participants: ui.texto("count"),
+    controlsVisible: (() => {
+      const rect = ui.elemento("microphone-button").getBoundingClientRect();
       return rect.bottom <= window.innerHeight && rect.top >= 0;
     })(),
-    documentoRola: document.documentElement.scrollHeight > window.innerHeight,
+    documentScrolls: document.documentElement.scrollHeight > window.innerHeight,
   };
 })();

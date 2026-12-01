@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
-import { CriarSalaModal } from "./CreateRoomModal";
+import { CreateRoomModal } from "./CreateRoomModal";
 
 vi.mock("@/lib/runtime", () => ({ createRoom: vi.fn() }));
 const runtime = await import("@/lib/runtime");
@@ -10,125 +10,166 @@ const runtime = await import("@/lib/runtime");
 describe("room creation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (window as unknown as { vertice?: unknown }).vertice = {
+      desktop: true,
+      vpn: {},
+    };
     // Account (server or local): permanent by default. Guest: always temporary.
-    useCall.setState({ modo: "servidor", conta: true });
+    useCall.setState({ mode: "server", vpnAvailable: true, account: true });
+  });
+
+  afterEach(() => {
+    delete (window as unknown as { vertice?: unknown }).vertice;
   });
 
   it("creates without password when no password is requested", async () => {
-    render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    render(<CreateRoomModal open onClose={() => {}} />);
+    await userEvent.click(screen.getByTestId("confirm-new-room"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: undefined,
-      tipo: "voz",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: false,
+      name: undefined,
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: false,
     });
   });
 
   it("the password field only appears when requested", async () => {
-    render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    expect(screen.queryByTestId("senha-da-nova-sala")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByTestId("sala-com-senha"));
-    expect(screen.getByTestId("senha-da-nova-sala")).toBeInTheDocument();
+    render(<CreateRoomModal open onClose={() => {}} />);
+    expect(screen.queryByTestId("new-room-password")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("room-with-password"));
+    expect(screen.getByTestId("new-room-password")).toBeInTheDocument();
   });
 
   it("does not create a room with a password that is too short", async () => {
-    render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    await userEvent.click(screen.getByTestId("sala-com-senha"));
-    await userEvent.type(screen.getByTestId("senha-da-nova-sala"), "abc");
-    expect(screen.getByTestId("confirmar-nova-sala")).toBeDisabled();
-    expect(screen.getByTestId("senha-curta")).toBeInTheDocument();
+    render(<CreateRoomModal open onClose={() => {}} />);
+    await userEvent.click(screen.getByTestId("room-with-password"));
+    await userEvent.type(screen.getByTestId("new-room-password"), "abc");
+    expect(screen.getByTestId("confirm-new-room")).toBeDisabled();
+    expect(screen.getByTestId("short-password")).toBeInTheDocument();
     expect(runtime.createRoom).not.toHaveBeenCalled();
   });
 
   it("takes name and temporary flag", async () => {
-    render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Sala do Cesar");
-    await userEvent.click(screen.getByTestId("sala-temporaria"));
-    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    render(<CreateRoomModal open onClose={() => {}} />);
+    await userEvent.type(screen.getByTestId("new-room-name"), "Sala do Cesar");
+    await userEvent.click(screen.getByTestId("temporary-room"));
+    await userEvent.click(screen.getByTestId("confirm-new-room"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: "Sala do Cesar",
-      tipo: "voz",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: true,
+      name: "Sala do Cesar",
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: true,
     });
   });
 
   it("local account can choose a permanent voice room", async () => {
-    useCall.setState({ modo: "local", conta: true });
-    render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    const caixa = screen.getByTestId("sala-temporaria");
-    expect(caixa).not.toBeChecked();
-    expect(caixa).not.toBeDisabled();
-    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    useCall.setState({ mode: "local", account: true });
+    render(<CreateRoomModal open onClose={() => {}} />);
+    const box = screen.getByTestId("temporary-room");
+    expect(box).not.toBeChecked();
+    expect(box).not.toBeDisabled();
+    await userEvent.click(screen.getByTestId("confirm-new-room"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: undefined,
-      tipo: "voz",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: false,
+      name: undefined,
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: false,
     });
   });
 
-  it("guest does not choose: the room is already temporary", async () => {    useCall.setState({ modo: "servidor", conta: false });
-    render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    const caixa = screen.getByTestId("sala-temporaria");
-    expect(caixa).toBeChecked();
-    expect(caixa).toBeDisabled();
-    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+  it("guest does not choose: the room is already temporary", async () => {    useCall.setState({ mode: "server", account: false });
+    render(<CreateRoomModal open onClose={() => {}} />);
+    const box = screen.getByTestId("temporary-room");
+    expect(box).toBeChecked();
+    expect(box).toBeDisabled();
+    await userEvent.click(screen.getByTestId("confirm-new-room"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: undefined,
-      tipo: "voz",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: true,
+      name: undefined,
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: true,
     });
   });
 
   it("text room notifies the guy to the server", async () => {
-    render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    await userEvent.click(screen.getByTestId("sala-tipo-texto"));
-    await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Mural");
-    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    render(<CreateRoomModal open onClose={() => {}} />);
+    await userEvent.click(screen.getByTestId("room-type-text"));
+    await userEvent.type(screen.getByTestId("new-room-name"), "Mural");
+    await userEvent.click(screen.getByTestId("confirm-new-room"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: "Mural",
-      tipo: "texto",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: false,
+      name: "Mural",
+      type: "texto",
+      code: undefined,
+      password: undefined,
+      temporary: false,
     });
   });
 
   it("text room is not temporary: the box is locked and unchecked", async () => {
-    render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    await userEvent.click(screen.getByTestId("sala-tipo-texto"));
-    const caixa = screen.getByTestId("sala-temporaria");
-    expect(caixa).not.toBeChecked();
-    expect(caixa).toBeDisabled();
+    render(<CreateRoomModal open onClose={() => {}} />);
+    await userEvent.click(screen.getByTestId("room-type-text"));
+    const box = screen.getByTestId("temporary-room");
+    expect(box).not.toBeChecked();
+    expect(box).toBeDisabled();
   });
 
   it("guest does not create text room (no way to delete it)", () => {
-    useCall.setState({ modo: "servidor", conta: false });
-    render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    expect(screen.getByTestId("sala-tipo-texto")).toBeDisabled();
+    useCall.setState({ mode: "server", account: false });
+    render(<CreateRoomModal open onClose={() => {}} />);
+    expect(screen.getByTestId("room-type-text")).toBeDisabled();
+  });
+
+  it("creates a VPN room with the chosen capacity", async () => {
+    render(<CreateRoomModal open onClose={() => {}} />);
+    await userEvent.click(screen.getByTestId("room-vpn"));
+    await userEvent.selectOptions(screen.getByTestId("vpn-limit"), "4");
+    await userEvent.click(screen.getByTestId("confirm-new-room"));
+    expect(runtime.createRoom).toHaveBeenCalledWith({
+      name: undefined,
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: false,
+      vpn: { active: true, capacity: 4 },
+    });
+  });
+
+  it("does not offer VPN in the browser", () => {
+    delete (window as unknown as { vertice?: unknown }).vertice;
+    render(<CreateRoomModal open onClose={() => {}} />);
+    expect(screen.queryByTestId("room-vpn")).not.toBeInTheDocument();
+  });
+
+  it("does not offer VPN on a local server", () => {
+    useCall.setState({ mode: "local", vpnAvailable: false, account: true });
+    render(<CreateRoomModal open onClose={() => {}} />);
+    expect(screen.queryByTestId("room-vpn")).not.toBeInTheDocument();
+  });
+
+  it("does not offer VPN for text rooms", async () => {
+    render(<CreateRoomModal open onClose={() => {}} />);
+    await userEvent.click(screen.getByTestId("room-type-text"));
+    expect(screen.queryByTestId("room-vpn")).not.toBeInTheDocument();
   });
 
   it("takes code and password to the server", async () => {
-    const aoFechar = vi.fn();
-    render(<CriarSalaModal aberto aoFechar={aoFechar} />);
-    await userEvent.type(screen.getByTestId("codigo-da-nova-sala"), "ensaio");
-    await userEvent.click(screen.getByTestId("sala-com-senha"));
-    await userEvent.type(screen.getByTestId("senha-da-nova-sala"), "segredo");
-    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    const onClose = vi.fn();
+    render(<CreateRoomModal open onClose={onClose} />);
+    await userEvent.type(screen.getByTestId("new-room-code"), "ensaio");
+    await userEvent.click(screen.getByTestId("room-with-password"));
+    await userEvent.type(screen.getByTestId("new-room-password"), "segredo");
+    await userEvent.click(screen.getByTestId("confirm-new-room"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: undefined,
-      tipo: "voz",
-      codigo: "ensaio",
-      senha: "segredo",
-      temporaria: false,
+      name: undefined,
+      type: "voz",
+      code: "ensaio",
+      password: "segredo",
+      temporary: false,
     });
-    expect(aoFechar).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
   });
 });

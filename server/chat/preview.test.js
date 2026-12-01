@@ -42,19 +42,19 @@ describe("what the server refuses to fetch", () => {
     it(`${address} is public`, () => assert.equal(isPublicAddress(address), true));
 
   it("with the default protection, an internal address is not even fetched", async () => {
-    const base = await serve({ "/": html("<title>segredo</title>") });
+    const base = await serve({ "/": html("<title>secret</title>") });
     const search = createPreviewFetcher();
     assert.equal(await search(`${base}/`), null);
   });
 
   it("a redirect to an internal address is refused", async () => {
-    // The first hop is "public" for the test; destiny does not.
-    const interno = await serve({ "/": html("<title>painel interno</title>") });
+    // The first hop is "public" for the test; the destination is not.
+    const internalServer = await serve({ "/": html("<title>internal panel</title>") });
     const base = await serve({
-      "/vai": (r) => r.writeHead(302, { Location: interno.replace("127.0.0.1", "localhost") + "/" }).end(),
+      "/go": (r) => r.writeHead(302, { Location: internalServer.replace("127.0.0.1", "localhost") + "/" }).end(),
     });
     const search = createPreviewFetcher({ allow: onlyTest });
-    assert.equal(await search(`${base}/vai`), null);
+    assert.equal(await search(`${base}/go`), null);
   });
 
   it("only http and https", async () => {
@@ -67,64 +67,64 @@ describe("what the server refuses to fetch", () => {
 describe("what is read from the page", () => {
   it("title, description, image and site through Open Graph", async () => {
     const base = await serve({
-      "/artigo": html(`<html><head>
-        <meta property="og:title" content="Título &amp; mais">
-        <meta property="og:description" content="Uma descrição">
-        <meta property="og:image" content="/capa.png">
-        <meta property="og:site_name" content="Exemplo">
-        <title>outro</title></head></html>`),
+      "/article": html(`<html><head>
+        <meta property="og:title" content="Title &amp; more">
+        <meta property="og:description" content="A description">
+        <meta property="og:image" content="/cover.png">
+        <meta property="og:site_name" content="Example">
+        <title>other</title></head></html>`),
     });
     const search = createPreviewFetcher({ allow: onlyTest });
-    assert.deepEqual(await search(`${base}/artigo`), {
-      url: `${base}/artigo`,
-      titulo: "Título & mais",
-      descricao: "Uma descrição",
-      imagem: `${base}/capa.png`,
-      site: "Exemplo",
+    assert.deepEqual(await search(`${base}/article`), {
+      url: `${base}/article`,
+      titulo: "Title & more",
+      descricao: "A description",
+      imagem: `${base}/cover.png`,
+      site: "Example",
     });
   });
 
-  it("sem Open Graph, usa <title> e a meta description", async () => {
+  it("without Open Graph, uses <title> and the meta description", async () => {
     const base = await serve({
-      "/": html('<title> Página simples </title><meta name="description" content="sobre">'),
+      "/": html('<title> Simple page </title><meta name="description" content="about">'),
     });
     const preview = await createPreviewFetcher({ allow: onlyTest })(`${base}/`);
-    assert.equal(preview.titulo, "Página simples");
-    assert.equal(preview.descricao, "sobre");
+    assert.equal(preview.titulo, "Simple page");
+    assert.equal(preview.descricao, "about");
     assert.equal(preview.site, "127.0.0.1");
   });
 
-  it("segue redirecionamento permitido", async () => {
+  it("follows an allowed redirect", async () => {
     const base = await serve({
-      "/curto": (r) => r.writeHead(301, { Location: "/longo" }).end(),
-      "/longo": html("<title>destino</title>"),
+      "/short": (r) => r.writeHead(301, { Location: "/long" }).end(),
+      "/long": html("<title>destination</title>"),
     });
-    assert.equal((await createPreviewFetcher({ allow: onlyTest })(`${base}/curto`)).titulo, "destino");
+    assert.equal((await createPreviewFetcher({ allow: onlyTest })(`${base}/short`)).titulo, "destination");
   });
 
   it("a direct image link becomes an image preview", async () => {
     const base = await serve({
-      "/foto.png": (r) => (r.writeHead(200, { "Content-Type": "image/png" }), r.end("png")),
+      "/photo.png": (r) => (r.writeHead(200, { "Content-Type": "image/png" }), r.end("png")),
     });
-    const preview = await createPreviewFetcher({ allow: onlyTest })(`${base}/foto.png`);
-    assert.equal(preview.imagem, `${base}/foto.png`);
+    const preview = await createPreviewFetcher({ allow: onlyTest })(`${base}/photo.png`);
+    assert.equal(preview.imagem, `${base}/photo.png`);
   });
 
   it("a page with nothing useful gives no preview", async () => {
-    const base = await serve({ "/": html("<p>só texto</p>") });
+    const base = await serve({ "/": html("<p>text only</p>") });
     assert.equal(await createPreviewFetcher({ allow: onlyTest })(`${base}/`), null);
   });
 
   it("stops reading after the limit and gives up on slow responses", async () => {
     const base = await serve({
       // The title would only appear after 1 MB: beyond what is read.
-      "/grande": html("x".repeat(1024 * 1024) + "<title>tarde demais</title>"),
-      "/lento": () => {},
+      "/large": html("x".repeat(1024 * 1024) + "<title>too late</title>"),
+      "/slow": () => {},
     });
     const search = createPreviewFetcher({ allow: onlyTest, timeoutMs: 300 });
-    assert.equal(await search(`${base}/grande`), null);
+    assert.equal(await search(`${base}/large`), null);
     const start = Date.now();
-    assert.equal(await search(`${base}/lento`), null);
+    assert.equal(await search(`${base}/slow`), null);
     assert.ok(Date.now() - start < 2000);
   });
 });

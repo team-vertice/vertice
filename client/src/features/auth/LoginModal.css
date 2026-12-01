@@ -21,7 +21,7 @@
   border: 1px solid var(--line);
   border-radius: 50%;
   color: var(--muted);
-  background: rgba(16, 19, 18, 0.5);
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
   font-size: 15px;
   line-height: 1;
   transition:
@@ -30,52 +30,23 @@
     background 0.16s ease;
 }
 .modal .modal-close:hover {
-  color: var(--ink);
-  border-color: rgba(239, 128, 107, 0.45);
-  background: rgba(239, 128, 107, 0.1);
+  color: var(--ink-panel);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
-.modal .auth-tabs {
-  gap: 3px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: rgba(16, 19, 18, 0.6);
-}
-.modal .auth-tab {
-  padding: 8px 10px;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 600;
-  transition:
-    color 0.15s ease,
-    background 0.15s ease;
-}
-.modal .auth-tab:hover:not(.active) {
-  color: var(--ink);
-  background: rgba(224, 231, 218, 0.05);
-}
-.modal .auth-tab.active {
-  color: #10130f;
-  box-shadow: 0 2px 10px rgba(199, 242, 119, 0.16);
-}
-
-.auth-tab {
-  white-space: nowrap;
-}
-
-.conta-resumo {
+.account-summary {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-bottom: 20px;
   align-items: center;
 }
-.conta-resumo__pessoa {
+.account-summary__person {
   display: flex;
   align-items: center;
   gap: 14px;
 }
-.conta-resumo__avatar {
+.account-summary__avatar {
   position: relative;
   flex: 0 0 auto;
   display: block;
@@ -87,13 +58,13 @@
   background: transparent;
   cursor: pointer;
 }
-.conta-resumo__avatar .avatar {
+.account-summary__avatar .avatar {
   width: 88px;
   height: 88px;
   font-size: 26px;
   transition: filter 0.16s ease;
 }
-.conta-resumo__avatar-overlay {
+.account-summary__avatar-overlay {
   position: absolute;
   inset: 0;
   display: grid;
@@ -105,105 +76,105 @@
   pointer-events: none;
   transition: opacity 0.16s ease;
 }
-.conta-resumo__avatar:hover .avatar,
-.conta-resumo__avatar:focus-visible .avatar {
+.account-summary__avatar:hover .avatar,
+.account-summary__avatar:focus-visible .avatar {
   filter: brightness(0.65);
 }
-.conta-resumo__avatar:hover .conta-resumo__avatar-overlay,
-.conta-resumo__avatar:focus-visible .conta-resumo__avatar-overlay {
+.account-summary__avatar:hover .account-summary__avatar-overlay,
+.account-summary__avatar:focus-visible .account-summary__avatar-overlay {
   opacity: 1;
 }
-.conta-resumo__avatar:disabled {
+.account-summary__avatar:disabled {
   cursor: default;
 }
-.conta-resumo__avatar:disabled .conta-resumo__avatar-overlay {
+.account-summary__avatar:disabled .account-summary__avatar-overlay {
   opacity: 0;
 }
-.conta-resumo__identidade {
+.account-summary__identity {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.conta-resumo__titulo {
+.account-summary__title {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
 }
-.conta-resumo__titulo strong {
+.account-summary__title strong {
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 18px;
   line-height: 1.15;
 }
-.conta-resumo__identidade small {
+.account-summary__identity small {
   overflow: hidden;
   color: var(--muted);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.conta-resumo__avatar-hint {
+.account-summary__avatar-hint {
   margin: 0;
 }
 
 /* Nickname and login: two short fields, each with its own button next to it. */
-.conta-identidade {
+.account-identity {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.conta-identidade label {
+.account-identity label {
   margin-top: 4px;
 }
-.conta-identidade__linha {
+.account-identity__row {
   display: flex;
   gap: 8px;
   align-items: stretch;
 }
-.conta-identidade__linha input {
+.account-identity__row input {
   flex: 1 1 auto;
   min-width: 0;
 }
-.conta-identidade__linha .secondary-button {
+.account-identity__row .secondary-button {
   flex: 0 0 auto;
   margin-top: 0;
   padding: 9px 14px;
 }
-.conta-identidade__linha .secondary-button:disabled,
-.conta-identidade input:disabled {
+.account-identity__row .secondary-button:disabled,
+.account-identity input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.conta-identidade .modal-hint {
+.account-identity .modal-hint {
   margin: 0;
 }
-.conta-identidade__erro {
+.account-identity__error {
   color: var(--coral);
   font-weight: 600;
 }
 
 @media (max-width: 420px) {
-  .conta-resumo__pessoa {
+  .account-summary__person {
     gap: 11px;
   }
-  .conta-resumo__avatar,
-  .conta-resumo__avatar .avatar {
+  .account-summary__avatar,
+  .account-summary__avatar .avatar {
     width: 72px;
     height: 72px;
   }
-  .conta-resumo__avatar .avatar {
+  .account-summary__avatar .avatar {
     font-size: 22px;
   }
 }
 
 /* Local host: account administration inside the Account tab. */
-.contas-locais {
+.local-accounts {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -211,19 +182,7 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.contas-locais__topo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.contas-locais__topo strong {
-  font-size: 13px;
-}
-.contas-locais__topo small {
-  color: var(--muted);
-  font-size: 11px;
-}
-.contas-locais__lista {
+.local-accounts__list {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -231,7 +190,7 @@
   padding: 0;
   list-style: none;
 }
-.conta-local {
+.local-account {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -241,78 +200,78 @@
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.16);
 }
-.conta-local__pessoa {
+.local-account__person {
   display: flex;
   flex: 1;
   align-items: center;
   gap: 9px;
   min-width: 0;
 }
-.conta-local__pessoa .avatar {
+.local-account__person .avatar {
   width: 32px;
   height: 32px;
   flex: 0 0 auto;
   font-size: 11px;
 }
-.conta-local__identidade {
+.local-account__identity {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.conta-local__identidade strong {
+.local-account__identity strong {
   overflow: hidden;
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.conta-local__identidade small {
+.local-account__identity small {
   overflow: hidden;
   color: var(--muted);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.conta-local__acoes {
+.local-account__actions {
   display: flex;
   gap: 8px;
   flex: 0 0 auto;
 }
-.conta-local__acoes .link-button {
+.local-account__actions .link-button {
   font-size: 11px;
 }
-.conta-local__acoes .perigo {
+.local-account__actions .danger {
   color: var(--coral);
 }
-.conta-local__senha,
-.conta-local__confirmar {
+.local-account__password,
+.local-account__confirm {
   display: flex;
   flex: 1 0 100%;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
-.conta-local__senha input {
+.local-account__password input {
   flex: 1;
   min-width: 120px;
 }
-.conta-local__senha .secondary-button,
-.conta-local__confirmar .secondary-button {
+.local-account__password .secondary-button,
+.local-account__confirm .secondary-button {
   margin-top: 0;
 }
-.conta-local__confirmar span {
+.local-account__confirm span {
   flex: 1;
   color: var(--muted);
   font-size: 11px;
 }
-.conta-identidade__aviso {
-  color: var(--lime);
+.account-identity__notice {
+  color: var(--lime-text);
 }
 
 /* Account administration dialog. */
-.contas-locais-modal.modal {
+.local-accounts-modal.modal {
   width: min(100%, 560px);
 }
-.contas-locais {
+.local-accounts {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;

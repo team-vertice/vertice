@@ -2,21 +2,21 @@ import { app } from "electron";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { release } from "node:os";
-import { traduzir } from "./i18n.js";
+import { translate } from "./i18n.js";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const requiredBuild = 20348;
 
-export function createWindowsSystemAudio({ onFrame }) {
+export function createWindowsSystemAudio({ onFrame, onSpawn = () => {} }) {
   let child = null;
   let buffer = Buffer.alloc(0);
 
   function executablePath() {
     return app.isPackaged
-      ? join(process.resourcesPath, "app.asar.unpacked", "desktop", "process-loopback.exe")
-      : join(currentDir, "process-loopback.exe");
+      ? join(process.resourcesPath, "app.asar.unpacked", "desktop", "Vertice Audio.exe")
+      : join(currentDir, "Vertice Audio.exe");
   }
 
   function available() {
@@ -59,7 +59,7 @@ export function createWindowsSystemAudio({ onFrame }) {
         mode: "loopback-cancel",
         label: null,
         excludesSelf: false,
-        error: traduzir("audio.processLoopbackUnavailable", {
+        error: translate("audio.processLoopbackUnavailable", {
           build: requiredBuild,
         }),
       };
@@ -69,12 +69,19 @@ export function createWindowsSystemAudio({ onFrame }) {
       stdio: ["ignore", "pipe", "pipe"],
     });
     child = childProcess;
+    // Join the Windows Job Object: the app killing itself (or the installer
+    // closing it) must not leave this capture helper behind.
+    try {
+      onSpawn(childProcess.pid);
+    } catch {
+      /* the job object is best effort */
+    }
     buffer = Buffer.alloc(0);
 
     return new Promise((resolve) => {
       let settled = false;
       const timer = setTimeout(
-        () => finish(false, traduzir("audio.timeout")),
+        () => finish(false, translate("audio.timeout")),
         5000,
       );
       const finish = (ok, error) => {
@@ -95,7 +102,7 @@ export function createWindowsSystemAudio({ onFrame }) {
           if (relay(chunk)) finish(true);
         } catch (error) {
           console.error("[vertice] did not forward the WASAPI PCM:", error);
-          finish(false, traduzir("audio.pcm"));
+          finish(false, translate("audio.pcm"));
         }
       });
       childProcess.stderr.on("data", (chunk) => {
@@ -108,7 +115,7 @@ export function createWindowsSystemAudio({ onFrame }) {
       childProcess.once("exit", (code) => {
         if (code && !settled)
           console.error(`[vertice] WASAPI capture ended with code ${code}.`);
-        finish(false, traduzir("audio.stopped"));
+        finish(false, translate("audio.stopped"));
       });
     });
   }

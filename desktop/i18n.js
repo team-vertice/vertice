@@ -1,20 +1,20 @@
 // Electron main-process texts (tray, setup screen and
 // notifications). The client has its own i18n; here the choice belongs to the instance,
 // because these screens appear before any account signs in.
-const IDIOMAS = ["pt", "en", "es"];
-const CONJUNTO = new Set(IDIOMAS);
+const LANGUAGES = ["pt", "en", "es"];
+const LANGUAGES_SET = new Set(LANGUAGES);
 
 /** Accepts `pt`, `pt-BR`, `en_US`, `es-419`; anything else becomes `null`. */
 export function normalizeLanguage(value) {
-  const bruto = String(value ?? "")
+  const raw = String(value ?? "")
     .trim()
     .toLowerCase()
     .split(/[-_]/)[0];
-  return CONJUNTO.has(bruto) ? bruto : null;
+  return LANGUAGES_SET.has(raw) ? raw : null;
 }
 
 /** Process language: env, system locale and, finally, Portuguese. */
-export function idiomaDoDesktop(locale = process.env.LC_ALL || process.env.LANG) {
+export function desktopLanguage(locale = process.env.LC_ALL || process.env.LANG) {
   return (
     normalizeLanguage(process.env.VERTICE_IDIOMA) ??
     normalizeLanguage(locale) ??
@@ -22,7 +22,7 @@ export function idiomaDoDesktop(locale = process.env.LC_ALL || process.env.LANG)
   );
 }
 
-const TEXTOS = {
+const TEXTS = {
   pt: {
     "tray.open": "Abrir Vértice",
     "tray.quit": "Sair",
@@ -41,21 +41,21 @@ const TEXTOS = {
       "Informe o endereço ou use o servidor desta máquina.",
     "setup.invalidAddress":
       "Use um endereço começando com http:// ou https://",
-    "setup.notVertice": "{{origem}} respondeu, mas não é um servidor Vértice.",
+    "setup.notVertice": "{{origin}} respondeu, mas não é um servidor Vértice.",
     "setup.refused":
-      "Nada está atendendo em {{origem}}. Confira o endereço e a porta.",
-    "setup.notFound": "Não encontrei {{origem}}. Confira o endereço.",
+      "Nada está atendendo em {{origin}}. Confira o endereço e a porta.",
+    "setup.notFound": "Não encontrei {{origin}}. Confira o endereço.",
     "setup.unreachable":
-      "{{origem}} não respondeu. Confira se o servidor está no ar e acessível daqui.",
+      "{{origin}} não respondeu. Confira se o servidor está no ar e acessível daqui.",
     "setup.timeout":
-      "{{origem}} não respondeu a tempo. Confira o endereço e se o servidor está no ar.",
-    "setup.certificate": "O certificado de {{origem}} não foi aceito.",
-    "setup.generic": "Não consegui falar com {{origem}}.",
-    "setup.genericDetail": "Não consegui falar com {{origem}}: {{detalhe}}",
+      "{{origin}} não respondeu a tempo. Confira o endereço e se o servidor está no ar.",
+    "setup.certificate": "O certificado de {{origin}} não foi aceito.",
+    "setup.generic": "Não consegui falar com {{origin}}.",
+    "setup.genericDetail": "Não consegui falar com {{origin}}: {{detail}}",
     "setup.closed":
-      "{{origem}} fechou a conexão sem se identificar como servidor Vértice.",
+      "{{origin}} fechou a conexão sem se identificar como servidor Vértice.",
     "setup.versionMismatch":
-      "{{origem}} está na versão {{versao}} (protocolo {{protocolo}}) e este aplicativo na {{versaoApp}} (protocolo {{protocoloApp}}). Atualize o lado mais antigo.",
+      "{{origin}} está na versão {{version}} (protocolo {{protocol}}) e este aplicativo na {{appVersion}} (protocolo {{appProtocol}}). Atualize o lado mais antigo.",
     "shortcuts.invalid": "combinação inválida",
     "shortcuts.inUse": "em uso por outro programa",
     "audio.unsupported":
@@ -84,21 +84,21 @@ const TEXTOS = {
     "setup.emptyAddress": "Enter the address or use this machine's server.",
     "setup.invalidAddress":
       "Use an address starting with http:// or https://",
-    "setup.notVertice": "{{origem}} responded, but it is not a Vértice server.",
+    "setup.notVertice": "{{origin}} responded, but it is not a Vértice server.",
     "setup.refused":
-      "Nothing is listening at {{origem}}. Check the address and port.",
-    "setup.notFound": "I couldn't find {{origem}}. Check the address.",
+      "Nothing is listening at {{origin}}. Check the address and port.",
+    "setup.notFound": "I couldn't find {{origin}}. Check the address.",
     "setup.unreachable":
-      "{{origem}} did not respond. Check that the server is running and reachable from here.",
+      "{{origin}} did not respond. Check that the server is running and reachable from here.",
     "setup.timeout":
-      "{{origem}} did not respond in time. Check the address and whether the server is running.",
-    "setup.certificate": "The certificate for {{origem}} was not accepted.",
-    "setup.generic": "I couldn't reach {{origem}}.",
-    "setup.genericDetail": "I couldn't reach {{origem}}: {{detalhe}}",
+      "{{origin}} did not respond in time. Check the address and whether the server is running.",
+    "setup.certificate": "The certificate for {{origin}} was not accepted.",
+    "setup.generic": "I couldn't reach {{origin}}.",
+    "setup.genericDetail": "I couldn't reach {{origin}}: {{detail}}",
     "setup.closed":
-      "{{origem}} closed the connection without identifying as a Vértice server.",
+      "{{origin}} closed the connection without identifying as a Vértice server.",
     "setup.versionMismatch":
-      "{{origem}} is on version {{versao}} (protocol {{protocolo}}) and this app is on {{versaoApp}} (protocol {{protocoloApp}}). Update the older side.",
+      "{{origin}} is on version {{version}} (protocol {{protocol}}) and this app is on {{appVersion}} (protocol {{appProtocol}}). Update the older side.",
     "shortcuts.invalid": "invalid combination",
     "shortcuts.inUse": "in use by another program",
     "audio.unsupported":
@@ -128,21 +128,21 @@ const TEXTOS = {
       "Indica la dirección o usa el servidor de esta máquina.",
     "setup.invalidAddress":
       "Usa una dirección que empiece por http:// o https://",
-    "setup.notVertice": "{{origem}} respondió, pero no es un servidor Vértice.",
+    "setup.notVertice": "{{origin}} respondió, pero no es un servidor Vértice.",
     "setup.refused":
-      "Nada está escuchando en {{origem}}. Revisa la dirección y el puerto.",
-    "setup.notFound": "No encontré {{origem}}. Revisa la dirección.",
+      "Nada está escuchando en {{origin}}. Revisa la dirección y el puerto.",
+    "setup.notFound": "No encontré {{origin}}. Revisa la dirección.",
     "setup.unreachable":
-      "{{origem}} no respondió. Revisa que el servidor esté en marcha y accesible desde aquí.",
+      "{{origin}} no respondió. Revisa que el servidor esté en marcha y accesible desde aquí.",
     "setup.timeout":
-      "{{origem}} no respondió a tiempo. Revisa la dirección y si el servidor está en marcha.",
-    "setup.certificate": "No se aceptó el certificado de {{origem}}.",
-    "setup.generic": "No pude hablar con {{origem}}.",
-    "setup.genericDetail": "No pude hablar con {{origem}}: {{detalhe}}",
+      "{{origin}} no respondió a tiempo. Revisa la dirección y si el servidor está en marcha.",
+    "setup.certificate": "No se aceptó el certificado de {{origin}}.",
+    "setup.generic": "No pude hablar con {{origin}}.",
+    "setup.genericDetail": "No pude hablar con {{origin}}: {{detail}}",
     "setup.closed":
-      "{{origem}} cerró la conexión sin identificarse como servidor Vértice.",
+      "{{origin}} cerró la conexión sin identificarse como servidor Vértice.",
     "setup.versionMismatch":
-      "{{origem}} está en la versión {{versao}} (protocolo {{protocolo}}) y esta app en la {{versaoApp}} (protocolo {{protocoloApp}}). Actualiza el lado más antiguo.",
+      "{{origin}} está en la versión {{version}} (protocolo {{protocol}}) y esta app en la {{appVersion}} (protocolo {{appProtocol}}). Actualiza el lado más antiguo.",
     "shortcuts.invalid": "combinación no válida",
     "shortcuts.inUse": "en uso por otro programa",
     "audio.unsupported":
@@ -157,12 +157,12 @@ const TEXTOS = {
 };
 
 /** Translated text; an unknown key returns the key itself. */
-export function traduzir(key, valores = {}, language = idiomaDoDesktop()) {
-  const textos = TEXTOS[normalizeLanguage(language) ?? "pt"];
-  const modelo = textos[key] ?? TEXTOS.pt[key] ?? key;
-  return modelo.replace(/\{\{(\w+)\}\}/g, (_, name) =>
-    String(valores[name] ?? ""),
+export function translate(key, values = {}, language = desktopLanguage()) {
+  const texts = TEXTS[normalizeLanguage(language) ?? "pt"];
+  const template = texts[key] ?? TEXTS.pt[key] ?? key;
+  return template.replace(/\{\{(\w+)\}\}/g, (_, name) =>
+    String(values[name] ?? ""),
   );
 }
 
-export { IDIOMAS };
+export { LANGUAGES };

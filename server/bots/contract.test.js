@@ -28,7 +28,7 @@ import {
   newToken,
   usernameOf,
 } from "./contract.js";
-import { normalizeAction, withEnglishAliases } from "./contract-english.js";
+import { normalizeAction, toEnglish } from "./contract-english.js";
 
 describe("room code and login", () => {
   it("normalizes to uppercase, without spaces", () => {
@@ -454,24 +454,28 @@ describe("card buttons", () => {
   });
 });
 
-describe("English contract aliases", () => {
-  it("discovery exposes voice channels under both `voice` and `voz`", () => {
+describe("English bot contract", () => {
+  it("translates discovery channels to English", () => {
     const ready = {
-      channels: {
+      canais: {
         texto: [{ code: "*", nome: "todas", escutar: true, falar: true, prefixo: "!" }],
         voz: [{ code: "MUSICA", nome: "Música" }],
       },
     };
-    const english = withEnglishAliases(ready);
-    assert.deepEqual(english.channels.voice, english.channels.voz);
-    assert.equal(english.channels.voice[0].code, "MUSICA");
-    assert.deepEqual(english.channels.text, english.channels.texto);
+    const english = toEnglish(ready);
+    assert.deepEqual(english.channels.voice, [{ code: "MUSICA", name: "Música" }]);
+    assert.deepEqual(english.channels.text, [
+      { code: "*", name: "todas", listen: true, speak: true, prefix: "!" },
+    ]);
+    assert.equal(english.canais, undefined);
+    assert.equal(english.channels.voz, undefined);
   });
 
-  it("keeps the deprecated `voz` key so old bots still read it", () => {
-    const english = withEnglishAliases({ canais: { texto: [], voz: [{ code: "PATIO" }] } });
-    assert.deepEqual(english.channels.voz, [{ code: "PATIO" }]);
-    assert.equal(english.canais.voz[0].code, "PATIO");
+  it("does not keep the old Portuguese keys", () => {
+    const english = toEnglish({ canais: { texto: [], voz: [{ code: "PATIO" }] } });
+    assert.deepEqual(english.channels.voice, [{ code: "PATIO" }]);
+    assert.equal(english.channels.voz, undefined);
+    assert.equal(english.canais, undefined);
   });
 });
 

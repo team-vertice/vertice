@@ -2,9 +2,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UpdateStatus } from "@/lib/desktop/bridge";
-import { ConfiguracaoDeAtualizacoes } from "./UpdateSettings";
+import { UpdateSettings } from "./UpdateSettings";
 
-function montarPonte(status: UpdateStatus, extra = {}) {
+function mountBridge(status: UpdateStatus, extra = {}) {
   return {
     desktop: true,
     platform: "linux",
@@ -18,33 +18,33 @@ function montarPonte(status: UpdateStatus, extra = {}) {
   };
 }
 
-describe("ConfiguracaoDeAtualizacoes", () => {
+describe("UpdateSettings", () => {
   beforeEach(() => {
     delete (window as unknown as Record<string, unknown>).vertice;
   });
 
   it("shows the installed version when there is nothing new", async () => {
-    (window as unknown as Record<string, unknown>).vertice = montarPonte({
+    (window as unknown as Record<string, unknown>).vertice = mountBridge({
       estado: "atualizada",
       versaoAtual: "2.3.0",
     });
-    render(<ConfiguracaoDeAtualizacoes />);
+    render(<UpdateSettings />);
 
-    expect(await screen.findByTestId("estado-da-atualizacao")).toHaveTextContent(
+    expect(await screen.findByTestId("update-status")).toHaveTextContent(
       "versão mais recente (2.3.0)",
     );
-    expect(screen.getByTestId("verificar-atualizacao")).toBeEnabled();
+    expect(screen.getByTestId("check-update")).toBeEnabled();
   });
 
   it("shows progress while downloading", async () => {
-    (window as unknown as Record<string, unknown>).vertice = montarPonte({
+    (window as unknown as Record<string, unknown>).vertice = mountBridge({
       estado: "baixando",
       versao: "2.4.0",
       percentual: 42,
     });
-    render(<ConfiguracaoDeAtualizacoes />);
+    render(<UpdateSettings />);
 
-    expect(await screen.findByTestId("estado-da-atualizacao")).toHaveTextContent(
+    expect(await screen.findByTestId("update-status")).toHaveTextContent(
       "42%",
     );
     expect(
@@ -53,38 +53,38 @@ describe("ConfiguracaoDeAtualizacoes", () => {
   });
 
   it("restarts to install a downloaded update", async () => {
-    const ponte = montarPonte({ estado: "pronta", versao: "2.4.0" });
-    (window as unknown as Record<string, unknown>).vertice = ponte;
-    render(<ConfiguracaoDeAtualizacoes />);
+    const bridge = mountBridge({ estado: "pronta", versao: "2.4.0" });
+    (window as unknown as Record<string, unknown>).vertice = bridge;
+    render(<UpdateSettings />);
 
     await userEvent.click(
-      await screen.findByTestId("instalar-atualizacao"),
+      await screen.findByTestId("install-update"),
     );
-    expect(ponte.atualizacao.instalar).toHaveBeenCalledOnce();
+    expect(bridge.atualizacao.instalar).toHaveBeenCalledOnce();
   });
 
   it("checks again on demand", async () => {
-    const ponte = montarPonte({ estado: "atualizada", versaoAtual: "2.3.0" });
-    (window as unknown as Record<string, unknown>).vertice = ponte;
-    render(<ConfiguracaoDeAtualizacoes />);
+    const bridge = mountBridge({ estado: "atualizada", versaoAtual: "2.3.0" });
+    (window as unknown as Record<string, unknown>).vertice = bridge;
+    render(<UpdateSettings />);
 
     await waitFor(() =>
-      expect(ponte.atualizacao.status).toHaveBeenCalledOnce(),
+      expect(bridge.atualizacao.status).toHaveBeenCalledOnce(),
     );
-    await userEvent.click(screen.getByTestId("verificar-atualizacao"));
-    expect(ponte.atualizacao.verificar).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByTestId("check-update"));
+    expect(bridge.atualizacao.verificar).toHaveBeenCalledOnce();
   });
 
   it("explains that development builds cannot update", async () => {
-    (window as unknown as Record<string, unknown>).vertice = montarPonte({
+    (window as unknown as Record<string, unknown>).vertice = mountBridge({
       estado: "indisponivel",
       motivo: "desenvolvimento",
     });
-    render(<ConfiguracaoDeAtualizacoes />);
+    render(<UpdateSettings />);
 
-    expect(await screen.findByTestId("estado-da-atualizacao")).toHaveTextContent(
+    expect(await screen.findByTestId("update-status")).toHaveTextContent(
       "apenas no aplicativo instalado",
     );
-    expect(screen.getByTestId("verificar-atualizacao")).toBeDisabled();
+    expect(screen.getByTestId("check-update")).toBeDisabled();
   });
 });

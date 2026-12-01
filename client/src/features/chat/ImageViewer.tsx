@@ -2,109 +2,109 @@ import "./ImageViewer.css";
 import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { fileUrl } from "@/lib/chat/client";
 import { useChat } from "@/stores/chat";
 import type { ChatMessage } from "@/types/chat";
-import { IMAGEM } from "./types";
+import { IMAGE } from "./types";
 
 /**
  * Image of the chat in full screen, within the app — in the document where the drawer
- * is (in the highlighted window, open there). Esc or click outside closes; ← and → pass
+ * is (in the detached window, open there). Esc or click outside closes; ← and → go
  * through the images of the conversation.
  */
-export function VisualizadorDeImagem({ documento }: { documento: Document }) {
+export function ImageViewer({ targetDocument }: { targetDocument: Document }) {
   const { t } = useTranslation();
-  const aberta = useChat((state) => state.imagemAberta);
-  const messages = useChat((state) => state.mensagens);
-  const abrirImagem = useChat((state) => state.abrirImagem);
-  const imagens = useMemo(
+  const openImage = useChat((state) => state.openImage);
+  const messages = useChat((state) => state.messages);
+  const showImage = useChat((state) => state.showImage);
+  const images = useMemo(
     () =>
       messages.filter(
-        (m): m is ChatMessage => "arquivo" in m && Boolean(m.arquivo && IMAGEM.test(m.arquivo.mime)),
+        (m): m is ChatMessage => "attachment" in m && Boolean(m.attachment && IMAGE.test(m.attachment.mime)),
       ),
     [messages],
   );
-  const indice = imagens.findIndex((m) => m.id === aberta);
-  const atual = indice >= 0 ? imagens[indice] : null;
+  const index = images.findIndex((m) => m.id === openImage);
+  const current = index >= 0 ? images[index] : null;
 
   useEffect(() => {
-    if (!atual) return;
-    const aoTeclar = (event: KeyboardEvent) => {
+    if (!current) return;
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation(); // does not close the drawer together
-        abrirImagem(null);
-      } else if (event.key === "ArrowLeft" && indice > 0) abrirImagem(imagens[indice - 1]!.id);
-      else if (event.key === "ArrowRight" && indice < imagens.length - 1)
-        abrirImagem(imagens[indice + 1]!.id);
+        showImage(null);
+      } else if (event.key === "ArrowLeft" && index > 0) showImage(images[index - 1]!.id);
+      else if (event.key === "ArrowRight" && index < images.length - 1)
+        showImage(images[index + 1]!.id);
     };
-    documento.addEventListener("keydown", aoTeclar, true);
-    return () => documento.removeEventListener("keydown", aoTeclar, true);
-  }, [atual, indice, imagens, abrirImagem, documento]);
+    targetDocument.addEventListener("keydown", onKeyDown, true);
+    return () => targetDocument.removeEventListener("keydown", onKeyDown, true);
+  }, [current, index, images, showImage, targetDocument]);
 
-  if (!atual?.arquivo) return null;
-  const url = fileUrl(atual.arquivo.url);
+  if (!current?.attachment) return null;
+  const url = fileUrl(current.attachment.url);
   return createPortal(
     <div
       className="image-viewer"
       role="dialog"
-      aria-label={t("chat.viewer.aria", { nome: atual.arquivo.nome })}
-      data-testid="visualizador-de-imagem"
+      aria-label={t("chat.viewer.aria", { fileName: current.attachment.fileName })}
+      data-testid="image-viewer"
       onClick={(event) => {
-        if (event.target === event.currentTarget) abrirImagem(null);
+        if (event.target === event.currentTarget) showImage(null);
       }}
     >
       <header className="image-viewer-bar">
         <span className="image-viewer-name">
-          {atual.arquivo.nome} <small>· {atual.autor}</small>
+          {current.attachment.fileName} <small>· {current.author}</small>
         </span>
         <span className="image-viewer-count">
           {t("chat.viewer.counter", {
-            atual: indice + 1,
-            total: imagens.length,
+            atual: index + 1,
+            total: images.length,
           })}
         </span>
         <a
           className="chat-icon-button"
           href={url}
-          download={atual.arquivo.nome}
+          download={current.attachment.fileName}
           aria-label={t("chat.viewer.download")}
           title={t("chat.viewer.download")}
         >
-          <Icone nome="clipe" tamanho={18} />
+          <Icon name="paperclip" size={18} />
         </a>
         <button
           type="button"
           className="chat-icon-button"
           aria-label={t("chat.viewer.close")}
-          data-testid="fechar-imagem"
-          onClick={() => abrirImagem(null)}
+          data-testid="close-image"
+          onClick={() => showImage(null)}
         >
-          <Icone nome="fechar" tamanho={18} />
+          <Icon name="close" size={18} />
         </button>
       </header>
-      {indice > 0 && (
+      {index > 0 && (
         <button
           type="button"
           className="image-viewer-nav is-prev"
           aria-label={t("chat.viewer.previous")}
-          onClick={() => abrirImagem(imagens[indice - 1]!.id)}
+          onClick={() => showImage(images[index - 1]!.id)}
         >
           ‹
         </button>
       )}
-      <img className="image-viewer-img" src={url} alt={atual.arquivo.nome} />
-      {indice < imagens.length - 1 && (
+      <img className="image-viewer-img" src={url} alt={current.attachment.fileName} />
+      {index < images.length - 1 && (
         <button
           type="button"
           className="image-viewer-nav is-next"
           aria-label={t("chat.viewer.next")}
-          onClick={() => abrirImagem(imagens[indice + 1]!.id)}
+          onClick={() => showImage(images[index + 1]!.id)}
         >
           ›
         </button>
       )}
     </div>,
-    documento.body,
+    targetDocument.body,
   );
 }

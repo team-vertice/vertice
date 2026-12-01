@@ -1,43 +1,43 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Just enough Web Audio to know what arrives at the destination.
-class NoFalso {
-  ligacoes: unknown[] = [];
+class FakeNode {
+  connections: unknown[] = [];
   connect(destination: unknown) {
-    this.ligacoes.push(destination);
+    this.connections.push(destination);
     return destination;
   }
   disconnect() {}
 }
 
-class ContextoFalso {
+class FakeContext {
   state = "running";
   sampleRate = 48000;
-  destination = new NoFalso();
-  constantes: (NoFalso & { offset: { value: number }; iniciada: boolean })[] =
+  destination = new FakeNode();
+  constants: (FakeNode & { offset: { value: number }; started: boolean })[] =
     [];
   createGain() {
-    return Object.assign(new NoFalso(), { gain: { value: 1 } });
+    return Object.assign(new FakeNode(), { gain: { value: 1 } });
   }
   createConstantSource() {
-    const no = Object.assign(new NoFalso(), {
+    const node = Object.assign(new FakeNode(), {
       offset: { value: 1 },
-      iniciada: false,
+      started: false,
       start() {
-        no.iniciada = true;
+        node.started = true;
       },
     });
-    this.constantes.push(no);
-    return no;
+    this.constants.push(node);
+    return node;
   }
   sinkId = "";
   /**
  * Devices that "exist": the others fail like in Chromium.
  */
-  static saidasExistentes = new Set(["", "fone"]);
+  static existingOutputs = new Set(["", "headphones"]);
   setSinkId(id: string) {
-    if (!ContextoFalso.saidasExistentes.has(id))
-      return Promise.reject(new DOMException("sem dispositivo", "NotFoundError"));
+    if (!FakeContext.existingOutputs.has(id))
+      return Promise.reject(new DOMException("no device", "NotFoundError"));
     this.sinkId = id;
     return Promise.resolve();
   }
@@ -53,67 +53,67 @@ afterEach(() => {
 
 describe("playback graph", () => {
   it("never delivers absolute silence to the destination, even a deafened user", async () => {
-    vi.stubGlobal("AudioContext", ContextoFalso);
-    const grafo = await import("./graph");
-    grafo.setMasterVolume(1, true);
+    vi.stubGlobal("AudioContext", FakeContext);
+    const graph = await import("./graph");
+    graph.setMasterVolume(1, true);
 
-    const contexto = grafo.getContext() as unknown as ContextoFalso;
+    const context = graph.getContext() as unknown as FakeContext;
 
-    // With exact zeros for 30 s, Chromium swaps the real output for a moved one
+    // With exact zeros for 30 s, Chromium swaps the real output for one driven by
     // the timer, and everything that this context sends to WebRTC starts to shred.
-    const piso = contexto.constantes.find((no) =>
-      no.ligacoes.includes(contexto.destination),
+    const floor = context.constants.find((node) =>
+      node.connections.includes(context.destination),
     );
-    expect(piso?.iniciada).toBe(true);
-    expect(piso?.offset.value).toBeGreaterThan(0);
-    expect(piso?.offset.value).toBeLessThan(1e-6);
+    expect(floor?.started).toBe(true);
+    expect(floor?.offset.value).toBeGreaterThan(0);
+    expect(floor?.offset.value).toBeLessThan(1e-6);
   });
 
   it("plays the chosen output, even chosen before the context exists", async () => {
-    vi.stubGlobal("AudioContext", ContextoFalso);
-    const grafo = await import("./graph");
-    await grafo.definirSaida("fone");
-    const contexto = grafo.getContext() as unknown as ContextoFalso;
+    vi.stubGlobal("AudioContext", FakeContext);
+    const graph = await import("./graph");
+    await graph.setOutput("headphones");
+    const context = graph.getContext() as unknown as FakeContext;
     await Promise.resolve();
-    expect(contexto.sinkId).toBe("fone");
+    expect(context.sinkId).toBe("headphones");
   });
 
   it("switching output with the context already playing", async () => {
-    vi.stubGlobal("AudioContext", ContextoFalso);
-    const grafo = await import("./graph");
-    const contexto = grafo.getContext() as unknown as ContextoFalso;
-    expect(await grafo.definirSaida("fone")).toBe(true);
-    expect(contexto.sinkId).toBe("fone");
+    vi.stubGlobal("AudioContext", FakeContext);
+    const graph = await import("./graph");
+    const context = graph.getContext() as unknown as FakeContext;
+    expect(await graph.setOutput("headphones")).toBe(true);
+    expect(context.sinkId).toBe("headphones");
   });
 
   it("returns to default when the chosen output no longer exists", async () => {
-    vi.stubGlobal("AudioContext", ContextoFalso);
-    const grafo = await import("./graph");
-    const contexto = grafo.getContext() as unknown as ContextoFalso;
-    await grafo.definirSaida("fone");
-    expect(await grafo.definirSaida("fone-desplugado")).toBe(false);
-    expect(contexto.sinkId).toBe("");
+    vi.stubGlobal("AudioContext", FakeContext);
+    const graph = await import("./graph");
+    const context = graph.getContext() as unknown as FakeContext;
+    await graph.setOutput("headphones");
+    expect(await graph.setOutput("headphones-unplugged")).toBe(false);
+    expect(context.sinkId).toBe("");
   });
 
-  it("surdo cala as vozes, mas o volume geral (e os avisos) continuam", async () => {
-    vi.stubGlobal("AudioContext", ContextoFalso);
-    const grafo = await import("./graph");
-    grafo.getContext();
-    grafo.setMasterVolume(0.8, true);
+  it("deafened silences the voices, but the general volume (and the warnings) continue", async () => {
+    vi.stubGlobal("AudioContext", FakeContext);
+    const graph = await import("./graph");
+    graph.getContext();
+    graph.setMasterVolume(0.8, true);
     // Warnings play on the master: that's why the sound of going deafened is heard.
-    expect(grafo.getMaster()?.gain.value).toBe(0.8);
-    expect(grafo.getVoices()?.gain.value).toBe(0);
-    grafo.setMasterVolume(0.8, false);
-    expect(grafo.getVoices()?.gain.value).toBe(1);
+    expect(graph.getMaster()?.gain.value).toBe(0.8);
+    expect(graph.getVoices()?.gain.value).toBe(0);
+    graph.setMasterVolume(0.8, false);
+    expect(graph.getVoices()?.gain.value).toBe(1);
   });
 
   it("a deafened user starts with voices muted before the context exists", async () => {
-    vi.stubGlobal("AudioContext", ContextoFalso);
-    const grafo = await import("./graph");
-    grafo.setMasterVolume(1.2, true);
-    grafo.getContext();
-    expect(grafo.getMaster()?.gain.value).toBe(1.2);
-    expect(grafo.getVoices()?.gain.value).toBe(0);
-    expect((grafo.getVoices() as unknown as { ligacoes: unknown[] }).ligacoes).toContain(grafo.getMaster());
+    vi.stubGlobal("AudioContext", FakeContext);
+    const graph = await import("./graph");
+    graph.setMasterVolume(1.2, true);
+    graph.getContext();
+    expect(graph.getMaster()?.gain.value).toBe(1.2);
+    expect(graph.getVoices()?.gain.value).toBe(0);
+    expect((graph.getVoices() as unknown as { connections: unknown[] }).connections).toContain(graph.getMaster());
   });
 });

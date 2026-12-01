@@ -3,67 +3,67 @@
 // while the screen has its own media board.
 import { create } from "zustand";
 import {
-  QUALIDADE_PADRAO,
+  DEFAULT_CAMERA_QUALITY,
   type CameraCapabilities,
   type CameraQuality,
 } from "@/lib/webrtc/camera-quality";
 
 export interface CameraDevice {
   id: string;
-  nome: string;
+  name: string;
 }
 
 interface CameraState {
   /** The camera is on in this session. */
-  ligada: boolean;
+  enabled: boolean;
   /** Local camera stream (video only). */
   local: MediaStream | null;
   /** Remote camera streams by peer id. */
-  remotas: Record<string, MediaStream>;
+  remoteStreams: Record<string, MediaStream>;
   /** Cameras listed by the browser; empty until the permission exists. */
-  dispositivos: CameraDevice[];
+  devices: CameraDevice[];
   /** Chosen camera; empty means the system default. */
-  dispositivoId: string;
-  /** Chosen quality; limited by `capacidades`. */
-  qualidade: CameraQuality;
+  deviceId: string;
+  /** Chosen quality; limited by `capabilities`. */
+  quality: CameraQuality;
   /** What the active device can deliver. */
-  capacidades: CameraCapabilities | null;
-  definirLocal: (stream: MediaStream | null) => void;
-  definirRemota: (peerId: string, stream: MediaStream | null) => void;
-  esquecerRemota: (peerId: string) => void;
-  limparRemotas: () => void;
-  definirDispositivos: (dispositivos: CameraDevice[]) => void;
-  definirDispositivo: (id: string) => void;
-  definirQualidade: (qualidade: CameraQuality) => void;
-  definirCapacidades: (capacidades: CameraCapabilities | null) => void;
+  capabilities: CameraCapabilities | null;
+  setLocal: (stream: MediaStream | null) => void;
+  setRemote: (peerId: string, stream: MediaStream | null) => void;
+  forgetRemote: (peerId: string) => void;
+  clearRemoteStreams: () => void;
+  setDevices: (devices: CameraDevice[]) => void;
+  setDevice: (id: string) => void;
+  setQuality: (quality: CameraQuality) => void;
+  setCapabilities: (capabilities: CameraCapabilities | null) => void;
 }
 
 export const useCamera = create<CameraState>((set) => ({
-  ligada: false,
+  enabled: false,
   local: null,
-  remotas: {},
-  dispositivos: [],
-  dispositivoId: "",
-  qualidade: QUALIDADE_PADRAO,
-  capacidades: null,
-  definirLocal: (local) => set({ local, ligada: Boolean(local) }),
-  definirRemota: (peerId, stream) =>
+  remoteStreams: {},
+  devices: [],
+  deviceId: "",
+  quality: DEFAULT_CAMERA_QUALITY,
+  capabilities: null,
+  setLocal: (local) => set({ local, enabled: Boolean(local) }),
+  setRemote: (peerId, stream) =>
     set((state) => {
-      const remotas = { ...state.remotas };
-      if (stream) remotas[peerId] = stream;
-      else delete remotas[peerId];
-      return { remotas };
+      const remoteStreams = { ...state.remoteStreams };
+      if (stream) remoteStreams[peerId] = stream;
+      else delete remoteStreams[peerId];
+      return { remoteStreams };
     }),
-  esquecerRemota: (peerId) =>
+  forgetRemote: (peerId) =>
     set((state) => {
-      if (!(peerId in state.remotas)) return state;
-      const remotas = { ...state.remotas };
-      delete remotas[peerId];
-      return { remotas };
+      if (!(peerId in state.remoteStreams)) return state;
+      const remoteStreams = { ...state.remoteStreams };
+      delete remoteStreams[peerId];
+      return { remoteStreams };
     }),
-  limparRemotas: () => set({ remotas: {} }),
-  definirDispositivos: (dispositivos) => set({ dispositivos }),
-  definirDispositivo: (dispositivoId) => set({ dispositivoId }),
-  definirQualidade: (qualidade) => set({ qualidade }),
-  definirCapacidades: (capacidades) => set({ capacidades }),
+  clearRemoteStreams: () => set({ remoteStreams: {} }),
+  setDevices: (devices) => set({ devices }),
+  setDevice: (deviceId) => set({ deviceId }),
+  setQuality: (quality) => set({ quality }),
+  setCapabilities: (capabilities) => set({ capabilities }),
 }));

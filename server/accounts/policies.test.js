@@ -18,13 +18,11 @@ describe("HTTP routes", () => {
   });
 
   it("public routes stay public", () => {
-    assert.equal(httpPolicy("GET", "/api/downloads").acesso, "publico");
-    assert.equal(httpPolicy("GET", "/baixar/abc/instalador.exe").acesso, "publico");
     assert.equal(httpPolicy("GET", "/efeitos/abc").acesso, "publico");
     assert.equal(httpPolicy("GET", "/").acesso, "publico");
   });
 
-  it("uploads exigem JWT e downloads do chat usam assinatura", () => {
+  it("uploads require JWT and chat downloads use a signature", () => {
     assert.equal(httpPolicy("POST", "/chat/arquivos").acesso, "jwt");
     assert.equal(httpPolicy("POST", "/efeitos").acesso, "jwt");
     assert.equal(httpPolicy("GET", "/chat/arquivos/abc").acesso, "assinatura");
@@ -62,7 +60,7 @@ describe("WebSocket messages", () => {
 
   it("in local mode (no accounts), a role is not blocked by permission", () => {
     assert.equal(
-      authorizeMessage({ name: "marina" }, { type: "cargo:criar" }).negado,
+      authorizeMessage({ name: "marina" }, { type: "role:create" }).negado,
       false,
     );
   });
@@ -71,8 +69,8 @@ describe("WebSocket messages", () => {
     const accounts = { pode: () => false };
     const withoutProfile = authorizeMessage(
       { name: "marina", conta: { permissoes: [], dono: false } },
-      { type: "cargo:criar" },
-      { contas: accounts },
+      { type: "role:create" },
+      { accounts },
     );
     assert.equal(withoutProfile.negado, true);
 
@@ -81,14 +79,14 @@ describe("WebSocket messages", () => {
         name: "marina",
         conta: { permissoes: ["gerenciar_cargos"], dono: false },
       },
-      { type: "cargo:criar" },
-      { contas: accounts },
+      { type: "role:create" },
+      { accounts },
     );
     assert.equal(withProfile.negado, false);
   });
 
   it("moving is identity-gated; the handler decides self versus others", () => {
-    const message = { type: "mover-membro", para: "alvo", sala: "VOZ" };
+    const message = { type: "move:member", para: "alvo", sala: "VOZ" };
     assert.equal(authorizeMessage({}, message).negado, true);
     // Even without `mover_membros`, the message reaches the handler: moving yourself
     // is allowed, moving someone else is refused there.
@@ -98,8 +96,8 @@ describe("WebSocket messages", () => {
   it("the Owner passes any permission", () => {
     const decision = authorizeMessage(
       { name: "dono", conta: { permissoes: [], dono: true } },
-      { type: "cargo:remover" },
-      { contas: { pode: () => false } },
+      { type: "role:remove" },
+      { accounts: { can: () => false } },
     );
     assert.equal(decision.negado, false);
   });

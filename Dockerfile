@@ -16,6 +16,7 @@ ENV NODE_ENV=production
 COPY server/package.json ./package.json
 RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY server ./server
+COPY shared ./shared
 COPY --from=build /app/client/dist ./client/dist
 # SQLite database and chat files. Mount a volume here so they survive when the
 # container is recreated.

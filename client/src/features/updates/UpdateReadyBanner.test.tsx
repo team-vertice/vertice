@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UpdateStatus } from "@/lib/desktop/bridge";
-import { AtualizacaoPronta } from "./UpdateReadyBanner";
+import { UpdateReadyBanner } from "./UpdateReadyBanner";
 
-function montarPonte(status: UpdateStatus) {
+function mountBridge(status: UpdateStatus) {
   return {
     desktop: true,
     platform: "linux",
@@ -17,35 +17,35 @@ function montarPonte(status: UpdateStatus) {
   };
 }
 
-describe("AtualizacaoPronta", () => {
+describe("UpdateReadyBanner", () => {
   beforeEach(() => {
     delete (window as unknown as Record<string, unknown>).vertice;
   });
 
   it("announces a downloaded update and restarts", async () => {
-    const ponte = montarPonte({ estado: "pronta", versao: "2.4.0" });
-    (window as unknown as Record<string, unknown>).vertice = ponte;
-    render(<AtualizacaoPronta />);
+    const bridge = mountBridge({ estado: "pronta", versao: "2.4.0" });
+    (window as unknown as Record<string, unknown>).vertice = bridge;
+    render(<UpdateReadyBanner />);
 
-    expect(await screen.findByTestId("atualizacao-pronta")).toHaveTextContent(
+    expect(await screen.findByTestId("update-ready")).toHaveTextContent(
       "Atualização 2.4.0 pronta.",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Reiniciar para atualizar" }),
     );
-    expect(ponte.atualizacao.instalar).toHaveBeenCalledOnce();
+    expect(bridge.atualizacao.instalar).toHaveBeenCalledOnce();
   });
 
   it("stays hidden while there is nothing to install", async () => {
-    (window as unknown as Record<string, unknown>).vertice = montarPonte({
+    (window as unknown as Record<string, unknown>).vertice = mountBridge({
       estado: "baixando",
       versao: "2.4.0",
       percentual: 20,
     });
-    render(<AtualizacaoPronta />);
+    render(<UpdateReadyBanner />);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(
-      screen.queryByTestId("atualizacao-pronta"),
+      screen.queryByTestId("update-ready"),
     ).not.toBeInTheDocument();
   });
 });

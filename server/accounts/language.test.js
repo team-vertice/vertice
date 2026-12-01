@@ -67,30 +67,30 @@ after(async () => {
 describe("account language", () => {
   it("starts null: the account inherits the instance default", async () => {
     const { auth } = await registerAccount("ana");
-    assert.equal(auth.perfil.idioma, null);
+    assert.equal(auth.profile.language, null);
   });
 
-  it("grava a escolha e devolve o perfil atualizado", async () => {
+  it("stores the choice and returns the updated profile", async () => {
     const { s, auth } = await registerAccount("bruno");
 
-    await send(s, { type: "conta:idioma", idioma: "en" });
+    await send(s, { type: "account:language", language: "en" });
 
-    const profile = last(s, "conta:perfil");
-    assert.equal(profile.perfil.idioma, "en");
+    const profile = last(s, "account:profile");
+    assert.equal(profile.profile.language, "en");
 
     // Another socket from the same account (another device) sees the choice when entering.
     const other = socket("bruno-outro");
-    await send(other, { type: "autenticar", token: auth.acesso });
-    assert.equal(last(other, "authenticated").perfil.idioma, "en");
+    await send(other, { type: "authenticate", token: auth.access });
+    assert.equal(last(other, "authenticated").profile.language, "en");
   });
 
   it("rejects a language outside the list", async () => {
     const { s } = await registerAccount("carla");
 
-    await send(s, { type: "conta:idioma", idioma: "fr" });
+    await send(s, { type: "account:language", language: "fr" });
 
-    const error = last(s, "conta:erro");
+    const error = last(s, "account:error");
     assert.match(error.message, /Idioma inválido/);
-    assert.equal(error.origem, "conta:idioma");
+    assert.equal(error.origin, "account:language");
   });
 });

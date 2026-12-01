@@ -1,4 +1,4 @@
-// Prova que o TURN configurado realmente retransmite.
+// Proves the configured TURN really relays.
 //
 // Climbing your combat boots without error is not enough: wrong credential, closed door or
 // Wrong external address leaves the server standing and useless. Here the very WebRTC is
@@ -13,7 +13,7 @@ import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(new URL("../package.json", import.meta.url));
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const porta = process.env.PORT || "8511";
+const port = process.env.PORT || "8511";
 
 if (!process.env.TURN_URL && !process.env.ICE_SERVERS_JSON) {
   console.log(
@@ -28,7 +28,7 @@ delete env.ELECTRON_RUN_AS_NODE;
 
 const server = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
   cwd: projectRoot,
-  env: { ...env, PORT: porta },
+  env: { ...env, PORT: port },
   detached: true,
   stdio: "ignore",
 });
@@ -37,14 +37,14 @@ await new Promise((r) => setTimeout(r, 1500));
 const window = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
   env: {
     ...env,
-    VERTICE_URL: `http://localhost:${porta}`,
+    VERTICE_URL: `http://localhost:${port}`,
     VERTICE_MEASURE: "measure-turn.js",
   },
   stdio: ["ignore", "pipe", "pipe"],
 });
-let saida = "";
-window.stdout.on("data", (c) => (saida += c));
-window.stderr.on("data", (c) => (saida += c));
+let output = "";
+window.stdout.on("data", (c) => (output += c));
+window.stderr.on("data", (c) => (output += c));
 await new Promise((r) => window.on("exit", r));
 
 try {
@@ -53,26 +53,26 @@ try {
   server.kill("SIGKILL");
 }
 
-const linha = saida.split("\n").find((l) => l.includes("LISTENER "));
-const r = linha ? JSON.parse(linha.split("LISTENER ")[1]) : null;
+const line = output.split("\n").find((l) => l.includes("LISTENER "));
+const r = line ? JSON.parse(line.split("LISTENER ")[1]) : null;
 console.log("\n" + JSON.stringify(r, null, 2));
 
-if (!r || r.erro) {
-  console.error(`\nFailed: ${r?.erro ?? "the measurement did not happen"}`);
-  console.error(saida.slice(-1500));
+if (!r || r.error) {
+  console.error(`\nFailed: ${r?.error ?? "the measurement did not happen"}`);
+  console.error(output.slice(-1500));
   process.exit(1);
 }
 
-const checagens = [
-  ["the server delivers TURN to the client", r.temTurnNaConfiguracao === true],
+const checks = [
+  ["the server delivers TURN to the client", r.hasTurnInConfig === true],
   ["WebRTC can allocate a relay", r.relays > 0],
-  ["and no ICE error was left hanging", r.erros.length === 0],
+  ["and no ICE error was left hanging", r.errors.length === 0],
 ];
 
-let falhas = 0;
-for (const [name, ok] of checagens) {
+let failures = 0;
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
-  if (!ok) falhas += 1;
+  if (!ok) failures += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
-process.exit(falhas ? 1 : 0);
+console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+process.exit(failures ? 1 : 0);

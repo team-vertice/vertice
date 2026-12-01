@@ -1,16 +1,16 @@
 // The temporary name, remembered in a cookie: those who have already entered do not need to type
-// again with each opening. Cookie, not localStorage, because localStorage is
-// separated by port — and the embedded server sometimes goes up on another port —,
-// while the cookie is valid for the entire address.
+// it again on each opening. A cookie, not localStorage, because localStorage is
+// separated by port — and the embedded server sometimes comes up on another port —,
+// while the cookie is valid for the whole address.
 const COOKIE = "vertice_nome";
-const UM_ANO = 365 * 24 * 60 * 60;
+const ONE_YEAR = 365 * 24 * 60 * 60;
 
-export function nomeLembrado(): string | null {
-  for (const par of document.cookie.split("; ")) {
-    const [key, ...resto] = par.split("=");
+export function rememberedName(): string | null {
+  for (const pair of document.cookie.split("; ")) {
+    const [key, ...rest] = pair.split("=");
     if (key !== COOKIE) continue;
     try {
-      return decodeURIComponent(resto.join("=")) || null;
+      return decodeURIComponent(rest.join("=")) || null;
     } catch {
       return null;
     }
@@ -18,8 +18,8 @@ export function nomeLembrado(): string | null {
   return null;
 }
 
-export function lembrarNome(name: string): void {
-  document.cookie = `${COOKIE}=${encodeURIComponent(name)}; max-age=${UM_ANO}; path=/; samesite=lax`;
+export function rememberName(name: string): void {
+  document.cookie = `${COOKIE}=${encodeURIComponent(name)}; max-age=${ONE_YEAR}; path=/; samesite=lax`;
 }
 
 export function forgetName(): void {

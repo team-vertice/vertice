@@ -6,8 +6,8 @@ import en from "@shared/i18n/locales/en/common.json";
 import es from "@shared/i18n/locales/es/common.json";
 import { STORAGE } from "@/config";
 import {
-  IDIOMA_PADRAO,
-  IDIOMAS,
+  DEFAULT_LANGUAGE,
+  LANGUAGES,
   LOCALES,
   normalizeLanguage,
   type Language,
@@ -29,11 +29,11 @@ const instanceLanguage =
     typeof window !== "undefined" ? window.__VERTICE_IDIOMA__ : null,
   ) ??
   normalizeLanguage(import.meta.env.VITE_IDIOMA) ??
-  IDIOMA_PADRAO;
+  DEFAULT_LANGUAGE;
 
 const detector = new LanguageDetector();
 detector.addDetector({
-  name: "instancia",
+  name: "instance",
   lookup() {
     return instanceLanguage;
   },
@@ -48,32 +48,32 @@ void i18n
       en: { translation: en },
       es: { translation: es },
     },
-    supportedLngs: [...IDIOMAS],
+    supportedLngs: [...LANGUAGES],
     nonExplicitSupportedLngs: true,
     load: "languageOnly",
-    fallbackLng: IDIOMA_PADRAO,
+    fallbackLng: DEFAULT_LANGUAGE,
     detection: {
-      order: ["querystring", "localStorage", "instancia", "navigator"],
+      order: ["querystring", "localStorage", "instance", "navigator"],
       lookupQuerystring: "lang",
-      lookupLocalStorage: STORAGE.idioma,
+      lookupLocalStorage: STORAGE.language,
       caches: [],
     },
     interpolation: { escapeValue: false },
     react: { useSuspense: false },
   });
 
-function aplicarIdioma(value: string): void {
+function applyLanguage(value: string): void {
   if (typeof document === "undefined") return;
-  const language = normalizeLanguage(value) ?? IDIOMA_PADRAO;
+  const language = normalizeLanguage(value) ?? DEFAULT_LANGUAGE;
   document.documentElement.lang = LOCALES[language];
   document.title = i18n.t("app.title");
 }
 
-aplicarIdioma(i18n.resolvedLanguage ?? IDIOMA_PADRAO);
-i18n.on("languageChanged", aplicarIdioma);
+applyLanguage(i18n.resolvedLanguage ?? DEFAULT_LANGUAGE);
+i18n.on("languageChanged", applyLanguage);
 
 /** Valid `?lang=` from the URL, which overrides the account preference. */
-export function idiomaForcadoPelaUrl(): Language | null {
+export function forcedLanguageFromUrl(): Language | null {
   if (typeof window === "undefined") return null;
   return normalizeLanguage(new URLSearchParams(window.location.search).get("lang"));
 }

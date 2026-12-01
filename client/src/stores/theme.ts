@@ -1,0 +1,1523 @@
+import { create } from "zustand";
+import { serverHttpAddress } from "@/lib/signaling/client";
+import { signalingChannel } from "@/lib/runtime";
+import { useCall } from "@/stores/call";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { exportThemePackage, readThemePackage } from "@/lib/theme/package";
+import { absoluteThemeUrl } from "@/lib/theme/url";
+import {
+  createAccountTheme,
+  deleteAccountTheme,
+  downloadAccountAsset,
+  listAccountThemes,
+  updateAccountTheme,
+  uploadAccountAsset,
+} from "@/lib/theme/account";
+import { clearSoundCache } from "@/lib/audio/notices";
+import { setActiveSoundPack } from "@/lib/audio/sound-packs";
+import {
+  BUILTIN_SOUND_PACK,
+  BUILTIN_THEMES,
+  DEFAULT_PALETTE,
+  DEFAULT_THEME_ID,
+  findBuiltinTheme,
+} from "@/lib/theme/presets";
+import {
+  ACCOUNT_ASSET_PREFIX,
+  DEVICE_PREFERENCES_PREFIX,
+  deleteThemeAsset,
+  getDeviceThemeLibrary,
+  readThemeAsset,
+  saveAccountThemeAsset,
+  saveThemeAsset,
+} from "@/lib/theme/local-library";
+import {
+  migrateDeviceLibrary,
+  migrateLegacyPreferences,
+} from "@/lib/theme/migration";
+import {
+  loadServerCache,
+  loadThemeState,
+  pruneThemeAssets,
+  saveServerCache,
+  themeStorageKey,
+} from "@/lib/theme/storage";
+import type {
+  AccountThemeCache,
+  AccountThemeLink,
+  DeviceThemeLibraryState,
+  ForcedTheme,
+  SoundPack,
+  SoundSlot,
+  SoundSource,
+  PersistedThemeState,
+  ResolvedThemePalette,
+  ServerThemeCache,
+  Theme,
+  ThemeBackground,
+  ThemePalette,
+  ThemePreferences,
+} from "@/types/theme";
+import { SOUND_SLOTS } from "@/types/theme";
+
+export interface ThemeDraft {
+  id?: string;
+  name: string;
+  backgroundKind: "solid" | "gradient" | "media";
+  color: string;
+  from: string;
+  to: string;
+  angle: number;
+  overlay: number;
+  blur: number;
+  fit: "cover" | "contain";
+  position: string;
+  palette: ThemePalette;
+  soundPackId: string | null;
+  soundOverrides: Partial<Record<SoundSlot, SoundSource>>;
+  published?: boolean;
+}
+
+export interface ThemeAssetFiles {
+  background?: File | null;
+  sounds?: Partial<Record<SoundSlot, File | null>>;
+}
+
+export interface SoundPackDraft {
+  id?: string;
+  name: string;
+  slots: Partial<Record<SoundSlot, SoundSource>>;
+}
+
+interface ServerPayload {
+  themes?: Theme[];
+  packs?: SoundPack[];
+  forced?: string | null;
+}
+
+interface ThemeStore {
+  ready: boolean;
+  /** Device-wide local library, shared by every account on this computer. */
+  themes: Theme[];
+  packs: SoundPack[];
+  /** Cache of the current account's themes (server source of truth). */
+  accountThemes: Theme[];
+  serverThemes: Theme[];
+  serverPacks: SoundPack[];
+  serverUrl: string | null;
+  serverCache: Record<string, ServerThemeCache>;
+  activeId: string;
+  selectedPackId: string | null;
+  dismissedForced: string[];
+  baselineId: string | null;
+  forced: ForcedTheme | null;
+  pendingDeletes: Array<{ remoteId: string; serverUrl?: string }>;
+  /** Device themes sent to the current account, keyed by local theme id. */
+  accountLinks: Record<string, AccountThemeLink>;
+  /** Theme namespace: account id, or null for the device/guest. */
+  ownerId: string | null;
+  /** Server scope: "local" or the configured server URL. */
+  scope: string;
+  setOwner: (ownerId: string | null) => Promise<void>;
+  accountBusy: boolean;
+  accountError: string | null;
+  load: () => Promise<void>;
+  syncAccount: () => Promise<void>;
+  uploadTheme: (id: string) => Promise<void>;
+  moveThemeToAccount: (id: string) => Promise<void>;
+  copyAccountThemeToDevice: (id: string) => Promise<Theme | null>;
+  moveAccountThemeToDevice: (id: string) => Promise<Theme | null>;
+  removeThemeFromAccount: (id: string) => Promise<void>;
+  publishTheme: (id: string, forced: boolean) => Promise<void>;
+  unpublishTheme: (id: string) => Promise<void>;
+  exportTheme: (id: string) => Promise<Blob>;
+  importTheme: (file: File) => Promise<Theme>;
+  applyTheme: (id: string) => void;
+  saveTheme: (draft: ThemeDraft, files?: ThemeAssetFiles) => Promise<Theme>;
+  deleteTheme: (id: string) => Promise<void>;
+  duplicateTheme: (id: string) => Promise<Theme | null>;
+  saveSoundPack: (
+    draft: SoundPackDraft,
+    files?: { sounds?: Partial<Record<SoundSlot, File | null>> },
+  ) => Promise<SoundPack>;
+  deleteSoundPack: (id: string) => Promise<void>;
+  selectSoundPack: (id: string | null) => void;
+  loadServerThemes: (serverUrl?: string | null) => Promise<void>;
+  leaveServer: () => void;
+  dismissForced: () => void;
+  allThemes: () => Theme[];
+  allPacks: () => SoundPack[];
+}
+
+function newId(prefix: string): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto)
+    return `${prefix}-${crypto.randomUUID()}`;
+  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function defaultPreferences(): ThemePreferences {
+  return {
+    version: 1,
+    activeId: DEFAULT_THEME_ID,
+    selectedPackId: null,
+    dismissedForced: [],
+    baselineId: null,
+    forced: null,
+    pendingDeletes: [],
+    accountLinks: {},
+    serverUrl: null,
+  };
+}
+
+function currentServerScope(): string {
+  return useCall.getState().mode === "local" ? "local" : serverHttpAddress();
+}
+
+function preferencesScope(scope: string, ownerId: string | null): string {
+  return `${scope}|${ownerId ?? "guest"}`;
+}
+
+function accountCacheScope(scope: string, ownerId: string | null): string {
+  return `account:${scope}|${ownerId ?? "guest"}`;
+}
+
+function preferencesOf(state: ThemeStore): ThemePreferences {
+  return {
+    version: 1,
+    activeId: state.activeId,
+    selectedPackId: state.selectedPackId,
+    dismissedForced: state.dismissedForced.slice(-80),
+    baselineId: state.baselineId,
+    forced: state.forced,
+    pendingDeletes: state.pendingDeletes,
+    accountLinks: state.accountLinks,
+    serverUrl: state.serverUrl,
+  };
+}
+
+async function saveDevice(state: ThemeStore): Promise<void> {
+  await getDeviceThemeLibrary().saveLibrary({
+    version: 1,
+    themes: state.themes,
+    packs: state.packs,
+  });
+}
+
+async function savePreferences(state: ThemeStore): Promise<void> {
+  if (!state.ready) return;
+  const library = getDeviceThemeLibrary();
+  await library.savePreferences(
+    preferencesScope(state.scope, state.ownerId),
+    preferencesOf(state),
+  );
+  await library.savePreferences(
+    accountCacheScope(state.scope, state.ownerId),
+    { version: 1, themes: state.accountThemes } satisfies AccountThemeCache,
+  );
+}
+
+function resolveServerCache(
+  stored?: PersistedThemeState,
+): Record<string, ServerThemeCache> {
+  const device = loadServerCache();
+  const legacy = stored?.serverCache ?? {};
+  const legacyKeys = Object.keys(legacy);
+  if (legacyKeys.length === 0) return device;
+  const merged = { ...legacy, ...device };
+  if (Object.keys(merged).length !== Object.keys(device).length) {
+    saveServerCache(merged);
+  }
+  return merged;
+}
+
+function collectAssetIds(themes: Theme[], packs: SoundPack[]): Set<string> {
+  const ids = new Set<string>();
+  for (const theme of themes) {
+    if (theme.background.kind === "media" && theme.background.assetId)
+      ids.add(theme.background.assetId);
+    for (const source of Object.values(theme.soundOverrides ?? {}))
+      if (source?.kind === "asset") ids.add(source.assetId);
+  }
+  for (const pack of packs)
+    for (const source of Object.values(pack.slots))
+      if (source?.kind === "asset") ids.add(source.assetId);
+  return ids;
+}
+
+function collectAllAssetIds(state?: ThemeStore): Set<string> {
+  const ids = new Set<string>();
+  if (state) {
+    for (const id of collectAssetIds(state.themes, state.packs))
+      ids.add(
+        id.startsWith(ACCOUNT_ASSET_PREFIX)
+          ? id.slice(ACCOUNT_ASSET_PREFIX.length)
+          : id,
+      );
+    for (const id of collectAssetIds(state.accountThemes, []))
+      ids.add(
+        id.startsWith(ACCOUNT_ASSET_PREFIX)
+          ? id.slice(ACCOUNT_ASSET_PREFIX.length)
+          : id,
+      );
+  }
+  try {
+    const base = themeStorageKey(null);
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key) continue;
+      if (key === base || key.startsWith(`${base}:user:`)) {
+        const stored = loadThemeState(key);
+        for (const id of collectAssetIds(stored.themes, stored.packs))
+          ids.add(id);
+        continue;
+      }
+      if (key.startsWith(DEVICE_PREFERENCES_PREFIX)) {
+        try {
+          const stored = JSON.parse(localStorage.getItem(key) ?? "null") as {
+            themes?: Theme[];
+            packs?: SoundPack[];
+          } | null;
+          if (stored)
+            for (const id of collectAssetIds(
+              stored.themes ?? [],
+              stored.packs ?? [],
+            ))
+              ids.add(
+                id.startsWith(ACCOUNT_ASSET_PREFIX)
+                  ? id.slice(ACCOUNT_ASSET_PREFIX.length)
+                  : id,
+              );
+        } catch {
+          /* ignore a broken cache entry */
+        }
+      }
+    }
+  } catch {
+    /* private mode */
+  }
+  return ids;
+}
+
+async function pruneLocalAssets(state: ThemeStore): Promise<void> {
+  // On the desktop the device assets live in userData and the main library
+  // prunes them itself. IndexedDB still holds account caches for other users,
+  // whose metadata is in the main-process preferences; leave them alone.
+  if (getDeviceThemeLibrary().persistentAcrossOrigins) return;
+  await pruneThemeAssets(collectAllAssetIds(state)).catch(() => undefined);
+}
+
+function themeFromBackground(
+  draft: ThemeDraft,
+  existing: Theme | undefined,
+  backgroundAssetId?: string,
+): ThemeBackground {
+  if (draft.backgroundKind === "solid")
+    return { kind: "solid", color: draft.color };
+  if (draft.backgroundKind === "gradient")
+    return {
+      kind: "gradient",
+      from: draft.from,
+      to: draft.to,
+      angle: draft.angle,
+    };
+  if (backgroundAssetId)
+    return { kind: "media", assetId: backgroundAssetId, mime: "image/*" };
+  if (existing?.background.kind === "media") return existing.background;
+  return { kind: "solid", color: draft.color };
+}
+
+async function fileToSource(file: File): Promise<SoundSource> {
+  const assetId = await saveThemeAsset(file, {
+    name: file.name,
+    mime: file.type,
+  });
+  return { kind: "asset", assetId };
+}
+
+const COLOR_PATTERN = /^(#[0-9a-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))$/i;
+
+function safeColor(value: string | undefined, fallback: string): string {
+  if (!value) return fallback;
+  const text = value.trim();
+  if (!COLOR_PATTERN.test(text)) return fallback;
+  if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
+    try {
+      if (!CSS.supports("color", text)) return fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  return text;
+}
+
+function hexParts(color: string): [number, number, number] | null {
+  const text = color.trim();
+  const short = /^#([0-9a-f]{3})$/i.exec(text);
+  if (short) {
+    const value = short[1]!;
+    return [
+      parseInt(value[0]! + value[0]!, 16),
+      parseInt(value[1]! + value[1]!, 16),
+      parseInt(value[2]! + value[2]!, 16),
+    ];
+  }
+  const long = /^#([0-9a-f]{6})/i.exec(text);
+  if (!long) return null;
+  const value = long[1]!;
+  return [
+    parseInt(value.slice(0, 2), 16),
+    parseInt(value.slice(2, 4), 16),
+    parseInt(value.slice(4, 6), 16),
+  ];
+}
+
+function luminance(color: string): number {
+  const parts = hexParts(color);
+  if (!parts) return 0.2;
+  const [r, g, b] = parts.map((part) => {
+    const channel = part / 255;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function onAccent(accent: string): string {
+  return luminance(accent) > 0.48 ? "#0b0d0c" : "#ffffff";
+}
+
+function contrastRatio(a: number, b: number): number {
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function bestInk(surface: string, dark: string, light: string): string {
+  const surfaceL = luminance(surface);
+  return contrastRatio(surfaceL, luminance(dark)) >=
+    contrastRatio(surfaceL, luminance(light))
+    ? dark
+    : light;
+}
+
+function readableColor(color: string, surface: string): string {
+  const surfaceL = luminance(surface);
+  if (contrastRatio(surfaceL, luminance(color)) >= 4.5) return color;
+  const parts = hexParts(color);
+  if (!parts) return color;
+  const target = surfaceL > 0.5 ? 0 : 255;
+  for (let step = 1; step <= 20; step += 1) {
+    const factor = step / 20;
+    const mixed = parts.map((part) =>
+      Math.round(part + (target - part) * factor),
+    );
+    const hex = `#${mixed
+      .map((part) => part.toString(16).padStart(2, "0"))
+      .join("")}`;
+    if (contrastRatio(surfaceL, luminance(hex)) >= 4.5) return hex;
+  }
+  return target === 0 ? "#000000" : "#ffffff";
+}
+
+function mix(color: string, target: string, amount: number): string {
+  const a = hexParts(color);
+  const b = hexParts(target);
+  if (!a || !b) return color;
+  return `#${a
+    .map((part, index) =>
+      Math.round(part + (b[index]! - part) * amount)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+function darken(color: string, amount: number): string {
+  const parts = hexParts(color);
+  if (!parts) return color;
+  const factor = Math.max(0, 1 - amount);
+  return `#${parts
+    .map((part) =>
+      Math.round(part * factor)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+function lineColor(ink: string): string {
+  const parts = hexParts(ink);
+  if (!parts) return "rgba(224, 231, 218, 0.09)";
+  return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, 0.1)`;
+}
+
+export function resolvePalette(
+  input?: Partial<ThemePalette>,
+): ResolvedThemePalette {
+  const palette: ThemePalette = { ...DEFAULT_PALETTE, ...(input ?? {}) };
+  const accent = safeColor(palette.accent, DEFAULT_PALETTE.accent);
+  const panel = safeColor(palette.panel, DEFAULT_PALETTE.panel);
+  const muted = safeColor(palette.muted, DEFAULT_PALETTE.muted);
+  const danger = safeColor(palette.danger, DEFAULT_PALETTE.danger);
+  const warning = safeColor(palette.warning, DEFAULT_PALETTE.warning);
+  const dangerText = readableColor(danger, panel);
+  const warningText = readableColor(warning, panel);
+  return {
+    ...palette,
+    accent,
+    panel,
+    muted,
+    danger,
+    warning,
+    online: safeColor(input?.online, "#22c55e"),
+    away: safeColor(input?.away, "#f0c674"),
+    busy: safeColor(input?.busy, "#ef806b"),
+    offline: safeColor(input?.offline, "#8e938e"),
+    avatarA: safeColor(input?.avatarA, accent),
+    avatarB: safeColor(input?.avatarB, dangerText),
+    avatarC: safeColor(input?.avatarC, warningText),
+    avatarD: safeColor(input?.avatarD, "#baa9ee"),
+    bot: safeColor(input?.bot, "#9dc0ff"),
+    mention: safeColor(input?.mention, accent),
+    link: safeColor(input?.link, accent),
+    commandPrefix: safeColor(input?.commandPrefix, accent),
+    commandName: safeColor(input?.commandName, "#f0c674"),
+    attachment: safeColor(input?.attachment, accent),
+    preview: safeColor(input?.preview, accent),
+  };
+}
+
+function applyPalette(theme: Theme | undefined): void {
+  if (typeof document === "undefined") return;
+  const palette = resolvePalette(theme?.palette);
+  const accent = palette.accent;
+  const canvas = safeColor(palette.canvas, DEFAULT_PALETTE.canvas);
+  const panel = palette.panel;
+  const panelSoft = safeColor(palette.panelSoft, DEFAULT_PALETTE.panelSoft);
+  const ink = safeColor(palette.ink, DEFAULT_PALETTE.ink);
+  const inkLight = safeColor(
+    palette.inkLight,
+    DEFAULT_PALETTE.inkLight ?? "#101312",
+  );
+  const muted = palette.muted;
+  const danger = palette.danger;
+  const warning = palette.warning;
+  const dangerText = readableColor(danger, panel);
+  const warningText = readableColor(warning, panel);
+  const accentText = readableColor(accent, panel);
+  const inkCanvas = bestInk(canvas, ink, inkLight);
+  const inkPanel = bestInk(panel, ink, inkLight);
+  const inkPanelSoft = bestInk(panelSoft, ink, inkLight);
+  const field = panel;
+  const inkField = bestInk(field, ink, inkLight);
+  const root = document.documentElement.style;
+  root.setProperty("--lime", accent);
+  root.setProperty("--lime-text", accentText);
+  root.setProperty("--lime-dark", darken(accent, 0.25));
+  // Hover must follow the accent and always move away from the text color, so
+  // the same rule works on dark and light themes.
+  root.setProperty(
+    "--lime-hover",
+    mix(accent, onAccent(accent) === "#ffffff" ? "#000000" : "#ffffff", 0.12),
+  );
+  root.setProperty("--canvas", canvas);
+  root.setProperty("--panel", panel);
+  root.setProperty("--panel-soft", panelSoft);
+  root.setProperty("--ink", inkCanvas);
+  root.setProperty("--ink-light", inkLight);
+  root.setProperty("--ink-canvas", inkCanvas);
+  root.setProperty("--ink-panel", inkPanel);
+  root.setProperty("--ink-panel-soft", inkPanelSoft);
+  root.setProperty("--ink-field", inkField);
+  root.setProperty("--field", field);
+  root.setProperty("--muted", muted);
+  root.setProperty("--faint", muted);
+  root.setProperty("--line", lineColor(inkCanvas));
+  root.setProperty("--coral", dangerText);
+  root.setProperty("--yellow", warningText);
+  root.setProperty("--erro", dangerText);
+  root.setProperty("--on-accent", onAccent(accent));
+  root.setProperty("--status-online", palette.online);
+  root.setProperty("--status-away", palette.away);
+  root.setProperty("--status-busy", palette.busy);
+  root.setProperty("--status-offline", palette.offline);
+  root.setProperty("--avatar-a", palette.avatarA);
+  root.setProperty("--avatar-b", palette.avatarB);
+  root.setProperty("--avatar-c", palette.avatarC);
+  root.setProperty("--avatar-d", palette.avatarD);
+  root.setProperty("--avatar-a-ink", onAccent(palette.avatarA));
+  root.setProperty("--avatar-b-ink", onAccent(palette.avatarB));
+  root.setProperty("--avatar-c-ink", onAccent(palette.avatarC));
+  root.setProperty("--avatar-d-ink", onAccent(palette.avatarD));
+  root.setProperty("--bot", palette.bot);
+  root.setProperty("--on-bot", onAccent(palette.bot));
+  root.setProperty("--mention", palette.mention);
+  root.setProperty("--on-mention", onAccent(palette.mention));
+  root.setProperty("--link", palette.link);
+  root.setProperty("--command-prefix", palette.commandPrefix);
+  root.setProperty("--command-name", palette.commandName);
+  root.setProperty("--attachment", palette.attachment);
+  root.setProperty("--preview", palette.preview);
+}
+
+function findThemeIn(state: ThemeStore, id: string): Theme | undefined {
+  return (
+    state.themes.find((theme) => theme.id === id) ??
+    state.accountThemes.find((theme) => theme.id === id) ??
+    state.serverThemes.find((theme) => theme.id === id) ??
+    findBuiltinTheme(id)
+  );
+}
+
+function findPackIn(state: ThemeStore, id: string | null): SoundPack | undefined {
+  if (!id) return undefined;
+  return (
+    state.packs.find((pack) => pack.id === id) ??
+    state.serverPacks.find((pack) => pack.id === id) ??
+    (BUILTIN_SOUND_PACK.id === id ? BUILTIN_SOUND_PACK : undefined)
+  );
+}
+
+export const useTheme = create<ThemeStore>((set, get) => {
+  const applyLibrary = (
+    library: DeviceThemeLibraryState,
+    preferences: ThemePreferences,
+    accountThemes: Theme[],
+    scope: string,
+    ownerId: string | null,
+  ) => {
+    const knownIds = new Set([
+      ...library.themes.map((theme) => theme.id),
+      ...accountThemes.map((theme) => theme.id),
+      ...BUILTIN_THEMES.map((theme) => theme.id),
+    ]);
+    const cache = resolveServerCache();
+    const target =
+      preferences.serverUrl ??
+      (scope === "local" ? serverHttpAddress() : scope);
+    const cachedServer = cache[target] ?? null;
+    const serverThemes = cachedServer?.themes ?? [];
+    const serverPacks = cachedServer?.packs ?? [];
+    for (const theme of serverThemes) knownIds.add(theme.id);
+    const activeId = !knownIds.has(preferences.activeId)
+      ? preferences.forced?.baselineId ||
+        preferences.baselineId ||
+        DEFAULT_THEME_ID
+      : preferences.activeId;
+    set({
+      ready: true,
+      ownerId,
+      scope,
+      themes: library.themes,
+      packs: library.packs,
+      accountThemes,
+      serverThemes,
+      serverPacks,
+      serverUrl: target,
+      serverCache: cache,
+      activeId,
+      selectedPackId: preferences.selectedPackId,
+      dismissedForced: preferences.dismissedForced,
+      baselineId: preferences.baselineId,
+      forced: preferences.forced,
+      pendingDeletes: preferences.pendingDeletes,
+      accountLinks: preferences.accountLinks,
+    });
+    applySounds();
+  };
+
+  const applySounds = () => {
+    const state = get();
+    const theme = findThemeIn(state, state.activeId);
+    applyPalette(theme);
+    const selected = findPackIn(state, state.selectedPackId);
+    const embedded = findPackIn(state, theme?.soundPackId ?? null);
+    setActiveSoundPack(
+      selected ?? embedded ?? BUILTIN_SOUND_PACK,
+      theme?.soundOverrides ?? {},
+    );
+    clearSoundCache();
+  };
+
+  const copyAssetToDevice = async (
+    id: string,
+    kind: "background" | "sound",
+  ): Promise<string> => {
+    const asset = await readThemeAsset(id);
+    if (!asset) return id;
+    return saveThemeAsset(asset.blob, { name: asset.name, mime: asset.mime });
+  };
+
+  /**
+   * Account themes need a local copy of every uploaded file: the create/update
+   * response only names the asset, so without this the theme preview loses the
+   * background as soon as the device copy is moved or deleted.
+   */
+  const cacheAccountAsset = async (
+    blob: Blob,
+    saved: { url: string; mime?: string },
+    name: string,
+  ): Promise<{ assetId?: string; url?: string; mime: string }> => {
+    const mime = saved.mime || blob.type || "application/octet-stream";
+    try {
+      const assetId = await saveAccountThemeAsset(blob, { name, mime });
+      return { assetId, mime };
+    } catch {
+      return { url: saved.url, mime };
+    }
+  };
+
+  const copyToDevice = async (
+    source: Theme,
+    name = source.name,
+  ): Promise<Theme> => {
+    let background: ThemeBackground = source.background;
+    if (background.kind === "media") {
+      if (background.assetId?.startsWith(ACCOUNT_ASSET_PREFIX)) {
+        const assetId = await copyAssetToDevice(
+          background.assetId,
+          "background",
+        );
+        background = { ...background, assetId };
+      } else if (background.url) {
+        try {
+          const blob =
+            source.origin === "account"
+              ? await downloadAccountAsset(background.url)
+              : await fetch(absoluteThemeUrl(background.url)).then((response) => {
+                  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                  return response.blob();
+                });
+          const assetId = await saveThemeAsset(blob, {
+            name: `${source.name}-background`,
+            mime: blob.type || background.mime,
+          });
+          background = {
+            kind: "media",
+            assetId,
+            mime: blob.type || background.mime,
+          };
+        } catch {
+          /* keep the remote URL */
+        }
+      }
+    }
+
+    const soundOverrides: Partial<Record<SoundSlot, SoundSource>> = {};
+    for (const [slot, sound] of Object.entries(source.soundOverrides ?? {})) {
+      if (sound.kind === "asset" && sound.assetId.startsWith(ACCOUNT_ASSET_PREFIX)) {
+        soundOverrides[slot as SoundSlot] = {
+          kind: "asset",
+          assetId: await copyAssetToDevice(sound.assetId, "sound"),
+        };
+      } else if (sound.kind === "url") {
+        try {
+          const blob =
+            source.origin === "account"
+              ? await downloadAccountAsset(sound.url)
+              : await fetch(absoluteThemeUrl(sound.url)).then((response) => {
+                  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                  return response.blob();
+                });
+          const assetId = await saveThemeAsset(blob, {
+            name: `${source.name}-${slot}`,
+            mime: blob.type || "audio/mpeg",
+          });
+          soundOverrides[slot as SoundSlot] = { kind: "asset", assetId };
+          continue;
+        } catch {
+          /* keep the remote source */
+        }
+        soundOverrides[slot as SoundSlot] = sound;
+      } else {
+        soundOverrides[slot as SoundSlot] = sound;
+      }
+    }
+
+    const theme: Theme = {
+      ...source,
+      id: newId("theme"),
+      name,
+      origin: "device",
+      background,
+      soundOverrides,
+      sync: undefined,
+      forced: false,
+      published: false,
+      publishedId: undefined,
+    };
+    const themes = [...get().themes, theme];
+    set({ themes });
+    await saveDevice(get());
+    await savePreferences(get());
+    return theme;
+  };
+
+  const applyForced = (theme: Theme, serverUrl: string) => {
+    const state = get();
+    const key = `${serverUrl}:${theme.id}`;
+    if (state.dismissedForced.includes(key)) return;
+    const baselineId =
+      state.forced?.baselineId ??
+      (state.activeId === theme.id ? state.baselineId : state.activeId) ??
+      DEFAULT_THEME_ID;
+    const forced: ForcedTheme = {
+      key,
+      themeId: theme.id,
+      eventId: theme.id,
+      serverUrl,
+      baselineId: baselineId || DEFAULT_THEME_ID,
+      endsAt: theme.endsAt,
+    };
+    set({ forced, activeId: theme.id, baselineId: forced.baselineId });
+    applySounds();
+    void savePreferences(get());
+  };
+
+  const restoreBaseline = () => {
+    const state = get();
+    if (!state.forced) return;
+    const activeId = state.forced.baselineId || state.baselineId || DEFAULT_THEME_ID;
+    set({ activeId, forced: null, baselineId: null });
+    applySounds();
+    void savePreferences(get());
+  };
+
+  return {
+    ready: false,
+    themes: [],
+    packs: [],
+    accountThemes: [],
+    serverThemes: [],
+    serverPacks: [],
+    serverUrl: null,
+    serverCache: {},
+    activeId: DEFAULT_THEME_ID,
+    selectedPackId: null,
+    dismissedForced: [],
+    baselineId: null,
+    forced: null,
+    pendingDeletes: [],
+    accountLinks: {},
+    ownerId: null,
+    scope: "local",
+    accountBusy: false,
+    accountError: null,
+
+    allThemes: () => [
+      ...get().themes,
+      ...get().accountThemes,
+      ...get().serverThemes,
+      ...BUILTIN_THEMES,
+    ],
+
+    allPacks: () => [...get().packs, ...get().serverPacks, BUILTIN_SOUND_PACK],
+
+    syncAccount: async () => {
+      const profile = useCall.getState().profile;
+      if (!profile?.id || !signalingChannel().token) {
+        set({ accountError: "Sign in to use account themes." });
+        return;
+      }
+      set({ accountBusy: true, accountError: null });
+      try {
+        const baseUrl = serverHttpAddress();
+        const remaining = [];
+        for (const pending of get().pendingDeletes) {
+          if (pending.serverUrl && pending.serverUrl !== baseUrl) {
+            remaining.push(pending);
+            continue;
+          }
+          try {
+            await deleteAccountTheme(pending.remoteId);
+          } catch {
+            remaining.push(pending);
+          }
+        }
+        set({ pendingDeletes: remaining });
+        const remote = await listAccountThemes();
+        const cachedThemes = get().accountThemes;
+        const themes: Theme[] = [];
+        for (const item of remote) {
+          const existing =
+            cachedThemes.find((theme) => theme.sync?.remoteId === item.id) ??
+            null;
+          let background = item.background;
+          if (background.kind === "media" && background.url) {
+            const cached = existing?.background;
+            if (
+              cached?.kind === "media" &&
+              cached.assetId?.startsWith(ACCOUNT_ASSET_PREFIX)
+            ) {
+              background = cached;
+            } else {
+              try {
+                const blob = await downloadAccountAsset(background.url);
+                const assetId = await saveAccountThemeAsset(blob, {
+                  name: `${item.name}-background`,
+                  mime: blob.type || background.mime,
+                });
+                background = {
+                  kind: "media",
+                  assetId,
+                  mime: blob.type || background.mime,
+                };
+              } catch {
+                /* keep the remote URL when the download fails */
+              }
+            }
+          }
+          const soundOverrides: Partial<Record<SoundSlot, SoundSource>> = {};
+          for (const [slot, source] of Object.entries(
+            item.soundOverrides ?? {},
+          )) {
+            const cached =
+              existing?.soundOverrides?.[slot as SoundSlot] ?? null;
+            if (
+              cached?.kind === "asset" &&
+              cached.assetId.startsWith("account-cache:")
+            ) {
+              soundOverrides[slot as SoundSlot] = cached;
+              continue;
+            }
+            if (source.kind === "url") {
+              try {
+                const blob = await downloadAccountAsset(source.url);
+                const assetId = await saveAccountThemeAsset(blob, {
+                  name: `${item.name}-${slot}`,
+                  mime: blob.type || "audio/mpeg",
+                });
+                soundOverrides[slot as SoundSlot] = { kind: "asset", assetId };
+              } catch {
+                soundOverrides[slot as SoundSlot] = source;
+              }
+            } else {
+              soundOverrides[slot as SoundSlot] = source;
+            }
+          }
+          themes.push({
+            ...item,
+            origin: "account",
+            background,
+            soundOverrides,
+            sync: {
+              state: "downloaded",
+              remoteId: item.id,
+              serverUrl: serverHttpAddress(),
+              accountId: profile.id ?? undefined,
+              version: item.sync?.version,
+              downloadedAt: Date.now(),
+            },
+          });
+        }
+        const remoteIds = new Set(remote.map((theme) => theme.id));
+        const accountLinks = { ...get().accountLinks };
+        for (const [localId, link] of Object.entries(accountLinks)) {
+          if (!remoteIds.has(link.remoteId)) delete accountLinks[localId];
+          else accountLinks[localId] = { ...link, state: "synced" };
+        }
+        set({ accountThemes: themes, accountLinks });
+        await savePreferences(get());
+        if (get().activeId) applySounds();
+        await pruneLocalAssets(get());
+      } catch (error) {
+        set({ accountError: String((error as Error)?.message ?? error) });
+      } finally {
+        set({ accountBusy: false });
+      }
+    },
+
+    uploadTheme: async (id) => {
+      const profile = useCall.getState().profile;
+      if (!profile?.id || !signalingChannel().token)
+        throw new Error("Sign in to save themes to your account.");
+      const state = get();
+      const theme = state.themes.find((item) => item.id === id);
+      if (!theme) throw new Error("Theme not found.");
+      set({ accountBusy: true, accountError: null });
+      try {
+        const metadata: Theme = {
+          ...theme,
+          background:
+            theme.background.kind === "media"
+              ? { kind: "media", mime: theme.background.mime }
+              : theme.background,
+          soundOverrides: Object.fromEntries(
+            Object.entries(theme.soundOverrides ?? {}).filter(
+              ([, source]) => source.kind !== "asset",
+            ),
+          ),
+        };
+        const link = state.accountLinks[id];
+        const remote = link?.remoteId
+          ? await updateAccountTheme(link.remoteId, metadata)
+          : await createAccountTheme(metadata);
+        const remoteId = remote.id;
+        const previous = get().accountThemes.find(
+          (item) => item.sync?.remoteId === remoteId,
+        );
+        let background: ThemeBackground = remote.background;
+        let uploadedBackground = false;
+        if (theme.background.kind === "media" && theme.background.assetId) {
+          const asset = await readThemeAsset(theme.background.assetId);
+          if (asset) {
+            const saved = await uploadAccountAsset(
+              remoteId,
+              "background",
+              null,
+              asset.blob,
+              asset.mime,
+            );
+            const cached = await cacheAccountAsset(
+              asset.blob,
+              saved,
+              `${theme.name}-background`,
+            );
+            background = { kind: "media", ...cached };
+            uploadedBackground = true;
+          }
+        }
+        if (
+          !uploadedBackground &&
+          previous?.background.kind === "media" &&
+          previous.background.assetId?.startsWith(ACCOUNT_ASSET_PREFIX)
+        )
+          background = previous.background;
+
+        const soundOverrides: Partial<Record<SoundSlot, SoundSource>> = {
+          ...(remote.soundOverrides ?? {}),
+        };
+        for (const slot of SOUND_SLOTS) {
+          const source = theme.soundOverrides?.[slot];
+          if (source?.kind === "asset") {
+            const asset = await readThemeAsset(source.assetId);
+            if (!asset) continue;
+            const saved = await uploadAccountAsset(
+              remoteId,
+              "sound",
+              slot,
+              asset.blob,
+              asset.mime,
+            );
+            const cached = await cacheAccountAsset(
+              asset.blob,
+              saved,
+              `${theme.name}-${slot}`,
+            );
+            soundOverrides[slot] = cached.assetId
+              ? { kind: "asset", assetId: cached.assetId }
+              : { kind: "url", url: cached.url! };
+          } else if (!source) {
+            const cached = previous?.soundOverrides?.[slot];
+            if (
+              cached?.kind === "asset" &&
+              cached.assetId.startsWith(ACCOUNT_ASSET_PREFIX)
+            )
+              soundOverrides[slot] = cached;
+          }
+        }
+
+        const accountLinks = {
+          ...get().accountLinks,
+          [id]: {
+            localId: id,
+            remoteId,
+            serverUrl: serverHttpAddress(),
+            state: "synced" as const,
+            version: Date.now(),
+          },
+        };
+        const accountThemes = [
+          {
+            ...remote,
+            origin: "account" as const,
+            background,
+            soundOverrides,
+            sync: {
+              state: "downloaded" as const,
+              remoteId,
+              serverUrl: serverHttpAddress(),
+              accountId: profile.id ?? undefined,
+              version: Date.now(),
+              downloadedAt: Date.now(),
+            },
+          },
+          ...get().accountThemes.filter(
+            (item) => item.sync?.remoteId !== remoteId && item.id !== remoteId,
+          ),
+        ];
+        set({ accountLinks, accountThemes });
+        await savePreferences(get());
+      } catch (error) {
+        set({ accountError: String((error as Error)?.message ?? error) });
+        throw error;
+      } finally {
+        set({ accountBusy: false });
+      }
+    },
+
+    moveThemeToAccount: async (id) => {
+      await get().uploadTheme(id);
+      await get().deleteTheme(id);
+    },
+
+    copyAccountThemeToDevice: async (id) => {
+      const source = get().accountThemes.find((item) => item.id === id);
+      if (!source) return null;
+      return copyToDevice(source);
+    },
+
+    moveAccountThemeToDevice: async (id) => {
+      const copy = await get().copyAccountThemeToDevice(id);
+      if (copy) await get().removeThemeFromAccount(id);
+      return copy;
+    },
+
+    removeThemeFromAccount: async (id) => {
+      const state = get();
+      const link = state.accountLinks[id];
+      const accountTheme = state.accountThemes.find(
+        (item) => item.id === id || item.sync?.remoteId === id,
+      );
+      const remoteId = link?.remoteId ?? accountTheme?.sync?.remoteId;
+      if (!remoteId) return;
+      set({ accountBusy: true, accountError: null });
+      try {
+        await deleteAccountTheme(remoteId);
+        const accountLinks = { ...get().accountLinks };
+        delete accountLinks[id];
+        for (const [localId, item] of Object.entries(accountLinks))
+          if (item.remoteId === remoteId) delete accountLinks[localId];
+        set({
+          accountLinks,
+          accountThemes: get().accountThemes.filter(
+            (item) => item.sync?.remoteId !== remoteId,
+          ),
+        });
+        await savePreferences(get());
+      } catch (error) {
+        set({ accountError: String((error as Error)?.message ?? error) });
+        throw error;
+      } finally {
+        set({ accountBusy: false });
+      }
+    },
+
+    publishTheme: async (id, forced) => {
+      const bridge = getDesktopBridge()?.themes;
+      if (!bridge) throw new Error("Publishing is only available in the desktop app.");
+      const theme = get().themes.find((item) => item.id === id);
+      if (!theme) throw new Error("Theme not found.");
+      const background =
+        theme.background.kind === "media" && theme.background.assetId
+          ? await readThemeAsset(theme.background.assetId)
+          : null;
+      const sounds: Record<string, { bytes: Uint8Array; mime: string; name: string }> = {};
+      for (const [slot, source] of Object.entries(theme.soundOverrides ?? {})) {
+        if (source.kind !== "asset") continue;
+        const asset = await readThemeAsset(source.assetId);
+        if (!asset) continue;
+        sounds[slot] = {
+          bytes: new Uint8Array(await asset.blob.arrayBuffer()),
+          mime: asset.mime,
+          name: asset.name,
+        };
+      }
+      const result = await bridge.publish({
+        publishedId: theme.publishedId,
+        name: theme.name,
+        forced,
+        theme: {
+          background:
+            theme.background.kind === "media"
+              ? { kind: "media", mime: theme.background.mime }
+              : theme.background,
+          overlay: theme.overlay,
+          blur: theme.blur,
+          fit: theme.fit,
+          position: theme.position,
+          palette: theme.palette,
+          soundPackId: theme.soundPackId ?? null,
+          soundOverrides: Object.fromEntries(
+            Object.entries(theme.soundOverrides ?? {}).filter(
+              ([, source]) => source.kind !== "asset",
+            ),
+          ),
+        },
+        background: background
+          ? {
+              bytes: new Uint8Array(await background.blob.arrayBuffer()),
+              mime: background.mime,
+              name: background.name,
+            }
+          : null,
+        sounds,
+      });
+      if (result.error) throw new Error(result.error);
+      const themes = get().themes.map((item) =>
+        item.id === id
+          ? { ...item, published: true, publishedId: result.id }
+          : item,
+      );
+      set({ themes });
+      await saveDevice(get());
+      await savePreferences(get());
+    },
+
+    unpublishTheme: async (id) => {
+      const bridge = getDesktopBridge()?.themes;
+      const theme = get().themes.find((item) => item.id === id);
+      if (!bridge || !theme?.publishedId) return;
+      const result = await bridge.unpublish(theme.publishedId);
+      if (result.error) throw new Error(result.error);
+      const themes = get().themes.map((item) =>
+        item.id === id
+          ? { ...item, published: false, publishedId: undefined }
+          : item,
+      );
+      set({ themes });
+      await saveDevice(get());
+      await savePreferences(get());
+    },
+
+    exportTheme: async (id) => {
+      const theme = findThemeIn(get(), id);
+      if (!theme) throw new Error("Theme not found.");
+      return exportThemePackage(theme);
+    },
+
+    importTheme: async (file) => {
+      const { theme } = await readThemePackage(file);
+      const imported = { ...theme, id: newId("theme"), sync: undefined };
+      const themes = [...get().themes, imported];
+      set({ themes });
+      await saveDevice(get());
+      await savePreferences(get());
+      await pruneLocalAssets(get());
+      return imported;
+    },
+
+    load: async () => {
+      const library = getDeviceThemeLibrary();
+      await migrateDeviceLibrary(library);
+      // Merge the old single-server cache into the device cache once.
+      resolveServerCache(loadThemeState(themeStorageKey(null)));
+      const device = await library.loadLibrary();
+      const scope = currentServerScope();
+      const ownerId = useCall.getState().profile?.id ?? null;
+      const prefs =
+        (await migrateLegacyPreferences(
+          library,
+          ownerId,
+          preferencesScope(scope, ownerId),
+        )) ?? defaultPreferences();
+      const cache = await library.loadPreferences<AccountThemeCache>(
+        accountCacheScope(scope, ownerId),
+      );
+      applyLibrary(device, prefs, cache?.themes ?? [], scope, ownerId);
+      await pruneLocalAssets(get());
+    },
+
+    setOwner: async (ownerId) => {
+      const scope = currentServerScope();
+      if (get().ownerId === ownerId && get().scope === scope) return;
+      if (!get().ready) {
+        await get().load();
+        if (get().ownerId === ownerId && get().scope === scope) return;
+      }
+      const current = get();
+      await savePreferences(current);
+      const library = getDeviceThemeLibrary();
+      const device: DeviceThemeLibraryState = {
+        version: 1,
+        themes: current.themes,
+        packs: current.packs,
+      };
+      const prefs =
+        (await migrateLegacyPreferences(
+          library,
+          ownerId,
+          preferencesScope(scope, ownerId),
+        )) ?? defaultPreferences();
+      const cache = await library.loadPreferences<AccountThemeCache>(
+        accountCacheScope(scope, ownerId),
+      );
+      applyLibrary(device, prefs, cache?.themes ?? [], scope, ownerId);
+      await pruneLocalAssets(get());
+    },
+
+    applyTheme: (id) => {
+      const theme = findThemeIn(get(), id);
+      if (!theme) return;
+      if (get().forced && get().forced?.themeId !== id) {
+        set({
+          dismissedForced: [
+            ...get().dismissedForced,
+            get().forced!.key,
+          ].slice(-80),
+          forced: null,
+        });
+      }
+      set({ activeId: id });
+      applySounds();
+      void savePreferences(get());
+    },
+
+    saveTheme: async (draft, files = {}) => {
+      const state = get();
+      const id = draft.id ?? newId("theme");
+      const existing = state.themes.find((theme) => theme.id === id);
+      let backgroundAssetId: string | undefined;
+      if (files.background) {
+        backgroundAssetId = await saveThemeAsset(files.background, {
+          name: files.background.name,
+          mime: files.background.type,
+        });
+      }
+      const background = themeFromBackground(draft, existing, backgroundAssetId);
+      if (background.kind === "media" && backgroundAssetId)
+        background.mime = files.background?.type || "image/*";
+
+      const soundOverrides: Partial<Record<SoundSlot, SoundSource>> = {
+        ...(existing?.soundOverrides ?? {}),
+        ...draft.soundOverrides,
+      };
+      for (const [slot, file] of Object.entries(files.sounds ?? {})) {
+        if (file === null) delete soundOverrides[slot as SoundSlot];
+        else if (file) soundOverrides[slot as SoundSlot] = await fileToSource(file);
+      }
+
+      const theme: Theme = {
+        id,
+        name: draft.name.trim() || "Untitled theme",
+        origin: "device",
+        background,
+        overlay: Math.max(0, Math.min(80, draft.overlay)),
+        blur: Math.max(0, Math.min(24, draft.blur)),
+        fit: draft.fit,
+        position: draft.position,
+        palette: draft.palette,
+        soundPackId: draft.soundPackId,
+        soundOverrides,
+        published: draft.published ?? existing?.published,
+        publishedId: existing?.publishedId,
+      };
+      const themes = existing
+        ? state.themes.map((item) => (item.id === id ? theme : item))
+        : [...state.themes, theme];
+      const accountLinks = state.accountLinks[id]
+        ? {
+            ...state.accountLinks,
+            [id]: { ...state.accountLinks[id]!, state: "dirty" as const },
+          }
+        : state.accountLinks;
+      set({ themes, accountLinks });
+      if (get().activeId === id) applySounds();
+      await saveDevice(get());
+      await savePreferences(get());
+      await pruneLocalAssets(get());
+      return theme;
+    },
+
+    deleteTheme: async (id) => {
+      const state = get();
+      const themes = state.themes.filter((theme) => theme.id !== id);
+      const accountLinks = { ...state.accountLinks };
+      delete accountLinks[id];
+      const wasActive = state.activeId === id;
+      const forced = state.forced?.themeId === id ? null : state.forced;
+      set({
+        themes,
+        accountLinks,
+        ...(wasActive
+          ? {
+              activeId:
+                forced?.baselineId || state.baselineId || DEFAULT_THEME_ID,
+              baselineId: null,
+            }
+          : {}),
+        ...(forced !== state.forced ? { forced } : {}),
+      });
+      await saveDevice(get());
+      await savePreferences(get());
+      if (wasActive) applySounds();
+      await pruneLocalAssets(get());
+    },
+
+    duplicateTheme: async (id) => {
+      const source = findThemeIn(get(), id);
+      if (!source) return null;
+      return copyToDevice(source, `${source.name} copy`);
+    },
+
+    saveSoundPack: async (draft, files = {}) => {
+      const state = get();
+      const id = draft.id ?? newId("pack");
+      const existing = state.packs.find((pack) => pack.id === id);
+      const slots: Partial<Record<SoundSlot, SoundSource>> = {
+        ...(existing?.slots ?? {}),
+        ...draft.slots,
+      };
+      for (const [slot, file] of Object.entries(files.sounds ?? {})) {
+        if (file === null) delete slots[slot as SoundSlot];
+        else if (file) slots[slot as SoundSlot] = await fileToSource(file);
+      }
+      const pack: SoundPack = {
+        id,
+        name: draft.name.trim() || "Untitled pack",
+        origin: "device",
+        slots,
+      };
+      const packs = existing
+        ? state.packs.map((item) => (item.id === id ? pack : item))
+        : [...state.packs, pack];
+      set({ packs });
+      if (get().selectedPackId === id) applySounds();
+      await saveDevice(get());
+      await savePreferences(get());
+      await pruneLocalAssets(get());
+      return pack;
+    },
+
+    deleteSoundPack: async (id) => {
+      const packs = get().packs.filter((pack) => pack.id !== id);
+      const selectedPackId =
+        get().selectedPackId === id ? null : get().selectedPackId;
+      set({ packs, selectedPackId });
+      await saveDevice(get());
+      await savePreferences(get());
+      applySounds();
+      await pruneLocalAssets(get());
+    },
+
+    selectSoundPack: (id) => {
+      set({ selectedPackId: id });
+      void savePreferences(get());
+      applySounds();
+    },
+
+    loadServerThemes: async (serverUrl) => {
+      const target = serverUrl ?? serverHttpAddress();
+      const state = get();
+      if (state.serverUrl && state.serverUrl !== target) restoreBaseline();
+      const cached = state.serverCache[target] ?? null;
+      let sameHost = false;
+      try {
+        sameHost =
+          Boolean(state.serverUrl) &&
+          new URL(state.serverUrl!).hostname === new URL(target).hostname;
+      } catch {
+        /* keep the cache */
+      }
+      // The embedded server picks a new port when 8080 is busy. The address
+      // changes, but it is the same local host and the theme ids are stable.
+      // Keep the previous themes until the new payload arrives instead of
+      // falling back to the default theme in the meantime.
+      const keepThemes = cached?.themes ?? (sameHost ? state.serverThemes : []);
+      const keepPacks = cached?.packs ?? (sameHost ? state.serverPacks : []);
+      set({
+        serverUrl: target,
+        serverThemes: keepThemes,
+        serverPacks: keepPacks,
+      });
+      // Use the cache of this exact server immediately. A theme from another
+      // address must never be shown while the new server is answering.
+      if (cached || sameHost) {
+        if (findThemeIn(get(), get().activeId)) {
+          applySounds();
+          void savePreferences(get());
+        } else {
+          const fallback =
+            get().baselineId || get().forced?.baselineId || DEFAULT_THEME_ID;
+          set({ activeId: fallback, forced: null, baselineId: null });
+          applySounds();
+          void savePreferences(get());
+        }
+      } else if (!findThemeIn(get(), get().activeId)) {
+        const fallback =
+          get().baselineId || get().forced?.baselineId || DEFAULT_THEME_ID;
+        set({ activeId: fallback, forced: null, baselineId: null });
+        applySounds();
+        void savePreferences(get());
+      }
+      try {
+        const response = await fetch(`${target}/api/themes`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = (await response.json()) as ServerPayload;
+        const themes = (payload.themes ?? []).map((theme) => ({
+          ...theme,
+          origin:
+            theme.origin === "local-host"
+              ? ("local-host" as const)
+              : ("server-event" as const),
+        }));
+        const packs = (payload.packs ?? []).map((pack) => ({
+          ...pack,
+          origin: "server" as const,
+        }));
+        const serverCache = {
+          ...get().serverCache,
+          [target]: { themes, packs, savedAt: Date.now() },
+        };
+        set({ serverThemes: themes, serverPacks: packs, serverCache });
+        saveServerCache(serverCache);
+        void savePreferences(get());
+        const now = Date.now();
+        const forcedTheme = themes.find(
+          (theme) =>
+            theme.id === payload.forced &&
+            (!theme.startsAt || theme.startsAt <= now) &&
+            (!theme.endsAt || theme.endsAt >= now),
+        );
+        if (forcedTheme) applyForced(forcedTheme, target);
+        else if (get().forced) restoreBaseline();
+        else if (findThemeIn(get(), get().activeId)) {
+          applySounds();
+          void savePreferences(get());
+        } else {
+          const fallback =
+            get().baselineId || get().forced?.baselineId || DEFAULT_THEME_ID;
+          set({ activeId: fallback, forced: null, baselineId: null });
+          applySounds();
+          void savePreferences(get());
+        }
+      } catch {
+        // Offline: the cache for this address (if any) stays active.
+      }
+    },
+
+    leaveServer: () => {
+      restoreBaseline();
+      set({ serverThemes: [], serverPacks: [], serverUrl: null });
+      void savePreferences(get());
+    },
+
+    dismissForced: () => {
+      const forced = get().forced;
+      if (!forced) return;
+      set({
+        dismissedForced: [...get().dismissedForced, forced.key].slice(-80),
+      });
+      restoreBaseline();
+      void savePreferences(get());
+    },
+  };
+});
+
+/** Resolve a media background to a usable URL (blob for local assets). */
+export async function backgroundUrl(
+  background: ThemeBackground,
+): Promise<string | null> {
+  if (background.kind === "media") {
+    if (background.assetId) {
+      const { themeAssetUrl } = await import("@/lib/theme/local-library");
+      const local = await themeAssetUrl(background.assetId);
+      if (local) return local;
+    }
+    if (background.url) return absoluteThemeUrl(background.url);
+  }
+  return null;
+}
+
+export { readThemeAsset, deleteThemeAsset };

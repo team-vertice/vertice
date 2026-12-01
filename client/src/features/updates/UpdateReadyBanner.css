@@ -8,9 +8,9 @@
   gap: 14px;
   max-width: min(92vw, 560px);
   padding: 9px 10px 9px 15px;
-  border: 1px solid rgba(199, 242, 119, 0.32);
+  border: 1px solid color-mix(in srgb, var(--lime) 32%, transparent);
   border-radius: 999px;
-  background: rgba(20, 24, 22, 0.96);
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
   color: var(--ink);
   font-size: 12px;
@@ -21,7 +21,7 @@
 }
 
 .update-ready-banner strong {
-  color: var(--lime);
+  color: var(--lime-text);
   font-weight: 700;
 }
 
@@ -31,7 +31,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--lime);
-  color: #101312;
+  color: var(--on-accent);
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;

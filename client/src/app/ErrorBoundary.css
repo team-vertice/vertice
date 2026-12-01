@@ -1,0 +1,61 @@
+.error-screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--cor-fundo, var(--canvas));
+  color: var(--cor-texto, #e8ece9);
+  z-index: 9999;
+}
+
+.error-screen__card {
+  width: min(640px, 100%);
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.error-screen__card h1 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.error-screen__card p {
+  margin: 0 0 16px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.error-screen__card pre {
+  max-height: 220px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--panel);
+  color: #f0b3a4;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.error-screen__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.error-screen__actions button {
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: #232826;
+  color: inherit;
+  cursor: pointer;
+}
+
+.error-screen__actions button:hover {
+  background: #2c332f;
+}

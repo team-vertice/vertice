@@ -113,7 +113,7 @@
 }
 .room-row:hover .room-actions,
 .room-row:focus-within .room-actions,
-.room-row.is-lendo .room-actions {
+.room-row.is-reading .room-actions {
   opacity: 1;
   pointer-events: auto;
 }
@@ -128,16 +128,16 @@
   background: transparent;
 }
 .room-chat:hover {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 /*
  * Room whose chat is open on the side: the icon stays lit, regardless of the mouse — this is
  * what tells you which room is in focus.
  */
-.room-chat.is-lendo {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.12);
+.room-chat.is-reading {
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
 /* ---- custom groups, count and sort handle ---- */
 /*
@@ -187,7 +187,7 @@
   font-size: 9px;
   letter-spacing: 0;
 }
-.room-group-nome {
+.room-group-name {
   max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -221,8 +221,8 @@
   font-size: 10px;
 }
 .room-group-acao:hover {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .room-group-input {
   width: 120px;
@@ -237,7 +237,7 @@
   letter-spacing: 0.04em;
   text-transform: none;
 }
-.room-group-nova {
+.room-group-new {
   align-self: flex-start;
   margin: 2px 6px 0;
   padding: 5px 8px;
@@ -248,12 +248,12 @@
   font-size: 11px;
   font-weight: 600;
 }
-.room-group-nova:hover {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.08);
+.room-group-new:hover {
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
 /* Empty group: visible drop target (and a hint for onlookers). */
-.room-group-vazio {
+.room-group-empty {
   margin: 0 8px 2px 24px;
   padding: 9px 10px;
   border: 1px dashed var(--line);
@@ -262,8 +262,8 @@
   font-size: 11px;
   text-align: center;
 }
-.room-group-vazio:hover {
-  border-color: rgba(199, 242, 119, 0.3);
+.room-group-empty:hover {
+  border-color: color-mix(in srgb, var(--lime) 30%, transparent);
   color: var(--muted);
 }
 
@@ -287,33 +287,33 @@
 }
 .room-row:hover .room-grip,
 .room-grip:focus-visible,
-.room-item.is-arrastando .room-grip {
+.room-item.is-dragging .room-grip {
   opacity: 0.85;
 }
 .room-grip:hover {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .room-grip:active {
   cursor: grabbing;
 }
 /* Group handle: smaller than the room handle, aligned with the category label. */
-.room-group-title .room-grip--grupo {
+.room-group-title .room-grip--group {
   width: 12px;
   height: 16px;
   font-size: 11px;
 }
-.room-group-title:hover .room-grip--grupo,
-.room-grip--grupo:focus-visible,
-.room-group.is-movendo .room-grip--grupo {
+.room-group-title:hover .room-grip--group,
+.room-grip--group:focus-visible,
+.room-group.is-moving .room-grip--group {
   opacity: 0.85;
 }
 /* Raised group: the label lights up and the block moves above its neighbors. */
-.room-group.is-movendo {
+.room-group.is-moving {
   position: relative;
   z-index: 1;
 }
-.room-group.is-movendo .room-group-title {
-  color: var(--lime);
+.room-group.is-moving .room-group-title {
+  color: var(--lime-text);
 }
 @media (hover: none) {
   .room-grip {
@@ -326,13 +326,13 @@
   }
 }
 /* While dragging: the room is lifted and text selection is disabled elsewhere. */
-.room-list.arrastando {
+.room-list.is-dragging {
   user-select: none;
 }
-.room-item.is-arrastando {
+.room-item.is-dragging {
   z-index: 1;
 }
-.room-item.is-arrastando .room-row {
+.room-item.is-dragging .room-row {
   --fundo-da-linha: var(--panel);
   color: var(--ink);
   background: var(--panel);
@@ -389,7 +389,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.room-member[data-estado=""] .room-member-state {
+.room-member[data-state=""] .room-member-state {
   display: none;
 }
 
@@ -406,7 +406,7 @@
     display: contents;
   }
   .room-group-title,
-  .room-group-nova,
+  .room-group-new,
   .room-grip {
     display: none;
   }
@@ -428,7 +428,7 @@
     display: contents;
   }
   .room-group-title,
-  .room-group-nova,
+  .room-group-new,
   .room-grip,
   .room-members,
   .room-members-toggle,
@@ -453,8 +453,8 @@
   font-size: 13px;
 }
 .room-members-toggle:hover {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 
 .room-empty {
@@ -468,22 +468,22 @@
   outline: 2px solid var(--lime);
   outline-offset: 2px;
   border-radius: 8px;
-  background: rgba(199, 242, 119, 0.08);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
 
 /* Participant opens the profile on click and can be dragged to another voice room. */
-.room-member[data-mover="1"] {
+.room-member[data-movable="1"] {
   touch-action: none;
   cursor: pointer;
 }
-.room-member[data-mover="1"]:active {
+.room-member[data-movable="1"]:active {
   cursor: grabbing;
 }
-body.mover-membro-ativo {
+body.move-member-active {
   cursor: grabbing;
   user-select: none;
 }
-.arraste-fantasma {
+.drag-ghost {
   position: fixed;
   z-index: 70;
   pointer-events: none;

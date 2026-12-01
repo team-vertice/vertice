@@ -97,19 +97,19 @@ export async function createChat({
     /** Handles a `chat:*` message from the WebSocket. */
     async onMessage(socket, message) {
       try {
-        if (message.type === "chat:historico")
+        if (message.type === "chat:history")
           await service.history(
             socket,
-            message.antesDe,
-            typeof message.sala === "string" ? message.sala.toUpperCase().slice(0, 8) : undefined,
+            message.before,
+            typeof message.room === "string" ? message.room.toUpperCase().slice(0, 8) : undefined,
           );
-        else if (message.type === "chat:espiar") await service.peek(socket, message.sala);
-        else if (message.type === "chat:parar-de-espiar") service.stopPeeking(socket);
-        else if (message.type === "chat:enviar")
-          await service.sendText(socket, message.texto, message.idLocal);
-        else if (message.type === "chat:fixar")
-          await service.pin(socket, message.id, Boolean(message.fixar));
-        else if (message.type === "chat:apagar") await service.deleteMessage(socket, message.id);
+        else if (message.type === "chat:peek") await service.peek(socket, message.room);
+        else if (message.type === "chat:stop-peeking") service.stopPeeking(socket);
+        else if (message.type === "chat:send")
+          await service.sendText(socket, message.messageText, message.idLocal);
+        else if (message.type === "chat:pin")
+          await service.pin(socket, message.id, Boolean(message.pin));
+        else if (message.type === "chat:delete") await service.deleteMessage(socket, message.id);
       } catch (cause) {
         failed(cause);
         rooms.send(socket, { type: "chat:erro", message: "O chat falhou; tente de novo." });
@@ -134,7 +134,7 @@ export async function createChat({
      * Opens the reading of a text room (the password has already been checked).
      */
     openReading: (socket, code) =>
-      service.peek(socket, code, { senhaConferida: true }),
+      service.peek(socket, code, { passwordChecked: true }),
 
     // ---- bots hooks (server/bots/): read multiple channels, write to one
     // chosen channel and receive the history without entering the room. The bot passes a
@@ -150,11 +150,11 @@ export async function createChat({
 
     /**
      * Audio (or any file) published to a channel by code — this is how
-     * the bot sends a voice message. The body arrives raw (`fluxo`), as in
+     * the bot sends a voice message. The body arrives raw (`stream`), as in
      * chat upload: no multipart and no holding the file in memory.
      * Returns `{ mensagem }` or `{ erro, status }`.
      */
-    async uploadFileTo(socket, code, { fluxo: stream, nome: name, mime, tipo: kind = "arquivo" }) {
+    async uploadFileTo(socket, code, { stream, name, mime, kind = "arquivo" }) {
       const room = String(code ?? "").toUpperCase().slice(0, 8);
       if (!room || !rooms.existingRooms().includes(room))
         return { erro: "Sala não encontrada.", status: 404 };
@@ -168,13 +168,13 @@ export async function createChat({
           return { erro: `Arquivo maior que ${maxMb} MB.`, status: 413 };
         throw cause;
       }
-      const cleanName = safeName(name || "arquivo");
+      const cleanName = safeName(name || "file");
       const message = await service.publishFileTo(socket, room, {
-        arquivoId: saved.id,
-        nome: cleanName,
+        fileId: saved.id,
+        name: cleanName,
         mime: fileType(mime, cleanName),
-        tamanho: saved.tamanho,
-        tipo: kind === "voz" ? "voz" : "arquivo",
+        size: saved.size,
+        kind: kind === "voz" ? "voz" : "arquivo",
       });
       // Permission taken mid-upload: the file is not orphaned or leaked.
       if (!message) {

@@ -1,54 +1,54 @@
 class ProcessLoopback extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.capacidade = 96000;
-    this.esquerda = new Float32Array(this.capacidade);
-    this.direita = new Float32Array(this.capacidade);
-    this.escrita = 0;
-    this.posicao = 0;
-    this.passosPorAmostra = 48000 / sampleRate;
-    this.port.onmessage = ({ data }) => this.receber(data);
+    this.capacity = 96000;
+    this.left = new Float32Array(this.capacity);
+    this.right = new Float32Array(this.capacity);
+    this.writeIndex = 0;
+    this.position = 0;
+    this.stepsPerSample = 48000 / sampleRate;
+    this.port.onmessage = ({ data }) => this.receive(data);
   }
 
-  receber(pcm) {
+  receive(pcm) {
     const bytes = pcm instanceof Uint8Array ? pcm : new Uint8Array(pcm);
-    const amostras = new Int16Array(
+    const samples = new Int16Array(
       bytes.buffer,
       bytes.byteOffset,
       Math.floor(bytes.byteLength / 2),
     );
-    for (let i = 0; i + 1 < amostras.length; i += 2) {
-      const posicao = this.escrita % this.capacidade;
-      this.esquerda[posicao] = amostras[i] / 32768;
-      this.direita[posicao] = amostras[i + 1] / 32768;
-      this.escrita += 1;
+    for (let i = 0; i + 1 < samples.length; i += 2) {
+      const position = this.writeIndex % this.capacity;
+      this.left[position] = samples[i] / 32768;
+      this.right[position] = samples[i + 1] / 32768;
+      this.writeIndex += 1;
     }
-    const menorPosicao = this.escrita - this.capacidade + 2;
-    if (this.posicao < menorPosicao) this.posicao = Math.max(0, menorPosicao);
+    const minPosition = this.writeIndex - this.capacity + 2;
+    if (this.position < minPosition) this.position = Math.max(0, minPosition);
   }
 
-  process(_entradas, saidas) {
-    const esquerda = saidas[0]?.[0];
-    const direita = saidas[0]?.[1] || esquerda;
-    if (!esquerda) return true;
+  process(_entradas, outputs) {
+    const left = outputs[0]?.[0];
+    const right = outputs[0]?.[1] || left;
+    if (!left) return true;
 
-    for (let i = 0; i < esquerda.length; i += 1) {
-      const base = Math.floor(this.posicao);
-      if (base + 1 >= this.escrita) {
-        esquerda[i] = 0;
-        if (direita !== esquerda) direita[i] = 0;
+    for (let i = 0; i < left.length; i += 1) {
+      const base = Math.floor(this.position);
+      if (base + 1 >= this.writeIndex) {
+        left[i] = 0;
+        if (right !== left) right[i] = 0;
         continue;
       }
-      const fracao = this.posicao - base;
-      const atual = base % this.capacidade;
-      const seguinte = (base + 1) % this.capacidade;
-      esquerda[i] =
-        this.esquerda[atual] * (1 - fracao) + this.esquerda[seguinte] * fracao;
-      if (direita !== esquerda)
-        direita[i] =
-          this.direita[atual] * (1 - fracao) +
-          this.direita[seguinte] * fracao;
-      this.posicao += this.passosPorAmostra;
+      const fraction = this.position - base;
+      const current = base % this.capacity;
+      const next = (base + 1) % this.capacity;
+      left[i] =
+        this.left[current] * (1 - fraction) + this.left[next] * fraction;
+      if (right !== left)
+        right[i] =
+          this.right[current] * (1 - fraction) +
+          this.right[next] * fraction;
+      this.position += this.stepsPerSample;
     }
     return true;
   }

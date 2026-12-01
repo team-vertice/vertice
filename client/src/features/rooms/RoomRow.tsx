@@ -1,22 +1,23 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { StatusIcons } from "@/components/Icons/status";
 import { UserAvatar } from "@/components/UserAvatar";
 import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { openTextRoom, peekChat } from "@/lib/chat/client";
-import { pedirPermissaoDeNotificacao } from "@/lib/notifications/notify";
-import { entrarNaSala, moverMembro } from "@/lib/runtime";
-import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
+import { requestNotificationPermission } from "@/lib/notifications/notify";
+import { joinRoom, moveMember } from "@/lib/runtime";
+import type { ListParticipant, RoomSummary } from "@/types/signaling";
 import type {
   KeyboardEvent as KeyboardEventDoReact,
   PointerEvent as PointerEventDoReact,
 } from "react";
 import { IoSettingsOutline } from "react-icons/io5";
+import { VpnBadge } from "@/features/vpn/VpnBadge";
 
-export interface ArrasteDaSala {
-  comecar: (evento: PointerEventDoReact<HTMLButtonElement>, codigo: string) => void;
-  teclar: (evento: KeyboardEventDoReact<HTMLButtonElement>, codigo: string) => void;
+export interface RoomDrag {
+  start: (event: PointerEventDoReact<HTMLButtonElement>, code: string) => void;
+  onKey: (event: KeyboardEventDoReact<HTMLButtonElement>, code: string) => void;
 }
 
 interface Props {
@@ -24,58 +25,58 @@ interface Props {
   /**
  * role within the group: defines the color of the glyph.
  */
-  indice: number;
-  ativa: boolean;
-  lendo: boolean;
-  arrastando: boolean;
-  recolhida: boolean;
-  eu: string | null;
+  index: number;
+  active: boolean;
+  reading: boolean;
+  dragging: boolean;
+  collapsed: boolean;
+  selfId: string | null;
   /**
  * Only the Owner/Administrator drags it: for others, the handle doesn't even appear.
  */
-  podeArrastar: boolean;
-  podeMoverMembros?: boolean;
-  arraste: ArrasteDaSala;
-  aoGerenciar: (codigo: string) => void;
-  aoRecolherParticipantes: (codigo: string) => void;
+  canDrag: boolean;
+  canMoveMembers?: boolean;
+  drag: RoomDrag;
+  onManage: (code: string) => void;
+  onToggleParticipants: (code: string) => void;
   /** Leaving the welcome screen when a room/channel is chosen. */
-  aoAbrirSala?: () => void;
+  onOpenRoom?: () => void;
 }
 
 /**
  * The state in words: serves the screen reader and tests.
  */
-const estadoDe = (person: ListParticipant): string =>
+const participantState = (person: ListParticipant): string =>
   [
-    person.deafened ? "surdo" : person.muted ? "mudo" : "",
-    person.screenSharing ? "transmitindo" : "",
+    person.deafened ? "deafened" : person.muted ? "muted" : "",
+    person.screenSharing ? "sharing" : "",
     person.camera ? "camera" : "",
   ]
     .filter(Boolean)
     .join(" ");
 
-function Participant({
-  codigo,
-  pessoa: person,
-  eu,
-  indice,
+function RoomMember({
+  code,
+  person: person,
+  selfId,
+  index,
   speaking,
-  podeMover,
+  canMove,
 }: {
-  codigo: string;
-  pessoa: ListParticipant;
-  eu: boolean;
-  indice: number;
+  code: string;
+  person: ListParticipant;
+  selfId: boolean;
+  index: number;
   speaking: ReadonlySet<string>;
-  podeMover: boolean;
+  canMove: boolean;
 }) {
   const { t } = useTranslation();
-  const falando = speaking.has(eu ? SELF : person.id);
+  const talking = speaking.has(selfId ? SELF : person.id);
   // Only voice rooms have participants; text room is a channel and does not go here.
-  const state = estadoDe(person);
-  // `data-estado` is internal contract (the CSS reads "transmitting"); the title is
+  const state = participantState(person);
+  // `data-state` is internal contract (the CSS reads "transmitting"); the title is
   // interface text and follows the language.
-  const estadoFalado = [
+  const spokenState = [
     person.deafened
       ? t("rooms.room.deafened")
       : person.muted
@@ -87,108 +88,109 @@ function Participant({
     .filter(Boolean)
     .join(" ");
   // Pointer-based drag: works with mouse and touch (Android), unlike HTML5 DnD.
-  // Moving yourself is always allowed; moving someone else depends on `podeMover`.
-  const arrastavel = podeMover || eu;
-  const limpando = useRef<(() => void) | null>(null);
+  // Moving yourself is always allowed; moving someone else depends on `canMove`.
+  const draggable = canMove || selfId;
+  const cleanup = useRef<(() => void) | null>(null);
   return (
     <li
       className="room-member"
-      data-testid={`participante-${codigo}-${person.id}`}
-      data-estado={state}
-      data-moderacao=""
-      data-alvo-id={person.id}
-      data-alvo-conta={person.contaId ?? ""}
-      data-alvo-nome={person.name}
-      data-alvo-tag={person.usuario ?? person.name}
-      data-alvo-online="1"
-      data-alvo-bot={person.bot ? "1" : undefined}
-      data-alvo-eu={eu ? "1" : undefined}
-      data-alvo-servidor-mudo={person.serverMuted ? "1" : "0"}
-      data-alvo-servidor-surdo={person.serverDeafened ? "1" : "0"}
-      data-perfil-usuario={person.usuario ?? person.name}
-      data-perfil-nome={person.name}
-      data-perfil-conta={person.contaId ?? ""}
-      data-perfil-avatar={person.avatar ?? ""}
-      data-perfil-avatar-mime={person.avatarMime ?? ""}
-      data-perfil-dono={person.cargo?.dono ? "1" : "0"}
-      data-perfil-bot={person.bot ? "1" : undefined}
-      data-perfil-cargo={JSON.stringify(person.cargo ?? null)}
-      data-perfil-cargos={JSON.stringify(person.cargos ?? [])}
-      data-mover={arrastavel ? "1" : undefined}
-      title={arrastavel ? t("rooms.room.dragMember") : undefined}
+      data-testid={`participant-${code}-${person.id}`}
+      data-state={state}
+      data-moderation=""
+      data-target-id={person.id}
+      data-target-account-id={person.accountId ?? ""}
+      data-target-name={person.displayName ?? person.userName}
+      data-target-tag={person.userName}
+      data-target-online="1"
+      data-target-bot={person.bot ? "1" : undefined}
+      data-target-self={selfId ? "1" : undefined}
+      data-target-server-muted={person.serverMuted ? "1" : "0"}
+      data-target-server-deafened={person.serverDeafened ? "1" : "0"}
+      data-profile-user-name={person.userName}
+      data-profile-name={person.displayName ?? person.userName}
+      data-profile-account-id={person.accountId ?? ""}
+      data-profile-avatar={person.avatar ?? ""}
+      data-profile-avatar-mime={person.avatarMime ?? ""}
+      data-profile-owner={person.role?.owner ? "1" : "0"}
+      data-profile-bot={person.bot ? "1" : undefined}
+      data-profile-role={JSON.stringify(person.role ?? null)}
+      data-profile-roles={JSON.stringify(person.roles ?? [])}
+      data-movable={draggable ? "1" : undefined}
+      title={draggable ? t("rooms.room.dragMember") : undefined}
       onPointerDown={(event) => {
-        if (!arrastavel || event.button !== 0) return;
-        const inicioX = event.clientX;
-        const inicioY = event.clientY;
-        let ativo = false;
-        let alvo: HTMLElement | null = null;
-        let fantasma: HTMLElement | null = null;
+        if (!draggable || event.button !== 0) return;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        let activeDrag = false;
+        let target: HTMLElement | null = null;
+        let ghost: HTMLElement | null = null;
 
-        const limpar = () => {
-          window.removeEventListener("pointermove", mover);
-          window.removeEventListener("pointerup", soltar);
-          window.removeEventListener("pointercancel", soltar);
-          alvo?.classList.remove("is-drop-member");
-          fantasma?.remove();
-          document.body.classList.remove("mover-membro-ativo");
-          limpando.current = null;
+        const clearDrag = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onRelease);
+          window.removeEventListener("pointercancel", onRelease);
+          target?.classList.remove("is-drop-member");
+          ghost?.remove();
+          document.body.classList.remove("move-member-active");
+          cleanup.current = null;
         };
-        const mover = (movimento: PointerEvent) => {
-          if (!ativo) {
-            if (Math.hypot(movimento.clientX - inicioX, movimento.clientY - inicioY) < 8)
+        const onMove = (movement: PointerEvent) => {
+          if (!activeDrag) {
+            if (Math.hypot(movement.clientX - startX, movement.clientY - startY) < 8)
               return;
-            ativo = true;
-            document.body.classList.add("mover-membro-ativo");
-            fantasma = document.createElement("div");
-            fantasma.className = "arraste-fantasma";
-            fantasma.textContent = person.name;
-            document.body.append(fantasma);
+            activeDrag = true;
+            document.body.classList.add("move-member-active");
+            ghost = document.createElement("div");
+            ghost.className = "drag-ghost";
+            ghost.textContent = person.displayName ?? person.userName;
+            document.body.append(ghost);
           }
-          movimento.preventDefault();
-          if (fantasma) {
-            fantasma.style.left = `${movimento.clientX + 12}px`;
-            fantasma.style.top = `${movimento.clientY + 12}px`;
+          movement.preventDefault();
+          if (ghost) {
+            ghost.style.left = `${movement.clientX + 12}px`;
+            ghost.style.top = `${movement.clientY + 12}px`;
           }
-          const encontrado = document
-            .elementFromPoint(movimento.clientX, movimento.clientY)
-            ?.closest<HTMLElement>("[data-codigo]");
-          const destino =
-            encontrado && encontrado.dataset.tipo !== "texto" ? encontrado : null;
-          if (alvo !== destino) alvo?.classList.remove("is-drop-member");
-          alvo = destino;
-          if (alvo) alvo.classList.add("is-drop-member");
+          const found = document
+            .elementFromPoint(movement.clientX, movement.clientY)
+            ?.closest<HTMLElement>("[data-code]");
+          const destination =
+            found && found.dataset.type !== "text" ? found : null;
+          if (target !== destination) target?.classList.remove("is-drop-member");
+          target = destination;
+          if (target) target.classList.add("is-drop-member");
         };
-        const soltar = () => {
-          const destino = alvo?.getAttribute("data-codigo") ?? null;
-          const moveu = ativo;
-          limpar();
-          if (!moveu) return;
+        const onRelease = () => {
+          const destination = target?.getAttribute("data-code") ?? null;
+          const moved = activeDrag;
+          clearDrag();
+          if (!moved) return;
           // The browser may synthesize a click after the drag: the profile card ignores
           // clicks for a moment so the drop does not open it.
-          document.documentElement.dataset.ignorarPerfil = String(Date.now());
-          if (destino && destino !== codigo) moverMembro(person.id, destino);
+          document.documentElement.dataset.ignoreProfile = String(Date.now());
+          if (destination && destination !== code) moveMember(person.id, destination);
         };
-        limpando.current?.();
-        limpando.current = limpar;
-        window.addEventListener("pointermove", mover, { passive: false });
-        window.addEventListener("pointerup", soltar, { once: true });
-        window.addEventListener("pointercancel", soltar, { once: true });
+        cleanup.current?.();
+        cleanup.current = clearDrag;
+        window.addEventListener("pointermove", onMove, { passive: false });
+        window.addEventListener("pointerup", onRelease, { once: true });
+        window.addEventListener("pointercancel", onRelease, { once: true });
       }}
     >
       <UserAvatar
-        name={person.name}
+        name={person.displayName ?? person.userName}
         avatar={person.avatar}
         avatarMime={person.avatarMime}
-        speaking={falando}
-        colorIndex={indice}
+        speaking={talking}
+        colorIndex={index}
       />
       <span className="room-member-name">
-        {person.name}
-        {eu && <small> {t("rooms.room.you")}</small>}
+        {person.displayName ?? person.userName}
+        {selfId && <small> {t("rooms.room.you")}</small>}
       </span>
+      {person.vpn && <VpnBadge ip={person.vpnIp} />}
       <span
         className="room-member-state"
-        title={estadoFalado || t("rooms.room.speaking")}
+        title={spokenState || t("rooms.room.speaking")}
       >
         <StatusIcons
           muted={person.muted}
@@ -206,31 +208,31 @@ function Participant({
  * actions that appear above the line when hovering the mouse. The highlight is the line
  * entire — including the handle and actions — and not just the name button.
  */
-export function LinhaDaSala({
+export function RoomRow({
   item,
-  indice,
-  ativa,
-  lendo,
-  arrastando,
-  recolhida,
-  eu,
-  podeArrastar,
-  podeMoverMembros = false,
-  arraste,
-  aoGerenciar,
-  aoRecolherParticipantes,
-  aoAbrirSala,
+  index,
+  active,
+  reading,
+  dragging,
+  collapsed,
+  selfId,
+  canDrag,
+  canMoveMembers = false,
+  drag,
+  onManage,
+  onToggleParticipants,
+  onOpenRoom,
 }: Props) {
   const { t } = useTranslation();
   const speaking = useSpeaking();
-  const text = item.tipo === "texto";
+  const isText = item.kind === "text";
   return (
     <div
-      className={`room-item${arrastando ? " is-arrastando" : ""}`}
-      data-codigo={item.code}
-      data-tipo={item.tipo ?? "voz"}
+      className={`room-item${dragging ? " is-dragging" : ""}`}
+      data-code={item.code}
+      data-type={item.kind ?? "voice"}
       onDragOver={(event) => {
-        if (!podeMoverMembros || item.tipo === "texto") return;
+        if (!canMoveMembers || item.kind === "text") return;
         if (
           !event.dataTransfer.types.includes(
             "application/x-vertice-participante",
@@ -245,7 +247,7 @@ export function LinhaDaSala({
         event.currentTarget.classList.remove("is-drop-member");
       }}
       onDrop={(event) => {
-        if (!podeMoverMembros || item.tipo === "texto") return;
+        if (!canMoveMembers || item.kind === "text") return;
         const peerId = event.dataTransfer.getData(
           "application/x-vertice-participante",
         );
@@ -253,19 +255,19 @@ export function LinhaDaSala({
         if (!peerId) return;
         event.preventDefault();
         event.stopPropagation();
-        moverMembro(peerId, item.code);
+        moveMember(peerId, item.code);
       }}
     >
-      <div className={`room-row${ativa ? " active" : ""}${lendo ? " is-lendo" : ""}`}>
-        {podeArrastar && (
+      <div className={`room-row${active ? " active" : ""}${reading ? " is-reading" : ""}`}>
+        {canDrag && (
           <button
             type="button"
             className="room-grip"
             title={t("rooms.room.dragTitle")}
-            aria-label={t("rooms.room.reorder", { nome: item.name })}
-            data-testid={`alca-${item.code}`}
-            onPointerDown={(event) => arraste.comecar(event, item.code)}
-            onKeyDown={(event) => arraste.teclar(event, item.code)}
+            aria-label={t("rooms.room.reorder", { nome: item.roomName })}
+            data-testid={`handle-${item.code}`}
+            onPointerDown={(event) => drag.start(event, item.code)}
+            onKeyDown={(event) => drag.onKey(event, item.code)}
           >
             ⠿
           </button>
@@ -275,38 +277,50 @@ export function LinhaDaSala({
           type="button"
           className="room-button"
           title={item.description}
-          data-testid={`sala-${item.code}`}
+          data-testid={`room-${item.code}`}
           onClick={() => {
             // Click is the gesture that the browser accepts to ask for warning permission.
-            void pedirPermissaoDeNotificacao();
-            aoAbrirSala?.();
+            void requestNotificationPermission();
+            onOpenRoom?.();
             // Text room is a channel: opens in the center and maintains the call.
-            if (text) openTextRoom(item.code);
-            else entrarNaSala(item.code);
+            if (isText) openTextRoom(item.code);
+            else joinRoom(item.code);
           }}
         >
           <span
-            className={`room-glyph${text ? " is-texto" : ""}`}
-            data-cor={indice % 3}
+            className={`room-glyph${isText ? " is-text" : ""}`}
+            data-color={index % 3}
             aria-hidden="true"
           >
-            {text ? "#" : item.icon}
+            {isText ? "#" : item.icon}
           </span>
           <span className="room-name">
-            {item.name}
-            {item.protegida && (
+            {item.roomName}
+            {item.protected && (
               <i
                 className="room-lock"
                 title={t("rooms.room.passwordTitle")}
                 aria-label={t("rooms.room.passwordAria")}
-                data-testid={`cadeado-${item.code}`}
+                data-testid={`lock-${item.code}`}
               >
                 🔒
               </i>
             )}
           </span>
-          {!text && (
-            <span className={`room-count${item.count > 0 ? " is-cheia" : ""}`}>
+          {!isText && item.vpn?.enabled && (
+            <span
+              className="room-vpn"
+              data-testid={`vpn-${item.code}`}
+              title={t("rooms.room.vpnTitle", {
+                connected: item.vpn.connected ?? 0,
+                capacity: item.vpn.capacity,
+              })}
+            >
+              VPN {item.vpn.connected ?? 0}/{item.vpn.capacity}
+            </span>
+          )}
+          {!isText && (
+            <span className={`room-count${item.count > 0 ? " is-full" : ""}`}>
               {item.count}
             </span>
           )}
@@ -317,14 +331,14 @@ export function LinhaDaSala({
  * Permissions: only for those who manage it (Owner, Administrator,
  *               `gerenciar_salas` or creator).
  */}
-          {item.gerenciar && (
+          {item.manage && (
             <button
               type="button"
               className="room-chat"
-              title={t("rooms.room.permissions", { nome: item.name })}
-              aria-label={t("rooms.room.permissions", { nome: item.name })}
-              data-testid={`permissoes-da-sala-${item.code}`}
-              onClick={() => aoGerenciar(item.code)}
+              title={t("rooms.room.permissions", { nome: item.roomName })}
+              aria-label={t("rooms.room.permissions", { nome: item.roomName })}
+              data-testid={`room-permissions-${item.code}`}
+              onClick={() => onManage(item.code)}
             >
               <IoSettingsOutline />
             </button>
@@ -333,58 +347,58 @@ export function LinhaDaSala({
           {/*
  * Read the chat without logging in: only in voice rooms without a password.
  */}
-          {!item.protegida && !text && (
+          {!item.protected && !isText && (
             <button
               type="button"
-              className={`room-chat${lendo ? " is-lendo" : ""}`}
+              className={`room-chat${reading ? " is-reading" : ""}`}
               title={
-                lendo
-                  ? t("rooms.room.chatOpenTitle", { nome: item.name })
-                  : t("rooms.room.readChatTitle", { nome: item.name })
+                reading
+                  ? t("rooms.room.chatOpenTitle", { nome: item.roomName })
+                  : t("rooms.room.readChatTitle", { nome: item.roomName })
               }
-              aria-label={t("rooms.room.readChatTitle", { nome: item.name })}
-              data-testid={`chat-da-sala-${item.code}`}
+              aria-label={t("rooms.room.readChatTitle", { nome: item.roomName })}
+              data-testid={`room-chat-${item.code}`}
               onClick={() => peekChat(item.code)}
             >
-              <Icone nome="chat" tamanho={15} />
+              <Icon name="chat" size={15} />
             </button>
           )}
 
-          {!!item.participantes?.length && (
+          {!!item.participants?.length && (
             <button
               type="button"
               className="room-members-toggle"
-              aria-expanded={!recolhida}
+              aria-expanded={!collapsed}
               aria-label={
-                recolhida
-                  ? t("rooms.room.showParticipants", { nome: item.name })
-                  : t("rooms.room.hideParticipants", { nome: item.name })
+                collapsed
+                  ? t("rooms.room.showParticipants", { nome: item.roomName })
+                  : t("rooms.room.hideParticipants", { nome: item.roomName })
               }
               title={
-                recolhida
+                collapsed
                   ? t("rooms.room.showParticipantsTitle")
                   : t("rooms.room.hideParticipantsTitle")
               }
-              data-testid={`recolher-participantes-${item.code}`}
-              onClick={() => aoRecolherParticipantes(item.code)}
+              data-testid={`collapse-participants-${item.code}`}
+              onClick={() => onToggleParticipants(item.code)}
             >
-              {recolhida ? "▸" : "▾"}
+              {collapsed ? "▸" : "▾"}
             </button>
           )}
         </div>
       </div>
 
-      {!!item.participantes?.length && !recolhida && (
-        <ul className="room-members" data-testid={`participantes-${item.code}`}>
-          {item.participantes.map((person, indice) => (
-            <Participant
+      {!!item.participants?.length && !collapsed && (
+        <ul className="room-members" data-testid={`participants-${item.code}`}>
+          {item.participants.map((person, index) => (
+            <RoomMember
               key={person.id}
-              codigo={item.code}
-              pessoa={person}
-              indice={indice}
+              code={item.code}
+              person={person}
+              index={index}
               speaking={speaking}
-              eu={person.id === eu}
-              podeMover={podeMoverMembros}
+              selfId={person.id === selfId}
+              canMove={canMoveMembers}
             />
           ))}
         </ul>

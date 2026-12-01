@@ -1,4 +1,4 @@
-// Argumentos extras do Chromium para os testes de ponta a ponta.
+// Extra Chromium arguments for end-to-end tests.
 //
 // In containers and in CI, the Chromium sandbox does not work: the helper `chrome-sandbox` is
 // not root setuid and the user has no user namespaces. Running as root falls into the same

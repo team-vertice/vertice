@@ -85,9 +85,9 @@ export function createRepository(db) {
         .then(messageFrom),
 
     /**
- * Newest first, `limite + 1` to see if there are more.
+ * Newest first, `limit + 1` to see if there are more.
  */
-    async list(room, { antesDe: before, limite: limit }) {
+    async list(room, { before = null, limit }) {
       let query = table().where("room_code", "=", room);
       if (before) query = query.where("created_at", "<", before);
       const rows = await query
@@ -96,8 +96,8 @@ export function createRepository(db) {
         .limit(limit + 1)
         .execute();
       return {
-        linhas: rows.slice(0, limit).map(messageFrom),
-        temMais: rows.length > limit,
+        rows: rows.slice(0, limit).map(messageFrom),
+        hasMore: rows.length > limit,
       };
     },
 
@@ -184,10 +184,10 @@ export function createRepository(db) {
      * Everything a person wrote, across all rooms. Account authors are matched by the
      * immutable account id; guests (and legacy rows without id) by the name.
      */
-    async deleteByAuthor({ contaId = null, nome = null }) {
+    async deleteByAuthor({ accountId = null, name = null }) {
       let query = table();
-      if (contaId) query = query.where("author_account_id", "=", contaId);
-      else query = query.where("author_account_id", "is", null).where("author", "=", nome);
+      if (accountId) query = query.where("author_account_id", "=", accountId);
+      else query = query.where("author_account_id", "is", null).where("author", "=", name);
       const rows = await query.execute();
       if (!rows.length) return [];
       await db

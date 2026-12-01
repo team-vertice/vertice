@@ -4,41 +4,41 @@
  */
 
 /* ---- permissions per room ------------------------------------------------ */
-/* Especificidade acima de `.modal` (largura do shell), sem depender da ordem. */
-.modal.permissoes-sala {
+/* Specificity above `.modal` (shell width), without depending on order. */
+.modal.room-permissions-modal {
   width: min(100%, 900px);
   max-height: min(88dvh, 800px);
 }
-.sala-permissoes {
+.room-permissions {
   display: grid;
   grid-template-columns: minmax(220px, 264px) minmax(0, 1fr);
   gap: 18px;
   min-height: 360px;
 }
-.sala-permissoes__alvos {
+.room-permissions__targets {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-height: 0;
 }
 /* Vence o `.modal input { width: 100%; padding: 12px }` da folha base. */
-.sala-permissoes .sala-permissoes__busca {
+.room-permissions .room-permissions__search {
   width: 100%;
   padding: 9px 11px;
   border: 1px solid var(--line);
   border-radius: 9px;
   color: var(--ink);
-  background: rgba(16, 19, 18, 0.8);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
   font-size: 12px;
 }
-.sala-permissoes__busca::placeholder {
+.room-permissions__search::placeholder {
   color: var(--faint);
 }
-.sala-permissoes__busca:focus {
-  border-color: rgba(199, 242, 119, 0.45);
+.room-permissions__search:focus {
+  border-color: color-mix(in srgb, var(--lime) 45%, transparent);
   outline: none;
 }
-.sala-permissoes__rolagem {
+.room-permissions__scroll {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -47,16 +47,16 @@
   overscroll-behavior: contain;
   padding-right: 4px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(224, 231, 218, 0.18) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent;
 }
-.sala-permissoes__rolagem::-webkit-scrollbar {
+.room-permissions__scroll::-webkit-scrollbar {
   width: 6px;
 }
-.sala-permissoes__rolagem::-webkit-scrollbar-thumb {
+.room-permissions__scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(224, 231, 218, 0.18);
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
-.sala-permissoes__grupo {
+.room-permissions__group {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -68,15 +68,15 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.sala-permissoes__grupo:first-child {
+.room-permissions__group:first-child {
   margin-top: 0;
 }
-.sala-permissoes__grupo span {
+.room-permissions__group span {
   color: var(--muted);
   font-weight: 400;
   letter-spacing: 0;
 }
-.sala-permissoes__alvo {
+.room-permissions__target {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) auto auto;
   align-items: center;
@@ -92,15 +92,15 @@
     background 0.14s ease,
     border-color 0.14s ease;
 }
-.sala-permissoes__alvo:hover {
-  background: rgba(224, 231, 218, 0.045);
+.room-permissions__target:hover {
+  background: color-mix(in srgb, var(--ink) 4.5%, transparent);
 }
-.sala-permissoes__alvo.is-ativo {
-  border-color: rgba(199, 242, 119, 0.32);
-  background: rgba(199, 242, 119, 0.08);
+.room-permissions__target.is-active {
+  border-color: color-mix(in srgb, var(--lime) 32%, transparent);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
   box-shadow: inset 2px 0 0 var(--lime);
 }
-.sala-permissoes__selo {
+.room-permissions__badge {
   width: 24px;
   height: 24px;
   display: grid;
@@ -112,46 +112,46 @@
     700 10px "Space Grotesk",
     sans-serif;
 }
-.sala-permissoes__selo.is-todos {
-  border: 1px dashed rgba(199, 242, 119, 0.45);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+.room-permissions__badge.is-everyone {
+  border: 1px dashed color-mix(in srgb, var(--lime) 45%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
-.sala-permissoes__nome {
+.room-permissions__name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sala-permissoes__tipo {
+.room-permissions__type {
   color: var(--faint);
   font-size: 9px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.sala-permissoes__marca {
-  color: var(--lime);
+.room-permissions__brand {
+  color: var(--lime-text);
   font-size: 14px;
   line-height: 1;
 }
-.sala-permissoes__vazio {
+.room-permissions__empty {
   margin: 10px 2px;
   color: var(--faint);
   font-size: 11px;
 }
-.sala-permissoes__carregando {
+.room-permissions__carregando {
   display: flex;
   flex-direction: column;
   gap: 9px;
 }
-.sala-permissoes__carregando span {
+.room-permissions__carregando span {
   height: 44px;
   border-radius: 11px;
   background: linear-gradient(
     90deg,
-    rgba(224, 231, 218, 0.04),
-    rgba(224, 231, 218, 0.09),
-    rgba(224, 231, 218, 0.04)
+    color-mix(in srgb, var(--ink) 4%, transparent),
+    color-mix(in srgb, var(--ink) 9%, transparent),
+    color-mix(in srgb, var(--ink) 4%, transparent)
   );
   background-size: 200% 100%;
   animation: sala-brilho 1.3s linear infinite;
@@ -162,13 +162,13 @@
   }
 }
 
-.sala-permissoes__detalhe {
+.room-permissions__detail {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
 }
-.sala-permissoes__cabecalho {
+.room-permissions__header {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -176,10 +176,10 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background:
-    linear-gradient(180deg, rgba(224, 231, 218, 0.03), transparent),
-    rgba(16, 19, 18, 0.55);
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 3%, transparent), transparent),
+    color-mix(in srgb, var(--panel) 55%, transparent);
 }
-.sala-permissoes__avatar {
+.room-permissions__avatar {
   flex: none;
   width: 38px;
   height: 38px;
@@ -192,40 +192,40 @@
     700 13px "Space Grotesk",
     sans-serif;
 }
-.sala-permissoes__avatar.is-todos {
-  border: 1px dashed rgba(199, 242, 119, 0.5);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+.room-permissions__avatar.is-everyone {
+  border: 1px dashed color-mix(in srgb, var(--lime) 50%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
-.sala-permissoes__identidade {
+.room-permissions__identity {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.sala-permissoes__identidade strong {
+.room-permissions__identity strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 14px;
 }
-.sala-permissoes__identidade small {
+.room-permissions__identity small {
   color: var(--muted);
   font-size: 9px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.sala-permissoes__contagem {
+.room-permissions__count {
   margin-left: auto;
   flex: none;
   padding: 4px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--faint);
-  background: rgba(16, 19, 18, 0.6);
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
   font-size: 10px;
 }
-.sala-permissoes__cartao {
+.room-permissions__card {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -233,24 +233,24 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(224, 231, 218, 0.02);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
 }
-.sala-permissoes__cartao-texto {
+.room-permissions__card-text {
   display: flex;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
 }
-.sala-permissoes__cartao-texto strong {
+.room-permissions__card-text strong {
   font-size: 13px;
 }
-.sala-permissoes__cartao-texto small {
+.room-permissions__card-text small {
   max-width: 42ch;
   color: var(--muted);
   font-size: 11px;
   line-height: 1.45;
 }
-.sala-permissoes__segmento {
+.room-permissions__segment {
   display: flex;
   flex: none;
   gap: 2px;
@@ -259,7 +259,7 @@
   border-radius: 10px;
   background: var(--canvas);
 }
-.sala-permissoes__segmento button {
+.room-permissions__segment button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -275,48 +275,48 @@
     background 0.14s ease,
     border-color 0.14s ease;
 }
-.sala-permissoes__segmento button span {
+.room-permissions__segment button span {
   font-size: 12px;
   line-height: 1;
 }
-.sala-permissoes__segmento button:hover:not(:disabled) {
+.room-permissions__segment button:hover:not(:disabled) {
   color: var(--ink);
-  background: rgba(224, 231, 218, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.sala-permissoes__segmento button.is-ativo {
+.room-permissions__segment button.is-active {
   border-color: var(--line);
   color: var(--ink);
-  background: rgba(224, 231, 218, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
-.sala-permissoes__segmento button.is-ativo[data-valor="permitir"] {
-  border-color: rgba(199, 242, 119, 0.4);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.12);
+.room-permissions__segment button.is-active[data-valor="permitir"] {
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
-.sala-permissoes__segmento button.is-ativo[data-valor="negar"] {
-  border-color: rgba(239, 128, 107, 0.45);
+.room-permissions__segment button.is-active[data-valor="negar"] {
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.12);
+  background: color-mix(in srgb, var(--coral) 12%, transparent);
 }
-.sala-permissoes__segmento button:disabled {
+.room-permissions__segment button:disabled {
   opacity: 0.55;
 }
-.sala-permissoes__legenda {
+.room-permissions__legend {
   margin: 2px 0 0;
   padding: 10px 12px;
-  border-left: 2px solid rgba(199, 242, 119, 0.35);
+  border-left: 2px solid color-mix(in srgb, var(--lime) 35%, transparent);
   border-radius: 0 9px 9px 0;
   color: var(--muted);
-  background: rgba(199, 242, 119, 0.045);
+  background: color-mix(in srgb, var(--lime) 4.5%, transparent);
   font-size: 11px;
   line-height: 1.55;
 }
-.sala-permissoes__legenda strong,
-.sala-permissoes__legenda b {
+.room-permissions__legend strong,
+.room-permissions__legend b {
   color: var(--ink);
   font-weight: 600;
 }
-.sala-permissoes__rodape-nota {
+.room-permissions__footer-note {
   margin-right: auto;
   align-self: center;
   color: var(--faint);
@@ -325,7 +325,7 @@
 
 /* ---- group inheritance --------------------------------------------------- */
 /* Banner at the top of the screen: turning it on/off is a reversible room choice. */
-.sala-permissoes__heranca {
+.room-permissions__inheritance {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -333,9 +333,9 @@
   padding: 11px 13px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(224, 231, 218, 0.025);
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
 }
-.sala-permissoes__switch {
+.room-permissions__switch {
   flex: none;
   width: 38px;
   height: 22px;
@@ -347,7 +347,7 @@
     background 0.16s ease,
     border-color 0.16s ease;
 }
-.sala-permissoes__switch > span {
+.room-permissions__switch > span {
   display: block;
   width: 16px;
   height: 16px;
@@ -357,37 +357,37 @@
     transform 0.16s ease,
     background 0.16s ease;
 }
-.sala-permissoes__switch.is-ligado {
-  border-color: rgba(199, 242, 119, 0.5);
-  background: rgba(199, 242, 119, 0.16);
+.room-permissions__switch.is-ligado {
+  border-color: color-mix(in srgb, var(--lime) 50%, transparent);
+  background: color-mix(in srgb, var(--lime) 16%, transparent);
 }
-.sala-permissoes__switch.is-ligado > span {
+.room-permissions__switch.is-ligado > span {
   background: var(--lime);
   transform: translateX(16px);
 }
-.sala-permissoes__switch:disabled {
+.room-permissions__switch:disabled {
   opacity: 0.55;
 }
-.sala-permissoes__heranca-texto {
+.room-permissions__inheritance-text {
   display: flex;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
 }
-.sala-permissoes__heranca-texto strong {
+.room-permissions__inheritance-text strong {
   font-size: 12.5px;
 }
-.sala-permissoes__heranca-texto strong b {
-  color: var(--lime);
+.room-permissions__inheritance-text strong b {
+  color: var(--lime-text);
   font-weight: 600;
 }
-.sala-permissoes__heranca-texto small {
+.room-permissions__inheritance-text small {
   max-width: 62ch;
   color: var(--muted);
   font-size: 11px;
   line-height: 1.45;
 }
-.sala-permissoes__heranca-selo {
+.room-permissions__inheritance-badge {
   flex: none;
   margin-left: auto;
   padding: 3px 8px;
@@ -399,86 +399,132 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.sala-permissoes__heranca-selo.is-ativa {
-  border-color: rgba(199, 242, 119, 0.4);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+.room-permissions__inheritance-badge.is-active {
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
-.sala-permissoes__heranca-vazio {
+.room-permissions__inheritance-empty {
   margin: 0;
   color: var(--muted);
   font-size: 11.5px;
   line-height: 1.5;
 }
 /* Value that comes from the group: appears only when the room says nothing about the target. */
-.sala-permissoes__cartao-texto small.sala-permissoes__herdado {
-  color: var(--lime);
+.room-permissions__card-text small.room-permissions__inherited {
+  color: var(--lime-text);
   font-size: 10px;
   letter-spacing: 0.04em;
 }
 
 @media (max-width: 760px) {
-  .sala-permissoes {
+  .room-permissions {
     grid-template-columns: 1fr;
     min-height: 0;
   }
   /* The inheritance strip becomes a column: the badge moves down with the text. */
-  .sala-permissoes__heranca {
+  .room-permissions__inheritance {
     flex-wrap: wrap;
   }
-  .sala-permissoes__heranca-selo {
+  .room-permissions__inheritance-badge {
     order: 3;
     margin-left: 0;
   }
   /* Two columns of targets: more people fit without a narrow scroll strip. */
-  .sala-permissoes__rolagem {
+  .room-permissions__scroll {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 4px;
     max-height: 240px;
     padding-right: 2px;
   }
-  .sala-permissoes__grupo {
+  .room-permissions__group {
     grid-column: 1 / -1;
   }
-  .sala-permissoes__vazio {
+  .room-permissions__empty {
     grid-column: 1 / -1;
   }
   /* The group ("Roles"/"People") already says the target type. */
-  .sala-permissoes__alvo {
+  .room-permissions__target {
     grid-template-columns: 24px minmax(0, 1fr) auto;
   }
-  .sala-permissoes__tipo {
+  .room-permissions__type {
     display: none;
   }
-  .sala-permissoes__cartao {
+  .room-permissions__card {
     flex-direction: column;
     align-items: stretch;
   }
-  .sala-permissoes__segmento {
+  .room-permissions__segment {
     justify-content: stretch;
   }
-  .sala-permissoes__segmento button {
+  .room-permissions__segment button {
     flex: 1;
     justify-content: center;
   }
 }
 @media (max-width: 560px) {
-  .sala-permissoes__grupo {
+  .room-permissions__group {
     margin-top: 8px;
   }
 }
 
 /* Catalog grouped by general/text/voice, like Discord's channel permissions. */
-.sala-permissoes__grupo {
+.room-permissions__group {
   display: grid;
   gap: 8px;
 }
-.sala-permissoes__categoria {
+.room-permissions__category {
   margin: 14px 0 0;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* Virtual LAN (VPN) section inside the room management screen. */
+.room-permissions__network {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.room-permissions__network-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.room-permissions__network-header div {
+  display: grid;
+  gap: 3px;
+}
+.room-permissions__network-header strong {
+  font-size: 13px;
+}
+.room-permissions__network-header small {
+  color: var(--faint);
+  font-size: 11px;
+}
+.room-permissions__network-status {
+  flex: 0 0 auto;
+  color: var(--lime-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.room-permissions__network-limit {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.room-permissions__network-limit label {
+  flex: 1 1 140px;
+}
+.room-permissions__network-limit .modal-select {
+  max-width: 110px;
 }

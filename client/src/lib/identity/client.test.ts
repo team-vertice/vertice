@@ -1,109 +1,109 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useIdentity } from "@/stores/identity";
-import type { ServerMessage } from "@/types/signaling-internal";
-import { setDisplayName, ligarIdentidade, trocarUsuario } from "./client";
+import type { ServerMessage } from "@/types/signaling";
+import { setDisplayName, connectIdentity, changeUsername } from "./client";
 
-function canalFalso() {
+function fakeChannel() {
   let listener: ((mensagem: ServerMessage) => void) | null = null;
   const sent: unknown[] = [];
   return {
-    canal: {
-      aoReceber: (newItem: (mensagem: ServerMessage) => void) => {
+    channel: {
+      onMessage: (newItem: (mensagem: ServerMessage) => void) => {
         listener = newItem;
         return () => {
           listener = null;
         };
       },
-      enviar: (message: unknown) => sent.push(message),
+      send: (message: unknown) => sent.push(message),
       token: "tok",
     },
-    receber: (message: ServerMessage) => listener?.(message),
-    enviadas: sent,
+    receive: (message: ServerMessage) => listener?.(message),
+    sent: sent,
   };
 }
 
 describe("identity client", () => {
   beforeEach(() => {
-    useIdentity.setState({ salvando: false, erro: null });
+    useIdentity.setState({ saving: false, error: null });
   });
 
   it("asks for the display name and badge you are recording", () => {
-    const falso = canalFalso();
-    ligarIdentidade({ canal: falso.canal });
+    const fake = fakeChannel();
+    connectIdentity({ channel: fake.channel });
 
     setDisplayName("Marina Costa");
 
-    expect(falso.enviadas).toEqual([
-      { type: "conta:exibicao", exibicao: "Marina Costa" },
+    expect(fake.sent).toEqual([
+      { type: "account:display", displayName: "Marina Costa" },
     ]);
-    expect(useIdentity.getState().salvando).toBe(true);
+    expect(useIdentity.getState().saving).toBe(true);
   });
 
   it("change login along with password", () => {
-    const falso = canalFalso();
-    ligarIdentidade({ canal: falso.canal });
+    const fake = fakeChannel();
+    connectIdentity({ channel: fake.channel });
 
-    trocarUsuario("marina-nova", "senha-boa-123");
+    changeUsername("marina-nova", "senha-boa-123");
 
-    expect(falso.enviadas).toEqual([
-      { type: "conta:usuario", usuario: "marina-nova", senha: "senha-boa-123" },
+    expect(fake.sent).toEqual([
+      { type: "account:username", username: "marina-nova", password: "senha-boa-123" },
     ]);
   });
 
   it("the new profile ends the recording", () => {
-    const falso = canalFalso();
-    ligarIdentidade({ canal: falso.canal });
+    const fake = fakeChannel();
+    connectIdentity({ channel: fake.channel });
     setDisplayName("Marina");
 
-    falso.receber({
-      type: "conta:perfil",
-      perfil: {
+    fake.receive({
+      type: "account:profile",
+      profile: {
         id: "conta-1",
-        usuario: "marina",
-        exibicao: "Marina",
-        dono: false,
-        convidado: false,
-        cargos: [],
-        permissoes: [],
+        userName: "marina",
+        displayName: "Marina",
+        owner: false,
+        guest: false,
+        roles: [],
+        permissions: [],
       },
     });
 
-    expect(useIdentity.getState().salvando).toBe(false);
-    expect(useIdentity.getState().erro).toBeNull();
+    expect(useIdentity.getState().saving).toBe(false);
+    expect(useIdentity.getState().error).toBeNull();
   });
 
   it("only shows the error that is from the tab account", () => {
-    const falso = canalFalso();
-    ligarIdentidade({ canal: falso.canal });
+    const fake = fakeChannel();
+    connectIdentity({ channel: fake.channel });
     setDisplayName("Marina");
 
     // role error: the roles screen shows it.
-    falso.receber({
-      type: "conta:erro",
+    fake.receive({
+      type: "account:error",
       message: "Você não tem permissão para isso.",
-      origem: "cargo:criar",
+      origin: "role:create",
     });
-    expect(useIdentity.getState().erro).toBeNull();
-    expect(useIdentity.getState().salvando).toBe(true);
+    expect(useIdentity.getState().error).toBeNull();
+    expect(useIdentity.getState().saving).toBe(true);
 
-    falso.receber({
-      type: "conta:erro",
+    fake.receive({
+      type: "account:error",
       message: "Já existe alguém com esse nome de exibição.",
-      codigo: "conflito",
-      origem: "conta:exibicao",
+      errorCode: "conflito",
+      origin: "account:display",
     });
-    expect(useIdentity.getState().erro).toMatch(/já existe alguém/i);
-    expect(useIdentity.getState().salvando).toBe(false);
+    expect(useIdentity.getState().error).toMatch(/já existe alguém/i);
+    expect(useIdentity.getState().saving).toBe(false);
   });
 
   it("leaving clears the next person's error", () => {
-    const falso = canalFalso();
-    ligarIdentidade({ canal: falso.canal });
-    useIdentity.setState({ erro: "antigo", salvando: true });
+    const fake = fakeChannel();
+    connectIdentity({ channel: fake.channel });
+    useIdentity.setState({ error: "antigo", saving: true });
 
-    falso.receber({ type: "deslogado" });
+    fake.receive({ type: "logged-out" });
 
-    expect(useIdentity.getState().erro).toBeNull();
-    expect(useIdentity.getState().salvando).toBe(false);
+    expect(useIdentity.getState().error).toBeNull();
+    expect(useIdentity.getState().saving).toBe(false);
   });
 });

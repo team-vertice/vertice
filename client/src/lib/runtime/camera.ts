@@ -3,18 +3,18 @@
 import { i18n } from "@/i18n";
 import { useCamera } from "@/stores/camera";
 import {
-  QUALIDADE_PADRAO,
-  ajustarQualidadeAoCaps,
+  DEFAULT_CAMERA_QUALITY,
+  fitQualityToCapabilities,
   type CameraCapabilities,
   type CameraQuality,
 } from "@/lib/webrtc/camera-quality";
 
-export const estadoDaCamera: { stream: MediaStream | null } = {
+export const cameraState: { stream: MediaStream | null } = {
   stream: null,
 };
 
 /** Reads what the device can deliver; older browsers fall back to the settings. */
-export function capacidadesDaTrack(track: MediaStreamTrack): CameraCapabilities {
+export function capabilitiesFromTrack(track: MediaStreamTrack): CameraCapabilities {
   let capabilities: MediaTrackCapabilities | undefined;
   try {
     capabilities = track.getCapabilities?.();
@@ -22,99 +22,99 @@ export function capacidadesDaTrack(track: MediaStreamTrack): CameraCapabilities 
     capabilities = undefined;
   }
   const settings = track.getSettings?.() ?? {};
-  const altura = Number(capabilities?.height?.max ?? settings.height ?? 0);
-  const largura = Number(capabilities?.width?.max ?? settings.width ?? 0);
+  const height = Number(capabilities?.height?.max ?? settings.height ?? 0);
+  const width = Number(capabilities?.width?.max ?? settings.width ?? 0);
   const fps = Number(capabilities?.frameRate?.max ?? settings.frameRate ?? 0);
-  const alturaFinal = altura > 0 ? Math.round(altura) : QUALIDADE_PADRAO.altura;
+  const finalHeight = height > 0 ? Math.round(height) : DEFAULT_CAMERA_QUALITY.height;
   return {
-    larguraMax:
-      largura > 0 ? Math.round(largura) : Math.round((alturaFinal * 16) / 9),
-    alturaMax: alturaFinal,
-    fpsMax: fps > 0 ? Math.round(fps) : QUALIDADE_PADRAO.fps,
+    maxWidth:
+      width > 0 ? Math.round(width) : Math.round((finalHeight * 16) / 9),
+    maxHeight: finalHeight,
+    maxFps: fps > 0 ? Math.round(fps) : DEFAULT_CAMERA_QUALITY.fps,
   };
 }
 
-export function restricoesDaCamera(
-  dispositivoId: string,
-  qualidade: CameraQuality,
+export function cameraConstraints(
+  deviceId: string,
+  quality: CameraQuality,
 ): MediaTrackConstraints {
-  const restricoes: MediaTrackConstraints = {
-    width: { ideal: Math.round((qualidade.altura * 16) / 9) },
-    height: { ideal: qualidade.altura },
-    frameRate: { ideal: qualidade.fps, max: qualidade.fps },
+  const constraints: MediaTrackConstraints = {
+    width: { ideal: Math.round((quality.height * 16) / 9) },
+    height: { ideal: quality.height },
+    frameRate: { ideal: quality.fps, max: quality.fps },
   };
-  if (dispositivoId) restricoes.deviceId = { ideal: dispositivoId };
-  return restricoes;
+  if (deviceId) constraints.deviceId = { ideal: deviceId };
+  return constraints;
 }
 
-function restricoesDeQualidade(
-  qualidade: CameraQuality,
+function qualityConstraints(
+  quality: CameraQuality,
 ): MediaTrackConstraints {
   return {
-    width: { ideal: Math.round((qualidade.altura * 16) / 9) },
-    height: { ideal: qualidade.altura },
-    frameRate: { ideal: qualidade.fps, max: qualidade.fps },
+    width: { ideal: Math.round((quality.height * 16) / 9) },
+    height: { ideal: quality.height },
+    frameRate: { ideal: quality.fps, max: quality.fps },
   };
 }
 
-export function createCameraActions(dependencias: {
-  avisar: (mensagem: string) => void;
-  anunciarPresenca: () => void;
-  atualizarTracks: () => Promise<void>;
+export function createCameraActions(dependencies: {
+  notify: (message: string) => void;
+  announcePresence: () => void;
+  updateTracks: () => Promise<void>;
 }) {
-  let ligando = false;
-  let trocando = false;
+  let starting = false;
+  let switching = false;
 
-  function avisarFalha(cause: unknown): void {
+  function warnFailure(cause: unknown): void {
     const failure = cause as Error & { name?: string };
     console.warn("camera:", cause);
     if (!navigator.mediaDevices?.getUserMedia) {
-      dependencias.avisar(i18n.t("runtime.cameraUnsupported"));
+      dependencies.notify(i18n.t("runtime.cameraUnsupported"));
       return;
     }
     if (
       (typeof window !== "undefined" && window.isSecureContext === false) ||
       failure?.name === "SecurityError"
     ) {
-      dependencias.avisar(i18n.t("runtime.cameraUnsupported"));
+      dependencies.notify(i18n.t("runtime.cameraUnsupported"));
       return;
     }
-    const motivo = failure?.message ?? failure?.name ?? "";
+    const reason = failure?.message ?? failure?.name ?? "";
     if (failure?.name === "NotAllowedError") {
-      dependencias.avisar(i18n.t("runtime.cameraDenied"));
+      dependencies.notify(i18n.t("runtime.cameraDenied"));
       return;
     }
     if (
       failure?.name === "NotFoundError" ||
       failure?.name === "DevicesNotFoundError"
     ) {
-      dependencias.avisar(i18n.t("runtime.cameraNotFound"));
+      dependencies.notify(i18n.t("runtime.cameraNotFound"));
       return;
     }
     if (failure?.name === "NotReadableError") {
-      dependencias.avisar(i18n.t("runtime.cameraBusy"));
+      dependencies.notify(i18n.t("runtime.cameraBusy"));
       return;
     }
-    dependencias.avisar(i18n.t("runtime.cameraFailed", { motivo }));
+    dependencies.notify(i18n.t("runtime.cameraFailed", { motivo: reason }));
   }
 
   /**
    * Lists the real cameras. Before the permission exists the names come hidden;
    * after the first capture they are complete.
    */
-  async function listarDispositivos(): Promise<void> {
-    const midia = navigator.mediaDevices;
-    if (!midia?.enumerateDevices) return;
+  async function listDevices(): Promise<void> {
+    const media = navigator.mediaDevices;
+    if (!media?.enumerateDevices) return;
     try {
-      const aparelhos = await midia.enumerateDevices();
-      useCamera.getState().definirDispositivos(
-        aparelhos
-          .filter((aparelho) => aparelho.kind === "videoinput")
-          .map((aparelho, indice) => ({
-            id: aparelho.deviceId,
-            nome:
-              aparelho.label ||
-              i18n.t("call.camera.deviceFallback", { numero: indice + 1 }),
+      const devices = await media.enumerateDevices();
+      useCamera.getState().setDevices(
+        devices
+          .filter((device) => device.kind === "videoinput")
+          .map((device, index) => ({
+            id: device.deviceId,
+            name:
+              device.label ||
+              i18n.t("call.camera.deviceFallback", { numero: index + 1 }),
           })),
       );
     } catch {
@@ -126,145 +126,145 @@ export function createCameraActions(dependencias: {
    * Adopts the new stream before stopping the old one: the `ended` listener of
    * the old track must not turn the camera off in the middle of the exchange.
    */
-  function adotar(stream: MediaStream): void {
-    const anterior = estadoDaCamera.stream;
-    estadoDaCamera.stream = stream;
+  function adopt(stream: MediaStream): void {
+    const previous = cameraState.stream;
+    cameraState.stream = stream;
     const track = stream.getVideoTracks()[0];
     track?.addEventListener("ended", () => {
-      if (estadoDaCamera.stream === stream) void pararCamera();
+      if (cameraState.stream === stream) void stopCamera();
     });
-    useCamera.getState().definirLocal(stream);
-    anterior?.getTracks().forEach((item) => item.stop());
+    useCamera.getState().setLocal(stream);
+    previous?.getTracks().forEach((item) => item.stop());
   }
 
-  async function capturar(
-    dispositivoId: string,
-    qualidade: CameraQuality,
+  async function capture(
+    deviceId: string,
+    quality: CameraQuality,
   ): Promise<MediaStream> {
     return navigator.mediaDevices.getUserMedia({
-      video: restricoesDaCamera(dispositivoId, qualidade),
+      video: cameraConstraints(deviceId, quality),
       audio: false,
     });
   }
 
-  async function aplicarQualidadeNaTrack(
+  async function applyQualityToTrack(
     track: MediaStreamTrack,
-    qualidade: CameraQuality,
+    quality: CameraQuality,
   ): Promise<void> {
-    await track.applyConstraints(restricoesDeQualidade(qualidade));
+    await track.applyConstraints(qualityConstraints(quality));
   }
 
-  async function pararCamera(): Promise<void> {
-    const atual = estadoDaCamera.stream;
-    estadoDaCamera.stream = null;
-    atual?.getTracks().forEach((track) => track.stop());
-    useCamera.getState().definirLocal(null);
-    useCamera.getState().definirCapacidades(null);
-    await dependencias.atualizarTracks();
-    dependencias.anunciarPresenca();
+  async function stopCamera(): Promise<void> {
+    const current = cameraState.stream;
+    cameraState.stream = null;
+    current?.getTracks().forEach((track) => track.stop());
+    useCamera.getState().setLocal(null);
+    useCamera.getState().setCapabilities(null);
+    await dependencies.updateTracks();
+    dependencies.announcePresence();
   }
 
-  async function alternarCamera(): Promise<void> {
-    if (estadoDaCamera.stream) {
-      await pararCamera();
+  async function toggleCamera(): Promise<void> {
+    if (cameraState.stream) {
+      await stopCamera();
       return;
     }
-    if (ligando) return;
+    if (starting) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      dependencias.avisar(i18n.t("runtime.cameraUnsupported"));
+      dependencies.notify(i18n.t("runtime.cameraUnsupported"));
       return;
     }
-    ligando = true;
+    starting = true;
     try {
-      const { dispositivoId, qualidade } = useCamera.getState();
-      const stream = await capturar(dispositivoId, qualidade);
+      const { deviceId, quality } = useCamera.getState();
+      const stream = await capture(deviceId, quality);
       const track = stream.getVideoTracks()[0];
       if (track) {
-        const capacidades = capacidadesDaTrack(track);
-        const ajustada = ajustarQualidadeAoCaps(qualidade, capacidades);
+        const capabilities = capabilitiesFromTrack(track);
+        const adjusted = fitQualityToCapabilities(quality, capabilities);
         if (
-          ajustada.altura !== qualidade.altura ||
-          ajustada.fps !== qualidade.fps
+          adjusted.height !== quality.height ||
+          adjusted.fps !== quality.fps
         ) {
           try {
-            await aplicarQualidadeNaTrack(track, ajustada);
+            await applyQualityToTrack(track, adjusted);
           } catch {
             // The camera accepted the capture without the exact resolution.
           }
         }
-        useCamera.getState().definirCapacidades(capacidades);
-        useCamera.getState().definirQualidade(ajustada);
+        useCamera.getState().setCapabilities(capabilities);
+        useCamera.getState().setQuality(adjusted);
       }
-      adotar(stream);
-      await dependencias.atualizarTracks();
-      dependencias.anunciarPresenca();
-      await listarDispositivos();
+      adopt(stream);
+      await dependencies.updateTracks();
+      dependencies.announcePresence();
+      await listDevices();
     } catch (cause) {
-      avisarFalha(cause);
+      warnFailure(cause);
     } finally {
-      ligando = false;
+      starting = false;
     }
   }
 
   /** Switches the camera. With the camera off, only the choice is remembered. */
-  async function escolherDispositivo(dispositivoId: string): Promise<void> {
-    if (!estadoDaCamera.stream) {
-      useCamera.getState().definirDispositivo(dispositivoId);
+  async function selectDevice(deviceId: string): Promise<void> {
+    if (!cameraState.stream) {
+      useCamera.getState().setDevice(deviceId);
       return;
     }
-    if (trocando) return;
-    trocando = true;
+    if (switching) return;
+    switching = true;
     try {
-      const qualidade = useCamera.getState().qualidade;
-      const stream = await capturar(dispositivoId, qualidade);
+      const quality = useCamera.getState().quality;
+      const stream = await capture(deviceId, quality);
       const track = stream.getVideoTracks()[0];
       if (track) {
-        const capacidades = capacidadesDaTrack(track);
-        const ajustada = ajustarQualidadeAoCaps(qualidade, capacidades);
+        const capabilities = capabilitiesFromTrack(track);
+        const adjusted = fitQualityToCapabilities(quality, capabilities);
         if (
-          ajustada.altura !== qualidade.altura ||
-          ajustada.fps !== qualidade.fps
+          adjusted.height !== quality.height ||
+          adjusted.fps !== quality.fps
         )
-          await aplicarQualidadeNaTrack(track, ajustada).catch(() => undefined);
-        useCamera.getState().definirCapacidades(capacidades);
-        useCamera.getState().definirQualidade(ajustada);
+          await applyQualityToTrack(track, adjusted).catch(() => undefined);
+        useCamera.getState().setCapabilities(capabilities);
+        useCamera.getState().setQuality(adjusted);
       }
-      adotar(stream);
-      useCamera.getState().definirDispositivo(dispositivoId);
-      await dependencias.atualizarTracks();
-      await listarDispositivos();
+      adopt(stream);
+      useCamera.getState().setDevice(deviceId);
+      await dependencies.updateTracks();
+      await listDevices();
     } catch (cause) {
       // The old camera keeps running: the choice is not worth losing the video.
-      avisarFalha(cause);
+      warnFailure(cause);
     } finally {
-      trocando = false;
+      switching = false;
     }
   }
 
   /** Changes resolution/fps on the running track, without blinking the card. */
-  async function escolherQualidade(qualidade: CameraQuality): Promise<void> {
-    const stream = estadoDaCamera.stream;
+  async function selectQuality(quality: CameraQuality): Promise<void> {
+    const stream = cameraState.stream;
     if (!stream) {
-      useCamera.getState().definirQualidade(qualidade);
+      useCamera.getState().setQuality(quality);
       return;
     }
     const track = stream.getVideoTracks()[0];
     if (!track) return;
     try {
-      await aplicarQualidadeNaTrack(track, qualidade);
-      useCamera.getState().definirQualidade(qualidade);
-      await dependencias.atualizarTracks();
+      await applyQualityToTrack(track, quality);
+      useCamera.getState().setQuality(quality);
+      await dependencies.updateTracks();
     } catch (cause) {
-      avisarFalha(cause);
+      warnFailure(cause);
     }
   }
 
   return {
-    alternarCamera,
-    pararCamera,
-    listarDispositivos,
-    escolherDispositivo,
-    escolherQualidade,
-    fluxoDaMinhaCamera: () => estadoDaCamera.stream,
+    toggleCamera,
+    stopCamera,
+    listDevices,
+    selectDevice,
+    selectQuality,
+    myCameraStream: () => cameraState.stream,
   };
 }
