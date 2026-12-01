@@ -2373,7 +2373,7 @@ export const PAGE = `<!doctype html>
   function setServerStatus(text, kind) {
     const status = $("server-update-status");
     status.textContent = text;
-    status.className = kind ?? "aviso";
+    status.className = kind ? "aviso " + kind : "aviso";
   }
   async function loadServer() {
     try {
@@ -2383,8 +2383,8 @@ export const PAGE = `<!doctype html>
       $("server-version").textContent = serverInfo.versao || "?";
       const enabled = Boolean(serverInfo.atualizacao?.habilitada);
       $("server-update").disabled = !enabled;
-      if (!enabled) setServerStatus(T("serverUpdate.disabled"), "aviso");
-      else if (!serverPoll) setServerStatus("", "aviso");
+      if (!enabled) setServerStatus(T("serverUpdate.disabled"));
+      else if (!serverPoll) setServerStatus("");
       const activeRooms = Number(serverInfo.salasAtivas) || 0;
       $("server-rooms").textContent = activeRooms > 0 ? T("serverUpdate.rooms", { count: activeRooms }) : "";
       $("server-rooms").className = activeRooms > 0 ? "aviso erro" : "aviso";
@@ -2395,7 +2395,7 @@ export const PAGE = `<!doctype html>
   async function requestServerUpdate() {
     if (!confirm(T("serverUpdate.confirm"))) return;
     $("server-update").disabled = true;
-    setServerStatus(T("serverUpdate.waiting"), "aviso");
+    setServerStatus(T("serverUpdate.waiting"));
     try {
       const response = await fetch("/api/server/update", { method: "POST", headers: HEADERS });
       const data = await response.json().catch(() => ({}));
@@ -2430,7 +2430,7 @@ export const PAGE = `<!doctype html>
         } catch {
           // The container is down while Watchtower replaces it.
         }
-        if (attempts >= 60) {
+        if (attempts >= 150) {
           clearInterval(serverPoll);
           serverPoll = null;
           $("server-update").disabled = false;
