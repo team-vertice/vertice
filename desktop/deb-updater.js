@@ -31,9 +31,12 @@ export function compareVersions(a, b) {
  * dependency.
  */
 function packageFromFeed(text) {
-  const version = /^version:\s*"([^"]+)"/m.exec(String(text ?? ""))?.[1];
-  const deb = /-\s*url:\s*"([^"]+\.deb)"\s*\n\s*sha512:\s*"([^"]+)"/i.exec(
-    String(text ?? ""),
+  const body = String(text ?? "");
+  // electron-builder writes unquoted scalars; older feeds and tests may quote
+  // them. Both are valid YAML, so the parser accepts either.
+  const version = /^version:\s*["']?([^"'\s]+)["']?\s*$/m.exec(body)?.[1];
+  const deb = /-\s*url:\s*["']?([^"'\r\n]+\.deb)["']?\s*\r?\n\s*sha512:\s*["']?([^"'\r\n]+)["']?/i.exec(
+    body,
   );
   if (!version || !deb) return null;
   return { version, url: deb[1], sha512: deb[2] };

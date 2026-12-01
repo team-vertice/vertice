@@ -164,6 +164,18 @@ describe(".deb updater", () => {
     updater.stop();
   });
 
+  it("accepts electron-builder's unquoted YAML scalars", async () => {
+    const text = feed("2.5.2")
+      .replace(/^version: "([^"]+)"/m, "version: $1")
+      .replace(/url: "([^"]+)"/g, "url: $1")
+      .replace(/sha512: "([^"]+)"/g, "sha512: $1");
+    const { updater } = setup({ text });
+    const status = await updater.check();
+    assert.equal(status.estado, "pronta");
+    assert.equal(status.versao, "2.5.2");
+    updater.stop();
+  });
+
   it("says it is up to date when the feed is not newer", async () => {
     const { updater } = setup({
       appVersion: "2.5.2",
