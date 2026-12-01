@@ -25,8 +25,8 @@ const withBrowser = (userAgent: string) =>
   Object.defineProperty(navigator, "userAgent", { value: userAgent, configurable: true });
 const serverWith = (data: unknown) =>
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(data))));
-const mount = async (props: Parameters<typeof AppNotice>[0] = {}) => {
-  const result = render(<AppNotice server={() => "https://vertice.example"} {...props} />);
+const mount = async () => {
+  const result = render(<AppNotice />);
   await act(async () => {});
   return result;
 };

@@ -266,8 +266,7 @@
     ${Else}
       ; Silent update: the wizard never ran, so $ServerUrl is empty even
       ; though the person configured a server at install time. Deleting the
-      ; file here used to send the updated app back to the embedded server
-      ; (and to a local /updates with no releases).
+      ; file here used to send the updated app back to the embedded server.
       ${If} ${isUpdated}
         ${If} ${FileExists} "$PLUGINSDIR\app-config.json"
           CopyFiles /SILENT "$PLUGINSDIR\app-config.json" "$INSTDIR\resources\app-config.json"

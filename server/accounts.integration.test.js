@@ -165,10 +165,6 @@ describe("published server", () => {
     const desconhecida = await fetch(`${base}/api/nao-existe`);
     assert.equal(desconhecida.status, 404);
     assert.match(desconhecida.headers.get("content-type"), /application\/json/);
-
-    const downloads = await fetch(`${base}/api/downloads`);
-    assert.equal(downloads.status, 200);
-    assert.equal(downloads.headers.get("access-control-allow-origin"), "*");
   });
 
   it("HTTP: a valid JWT passes upload authentication", async () => {

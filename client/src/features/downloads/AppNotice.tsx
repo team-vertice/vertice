@@ -10,7 +10,6 @@ import {
 } from "@/lib/downloads/downloads";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { isAndroidNativeApp } from "@/lib/native/background";
-import { serverHttpAddress } from "@/lib/signaling/client";
 
 // Only once per session (the tab): marked when the warning appears, not when it is
 // closed — reloading the page does not bring it back.
@@ -33,21 +32,12 @@ const markShown = (): void => {
   }
 };
 
-interface Props {
-  /**
-   * Server HTTP address, where the links come from.
-   */
-  server?: () => string;
-}
-
 /**
  * Banner at the top of the screen. Browser-only: it invites you to download the
  * app with the installer for the person's already chosen system. The Electron app
  * has its own updater and settings, so it never shows this banner.
  */
-export function AppNotice({
-  server: serverAddress = serverHttpAddress,
-}: Props) {
+export function AppNotice() {
   const { t } = useTranslation();
   const [data, setData] = useState<ServerDownloads | null>(null);
   const [open, setOpen] = useState(false);
@@ -71,7 +61,7 @@ export function AppNotice({
     // iPhone/iPad have no app; Android does.
     if (!system) return;
     const controller = new AbortController();
-    void fetchDownloads(serverAddress(), controller.signal).then((received) => {
+    void fetchDownloads(controller.signal).then((received) => {
       if (!received || controller.signal.aborted || received.links.length === 0)
         return;
       const choice = initialChoice(received.links, system);

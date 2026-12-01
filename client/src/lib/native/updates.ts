@@ -13,6 +13,7 @@ interface AppUpdatePlugin {
   install(options: {
     url: string;
     sha512?: string;
+    sha256?: string;
   }): Promise<{
     ready?: boolean;
     needsPermission?: boolean;
@@ -55,7 +56,7 @@ export async function androidAppInfo(): Promise<AndroidAppInfo | null> {
 
 export async function installAndroidUpdate(
   url: string,
-  sha512: string | undefined,
+  hashes: string | { sha512?: string; sha256?: string } | undefined,
   onProgress: (percent: number) => void,
 ): Promise<{ needsPermission?: boolean; ready?: boolean; error?: string }> {
   const native = plugin();
@@ -66,8 +67,10 @@ export async function installAndroidUpdate(
     const percent = Number(data.percentual);
     if (Number.isFinite(percent)) onProgress(percent);
   });
+  const options =
+    typeof hashes === "string" ? { sha512: hashes } : (hashes ?? {});
   try {
-    return await native.install({ url, sha512 });
+    return await native.install({ url, ...options });
   } finally {
     await listener.remove().catch(() => undefined);
   }

@@ -500,7 +500,7 @@ principales:
 | `VERTICE_CHAT_PREVIAS` | `0` desactiva la vista previa de enlaces en el chat. |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Latido y tiempo de retomada de la plaza (por defecto: 25 s y 20 s). |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Panel de administración (puerto separado, Basic auth). La pestaña **Bots** crea los bots y muestra el token una vez. |
-| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB` | Retención de logs y límite de subida del instalador. |
+| `VERTICE_LOG_DIAS` | Retención de los logs del panel. |
 
 ### Levantar con Docker, junto con TURN
 

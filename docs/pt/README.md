@@ -492,7 +492,7 @@ principais:
 | `VERTICE_CHAT_PREVIAS` | `0` desliga a prévia de links no chat. |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Batimento e tempo de retomada da vaga (padrões: 25 s e 20 s). |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Painel administrativo (porta separada, Basic auth). A aba **Bots** cria os bots e mostra o token uma vez. |
-| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB` | Retenção dos logs e limite de upload do instalador. |
+| `VERTICE_LOG_DIAS` | Retenção dos logs do painel. |
 
 ### Subir com Docker, junto com o TURN
 

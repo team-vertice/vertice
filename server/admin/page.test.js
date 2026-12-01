@@ -10,18 +10,6 @@ const inlineScript = () => {
 };
 
 describe("admin page", () => {
-  it("accepts several installers by selection and by drag-and-drop", () => {
-    assert.match(PAGE, /id="f-file" type="file" multiple/);
-    assert.match(PAGE, /id="drop-zone"/);
-    assert.match(PAGE, /class="queue"/);
-    assert.match(PAGE, /installers\.dropTitle/);
-  });
-
-  it("classifies Android APKs and offers Android in the system picker", () => {
-    assert.match(PAGE, /Android \(APK\)/);
-    assert.match(PAGE, /"windows", "linux", "macos", "android"/);
-  });
-
   it("has a Users tab to edit names and reset passwords", () => {
     assert.match(PAGE, /id="tab-users"/);
     assert.match(PAGE, /id="users-list"/);

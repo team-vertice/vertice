@@ -21,7 +21,6 @@ test("the admin page script initialises and switches every tab", async () => {
         json: async () => {
           const path = String(url);
           if (path.includes("/api/logs")) return { eventos: [] };
-          if (path.includes("/api/instaladores")) return { instaladores: [] };
           if (path.includes("/api/themes")) return { themes: [], packs: [] };
           if (path.includes("/api/usuarios")) return { usuarios: [] };
           if (path.includes("/api/bots")) return { bots: [], salas: [] };
@@ -46,7 +45,6 @@ test("the admin page script initialises and switches every tab", async () => {
 
   const tabs = [
     ["tab-logs", "logs-tab"],
-    ["tab-installers", "installers-tab"],
     ["tab-users", "users-tab"],
     ["tab-bots", "bots-tab"],
     ["tab-themes", "themes-tab"],
@@ -63,21 +61,6 @@ test("the admin page script initialises and switches every tab", async () => {
     false,
   );
   dom.window.document.getElementById("theme-editor-close").click();
-
-  const fileInput = dom.window.document.getElementById("f-file");
-  const file = new dom.window.File(["smoke"], "smoke.deb", {
-    type: "application/octet-stream",
-  });
-  Object.defineProperty(fileInput, "files", {
-    configurable: true,
-    value: [file],
-  });
-  fileInput.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  assert.equal(
-    dom.window.document.querySelectorAll("#queue .queue-item").length,
-    1,
-  );
 
   assert.equal(errors.length, 0, errors.map(String).join("\n"));
   dom.window.close();

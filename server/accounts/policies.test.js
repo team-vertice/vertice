@@ -18,8 +18,6 @@ describe("HTTP routes", () => {
   });
 
   it("public routes stay public", () => {
-    assert.equal(httpPolicy("GET", "/api/downloads").acesso, "publico");
-    assert.equal(httpPolicy("GET", "/baixar/abc/instalador.exe").acesso, "publico");
     assert.equal(httpPolicy("GET", "/efeitos/abc").acesso, "publico");
     assert.equal(httpPolicy("GET", "/").acesso, "publico");
   });

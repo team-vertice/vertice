@@ -170,8 +170,9 @@ quits, and the account settings show its status.
 
 This feed is **fixed in the client** and is never derived from the connected
 server. A self-hosted (or compromised) Vértice server cannot push an executable
-update to its clients. The admin panel still hosts installers for the website
-download catalogue, but it no longer feeds automatic updates.
+update to its clients. The server and the admin panel no longer host
+installers, update metadata or a download catalogue: the website and the
+Android updater also read the public release repository directly.
 
 The source repository can stay private. Only the release-only repository is
 public: it contains no source code, just the installers and the `latest*.yml`
@@ -568,7 +569,7 @@ The complete commented list is in [`.env.example`](.env.example). The main ones:
 | `VERTICE_CHAT_PREVIAS`                                                                                                         | `0` disables link previews in chat.                                                              |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS`                                                                                      | Heartbeat and seat-resume timing (defaults: 25 s and 20 s).                                      |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA`                                                                                   | Admin panel (separate port, Basic auth). The **Bots** tab creates bots and shows the token once. |
-| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB`                                                                                | Log retention and installer upload limit.                                                        |
+| `VERTICE_LOG_DIAS`                                                                                                              | How many days of admin-panel history are kept.                                                   |
 
 ### Running with Docker and TURN
 

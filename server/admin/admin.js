@@ -1,5 +1,5 @@
 // Administrative panel: a separate port, only for the server owner. Show
-// Event registration (live) and manages available installers.
+// Event registration (live).
 // Protections: requires password; only serves local host (against DNS rebinding); actions
 // that change something require a header that another page cannot send without
 // preflight (against CSRF with the password already saved in the browser).
@@ -49,7 +49,6 @@ async function readJson(request, limit = 32 * 1024) {
 /**
  * @param {object} deps
  * @param {ReturnType<import("./log.js").createLog>} deps.log
- * @param {ReturnType<import("./installers.js").createInstallers>} deps.installers
  * @param {object|null} [deps.bots] bots module (without it, the tab warns that it is turned off)
  * @param {object|null} [deps.accounts] accounts module (without it, the Users tab is unavailable)
  * @param {() => object[]} [deps.rooms] server rooms, to choose bot channels
@@ -59,7 +58,6 @@ async function readJson(request, limit = 32 * 1024) {
  */
 export function createAdmin({
   log,
-  installers,
   themes = null,
   bans = createBans(),
   bots = null,
@@ -107,32 +105,6 @@ export function createAdmin({
     };
     request.on("close", finish);
     response.on("close", finish);
-  }
-
-  async function upload(request, response, url) {
-    const data = {
-      sistema: url.searchParams.get("sistema"),
-      rotulo: url.searchParams.get("rotulo"),
-      versao: url.searchParams.get("versao"),
-      nome: url.searchParams.get("nome"),
-      // With the size, MinIO receives the file in small chunks.
-      tamanhoDeclarado: Number(request.headers["content-length"]) || undefined,
-    };
-    try {
-      const input = await installers.save(request, data);
-      log.info("admin", `installer uploaded: ${input.rotulo} ${input.versao} (${input.nome})`, {
-        id: input.id,
-        tamanho: input.tamanho,
-        sha256: input.sha256,
-      });
-      json(response, 201, { instalador: input });
-    } catch (cause) {
-      const tooLarge = cause.codigo === "grande-demais";
-      log.warning("admin", `installer upload refused: ${cause.message}`, { nome: data.nome, sistema: data.sistema });
-      if (!tooLarge && cause.codigo !== "invalido") throw cause;
-      response.setHeader("Connection", "close");
-      json(response, tooLarge ? 413 : 400, { erro: cause.message, codigo: cause.codigo });
-    }
   }
 
   async function handle(request, response) {
@@ -319,18 +291,6 @@ export function createAdmin({
         if (!(cause instanceof AccountError)) throw cause;
         return json(response, 400, { erro: cause.message, codigo: cause.code });
       }
-    }
-    if (request.method === "GET" && pathname === "/api/instaladores")
-      return json(response, 200, { instaladores: await installers.list() });
-    if (request.method === "POST" && pathname === "/api/instaladores") return upload(request, response, url);
-    const deleteMatch = request.method === "DELETE" && /^\/api\/instaladores\/([\w-]+)$/.exec(pathname);
-    if (deleteMatch) {
-      const id = deleteMatch[1];
-      const input = (await installers.list()).find((i) => i.id === id);
-      if (!(await installers.delete(id))) return json(response, 404, { erro: "Instalador não encontrado.", codigo: "nao-encontrado" });
-      log.info("admin", `installer deleted: ${input?.rotulo} ${input?.versao} (${input?.nome})`, { id });
-      response.writeHead(204);
-      return response.end();
     }
     if (request.method === "GET" && pathname === "/api/banidos") {
       return json(response, 200, { banidos: await bans.list() });

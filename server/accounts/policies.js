@@ -7,7 +7,6 @@
 import { can } from "./roles.js";
 
 export const HTTP_ROUTES = [
-  { metodo: "GET", padrao: /^\/api\/downloads$/, acesso: "publico" },
   // Bots: the bot token (`Authorization: Bot vtb_…`) is valid as a credential. A short session
   // is what the SDK uses after the first pair.
   { metodo: "GET", padrao: /^\/api\/bots\/gateway$/, acesso: "bot" },
@@ -34,7 +33,6 @@ export const HTTP_ROUTES = [
   { metodo: "GET", padrao: /^\/chat\/arquivos\/[^/]+$/, acesso: "assinatura" },
   { metodo: "POST", padrao: /^\/efeitos$/, acesso: "jwt" },
   { metodo: "GET", padrao: /^\/efeitos\/[^/]+$/, acesso: "publico" },
-  { metodo: "GET", padrao: /^\/baixar\/[^/]+\/[^/]+$/, acesso: "publico" },
 ];
 
 /**
@@ -49,7 +47,6 @@ export function httpPolicy(method, pathname) {
   if (
     pathname === "/api" ||
     (pathname.startsWith("/api/") &&
-      pathname !== "/api/downloads" &&
       !themeRoute &&
       !pathname.startsWith("/api/bots/"))
   )

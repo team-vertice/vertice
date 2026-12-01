@@ -43,31 +43,6 @@ export const PAGE = `<!doctype html>
   #notice { min-height:20px; margin-top:8px; } #notice.erro { color:var(--erro); } #notice.ok { color:var(--lime); }
   .aviso { min-height:20px; margin:8px 0; } .aviso.erro { color:var(--erro); } .aviso.ok { color:var(--lime); }
   .user-online { color:var(--lime); } .user-offline { color:var(--muted); }
-  #f-version { width:130px; }
-  .drop-zone { margin:8px 0 12px; padding:22px 16px; border:1.5px dashed var(--line); border-radius:12px; background:rgba(255,255,255,.015); color:var(--muted); text-align:center; cursor:pointer; transition:border-color .15s ease, background .15s ease, color .15s ease; }
-  .drop-zone strong { display:block; margin-bottom:4px; color:var(--ink); font-size:14px; }
-  .drop-zone.dragging { border-color:var(--lime); background:rgba(199,242,119,.07); color:var(--ink); }
-  .drop-zone:focus-visible { outline:2px solid rgba(199,242,119,.55); outline-offset:2px; }
-  .queue { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
-  .queue-item { display:grid; grid-template-columns:minmax(0,1.6fr) 120px minmax(110px,1fr) 94px 30px; gap:8px; align-items:center; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); }
-  .queue-item.ok { border-color:rgba(199,242,119,.34); }
-  .queue-item.erro { border-color:rgba(239,128,107,.42); }
-  .queue-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .queue-name small { display:block; color:var(--muted); font-size:11px; }
-  .queue-item label { display:flex; flex-direction:column; gap:3px; margin:0; font-size:11px; }
-  .queue-item select, .queue-item input { width:100%; padding:4px 6px; font-size:12px; }
-  .queue-status { font-size:11px; color:var(--muted); }
-  .queue-status.ok { color:var(--lime); } .queue-status.erro { color:var(--erro); }
-  .queue-progress { grid-column:1 / -1; width:100%; height:5px; margin:0; }
-  .queue-remove { padding:2px 6px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted); cursor:pointer; }
-  .queue-remove:hover { border-color:var(--erro); color:var(--erro); }
-  .queue-remove:disabled { opacity:.35; cursor:default; }
-  #queue-count { color:var(--muted); font-size:12px; }
-  @media (max-width: 720px) {
-    .queue-item { grid-template-columns:1fr 1fr; }
-    .queue-name { grid-column:1 / -1; }
-    .queue-status { grid-column:1 / 2; }
-  }
   .empty { padding:20px; color:var(--muted); }
   .theme-preview { position:relative; height:170px; margin:4px 0 14px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--canvas); }
   .theme-preview__bg, .theme-preview__shade { position:absolute; inset:0; background-size:cover; background-position:center; background-repeat:no-repeat; }
@@ -126,7 +101,6 @@ export const PAGE = `<!doctype html>
   <h1><span>Vértice</span> · <span data-i18n="brand">painel</span></h1>
   <nav>
     <button id="tab-logs" class="active" data-i18n="tabs.logs">Logs</button>
-    <button id="tab-installers" data-i18n="tabs.installers">Instaladores</button>
     <button id="tab-users" data-i18n="tabs.users">Usuários</button>
     <button id="tab-bots" data-i18n="tabs.bots">Bots</button>
     <button id="tab-themes" data-i18n="tabs.themes">Temas</button>
@@ -153,39 +127,6 @@ export const PAGE = `<!doctype html>
       <span id="count" style="color:var(--muted)"></span>
     </div>
     <div id="logs"></div>
-  </section>
-  <section id="installers-tab" hidden>
-    <table>
-      <thead><tr>
-        <th data-i18n="installers.system">Sistema</th>
-        <th data-i18n="installers.label">Rótulo</th>
-        <th data-i18n="installers.version">Versão</th>
-        <th data-i18n="installers.file">Arquivo</th>
-        <th data-i18n="installers.size">Tamanho</th>
-        <th>SHA-256</th>
-        <th data-i18n="installers.uploaded">Enviado</th>
-        <th></th>
-      </tr></thead>
-      <tbody id="list"></tbody>
-    </table>
-    <fieldset>
-      <legend data-i18n="installers.sendTitle">Enviar instaladores</legend>
-      <label><span data-i18n="installers.versionForAll">Versão para todos os arquivos</span> <input id="f-version" placeholder="1.4.3" inputmode="text"></label>
-      <div id="drop-zone" class="drop-zone" role="button" tabindex="0">
-        <strong data-i18n="installers.dropTitle">Arraste os instaladores aqui</strong>
-        <span data-i18n="installers.dropHint">ou clique para selecionar vários</span>
-        <input id="f-file" type="file" multiple hidden>
-      </div>
-      <div id="queue" class="queue"></div>
-      <div class="bar">
-        <button class="action" id="send" data-i18n="installers.send">Enviar</button>
-        <button class="action" id="clear-queue" data-i18n="installers.clearQueue">Limpar fila</button>
-        <span id="queue-count"></span>
-      </div>
-      <div id="notice"></div>
-      <div style="color:var(--muted);font-size:12px" data-i18n="installers.sendHint">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
-      <div style="color:var(--muted);font-size:12px;margin-top:6px" data-i18n="installers.updateHint">O AppImage/.deb (Linux), o .exe (Windows) e o .apk (Android) enviados aqui também alimentam a atualização automática e o download pelo site. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap. No Android, envie o .apk com a mesma versão do app.</div>
-    </fieldset>
   </section>
   <section id="themes-tab" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="themes.intro">Temas de evento publicados pelo servidor. Eles aparecem na Lojinha dos clientes; marcar “forçar” aplica o tema ao entrar.</p>
@@ -507,7 +448,6 @@ export const PAGE = `<!doctype html>
       "brand": "painel",
       "language": "Idioma",
       "tabs.logs": "Logs",
-      "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
             "tabs.themes": "Temas",
       "themes.intro": "Temas de evento publicados pelo servidor. Eles aparecem na Lojinha dos clientes; marcar 'forçar' aplica o tema ao entrar.",
@@ -704,38 +644,6 @@ export const PAGE = `<!doctype html>
       "logs.level.info": "info",
       "logs.level.aviso": "aviso",
       "logs.level.erro": "erro",
-      "installers.system": "Sistema",
-      "installers.label": "Rótulo",
-      "installers.version": "Versão",
-      "installers.file": "Arquivo",
-      "installers.size": "Tamanho",
-      "installers.uploaded": "Enviado",
-      "installers.sendTitle": "Enviar instaladores",
-      "installers.versionForAll": "Versão para todos os arquivos",
-      "installers.dropTitle": "Arraste os instaladores aqui",
-      "installers.dropHint": "ou clique para selecionar vários",
-      "installers.ready": "Pronto",
-      "installers.uploadedStatus": "Enviado",
-      "installers.failedStatus": "Falhou",
-      "installers.remove": "Remover",
-      "installers.clearQueue": "Limpar fila",
-      "installers.sendCount": "Enviar {{count}}",
-      "installers.needVersion": "Informe a versão.",
-      "installers.noFiles": "Adicione pelo menos um arquivo.",
-      "installers.doneCount": "{{ok}} de {{total}} enviados.",
-      "installers.queueCount": "{{count}} arquivo(s) na fila",
-      "installers.labelHint": "Rótulo (aparece para quem baixa)",
-      "installers.send": "Enviar",
-      "installers.sendHint": "Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.",
-      "installers.updateHint": "O AppImage/.deb (Linux), o .exe (Windows) e o .apk (Android) enviados aqui também alimentam a atualização automática e o download pelo site. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap. No Android, envie o .apk com a mesma versão do app.",
-      "installers.empty": "Nenhum instalador enviado ainda.",
-      "installers.delete": "Apagar",
-      "installers.confirmDelete": "Apagar {{rotulo}} {{versao}}?",
-      "installers.chooseFile": "Escolha o arquivo.",
-      "installers.uploading": "Enviando…",
-      "installers.sent": "Enviado: {{nome}}",
-      "installers.failed": "Falhou ({{status}}).",
-      "installers.connectionLost": "Conexão interrompida.",
       "bots.intro": "Um bot é um programa seu (o SDK @vertice/bot-sdk cuida do gateway). Ele não é uma conta: não entra na gestão de membros, não recebe cargo e só vê os canais marcados aqui. O token aparece uma vez; quem perdeu, gira de novo.",
       "bots.contract": "Contrato para o SDK:",
       "bots.reference": "referência",
@@ -793,7 +701,6 @@ export const PAGE = `<!doctype html>
       "bots.noChannels": "nenhum canal criado ainda.",
       "server.hostNotAllowed": "Host não permitido.",
       "server.unauthorizedRequest": "Pedido não autorizado.",
-      "server.installerNotFound": "Instalador não encontrado.",
       "server.notFound": "Não encontrado.",
       "server.internalError": "Erro interno.",
       "server.botsOffline": "Bots desligados: o banco do módulo não abriu.",
@@ -820,7 +727,6 @@ export const PAGE = `<!doctype html>
       "brand": "admin",
       "language": "Language",
       "tabs.logs": "Logs",
-      "tabs.installers": "Installers",
       "tabs.bots": "Bots",
             "tabs.themes": "Themes",
       "themes.intro": "Event themes published by the server. They appear in the client shop; 'force' applies the theme on entry.",
@@ -996,38 +902,6 @@ export const PAGE = `<!doctype html>
       "logs.level.info": "info",
       "logs.level.aviso": "warn",
       "logs.level.erro": "error",
-      "installers.system": "System",
-      "installers.label": "Label",
-      "installers.version": "Version",
-      "installers.file": "File",
-      "installers.size": "Size",
-      "installers.uploaded": "Uploaded",
-      "installers.sendTitle": "Upload installers",
-      "installers.versionForAll": "Version for all files",
-      "installers.dropTitle": "Drop the installers here",
-      "installers.dropHint": "or click to select several",
-      "installers.ready": "Ready",
-      "installers.uploadedStatus": "Uploaded",
-      "installers.failedStatus": "Failed",
-      "installers.remove": "Remove",
-      "installers.clearQueue": "Clear queue",
-      "installers.sendCount": "Upload {{count}}",
-      "installers.needVersion": "Enter the version.",
-      "installers.noFiles": "Add at least one file.",
-      "installers.doneCount": "{{ok}} of {{total}} uploaded.",
-      "installers.queueCount": "{{count}} file(s) in the queue",
-      "installers.labelHint": "Label (shown to whoever downloads)",
-      "installers.send": "Upload",
-      "installers.sendHint": "Uploading with the same system and label replaces the previous file. Whoever downloads gets the link at /baixar/… on the main server.",
-      "installers.updateHint": "The AppImage/.deb (Linux), .exe (Windows) and .apk (Android) uploaded here also feed automatic updates and the site download. On Linux, upload the AppImage and the .deb with different labels. On Windows, also upload the .blockmap. On Android, upload the .apk with the same version as the app.",
-      "installers.empty": "No installer uploaded yet.",
-      "installers.delete": "Delete",
-      "installers.confirmDelete": "Delete {{rotulo}} {{versao}}?",
-      "installers.chooseFile": "Choose the file.",
-      "installers.uploading": "Uploading…",
-      "installers.sent": "Uploaded: {{nome}}",
-      "installers.failed": "Failed ({{status}}).",
-      "installers.connectionLost": "Connection interrupted.",
       "bots.intro": "A bot is your own program (the @vertice/bot-sdk handles the gateway). It is not an account: it does not join member management, does not get a role and only sees the channels marked here. The token appears once; whoever loses it rotates a new one.",
       "bots.contract": "SDK contract:",
       "bots.reference": "reference",
@@ -1085,7 +959,6 @@ export const PAGE = `<!doctype html>
       "bots.noChannels": "no channel created yet.",
       "server.hostNotAllowed": "Host not allowed.",
       "server.unauthorizedRequest": "Request not authorized.",
-      "server.installerNotFound": "Installer not found.",
       "server.notFound": "Not found.",
       "server.internalError": "Internal error.",
       "server.botsOffline": "Bots are off: the module dattabse did not open.",
@@ -1112,7 +985,6 @@ export const PAGE = `<!doctype html>
       "brand": "panel",
       "language": "Idioma",
       "tabs.logs": "Logs",
-      "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
             "tabs.themes": "Temas",
       "themes.intro": "Temas de evento publicados por el servidor. Aparecen en la tienda del cliente; 'forzar' aplica el tema al entrar.",
@@ -1285,38 +1157,6 @@ export const PAGE = `<!doctype html>
       "logs.level.info": "info",
       "logs.level.aviso": "aviso",
       "logs.level.erro": "error",
-      "installers.system": "Sistema",
-      "installers.label": "Etiqueta",
-      "installers.version": "Versión",
-      "installers.file": "Archivo",
-      "installers.size": "Tamaño",
-      "installers.uploaded": "Enviado",
-      "installers.sendTitle": "Enviar instaladores",
-      "installers.versionForAll": "Versión para todos los archivos",
-      "installers.dropTitle": "Arrastra los instaladores aquí",
-      "installers.dropHint": "o haz clic para seleccionar varios",
-      "installers.ready": "Listo",
-      "installers.uploadedStatus": "Enviado",
-      "installers.failedStatus": "Falló",
-      "installers.remove": "Quitar",
-      "installers.clearQueue": "Limpiar cola",
-      "installers.sendCount": "Enviar {{count}}",
-      "installers.needVersion": "Indica la versión.",
-      "installers.noFiles": "Añade al menos un archivo.",
-      "installers.doneCount": "{{ok}} de {{total}} enviados.",
-      "installers.queueCount": "{{count}} archivo(s) en la cola",
-      "installers.labelHint": "Etiqueta (aparece para quien descarga)",
-      "installers.send": "Enviar",
-      "installers.sendHint": "Enviar con el mismo sistema y etiqueta sustituye el archivo anterior. Quien descarga recibe el enlace por /baixar/… en el servidor principal.",
-      "installers.updateHint": "El AppImage/.deb (Linux), el .exe (Windows) y el .apk (Android) enviados aquí también alimentan la actualización automática y la descarga del sitio. En Linux, sube el AppImage y el .deb con etiquetas distintas. En Windows, sube también el .blockmap. En Android, sube el .apk con la misma versión de la app.",
-      "installers.empty": "Aún no se envió ningún instalador.",
-      "installers.delete": "Borrar",
-      "installers.confirmDelete": "¿Borrar {{rotulo}} {{versao}}?",
-      "installers.chooseFile": "Elige el archivo.",
-      "installers.uploading": "Enviando…",
-      "installers.sent": "Enviado: {{nome}}",
-      "installers.failed": "Falló ({{status}}).",
-      "installers.connectionLost": "Conexión interrumpida.",
       "bots.intro": "Un bot es un programa tuyo (el SDK @vertice/bot-sdk se encarga del gateway). No es una cuenta: no entra en la gestión de miembros, no recibe cargo y solo ve los canales marcados aquí. El token aparece una vez; quien lo pierde, gira otro.",
       "bots.contract": "Contrato para el SDK:",
       "bots.reference": "referencia",
@@ -1374,7 +1214,6 @@ export const PAGE = `<!doctype html>
       "bots.noChannels": "aún no hay canales creados.",
       "server.hostNotAllowed": "Host no permitido.",
       "server.unauthorizedRequest": "Petición no autorizada.",
-      "server.installerNotFound": "Instalador no encontrado.",
       "server.notFound": "No encontrado.",
       "server.internalError": "Error interno.",
       "server.botsOffline": "Bots apagados: la base del módulo no se abrió.",
@@ -1420,7 +1259,6 @@ export const PAGE = `<!doctype html>
   const SERVER_ERRORS = {
     "Host não permitido.": "server.hostNotAllowed",
     "Pedido não autorizado.": "server.unauthorizedRequest",
-    "Instalador não encontrado.": "server.installerNotFound",
     "Não encontrado.": "server.notFound",
     "Erro interno.": "server.internalError",
     "Bots desligados: o banco do módulo não abriu.": "server.botsOffline",
@@ -1474,11 +1312,10 @@ export const PAGE = `<!doctype html>
   applyLanguage();
 
   // ---- tabs
-  const tabs = { logs: ["tab-logs", "logs-tab"], instaladores: ["tab-installers", "installers-tab"], temas: ["tab-themes", "themes-tab"], usuarios: ["tab-users", "users-tab"], bots: ["tab-bots", "bots-tab"], rede: ["tab-network", "network-tab"] };
+  const tabs = { logs: ["tab-logs", "logs-tab"], temas: ["tab-themes", "themes-tab"], usuarios: ["tab-users", "users-tab"], bots: ["tab-bots", "bots-tab"], rede: ["tab-network", "network-tab"] };
   for (const [name, [button, section]] of Object.entries(tabs))
     $(button).onclick = () => {
       for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("active", b === button); $(s).hidden = s !== section; }
-      if (name === "instaladores") listInstallers();
       if (name === "temas") { listThemes(); listPacks(); }
       if (name === "usuarios") listUsers();
       if (name === "bots") listBots();
@@ -1560,266 +1397,6 @@ export const PAGE = `<!doctype html>
   // leave the logs screen stuck on "connecting…".
   load();
   connectLive();
-
-  // ---- installers
-  const formatSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.ceil(b / 1024) + " KB";
-  async function listInstallers() {
-    const { instaladores } = await (await fetch("/api/instaladores")).json();
-    const body = $("list"); body.replaceChildren();
-    if (!instaladores.length) { const td = document.createElement("td"); td.colSpan = 8; td.className = "empty"; td.textContent = T("installers.empty"); body.append(document.createElement("tr")); body.lastChild.append(td); return; }
-    for (const i of instaladores) {
-      const tr = document.createElement("tr");
-      const cell = (text, className) => { const td = document.createElement("td"); td.textContent = text; if (className) td.className = className; tr.append(td); };
-      cell(i.sistema); cell(i.rotulo); cell(i.versao); cell(i.nome); cell(formatSize(i.tamanho)); cell(i.sha256.slice(0, 12) + "…", "hash"); cell(new Date(i.enviadoEm).toLocaleString(locale()));
-      const td = document.createElement("td"); const b = document.createElement("button");
-      b.className = "action danger"; b.textContent = T("installers.delete");
-      b.onclick = async () => { if (!confirm(T("installers.confirmDelete", { rotulo: i.rotulo, versao: i.versao }))) return; await fetch("/api/instaladores/" + i.id, { method: "DELETE", headers: HEADERS }); listInstallers(); };
-      td.append(b); tr.append(td); body.append(tr);
-    }
-  }
-  const notice = (text, className) => { $("notice").textContent = text; $("notice").className = className || ""; };
-
-  const dropZone = $("drop-zone");
-  const fileInput = $("f-file");
-  const queueBox = $("queue");
-  const sendButton = $("send");
-  const clearButton = $("clear-queue");
-  const countLabel = $("queue-count");
-  const versionField = $("f-version");
-  let queue = [];
-  let sending = false;
-
-  const classify = (displayName) => {
-    if (/\\.blockmap$/i.test(displayName)) return { sistema: "windows", rotulo: "Windows (blockmap)" };
-    if (/\\.(exe|msi)$/i.test(displayName)) return { sistema: "windows", rotulo: "Windows" };
-    if (/\\.AppImage$/i.test(displayName)) return { sistema: "linux", rotulo: "Linux (AppImage)" };
-    if (/\\.deb$/i.test(displayName)) return { sistema: "linux", rotulo: "Linux (.deb)" };
-    if (/\\.rpm$/i.test(displayName)) return { sistema: "linux", rotulo: "Linux (.rpm)" };
-    if (/\\.dmg$/i.test(displayName)) return { sistema: "macos", rotulo: "macOS (DMG)" };
-    if (/\\.(pkg|zip)$/i.test(displayName)) return { sistema: "macos", rotulo: "macOS" };
-    if (/\\.apk$/i.test(displayName)) return { sistema: "android", rotulo: "Android (APK)" };
-    return { sistema: "windows", rotulo: "Windows" };
-  };
-  const key = (file) => file.name + ":" + file.size + ":" + file.lastModified;
-  const statusOf = (item) => {
-    if (item.status === "enviando") return T("installers.uploading");
-    if (item.status === "enviado") return T("installers.uploadedStatus");
-    if (item.status === "erro") return T("installers.failedStatus");
-    return T("installers.ready");
-  };
-
-  const updateRow = (item) => {
-    const parts = item.pecas;
-    if (!parts) return;
-    parts.linha.className = "queue-item" + (item.status === "enviado" ? " ok" : item.status === "erro" ? " erro" : "");
-    parts.status.textContent = statusOf(item);
-    parts.status.className = "queue-status" + (item.status === "enviado" ? " ok" : item.status === "erro" ? " erro" : "");
-    parts.status.title = item.status === "erro" ? (item.erro || "") : "";
-    parts.progress.hidden = item.status !== "enviando";
-    parts.progress.value = item.percentual || 0;
-    const blocked = sending || item.status === "enviado";
-    parts.sistema.disabled = blocked;
-    parts.rotulo.disabled = blocked;
-    parts.removeButton.disabled = sending;
-  };
-
-  const updateButtons = () => {
-    const pending = queue.filter((item) => item.status !== "enviado").length;
-    sendButton.disabled = sending || pending === 0;
-    sendButton.textContent = sending
-      ? T("installers.uploading")
-      : pending > 1
-        ? T("installers.sendCount", { count: pending })
-        : T("installers.send");
-    clearButton.disabled = sending || queue.length === 0;
-    versionField.disabled = sending;
-    countLabel.textContent = queue.length ? T("installers.queueCount", { count: queue.length }) : "";
-  };
-
-  const renderQueue = () => {
-    queueBox.replaceChildren();
-    for (const item of queue) {
-      const logLine = document.createElement("div");
-      const displayName = document.createElement("div");
-      displayName.className = "queue-name";
-      displayName.textContent = item.file.name;
-      const sizeLabel = document.createElement("small");
-      sizeLabel.textContent = formatSize(item.file.size);
-      displayName.append(sizeLabel);
-
-      const systemLabel = document.createElement("label");
-      systemLabel.textContent = T("installers.system");
-      const systemSelect = document.createElement("select");
-      for (const value of ["windows", "linux", "macos", "android"]) {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = value === "macos" ? "macOS" : value === "android" ? "Android" : value[0].toUpperCase() + value.slice(1);
-        systemSelect.append(option);
-      }
-      systemSelect.value = item.sistema;
-      systemSelect.onchange = () => { item.sistema = systemSelect.value; };
-      systemLabel.append(systemSelect);
-
-      const labelField = document.createElement("label");
-      labelField.textContent = T("installers.label");
-      const labelInput = document.createElement("input");
-      labelInput.value = item.rotulo;
-      labelInput.size = 16;
-      labelInput.oninput = () => { item.rotulo = labelInput.value; };
-      labelField.append(labelInput);
-
-      const status = document.createElement("span");
-      status.className = "queue-status";
-      const removeButton = document.createElement("button");
-      removeButton.type = "button";
-      removeButton.className = "queue-remove";
-      removeButton.textContent = "×";
-      removeButton.title = T("installers.remove");
-      removeButton.setAttribute("aria-label", T("installers.remove"));
-      removeButton.onclick = () => {
-        if (sending) return;
-        queue = queue.filter((otherItem) => otherItem !== item);
-        renderQueue();
-      };
-      const progress = document.createElement("progress");
-      progress.className = "queue-progress";
-      progress.max = 100;
-      progress.value = 0;
-
-      logLine.append(displayName, systemLabel, labelField, status, removeButton, progress);
-      item.pecas = { linha: logLine, status, progress, sistema: systemSelect, rotulo: labelInput, removeButton };
-      updateRow(item);
-      queueBox.append(logLine);
-    }
-    updateButtons();
-  };
-
-  const addFiles = (fileList) => {
-    let added = 0;
-    for (const file of fileList) {
-      if (queue.some((item) => key(item.file) === key(file))) continue;
-      const { sistema: systemSelect, rotulo: labelInput } = classify(file.name);
-      queue.push({ file: file, sistema: systemSelect, rotulo: labelInput, status: "fila", percentual: 0, erro: "" });
-      added += 1;
-    }
-    if (added) {
-      notice("", "");
-      renderQueue();
-    }
-  };
-
-  const uploadFile = (item, versionValue) =>
-    new Promise((resolve) => {
-      // A blockmap belongs to one version; keeping the version in the label
-      // preserves older blockmaps for differential downloads.
-      const labelInput = item.file.name.toLowerCase().endsWith(".blockmap")
-        ? "Windows (blockmap " + versionValue + ")"
-        : item.rotulo;
-      const q = new URLSearchParams({
-        sistema: item.sistema,
-        rotulo: labelInput,
-        versao: versionValue,
-        nome: item.file.name,
-      });
-      const x = new XMLHttpRequest();
-      x.open("POST", "/api/instaladores?" + q);
-      x.setRequestHeader("X-Vertice-Admin", "1");
-      x.upload.onprogress = (event) => {
-        if (!event.lengthComputable) return;
-        item.percentual = Math.round((event.loaded / event.total) * 100);
-        updateRow(item);
-      };
-      x.onload = () => {
-        let body = {};
-        try { body = JSON.parse(x.responseText); } catch { /* response was not JSON */ }
-        if (x.status === 201) return resolve({ ok: true, body });
-        resolve({
-          ok: false,
-          erro: translateServerError(body.erro, body.codigo) || T("installers.failed", { status: x.status }),
-        });
-      };
-      x.onerror = () => resolve({ ok: false, erro: T("installers.connectionLost") });
-      x.send(item.file);
-    });
-
-  sendButton.onclick = async () => {
-    const versionValue = versionField.value.trim();
-    if (!versionValue) return notice(T("installers.needVersion"), "erro");
-    const pending = queue.filter((item) => item.status !== "enviado");
-    if (!pending.length) return notice(T("installers.noFiles"), "erro");
-    sending = true;
-    notice(T("installers.uploading"));
-    updateButtons();
-    let sent = 0;
-    for (const item of pending) {
-      item.status = "enviando";
-      item.percentual = 0;
-      item.erro = "";
-      updateRow(item);
-      const response = await uploadFile(item, versionValue);
-      if (response.ok) {
-        item.status = "enviado";
-        item.percentual = 100;
-        sent += 1;
-      } else {
-        item.status = "erro";
-        item.erro = response.erro;
-      }
-      updateRow(item);
-    }
-    sending = false;
-    updateButtons();
-    listInstallers();
-    notice(
-      T("installers.doneCount", { ok: sent, total: pending.length }),
-      sent === pending.length ? "ok" : "erro",
-    );
-  };
-
-  clearButton.onclick = () => {
-    if (sending) return;
-    queue = [];
-    notice("", "");
-    renderQueue();
-  };
-
-  dropZone.addEventListener("click", (event) => {
-    if (event.target !== fileInput) fileInput.click();
-  });
-  fileInput.addEventListener("click", (event) => event.stopPropagation());
-  fileInput.addEventListener("change", () => {
-    addFiles(fileInput.files);
-    fileInput.value = "";
-  });
-  dropZone.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      fileInput.click();
-    }
-  });
-  for (const kind of ["dragenter", "dragover"])
-    dropZone.addEventListener(kind, (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      dropZone.classList.add("dragging");
-    });
-  for (const kind of ["dragleave", "dragend"])
-    dropZone.addEventListener(kind, () => dropZone.classList.remove("dragging"));
-  dropZone.addEventListener("drop", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    dropZone.classList.remove("dragging");
-    if (event.dataTransfer?.files) addFiles(event.dataTransfer.files);
-  });
-  // A file dropped outside the zone must not navigate away from the panel.
-  document.addEventListener("dragover", (event) => event.preventDefault());
-  document.addEventListener("drop", (event) => {
-    if (!event.target.closest?.("#drop-zone")) event.preventDefault();
-  });
-
-  renderQueue();
-
-  load().then(connectLive);
 
   // ---- network: IP bans and timeouts
   const banNotice = $("ban-notice");

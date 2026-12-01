@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { createAdmin } from "./admin.js";
-import { createInstallers } from "./installers.js";
 import { createLog } from "./log.js";
 import { AccountError } from "../accounts/service.js";
 import { createThemeStore } from "../themes/store.js";
@@ -21,15 +20,14 @@ async function start(options = {}) {
   const folder = mkdtempSync(join(tmpdir(), "admin-"));
   folders.push(folder);
   const log = createLog();
-  const installers = createInstallers({ folder });
-  const admin = createAdmin({ log, installers, password: "segredo", ...options });
+  const admin = createAdmin({ log, password: "segredo", ...options });
   const { porta } = await admin.open({ porta: 0, host: "127.0.0.1" });
   openPanels.push(admin);
   const base = `http://127.0.0.1:${porta}`;
   const basic = "Basic " + Buffer.from("admin:segredo").toString("base64");
   const request = (path, init = {}) =>
     fetch(base + path, { ...init, headers: { authorization: basic, ...init.headers } });
-  return { admin, log, installers, base, request, basic };
+  return { admin, log, base, request, basic };
 }
 const brand = { "x-vertice-admin": "1" };
 
@@ -102,7 +100,7 @@ describe("admin panel", () => {
   });
 
   it("without a configured password, it does not even open", () => {
-    assert.throws(() => createAdmin({ log: createLog(), installers: {}, password: "" }), /senha/i);
+    assert.throws(() => createAdmin({ log: createLog(), password: "" }), /senha/i);
   });
 
   it("requires the password: without it, 401 asking for login; wrong too; the right one enters", async () => {
@@ -181,38 +179,6 @@ describe("admin panel", () => {
     }
     await leitor.cancel();
     assert.match(text, /evento ao vivo/);
-  });
-
-  it("installers: upload, list and delete — and each action becomes an event", async () => {
-    const { request, log } = await start();
-    const enviado = await request(
-      `/api/instaladores?sistema=linux&rotulo=${encodeURIComponent("Linux (.deb)")}&versao=1.4.3&nome=vertice.deb`,
-      { method: "POST", headers: brand, body: "conteudo do deb" },
-    );
-    assert.equal(enviado.status, 201);
-    const { instalador } = await enviado.json();
-    assert.equal(instalador.tamanho, 15);
-    const list = await (await request("/api/instaladores")).json();
-    assert.deepEqual(list.instaladores.map((i) => i.id), [instalador.id]);
-    const apagado = await request(`/api/instaladores/${instalador.id}`, { method: "DELETE", headers: brand });
-    assert.equal(apagado.status, 204);
-    assert.deepEqual((await (await request("/api/instaladores")).json()).instaladores, []);
-    const messages = log.recent({ busca: "installer" }).map((e) => e.mensagem);
-    assert.ok(messages.some((m) => /uploaded/.test(m)) && messages.some((m) => /deleted/.test(m)));
-  });
-
-  it("actions that change something require their own header (blocks requests from another page)", async () => {
-    const { request, installers } = await start();
-    const without = await request("/api/instaladores?sistema=linux&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", body: "x" });
-    assert.equal(without.status, 403);
-    assert.deepEqual(await installers.list(), []);
-  });
-
-  it("invalid data returns 400 with the reason", async () => {
-    const { request } = await start();
-    const r = await request("/api/instaladores?sistema=amiga&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", headers: brand, body: "x" });
-    assert.equal(r.status, 400);
-    assert.match((await r.json()).erro, /sistema/i);
   });
 
   it("route that does not exist: 404", async () => {

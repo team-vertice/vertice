@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   browserSystem,
+  fetchDownloads,
   initialChoice,
   isNewerVersion,
   latestAndroidUpdate,
@@ -19,6 +20,57 @@ const link = (
   url: `https://example.com/${id}`,
 });
 const all = [link("windows", "windows"), link("linux-deb", "linux"), link("linux-appimage", "linux"), link("macos", "macos")];
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("official GitHub release", () => {
+  it("maps assets and checksums from the latest public release", async () => {
+    const fetchMock = vi.fn(async (_input?: unknown) =>
+      new Response(
+        JSON.stringify({
+          tag_name: "v2.10.0",
+          assets: [
+            {
+              name: "Vertice-Setup-2.10.0.exe",
+              browser_download_url: "https://github.com/team-vertice/vertice-releases/releases/download/v2.10.0/Vertice-Setup-2.10.0.exe",
+              digest: "sha256:abc123",
+            },
+            {
+              name: "Vertice-2.10.0-amd64.deb",
+              browser_download_url: "https://github.com/team-vertice/vertice-releases/releases/download/v2.10.0/Vertice-2.10.0-amd64.deb",
+              digest: "sha256:def456",
+            },
+            {
+              name: "Vertice-Setup-2.10.0.exe.blockmap",
+              browser_download_url: "https://github.com/team-vertice/vertice-releases/releases/download/v2.10.0/Vertice-Setup-2.10.0.exe.blockmap",
+              digest: null,
+            },
+          ],
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const downloads = await fetchDownloads();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      "api.github.com/repos/team-vertice/vertice-releases/releases/latest",
+    );
+    expect(downloads?.version).toBe("2.10.0");
+    expect(downloads?.links).toEqual([
+      expect.objectContaining({
+        id: "windows",
+        system: "windows",
+        sha256: "abc123",
+      }),
+      expect.objectContaining({
+        id: "linux-deb",
+        system: "linux",
+        sha256: "def456",
+      }),
+    ]);
+  });
+});
 
 describe("browser system", () => {
   it("recognizes desktop; phone and tablet do not have an app to download", () => {

@@ -1,5 +1,5 @@
 // Theme media storage. When MinIO/S3 is configured it uses its own bucket,
-// separate from chat, avatars and installers. Old disk files stay readable
+// separate from chat and avatars. Old disk files stay readable
 // through a fallback so themes published before the switch keep working.
 import { createDiskStorage } from "../chat/storage.js";
 import { createS3Storage } from "../chat/storage-s3.js";

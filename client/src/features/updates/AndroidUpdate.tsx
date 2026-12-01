@@ -10,13 +10,13 @@ import {
   androidAppInfo,
   installAndroidUpdate,
 } from "@/lib/native/updates";
-import { serverHttpAddress } from "@/lib/signaling/client";
 import { version as packageVersion } from "../../../../package.json";
 
 interface AvailableUpdate {
   version: string;
   url: string;
   sha512?: string;
+  sha256?: string;
 }
 
 /**
@@ -39,17 +39,15 @@ export function AndroidUpdate() {
       void (async () => {
         const info = await androidAppInfo();
         const current = info?.versionName ?? packageVersion;
-        const downloads = await fetchDownloads(
-          serverHttpAddress(),
-          controller.signal,
-        );
+        const downloads = await fetchDownloads(controller.signal);
         if (!alive || controller.signal.aborted || !downloads) return;
         const latest = latestAndroidUpdate(downloads.links, current);
         if (!latest?.version) return;
         setUpdate({
           version: latest.version,
-          url: new URL(latest.url, serverHttpAddress()).href,
+          url: latest.url,
           sha512: latest.sha512,
+          sha256: latest.sha256,
         });
       })();
     }, 4000);
@@ -69,7 +67,7 @@ export function AndroidUpdate() {
     try {
       const result = await installAndroidUpdate(
         update.url,
-        update.sha512,
+        { sha512: update.sha512, sha256: update.sha256 },
         (percent) => setDownloading(Math.max(0, Math.min(100, percent))),
       );
       if (result.needsPermission) {

@@ -1,5 +1,5 @@
 // HTTP surface for server event themes and private account themes.
-import { parseByteRange } from "../updates.js";
+import { parseByteRange } from "../byte-range.js";
 import { ThemeError } from "./store.js";
 
 const CORS = {
