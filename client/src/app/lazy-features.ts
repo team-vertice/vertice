@@ -28,12 +28,6 @@ export const LazyPeopleDrawer = lazyWithPreload(() =>
     default: module.PeopleDrawer,
   })),
 );
-export const LazyMessageMedia = lazyWithPreload(() =>
-  import("@/features/chat/ImageViewer").then((module) => ({
-    default: module.ImageViewer,
-  })),
-);
-
 export const LazyVoiceStage = lazyWithPreload(() =>
   import("@/features/call/VoiceStage").then((module) => ({
     default: module.VoiceStage,

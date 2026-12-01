@@ -314,7 +314,7 @@ export function LoginModal({
 
           {currentTab === "config" ? (
             <div>
-              <LazyLoad variant="inline">
+              <LazyLoad variant="inline" skeleton="config">
                 <LazyLanguageSelector />
                 <LazyShortcutSettings />
                 <LazyNotificationSettings />
@@ -342,7 +342,7 @@ export function LoginModal({
               )}
             </div>
           ) : currentTab === "vpn" ? (
-            <LazyLoad variant="inline">
+            <LazyLoad variant="inline" skeleton="vpn">
               <LazyVpnSettings />
             </LazyLoad>
           ) : currentTab === "guest" ? (
@@ -727,7 +727,7 @@ export function LoginModal({
         </form>
       </div>
       {open && localAccountsOpen && (
-        <LazyLoad variant="modal">
+        <LazyLoad variant="modal" skeleton="local-accounts">
           <LazyLocalAccountsModal
             open
             onClose={() => setLocalAccountsOpen(false)}

@@ -1,15 +1,25 @@
-/* Loading placeholders for features that arrive in a separate chunk. */
+/* Loading placeholders for features that arrive in a separate chunk.
+ *
+ * Each preset repeats the minimum footprint of the real component (measured
+ * from the app), so swapping skeleton -> component does not move the layout.
+ * The presets cannot rely on the component's own CSS: it lives in the chunk
+ * that is still loading.
+ */
 
 .lazy-skeleton {
   box-sizing: border-box;
   color: var(--ink);
 }
 
+/* ---- generic surfaces ------------------------------------------------ */
+
 .lazy-skeleton--content {
   display: grid;
   min-height: 260px;
   place-items: center;
   padding: 32px 20px;
+  --lazy-card-w: min(520px, 100%);
+  --lazy-card-h: 220px;
 }
 
 .lazy-skeleton--panel {
@@ -18,24 +28,38 @@
   right: 24px;
   bottom: 96px;
   width: min(340px, calc(100vw - 32px));
+  --lazy-card-w: 100%;
+  --lazy-card-h: 0px;
 }
 
+/* The real modal backdrop is darker and blurred; matching it avoids a visible
+   flash between the skeleton and the form. */
 .lazy-skeleton--modal {
   position: fixed;
-  z-index: 120;
+  z-index: 50;
   inset: var(--topo-da-janela) 0 0;
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(2px);
+  overflow-y: auto;
+  background:
+    radial-gradient(
+      circle at 50% -10%,
+      color-mix(in srgb, var(--lime) 14%, transparent),
+      transparent 55%
+    ),
+    rgba(6, 8, 7, 0.78);
+  backdrop-filter: blur(10px) saturate(0.85);
+  --lazy-card-w: min(100%, 420px);
+  --lazy-card-h: min(440px, calc(100dvh - 48px - var(--topo-da-janela)));
 }
 
 .lazy-skeleton__card {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: min(360px, 100%);
+  width: var(--lazy-card-w, min(360px, 100%));
+  min-height: var(--lazy-card-h, 0px);
   padding: 22px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -43,12 +67,342 @@
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
 }
 
-.lazy-skeleton--content .lazy-skeleton__card {
-  width: min(520px, 100%);
+.lazy-skeleton--modal .lazy-skeleton__card {
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 16% -12%,
+      color-mix(in srgb, var(--lime) 8%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel-soft) 70%, transparent),
+      var(--panel) 90%
+    );
 }
+
+/* ---- modal presets (measured at 1204x778) ---------------------------- */
+
+.lazy-skeleton--form {
+  --lazy-card-w: min(100%, 420px);
+  --lazy-card-h: min(662px, calc(100dvh - 48px - var(--topo-da-janela)));
+}
+
+.lazy-skeleton--form-small {
+  --lazy-card-w: min(100%, 420px);
+  --lazy-card-h: min(360px, calc(100dvh - 48px - var(--topo-da-janela)));
+}
+
+.lazy-skeleton--local-accounts {
+  --lazy-card-w: min(100%, 560px);
+  --lazy-card-h: min(440px, calc(100dvh - 48px - var(--topo-da-janela)));
+}
+
+.lazy-skeleton--permissions {
+  --lazy-card-w: min(100%, 900px);
+  --lazy-card-h: min(560px, calc(100dvh - 48px - var(--topo-da-janela)));
+}
+
+.lazy-skeleton--roles {
+  --lazy-card-w: min(100%, 960px);
+  --lazy-card-h: min(680px, calc(100dvh - 48px - var(--topo-da-janela)));
+}
+
+.lazy-skeleton--share {
+  --lazy-card-w: min(2040px, calc(100vw - 30%));
+  --lazy-card-h: min(600px, calc(100dvh - 100px - var(--topo-da-janela)));
+}
+
+.lazy-skeleton--theme {
+  --lazy-card-w: min(100%, 1040px);
+  --lazy-card-h: min(388px, 90vh);
+}
+
+/* ---- inline settings (login config and VPN tabs) --------------------- */
+
+.lazy-skeleton--inline-block {
+  width: 100%;
+}
+
+.lazy-skeleton--inline-block .lazy-skeleton__card {
+  width: 100%;
+  min-height: var(--lazy-card-h, 120px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Measured from the loaded tabs: config 886px, VPN 917px. The modal scrolls
+   at 730px, so the skeleton keeps the same scroll height. */
+.lazy-skeleton--config {
+  --lazy-card-h: 886px;
+}
+
+.lazy-skeleton--vpn {
+  --lazy-card-h: 917px;
+}
+
+/* ---- side drawer (people and chat): 380px, full height ---------------- */
+
+.lazy-skeleton--drawer {
+  position: fixed;
+  z-index: 45;
+  top: var(--topo-da-janela);
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, 100vw);
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: -18px 0 40px rgba(0, 0, 0, 0.35);
+}
+
+.lazy-skeleton__drawer-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lazy-skeleton__drawer-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px;
+  overflow: hidden;
+}
+
+/* ---- audio drawer: 360px wide, 86dvh tall, bottom center ------------- */
+
+.lazy-skeleton--audio {
+  position: fixed;
+  z-index: 80;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  height: min(86dvh, 760px);
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--panel);
+  box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+body:not(.layout-mobile) .lazy-skeleton--audio {
+  left: var(--drawer-centro, 50%);
+  right: auto;
+  width: min(360px, calc(100vw - 48px));
+  translate: -50% 0;
+  transform: none;
+}
+
+.lazy-skeleton__audio-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lazy-skeleton__audio-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 12px 16px 16px;
+  overflow: hidden;
+}
+
+/* ---- anchored floating panels: effects 340px / volume 300px ---------- */
+
+.lazy-skeleton__floating {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  overflow-y: auto;
+}
+
+.lazy-skeleton__floating--effects {
+  width: min(340px, calc(100vw - 24px));
+  min-height: 152px;
+  max-height: calc(100dvh - 24px - var(--topo-da-janela));
+}
+
+.lazy-skeleton__floating--volume {
+  width: min(300px, calc(100vw - 24px));
+  min-height: 240px;
+  max-height: calc(100dvh - 24px - var(--topo-da-janela));
+}
+
+/* ---- room stage: fills the content area, 210px participant columns ---- */
+
+.lazy-skeleton--stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-height: min(620px, calc(100dvh - 160px - var(--topo-da-janela)));
+  margin-top: clamp(20px, 3vw, 40px);
+}
+
+body.in-room .lazy-skeleton--stage {
+  min-height: min(660px, calc(100dvh - 116px - var(--topo-da-janela)));
+  margin-top: 0;
+}
+
+.lazy-skeleton__stage-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lazy-skeleton__stage-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lazy-skeleton__stage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 210px);
+  gap: 10px;
+}
+
+.lazy-skeleton__participant {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 128px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--panel-soft) 75%, transparent),
+    color-mix(in srgb, var(--panel) 75%, transparent)
+  );
+}
+
+.lazy-skeleton__avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--panel-soft);
+}
+
+/* ---- text room: same flex area, 980px column and composer strip ------- */
+
+.lazy-skeleton--text-room {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 18px clamp(14px, 3.5vw, 36px);
+}
+
+.lazy-skeleton__text-shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 980px);
+  min-height: 420px;
+  margin: 0 auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel-soft) 60%, transparent),
+    color-mix(in srgb, var(--panel) 86%, transparent)
+  );
+  overflow: hidden;
+}
+
+.lazy-skeleton__text-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lazy-skeleton__compose {
+  height: 46px;
+  margin-top: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-soft);
+}
+
+/* ---- layout contract for lazy side drawers -------------------------- *
+ * The shell applies the body classes before the chunk arrives, but the rules
+ * that reserve the drawer width live in ChatDrawer.css/PeopleList.css (inside
+ * the chunk). Repeating them here keeps the shell still while the skeleton is
+ * on screen; the chunk loads the same declarations later. */
+
+:root {
+  --chat-largura: min(380px, 100vw);
+  --chat-altura: min(380px, 55vh);
+}
+
+@media (min-width: 760px) {
+  body.people-open .app-shell {
+    padding-right: var(--chat-largura);
+  }
+  body.chat-open .app-shell {
+    padding-right: var(--chat-largura);
+  }
+  body.chat-open.chat-side-left .app-shell {
+    padding-right: 0;
+    padding-left: var(--chat-largura);
+  }
+  .app-shell {
+    transition: padding 0.25s ease;
+  }
+}
+
+body.chat-open.chat-side-top .app-shell,
+body.chat-open.chat-side-bottom .app-shell {
+  padding-right: 0;
+}
+
+body.chat-open.chat-side-top .app-shell {
+  padding-top: var(--chat-altura);
+}
+
+body.chat-open.chat-side-bottom .app-shell {
+  padding-bottom: var(--chat-altura);
+}
+
+body.layout-mobile.chat-open .app-shell {
+  padding: 0;
+}
+
+/* ---- shimmer --------------------------------------------------------- */
 
 .lazy-skeleton__eyebrow,
 .lazy-skeleton__title,
+.lazy-skeleton__pill,
+.lazy-skeleton__compose,
 .lazy-skeleton__bars span {
   display: block;
   overflow: hidden;
@@ -74,6 +428,12 @@
   height: 18px;
 }
 
+.lazy-skeleton__pill {
+  width: 72px;
+  height: 24px;
+  border-radius: 100px;
+}
+
 .lazy-skeleton__bars {
   display: flex;
   flex-direction: column;
@@ -93,6 +453,8 @@
     background-position: -120% 0;
   }
 }
+
+/* ---- error and inline dots ------------------------------------------ */
 
 .lazy-error {
   display: flex;
@@ -155,10 +517,48 @@
   }
 }
 
+/* ---- responsive ------------------------------------------------------ */
+
+@media (max-width: 640px) {
+  .lazy-skeleton--modal {
+    padding: 12px;
+  }
+
+  .lazy-skeleton--form,
+  .lazy-skeleton--form-small,
+  .lazy-skeleton--local-accounts,
+  .lazy-skeleton--permissions,
+  .lazy-skeleton--roles {
+    --lazy-card-w: 100%;
+    --lazy-card-h: calc(100dvh - 24px - var(--topo-da-janela));
+  }
+
+  .lazy-skeleton--share {
+    --lazy-card-w: 100%;
+    --lazy-card-h: calc(100dvh - 24px - var(--topo-da-janela));
+  }
+
+  .lazy-skeleton--theme {
+    --lazy-card-w: 100%;
+    --lazy-card-h: 100dvh;
+  }
+
+  .lazy-skeleton__stage-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .lazy-skeleton--text-room {
+    padding: 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lazy-skeleton__eyebrow,
   .lazy-skeleton__title,
+  .lazy-skeleton__pill,
+  .lazy-skeleton__compose,
   .lazy-skeleton__bars span,
+  .lazy-skeleton__avatar,
   .lazy-inline__dot {
     animation: none;
   }

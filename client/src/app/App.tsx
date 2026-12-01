@@ -222,6 +222,14 @@ export function App() {
     if (!showPeople) setPeopleOnHome(false);
   }, [showPeople]);
 
+  // The real drawer owns this class when it mounts; applying it here already
+  // reserves the drawer width while the chunk (and its CSS) is still loading.
+  useEffect(() => {
+    const open = peopleOnHome && showPeople;
+    document.body.classList.toggle("people-open", open);
+    return () => document.body.classList.remove("people-open");
+  }, [peopleOnHome, showPeople]);
+
   // Leaving the account closes the manager: it should not be reopened to someone else.
   useEffect(() => {
     if (!authenticated || !profile) {
@@ -546,7 +554,7 @@ export function App() {
                 )}
               </button>
               {peopleOnHome && (
-                <LazyLoad variant="panel">
+                <LazyLoad variant="panel" skeleton="drawer">
                   <LazyPeopleDrawer
                     code={room?.code}
                     open
@@ -561,7 +569,7 @@ export function App() {
             // Text room: channel in the center. If the person is also in a room
             // voice, the call continues — the controls are still at hand on the footer.
             <>
-              <LazyLoad variant="content">
+              <LazyLoad variant="content" skeleton="text-room">
                 <LazyTextRoom />
               </LazyLoad>
               {room && (
@@ -612,7 +620,7 @@ export function App() {
                           </div>
                         </section>
                       ) : (
-                        <LazyLoad variant="content">
+                        <LazyLoad variant="content" skeleton="stage">
                           <LazyVoiceStage onOpenVolume={openVolume} />
                         </LazyLoad>
                       )
@@ -657,7 +665,7 @@ export function App() {
       <IncompatibilityNotice />
       <ConnectionLostNotice />
       {themesOpen && (
-        <LazyLoad variant="modal">
+        <LazyLoad variant="modal" skeleton="theme">
           <LazyThemeStore open onClose={() => setThemesOpen(false)} />
         </LazyLoad>
       )}
@@ -674,22 +682,22 @@ export function App() {
         />
       )}
       {rolesOpen && (
-        <LazyLoad variant="modal">
+        <LazyLoad variant="modal" skeleton="roles">
           <LazyRoleManager open onClose={() => setRolesOpen(false)} />
         </LazyLoad>
       )}
       {selectorOpen && (
-        <LazyLoad variant="modal">
+        <LazyLoad variant="modal" skeleton="share">
           <LazyScreenSelector />
         </LazyLoad>
       )}
       {creatingRoom && (
-        <LazyLoad variant="modal">
+        <LazyLoad variant="modal" skeleton="form">
           <LazyCreateRoomModal open onClose={() => setCreatingRoom(false)} />
         </LazyLoad>
       )}
       {(roomInPermissions || groupInPermissions) && (
-        <LazyLoad variant="modal">
+        <LazyLoad variant="modal" skeleton="permissions">
           <LazyRoomPermissionsModal
             code={roomInPermissions}
             group={groupInPermissions}
@@ -701,12 +709,12 @@ export function App() {
         </LazyLoad>
       )}
       {roomAskingPassword && (
-        <LazyLoad variant="modal">
+        <LazyLoad variant="modal" skeleton="form-small">
           <LazyRoomPasswordModal />
         </LazyLoad>
       )}
       {settingsAnchor && (
-        <LazyLoad variant="panel">
+        <LazyLoad variant="panel" skeleton="audio" anchor={settingsAnchor}>
           <LazyAudioPanel
             anchor={settingsAnchor}
             onClose={() => setSettingsAnchor(null)}
@@ -722,7 +730,7 @@ export function App() {
         </LazyLoad>
       )}
       {effectsAnchor && (
-        <LazyLoad variant="panel">
+        <LazyLoad variant="panel" skeleton="effects" anchor={effectsAnchor}>
           <LazyEffectsPanel
             anchor={effectsAnchor}
             onClose={() => setEffectsAnchor(null)}
@@ -730,7 +738,11 @@ export function App() {
         </LazyLoad>
       )}
       {volumeTarget && (
-        <LazyLoad variant="panel">
+        <LazyLoad
+          variant="panel"
+          skeleton="volume"
+          anchor={volumeTarget.anchor}
+        >
           <LazyVolumePanel
             target={volumeTarget}
             onClose={() => setVolumeTarget(null)}
@@ -738,7 +750,7 @@ export function App() {
         </LazyLoad>
       )}
       {room && stageDetached && (
-        <LazyLoad variant="content">
+        <LazyLoad variant="content" skeleton="none">
           <LazyStageWindow onOpenVolume={openVolume} />
         </LazyLoad>
       )}
@@ -747,7 +759,7 @@ export function App() {
        */}
       {!textRoom &&
         (room && chatDetached ? (
-          <LazyLoad variant="content">
+          <LazyLoad variant="content" skeleton="none">
             <LazyChatWindow />
           </LazyLoad>
         ) : (
@@ -756,7 +768,7 @@ export function App() {
              * Outside a room there is only the reading drawer, opened by the list icon.
              */}
             {chatOpen && (room || readingOutside) && (
-              <LazyLoad variant="panel">
+              <LazyLoad variant="panel" skeleton="drawer">
                 <LazyChatDrawer />
               </LazyLoad>
             )}
