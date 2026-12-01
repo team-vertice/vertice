@@ -106,3 +106,10 @@ nsis:
   differentialPackage: true
   # Page that asks for the server address during installation.
   include: build/installer.nsh
+
+# The packaged app checks and downloads releases from the fixed public feed.
+# Without this block electron-builder does not write app-update.yml, and
+# electron-updater can find the version but fails to download the installer.
+publish:
+  provider: generic
+  url: https://github.com/team-vertice/vertice-releases/releases/latest/download
