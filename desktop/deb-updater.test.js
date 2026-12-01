@@ -128,6 +128,7 @@ function setup({
     tempDir: folder,
     initialWait: 60_000,
     interval: 60_000,
+    openTerminal: false,
   });
   updater.start();
   active.push(updater);

@@ -59,6 +59,7 @@ export function createDebUpdater({
   interval = DEFAULT_INTERVAL,
   initialWait = INITIAL_WAIT,
   arch = process.arch,
+  openTerminal = true,
 }) {
   let state = {
     estado: "indisponivel",
@@ -209,8 +210,32 @@ export function createDebUpdater({
 if command -v zenity >/dev/null 2>&1; then
   exec zenity --password --title="Vértice"
 fi
+if command -v yad >/dev/null 2>&1; then
+  exec yad --title="Vértice" --entry --hide-text --text="Senha do administrador para atualizar o Vértice"
+fi
 if command -v kdialog >/dev/null 2>&1; then
   exec kdialog --password "Senha do administrador para atualizar o Vértice"
+fi
+if command -v qarma >/dev/null 2>&1; then
+  exec qarma --password "Senha do administrador para atualizar o Vértice"
+fi
+if command -v Xdialog >/dev/null 2>&1; then
+  exec Xdialog --stdout --password "Senha do administrador para atualizar o Vértice"
+fi
+if command -v ssh-askpass >/dev/null 2>&1; then
+  exec ssh-askpass "Senha do administrador para atualizar o Vértice"
+fi
+if command -v lxqt-openssh-askpass >/dev/null 2>&1; then
+  exec lxqt-openssh-askpass "Senha do administrador para atualizar o Vértice"
+fi
+if command -v ksshaskpass >/dev/null 2>&1; then
+  exec ksshaskpass "Senha do administrador para atualizar o Vértice"
+fi
+if command -v mate-ssh-askpass >/dev/null 2>&1; then
+  exec mate-ssh-askpass "Senha do administrador para atualizar o Vértice"
+fi
+if command -v systemd-ask-password >/dev/null 2>&1; then
+  exec systemd-ask-password --no-tty "Senha do administrador para atualizar o Vértice"
 fi
 exit 1
 `,
@@ -244,6 +269,50 @@ exit 1
     }
   };
 
+  const shellQuote = (value) =>
+    `'${String(value).replace(/'/g, `'"'"'`)}'`;
+
+  const spawnDetached = (command, args) =>
+    new Promise((resolve) => {
+      let child;
+      try {
+        child = run(command, args, { detached: true, stdio: "ignore" });
+      } catch {
+        resolve(false);
+        return;
+      }
+      child.once("error", () => resolve(false));
+      child.once("spawn", () => {
+        child.unref?.();
+        resolve(true);
+      });
+    });
+
+  /**
+   * Last resort: open a terminal where sudo can ask for the password on the
+   * tty. It keeps the password out of the app and works on systems where
+   * pkexec is not setuid and no graphical askpass is installed.
+   */
+  const installInTerminal = async () => {
+    const command = `sudo apt-get install -y ${shellQuote(file)}`;
+    const candidates = [
+      ["x-terminal-emulator", ["-e", "sudo", "apt-get", "install", "-y", file]],
+      ["gnome-terminal", ["--", "sudo", "apt-get", "install", "-y", file]],
+      ["konsole", ["-e", "sudo", "apt-get", "install", "-y", file]],
+      ["xfce4-terminal", ["-e", command]],
+      ["mate-terminal", ["--", "sudo", "apt-get", "install", "-y", file]],
+      ["lxterminal", ["-e", command]],
+      ["kitty", ["sudo", "apt-get", "install", "-y", file]],
+      ["alacritty", ["-e", "sudo", "apt-get", "install", "-y", file]],
+      ["foot", ["sudo", "apt-get", "install", "-y", file]],
+      ["xterm", ["-e", "sudo", "apt-get", "install", "-y", file]],
+    ];
+    for (const [terminal, args] of candidates) {
+      if (await spawnDetached(terminal, args)) return true;
+    }
+    return false;
+  };
+
   const finish = () => {
     publish({ estado: "pronta", percentual: 100 });
     app.relaunch();
@@ -275,6 +344,10 @@ exit 1
       if (/cancel|not authorized|authentication/i.test(alternative.detail ?? "")) {
         publish({ estado: "erro", erro: "Authorization cancelled." });
         return { error: "Authorization cancelled." };
+      }
+      if (openTerminal && (await installInTerminal())) {
+        publish({ estado: "pronta", erro: undefined });
+        return { ok: true, terminal: true };
       }
       const reason = missingPkexec
         ? "pkexec not found"
