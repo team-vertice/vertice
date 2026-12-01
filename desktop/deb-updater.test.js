@@ -99,9 +99,53 @@ function spawnSequence(results) {
     const step = results[Math.min(calls.length - 1, results.length - 1)];
     const child = new EventEmitter();
     child.stderr = new EventEmitter();
+    child.stdout = new EventEmitter();
+    if (step.spawned) queueMicrotask(() => child.emit("spawn"));
     queueMicrotask(() => {
       if (step.stderr) child.stderr.emit("data", step.stderr);
+      if (step.stdout) child.stdout.emit("data", step.stdout);
       child.emit("exit", step.code ?? 0);
+    });
+    return child;
+  };
+  impl.calls = () => calls;
+  return impl;
+}
+
+/**
+ * Terminal fallback: the silent sudo/pkexec/askpass attempts fail, a terminal
+ * opens, and dpkg-query then reports the new version.
+ */
+function spawnTerminal({ installed = "2.5.2" } = {}) {
+  const calls = [];
+  const impl = (command, args, options) => {
+    calls.push({ command, args, options });
+    const child = new EventEmitter();
+    child.stderr = new EventEmitter();
+    child.stdout = new EventEmitter();
+    queueMicrotask(() => {
+      if (command === "dpkg-query") {
+        child.stdout.emit("data", installed);
+        child.emit("exit", 0);
+        return;
+      }
+      if (command === "sudo" && args[0] === "-n") {
+        child.stderr.emit("data", "sudo: a password is required");
+        child.emit("exit", 1);
+        return;
+      }
+      if (command === "pkexec") {
+        child.stderr.emit("data", "pkexec must be setuid root");
+        child.emit("exit", 127);
+        return;
+      }
+      if (command === "sudo" && args[0] === "-A") {
+        child.stderr.emit("data", "sudo: a password is required");
+        child.emit("exit", 1);
+        return;
+      }
+      child.emit("spawn");
+      child.emit("exit", 0);
     });
     return child;
   };
@@ -115,12 +159,16 @@ function setup({
   code = 0,
   stderr = "",
   results = null,
+  spawn: customSpawn = null,
+  openTerminal = false,
 } = {}) {
   const application = app(appVersion);
   const fetchFeed = fakeFetch(text);
-  const run = results
-    ? spawnSequence(results)
-    : fakeSpawn(code, stderr);
+  const run = customSpawn
+    ? customSpawn
+    : results
+      ? spawnSequence(results)
+      : fakeSpawn(code, stderr);
   const updater = createDebUpdater({
     app: application,
     fetch: fetchFeed,
@@ -128,7 +176,7 @@ function setup({
     tempDir: folder,
     initialWait: 60_000,
     interval: 60_000,
-    openTerminal: false,
+    openTerminal,
   });
   updater.start();
   active.push(updater);
@@ -136,8 +184,10 @@ function setup({
 }
 
 describe(".deb updater", () => {
-  it("downloads, verifies SHA-512 and installs with pkexec", async () => {
-    const { application, fetchFeed, run, updater } = setup();
+  it("installs silently with sudo -n and restarts the app", async () => {
+    const { application, fetchFeed, run, updater } = setup({
+      results: [{ code: 0 }],
+    });
     const status = await updater.check();
 
     assert.equal(
@@ -151,15 +201,39 @@ describe(".deb updater", () => {
 
     const result = await updater.install();
     assert.deepEqual(result, { ok: true });
-    assert.equal(run.call().command, "pkexec");
-    assert.deepEqual(run.call().args.slice(0, 3), [
+    const calls = run.calls();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].command, "sudo");
+    assert.deepEqual(calls[0].args.slice(0, 4), [
+      "-n",
       "apt-get",
       "install",
       "-y",
     ]);
-    const packageFile = run.call().args[3];
+    const packageFile = calls[0].args[4];
     assert.ok(packageFile.startsWith(folder));
     assert.deepEqual(await readFile(packageFile), BYTES);
+    assert.equal(application.relaunched, 1);
+    assert.equal(application.exited, 0);
+    updater.stop();
+  });
+
+  it("asks with pkexec only when the silent install fails", async () => {
+    const { application, run, updater } = setup({
+      results: [
+        { code: 1, stderr: "sudo: a password is required" },
+        { code: 0 },
+      ],
+    });
+    await updater.check();
+    const result = await updater.install();
+
+    assert.deepEqual(result, { ok: true });
+    const calls = run.calls();
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].command, "sudo");
+    assert.equal(calls[0].args[0], "-n");
+    assert.equal(calls[1].command, "pkexec");
     assert.equal(application.relaunched, 1);
     assert.equal(application.exited, 0);
     updater.stop();
@@ -206,6 +280,7 @@ describe(".deb updater", () => {
   it("falls back to sudo askpass when pkexec is not setuid root", async () => {
     const { application, run, updater } = setup({
       results: [
+        { code: 1, stderr: "sudo: a password is required" },
         { code: 127, stderr: "pkexec must be setuid root" },
         { code: 0 },
       ],
@@ -215,17 +290,45 @@ describe(".deb updater", () => {
 
     assert.deepEqual(result, { ok: true });
     const chamadas = run.calls();
-    assert.equal(chamadas.length, 2);
-    assert.equal(chamadas[0].command, "pkexec");
-    assert.equal(chamadas[1].command, "sudo");
-    assert.deepEqual(chamadas[1].args.slice(0, 4), [
+    assert.equal(chamadas.length, 3);
+    assert.equal(chamadas[0].command, "sudo");
+    assert.equal(chamadas[1].command, "pkexec");
+    assert.equal(chamadas[2].command, "sudo");
+    assert.deepEqual(chamadas[2].args.slice(0, 4), [
       "-A",
       "apt-get",
       "install",
       "-y",
     ]);
-    assert.ok(chamadas[1].options.env.SUDO_ASKPASS);
-    assert.equal(chamadas[1].options.env.SUDO_ASKPASS_REQUIRE, "force");
+    assert.ok(chamadas[2].options.env.SUDO_ASKPASS);
+    assert.equal(chamadas[2].options.env.SUDO_ASKPASS_REQUIRE, "force");
+    assert.equal(application.relaunched, 1);
+    assert.equal(application.exited, 0);
+    updater.stop();
+  });
+
+  it("opens a terminal when no graphical password prompt works", async () => {
+    const { application, run, updater } = setup({
+      spawn: spawnTerminal(),
+      openTerminal: true,
+    });
+    await updater.check();
+    const result = await updater.install();
+
+    assert.deepEqual(result, { ok: true });
+    const chamadas = run.calls();
+    const terminal = chamadas.find(
+      (call) => call.command === "x-terminal-emulator",
+    );
+    assert.ok(terminal, "expected a terminal to be opened");
+    assert.deepEqual(terminal.args.slice(0, 4), [
+      "-e",
+      "sudo",
+      "apt-get",
+      "install",
+    ]);
+    const query = chamadas.find((call) => call.command === "dpkg-query");
+    assert.ok(query, "expected dpkg-query before restarting");
     assert.equal(application.relaunched, 1);
     assert.equal(application.exited, 0);
     updater.stop();
@@ -234,6 +337,7 @@ describe(".deb updater", () => {
   it("explains the setuid problem when the sudo fallback also fails", async () => {
     const { application, updater } = setup({
       results: [
+        { code: 1, stderr: "sudo: a password is required" },
         { code: 127, stderr: "pkexec must be setuid root" },
         { code: 1, stderr: "sudo: a password is required" },
       ],
@@ -249,8 +353,10 @@ describe(".deb updater", () => {
 
   it("reports cancelled authorization without closing the app", async () => {
     const { application, updater } = setup({
-      code: 126,
-      stderr: "not authorized",
+      results: [
+        { code: 1, stderr: "sudo: a password is required" },
+        { code: 126, stderr: "not authorized" },
+      ],
     });
     await updater.check();
     const result = await updater.install();

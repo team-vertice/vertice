@@ -313,6 +313,38 @@ exit 1
     return false;
   };
 
+  const installedVersion = () =>
+    new Promise((resolve) => {
+      let child;
+      try {
+        child = run(
+          "dpkg-query",
+          ["-W", "-f=${Version}", "vertice-voice"],
+          { stdio: ["ignore", "pipe", "ignore"] },
+        );
+      } catch {
+        resolve(null);
+        return;
+      }
+      let output = "";
+      child.stdout?.on("data", (chunk) => {
+        output += String(chunk);
+      });
+      child.once("error", () => resolve(null));
+      child.once("exit", (code) =>
+        resolve(code === 0 ? output.trim() : null),
+      );
+    });
+
+  const waitForInstalledVersion = async (target) => {
+    const deadline = Date.now() + 5 * 60_000;
+    while (Date.now() < deadline) {
+      if ((await installedVersion()) === target) return true;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    return false;
+  };
+
   const finish = () => {
     publish({ estado: "pronta", percentual: 100 });
     app.relaunch();
@@ -325,30 +357,50 @@ exit 1
       return { error: "No update ready to install." };
     publish({ estado: "instalando", erro: undefined });
 
-    const result = await runProcess("pkexec", [
+    // 1. No prompt: a cached sudo ticket or a passwordless sudo rule makes
+    // this succeed silently. This is the preferred path.
+    const silent = await runProcess("sudo", [
+      "-n",
       "apt-get",
       "install",
       "-y",
       file,
     ]);
-    if (result.code === 0) return finish();
+    if (silent.code === 0) return finish();
 
-    const detail = result.detail ?? "";
-    const error = result.error ?? "";
+    // 2. pkexec asks through the desktop's polkit agent.
+    const elevated = await runProcess("pkexec", [
+      "apt-get",
+      "install",
+      "-y",
+      file,
+    ]);
+    if (elevated.code === 0) return finish();
+
+    const detail = elevated.detail ?? "";
+    const error = elevated.error ?? "";
     const missingSetuid = /must be setuid root/i.test(`${detail}\n${error}`);
     const missingPkexec = /pkexec not found/i.test(error);
 
     if (missingSetuid || missingPkexec) {
+      // 3. sudo with a graphical askpass (zenity, kdialog, yad, etc.).
       const alternative = await installWithPassword();
       if (alternative.code === 0) return finish();
       if (/cancel|not authorized|authentication/i.test(alternative.detail ?? "")) {
         publish({ estado: "erro", erro: "Authorization cancelled." });
         return { error: "Authorization cancelled." };
       }
+
+      // 4. Last resort: a terminal where sudo can ask on the tty, then wait
+      // for dpkg to finish before restarting the app.
       if (openTerminal && (await installInTerminal())) {
-        publish({ estado: "pronta", erro: undefined });
-        return { ok: true, terminal: true };
+        if (await waitForInstalledVersion(state.versao)) return finish();
+        const message =
+          "The installer was opened in a terminal, but the installation did not finish in time.";
+        publish({ estado: "erro", erro: message });
+        return { error: message };
       }
+
       const reason = missingPkexec
         ? "pkexec not found"
         : "pkexec is not configured as setuid root";
@@ -364,7 +416,7 @@ exit 1
 
     const message = /cancel|not authorized|authentication/i.test(detail)
       ? "Authorization cancelled."
-      : detail || `Could not install (code ${result.code}).`;
+      : detail || `Could not install (code ${elevated.code}).`;
     publish({ estado: "erro", erro: message });
     return { error: message };
   };
