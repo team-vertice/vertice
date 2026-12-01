@@ -396,6 +396,11 @@ function handleMessage(message: ServerMessage): void {
     case "rooms":
       call.setRooms(message.rooms);
       return;
+    case "themes:changed":
+      // The theme store cannot be imported here (it already imports this
+      // module). The app listens for this event and reloads the public themes.
+      window.dispatchEvent(new Event("vertice:themes-changed"));
+      return;
     case "authenticated":
       applyProfileLanguage(message.profile);
       call.setSession(

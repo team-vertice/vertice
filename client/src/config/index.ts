@@ -148,6 +148,7 @@ export const STORAGE = {
   session: "vertice-sessao",
   status: "vertice-status",
   server: "vertice-servidor",
+  notificationsCenter: "vertice-central-notificacoes",
   vpnFirewall: "vertice-vpn-firewall",
   localVpn: "vertice-vpn-local",
   themes: "vertice-themes",

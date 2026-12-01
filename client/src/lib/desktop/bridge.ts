@@ -44,6 +44,26 @@ export interface UpdateBridge {
   aoMudar?(ouvinte: (status: UpdateStatus) => void): () => void;
 }
 
+/** Colors the shell uses for its own top bar and rail. */
+export interface ShellPalette {
+  accent: string;
+  canvas: string;
+  panel: string;
+  panelSoft?: string;
+  ink: string;
+  inkPanel?: string;
+  inkCanvas?: string;
+  muted: string;
+  danger: string;
+}
+
+export interface ShellBridge {
+  theme(palette: ShellPalette): void;
+  badge(count: number): void;
+  room(name: string): void;
+  language?(language: string): void;
+}
+
 export interface DiagnosticoDeAudio {
   modo: "exclusao" | "cancelamento" | "portao" | "desconhecido";
   espelhados?: string[];
@@ -268,6 +288,8 @@ export interface PonteDoDesktop {
   vpn?: VpnBridge;
   /** Local host theme publishing (embedded server). Desktop local mode only. */
   themes?: LocalThemeBridge;
+  /** Persistent desktop shell: top bar, rail and server switching. */
+  shell?: ShellBridge;
 }
 
 export interface ControlesDaJanela {

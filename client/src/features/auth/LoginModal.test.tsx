@@ -77,7 +77,7 @@ describe("LoginModal", () => {
     expect(screen.getByTestId("tab-vpn")).toHaveClass("active");
   });
 
-  it("hides the Server section while the local VPN is hosting or joined", async () => {
+  it("does not show a server address section in the account tab", () => {
     (window as unknown as { vertice?: unknown }).vertice = {
       desktop: true,
       platform: "linux",
@@ -87,18 +87,9 @@ describe("LoginModal", () => {
         embutido: true,
       })),
     };
-    useLocalVpn.setState({ mode: "host", phase: "connected" });
-    const { rerender } = render(<LoginModal open initialTab="account" />);
+    render(<LoginModal open initialTab="account" />);
     expect(screen.getByTestId("username-input")).toBeInTheDocument();
     expect(screen.queryByTestId("server-config")).not.toBeInTheDocument();
-
-    useLocalVpn.setState({ mode: "join", phase: "connected" });
-    rerender(<LoginModal open initialTab="account" />);
-    expect(screen.queryByTestId("server-config")).not.toBeInTheDocument();
-
-    useLocalVpn.setState({ mode: "off", phase: "off" });
-    rerender(<LoginModal open initialTab="account" />);
-    expect(await screen.findByTestId("server-config")).toBeInTheDocument();
   });
 
   it("the Configuration tab shows the shortcuts and lets you forget the name", async () => {

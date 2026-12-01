@@ -113,6 +113,9 @@ function publicTheme(item) {
   return {
     id: item.id,
     name: item.name,
+    // Changes whenever the admin edits the theme. The client uses it to decide
+    // whether a refusal still applies to the current version of the theme.
+    revision: item.updatedAt ?? item.createdAt ?? 0,
     origin: item.local ? "local-host" : "server-event",
     background,
     overlay: Number(theme.overlay ?? 0),

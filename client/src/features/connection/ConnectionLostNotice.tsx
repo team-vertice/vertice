@@ -1,7 +1,7 @@
 import "./ConnectionLostNotice.css";
 import "@/components/Modal.css";
 import "@/styles/actions.css";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { isAndroidNativeApp } from "@/lib/native/background";
@@ -24,10 +24,8 @@ export function ConnectionLostNotice() {
   const androidNative = isAndroidNativeApp();
 
   const offline = connection === "offline" && !incompatibility;
-  const [address, setAddress] = useState("");
   const [inUse, setInUse] = useState("");
   const [embedded, setEmbedded] = useState(false);
-  const [changingServer, setChangingServer] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +37,6 @@ export function ConnectionLostNotice() {
       .then((data) => {
         if (!alive) return;
         setInUse(data.emUso);
-        setAddress(data.configurado ?? "");
         setEmbedded(data.embutido);
       })
       .catch(() => {
@@ -54,7 +51,6 @@ export function ConnectionLostNotice() {
   // reappear when the screen is opened again.
   useEffect(() => {
     if (!offline) return;
-    setChangingServer(false);
     setStarting(false);
     setError(null);
   }, [offline]);
@@ -73,16 +69,6 @@ export function ConnectionLostNotice() {
   const retry = () => {
     setError(null);
     reconnectNow();
-  };
-
-  const saveServer = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!bridge) return;
-    const destination = address.trim();
-    if (!destination) return;
-    const response = await bridge.definirServidor(destination);
-    if (response.error)
-      setError(t("connection.serverError", { motivo: response.error }));
   };
 
   const startLocal = async () => {
@@ -178,41 +164,9 @@ export function ConnectionLostNotice() {
         )}
 
         {bridge ? (
-          <div className="connection-lost__change">
-            <button
-              type="button"
-              className="link-button"
-              data-testid="open-server-switch"
-              aria-expanded={changingServer}
-              onClick={() => setChangingServer((open) => !open)}
-            >
-              {t("connection.changeServer")}
-            </button>
-            {changingServer && (
-              <form onSubmit={(event) => void saveServer(event)}>
-                <label htmlFor="connectionServer">
-                  {t("connection.serverAddress")}
-                </label>
-                <input
-                  id="connectionServer"
-                  type="url"
-                  autoComplete="off"
-                  placeholder={t("connection.serverPlaceholder")}
-                  value={address}
-                  data-testid="server-address"
-                  onChange={(event) => setAddress(event.target.value)}
-                />
-                <button
-                  type="submit"
-                  className="primary-button"
-                  data-testid="save-server-address"
-                  disabled={!address.trim()}
-                >
-                  {t("connection.saveServer")}
-                </button>
-              </form>
-            )}
-          </div>
+          <p className="modal-hint connection-lost__hint">
+            {t("connection.shellHint")}
+          </p>
         ) : !androidNative ? (
           <p className="modal-hint connection-lost__hint">
             {t("connection.browserHint")}

@@ -6,6 +6,7 @@
 // when that fails do you start again from scratch.
 import { CONNECTION, MIN_VERSION, PROTOCOL, VERSION } from "@/config";
 import { versionAtLeast } from "@shared/version.js";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { savedServer } from "@/lib/server-url";
 import { i18n } from "@/i18n";
 import { translateServerMessage } from "@/lib/serverMessages";
@@ -30,6 +31,13 @@ export interface SignalingState {
  * port, and VITE_SERVIDOR points to where signaling actually is.
  */
 function serverAddress(): string {
+  // Inside the desktop shell the content view was loaded from the selected
+  // server, so the page origin is the source of truth. A stale localStorage
+  // entry from an old single-server install must not redirect the connection.
+  if (getDesktopBridge()?.shell) {
+    const protocol = location.protocol === "https:" ? "wss" : "ws";
+    return `${protocol}://${location.host}`;
+  }
   const configured = savedServer() ?? import.meta.env.VITE_SERVIDOR;
   if (configured) return configured.replace(/^http/, "ws").replace(/\/$/, "");
   const protocol = location.protocol === "https:" ? "wss" : "ws";
@@ -113,7 +121,14 @@ export class SignalingClient {
       // after knowing who arrived, and we only trust after knowing where
       // we landed.
       this.presented = false;
-      this.send({ type: "client", protocol: PROTOCOL, version: VERSION });
+      this.send({
+        type: "client",
+        protocol: PROTOCOL,
+        version: VERSION,
+        // Additive capabilities. Old servers ignore the field; the new server
+        // only pushes the new messages to clients that understand them.
+        features: ["themes"],
+      });
       this.measureLatency();
 
       if (this.seatToken && this.roomToResume) {

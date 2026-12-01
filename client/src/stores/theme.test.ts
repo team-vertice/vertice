@@ -877,4 +877,57 @@ describe("theme store", () => {
     expect(useTheme.getState().activeId).toBe(local.id);
     vi.unstubAllGlobals();
   });
+
+  it("forces the server theme again only when its revision changes", async () => {
+    const local = await useTheme.getState().saveTheme({
+      ...baseDraft,
+      name: "Mine",
+    });
+    useTheme.getState().applyTheme(local.id);
+    let revision = 1;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          version: 1,
+          forced: "winter",
+          themes: [
+            {
+              id: "winter",
+              name: "Winter",
+              revision,
+              origin: "server-event",
+              background: { kind: "solid", color: "#001122" },
+              overlay: 0,
+              blur: 0,
+              fit: "cover",
+              position: "center",
+              palette: { accent: revision === 1 ? "#111111" : "#222222" },
+              forced: true,
+            },
+          ],
+          packs: [],
+        }),
+      })),
+    );
+
+    await useTheme.getState().loadServerThemes("http://server.test");
+    expect(useTheme.getState().activeId).toBe("winter");
+    expect(useTheme.getState().forced?.revision).toBe(1);
+
+    useTheme.getState().dismissForced();
+    expect(useTheme.getState().activeId).toBe(local.id);
+
+    // Same revision: the refusal still applies.
+    await useTheme.getState().loadServerThemes("http://server.test");
+    expect(useTheme.getState().activeId).toBe(local.id);
+
+    // The admin changed the theme: a new revision can force it again.
+    revision = 2;
+    await useTheme.getState().loadServerThemes("http://server.test");
+    expect(useTheme.getState().activeId).toBe("winter");
+    expect(useTheme.getState().forced?.revision).toBe(2);
+    vi.unstubAllGlobals();
+  });
 });

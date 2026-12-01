@@ -234,6 +234,7 @@
     "useThisMachine": "Usar este equipo",
     "localStarting": "Iniciando el servidor local…",
     "localHint": "El servidor de este equipo sigue activo hasta que cierres Vértice. Tu configuración remota se conserva y se usará de nuevo la próxima vez.",
+    "shellHint": "Usa la barra lateral para cambiar de servidor o abrir Local.",
     "localError": "No pude iniciar el servidor local: {{motivo}}",
     "serverError": "No pude cambiar el servidor: {{motivo}}",
     "browserHint": "Esta página la sirvió el propio servidor. Si se cayó, inténtalo de nuevo cuando vuelva el servicio.",

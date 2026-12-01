@@ -100,6 +100,8 @@ export interface ResolvedThemePalette extends ThemePalette {
 export interface Theme {
   id: string;
   name: string;
+  /** Server themes: changes when the admin edits the theme. */
+  revision?: number;
   origin: ThemeOrigin;
   background: ThemeBackground;
   overlay: number;
@@ -128,12 +130,13 @@ export interface SoundPack {
 }
 
 export interface ForcedTheme {
-  /** serverUrl + event theme id. */
+  /** serverUrl + event theme id + revision. */
   key: string;
   themeId: string;
   eventId: string;
   serverUrl: string;
   baselineId: string;
+  revision?: number;
   endsAt?: number;
 }
 

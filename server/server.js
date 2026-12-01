@@ -259,6 +259,9 @@ const defaultPort = Number(process.env.PORT || 8080);
 const users = new Map();
 const rooms = new Map();
 const sockets = new Map();
+// Set once the WebSocket server exists. Theme changes use it to tell clients
+// that the admin saved a new palette; clients without the feature are skipped.
+let broadcastToClients = () => {};
 
 const defaultRooms = [
   {
@@ -4086,6 +4089,9 @@ async function handleConnection(socket, request) {
               `a versão mínima é ${MIN_CLIENT_VERSION}. Atualize o aplicativo.`,
           );
         socket.presented = true;
+        socket.features = Array.isArray(message.features)
+          ? message.features.map(String)
+          : [];
         log.info("conexao", "client introduced", {
           id: socket.id,
           versao: message.version,
@@ -4800,6 +4806,7 @@ async function startAdmin() {
   const admin = createAdmin({
     log: log,
     version: VERSION,
+    onThemeChange: () => broadcastToClients({ type: "themes:changed" }),
     // Watchtower sidecar: the panel only talks to it on the internal network.
     // Without both values the button reports that updates are not configured.
     update:
@@ -4867,6 +4874,11 @@ export async function startVerticeServer({
   await startBots(chatOptions);
   await startEffects(chatOptions);
   const { server, websocket, protocol, heartbeat } = createVerticeServer();
+  broadcastToClients = (message) => {
+    for (const client of websocket.clients) {
+      if (client.features?.includes("themes")) send(client, message);
+    }
+  };
   const admin = await startAdmin();
   return new Promise((resolve, reject) => {
     let retried = false;

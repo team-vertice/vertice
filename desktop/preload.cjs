@@ -100,21 +100,14 @@ contextBridge.exposeInMainWorld("vertice", {
     ipcRenderer.on("vertice:abrir-sala", repassar);
     return () => ipcRenderer.removeListener("vertice:abrir-sala", repassar);
   },
-  // Custom title bar: only where the window is frameless (outside macOS).
-  ...(process.platform === "darwin"
-    ? {}
-    : {
-        janela: {
-          minimizar: () => ipcRenderer.invoke("vertice:janela", "minimizar"),
-          alternarMaximizar: () => ipcRenderer.invoke("vertice:janela", "alternar-maximizar"),
-          fechar: () => ipcRenderer.invoke("vertice:janela", "fechar"),
-          maximizada: () =>
-            ipcRenderer.invoke("vertice:janela", "estado").then((r) => Boolean(r?.maximizada)),
-          aoMudarMaximizada: (listener) => {
-            const repassar = (_evento, maximizada) => listener(maximizada);
-            ipcRenderer.on("vertice:janela-maximizada", repassar);
-            return () => ipcRenderer.removeListener("vertice:janela-maximizada", repassar);
-          },
-        },
-      }),
+  // The persistent shell owns the title bar and the rail. The client reports
+  // the resolved palette, the room and the unread count so the chrome follows
+  // the active server without a second connection.
+  shell: {
+    theme: (palette) => ipcRenderer.send("vertice:content-theme", palette),
+    badge: (count) => ipcRenderer.send("vertice:content-badge", count),
+    room: (name) => ipcRenderer.send("vertice:content-room", name),
+    language: (language) =>
+      ipcRenderer.send("vertice:content-language", language),
+  },
 });

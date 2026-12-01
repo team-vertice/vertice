@@ -49,6 +49,31 @@ describe("server theme store", () => {
     assert.equal(publicList.forced, active.id);
     assert.equal(publicList.themes[0].origin, "server-event");
     assert.equal(publicList.themes[0].palette.accent, "#ff0000");
+    assert.ok(Number(publicList.themes[0].revision) > 0);
+  });
+
+  it("changes the public revision when the admin edits the theme", async () => {
+    const theme = await store.createTheme({
+      name: "Revision",
+      theme: {
+        background: { kind: "solid", color: "#001122" },
+        palette: { accent: "#111111" },
+      },
+    });
+    const first = (await store.publicList()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await store.updateTheme(theme.id, {
+      theme: {
+        background: { kind: "solid", color: "#001122" },
+        palette: { accent: "#222222" },
+      },
+    });
+    const second = (await store.publicList()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    assert.ok(second.revision > first.revision);
   });
 
   it("stores a background and exposes an immutable asset URL", async () => {

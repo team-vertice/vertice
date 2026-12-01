@@ -64,6 +64,7 @@ import {
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
+import { unreadCount, useNotifications } from "@/stores/notifications";
 import { useLocalVpn } from "@/stores/localVpn";
 import { useTheme } from "@/stores/theme";
 import { ThemeStore } from "@/features/theme/ThemeStore";
@@ -74,7 +75,7 @@ import type { AppNotification } from "@/stores/notifications";
 import { useBodyClasses } from "./useBodyClasses";
 
 export function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [notice, setNotice] = useState<string | null>(null);
   const [settingsAnchor, setSettingsAnchor] = useState<DOMRect | null>(
     null,
@@ -114,6 +115,10 @@ export function App() {
   const readingOutside = useChat((state) => state.outside);
   const readCode = useChat((state) => state.room);
   const onlineOnHome = useOnlineInChannel(null);
+  const shellBridge = getDesktopBridge()?.shell ?? null;
+  const unreadNotifications = useNotifications((state) =>
+    unreadCount(state.items),
+  );
   // The floating people button is part of the initial screen and the text room,
   // never over the voice stage.
   // The welcome screen is shown by `home` while the call keeps running, so
@@ -129,6 +134,20 @@ export function App() {
       : null;
 
   useBodyClasses();
+
+  // The persistent shell shows the unread badge and the room name in its own
+  // top bar. The client remains the source of truth for both.
+  useEffect(() => {
+    shellBridge?.badge(unreadNotifications);
+  }, [shellBridge, unreadNotifications]);
+  useEffect(() => {
+    shellBridge?.room(room?.roomName ?? "");
+  }, [shellBridge, room?.roomName]);
+  useEffect(() => {
+    shellBridge?.language?.(
+      i18n.resolvedLanguage ?? i18n.language ?? "pt",
+    );
+  }, [shellBridge, i18n.resolvedLanguage, i18n.language]);
 
   // The button bar travels with the drawer: the footer stays behind it, and the
   // same controls appear at the drawer top.
@@ -195,9 +214,13 @@ export function App() {
     // Event themes have a schedule window: refresh often enough for a theme to
     // start and end while the app stays open.
     const timer = setInterval(refresh, 60_000);
+    // The server pushes this when the admin saves a theme, so a forced theme
+    // can apply immediately instead of waiting for the next poll.
+    window.addEventListener("vertice:themes-changed", refresh);
     return () => {
       alive = false;
       clearInterval(timer);
+      window.removeEventListener("vertice:themes-changed", refresh);
     };
   }, [profileId, accountMode]);
 

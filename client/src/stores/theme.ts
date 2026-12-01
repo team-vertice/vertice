@@ -557,6 +557,19 @@ function applyPalette(theme: Theme | undefined): void {
   root.setProperty("--command-name", palette.commandName);
   root.setProperty("--attachment", palette.attachment);
   root.setProperty("--preview", palette.preview);
+  // The shell is a separate renderer. It follows the resolved palette, so the
+  // top bar and rail match the active theme (including a forced server theme).
+  getDesktopBridge()?.shell?.theme({
+    accent,
+    canvas,
+    panel,
+    panelSoft,
+    ink: inkCanvas,
+    inkPanel,
+    inkCanvas,
+    muted,
+    danger,
+  });
 }
 
 function findThemeIn(state: ThemeStore, id: string): Theme | undefined {
@@ -754,7 +767,8 @@ export const useTheme = create<ThemeStore>((set, get) => {
 
   const applyForced = (theme: Theme, serverUrl: string) => {
     const state = get();
-    const key = `${serverUrl}:${theme.id}`;
+    const revision = Number(theme.revision ?? 0);
+    const key = `${serverUrl}:${theme.id}:${revision}`;
     if (state.dismissedForced.includes(key)) return;
     const baselineId =
       state.forced?.baselineId ??
@@ -766,6 +780,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
       eventId: theme.id,
       serverUrl,
       baselineId: baselineId || DEFAULT_THEME_ID,
+      revision,
       endsAt: theme.endsAt,
     };
     set({ forced, activeId: theme.id, baselineId: forced.baselineId });

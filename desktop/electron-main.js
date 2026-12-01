@@ -13,11 +13,19 @@ import {
   session,
   shell,
   Tray,
+  WebContentsView,
 } from "electron";
 import { createRequire } from "node:module";
 import { createConnection } from "node:net";
 import { WebSocket } from "ws";
-import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -69,11 +77,16 @@ const sessionJob = createSessionJob({
 const systemAudio = createSystemAudioCapture({
   platform: process.platform,
   onFrame: (pcm) =>
-    mainWindow?.webContents.send("vertice:process-loopback-frame", pcm),
+    contentView?.webContents.send("vertice:process-loopback-frame", pcm),
   onSpawn: (pid) => sessionJob.track(pid),
 });
 
 const requestedPort = Number(process.env.PORT || 8080);
+
+// The persistent shell owns the top bar and the server rail. The server client
+// lives in a WebContentsView placed in the remaining rectangle.
+const SHELL_TOP_BAR = 42;
+const SHELL_RAIL = 76;
 
 // Same number as the server and the web client: the handshake only makes sense if
 // all three ends of the project carry the same notion of compatibility.
@@ -115,7 +128,7 @@ function configuredServer() {
     .find((arg) => arg.startsWith("--server="))
     ?.slice("--server=".length);
   const raw =
-    fromCommandLine || process.env.VERTICE_SERVER || readConfig()?.server;
+    fromCommandLine || process.env.VERTICE_SERVER || configState().selected;
   if (!raw) return null;
   const origin = normalizeServer(raw);
   if (!origin)
@@ -152,13 +165,100 @@ function readConfig() {
   for (const file of configFiles()) {
     try {
       const conteudo = JSON.parse(readFileSync(file, "utf8"));
-      if (conteudo && typeof conteudo === "object" && "server" in conteudo)
+      if (
+        conteudo &&
+        typeof conteudo === "object" &&
+        ("server" in conteudo ||
+          "servers" in conteudo ||
+          "selected" in conteudo)
+      )
         return conteudo;
     } catch {
       /* missing or invalid file: try the next one */
     }
   }
   return null;
+}
+
+function serverEntry(rawUrl, rawName = "") {
+  const origin = normalizeServer(rawUrl);
+  if (!origin) return null;
+  let hostname = origin;
+  try {
+    hostname = new URL(origin).hostname.replace(/^www\./i, "");
+  } catch {
+    /* keep the origin */
+  }
+  return {
+    id: origin,
+    url: origin,
+    name: String(rawName ?? "").trim().slice(0, 40) || hostname,
+    addedAt: Date.now(),
+  };
+}
+
+function cleanServers(value) {
+  const servers = [];
+  for (const item of Array.isArray(value) ? value : []) {
+    const origin = normalizeServer(item?.url ?? item);
+    if (!origin || servers.some((server) => server.url === origin)) continue;
+    servers.push({
+      id: origin,
+      url: origin,
+      name: String(item?.name ?? "").trim().slice(0, 40) ||
+        new URL(origin).hostname.replace(/^www\./i, ""),
+      addedAt: Number(item?.addedAt) || Date.now(),
+    });
+  }
+  return servers;
+}
+
+/**
+ * The selected server plus the device-wide list. Old installs only had
+ * `server`; it becomes the first entry and stays selected after the update.
+ */
+function configState() {
+  const raw = readConfig() ?? {};
+  const selected =
+    typeof raw.selected === "string"
+      ? normalizeServer(raw.selected)
+      : normalizeServer(raw.server);
+  let servers = cleanServers(raw.servers);
+  if (selected && !servers.some((entry) => entry.url === selected)) {
+    const entry = serverEntry(selected);
+    if (entry) servers = [entry, ...servers];
+  }
+  return {
+    raw,
+    servers,
+    selected,
+    badges:
+      raw.badges && typeof raw.badges === "object" ? { ...raw.badges } : {},
+    themes:
+      raw.themes && typeof raw.themes === "object" ? { ...raw.themes } : {},
+  };
+}
+
+function writeConfig(next) {
+  const file = userConfigFile();
+  const raw = readConfig() ?? {};
+  const value = { ...raw, ...next };
+  const temporary = `${file}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`);
+  renameSync(temporary, file);
+}
+
+/** Old installs only had `server`; seed the rail with it and keep it selected. */
+function migrateServerConfig() {
+  const state = configState();
+  const raw = state.raw ?? {};
+  if ("servers" in raw && "selected" in raw) return state;
+  writeConfig({
+    server: state.selected,
+    selected: state.selected,
+    servers: state.servers,
+  });
+  return configState();
 }
 
 // First-run screen: runs before any connection, loaded from a
@@ -334,13 +434,369 @@ async function saveServer(raw) {
     const verification = await verifyServer(origin);
     if (verification.error) return verification;
   }
-  await writeFile(
-    userConfigFile(),
-    `${JSON.stringify({ server: origin }, null, 2)}\n`,
-  );
+  const state = configState();
+  let servers = state.servers;
+  if (origin && !servers.some((entry) => entry.url === origin)) {
+    const entry = serverEntry(origin);
+    if (entry) servers = [entry, ...servers];
+  }
+  // Keep `server` in sync for one release so a rollback still opens the same
+  // address; `selected` is the new source of truth.
+  writeConfig({ server: origin, selected: origin, servers });
   log(origin ? `saved server: ${origin}` : "saved server: this machine");
   return { ok: true, server: origin };
 }
+function selectedEntry() {
+  const state = configState();
+  const selected = configuredServer();
+  if (!selected) return null;
+  return (
+    state.servers.find((entry) => entry.url === selected) ??
+    serverEntry(selected)
+  );
+}
+
+function shellState() {
+  const state = configState();
+  const selected = configuredServer();
+  let servers = state.servers;
+  if (selected && !servers.some((entry) => entry.url === selected)) {
+    const entry = serverEntry(selected);
+    if (entry) servers = [entry, ...servers];
+  }
+  return {
+    servers,
+    selected,
+    badges: badgeCache ?? state.badges,
+    themes: themeCache ?? state.themes,
+    content: contentStatus,
+  };
+}
+
+function sendToShell(channel, payload) {
+  if (!shellReady || !mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send(channel, payload);
+}
+
+function sendToContent(channel, payload) {
+  if (!contentView || contentView.webContents.isDestroyed()) return;
+  contentView.webContents.send(channel, payload);
+}
+
+function broadcastShellState() {
+  sendToShell("vertice:shell-state", shellState());
+}
+
+function setContentState(next) {
+  contentStatus = { ...contentStatus, ...next };
+  sendToShell("vertice:shell-content", contentStatus);
+}
+
+function contentBounds() {
+  if (!mainWindow || mainWindow.isDestroyed())
+    return { x: 0, y: 0, width: 0, height: 0 };
+  const [width, height] = mainWindow.getContentSize();
+  return {
+    x: SHELL_RAIL,
+    y: SHELL_TOP_BAR,
+    width: Math.max(0, width - SHELL_RAIL),
+    height: Math.max(0, height - SHELL_TOP_BAR),
+  };
+}
+
+function showContentView(visible) {
+  if (!contentView) return;
+  const bounds = contentBounds();
+  contentView.setBounds(
+    visible
+      ? bounds
+      : { x: 0, y: 0, width: 0, height: 0 },
+  );
+}
+
+function updateContentBounds() {
+  if (!contentView) return;
+  showContentView(contentStatus.status === "online");
+}
+
+function contentWindowOpenHandler({ url, frameName }) {
+  if (frameName === "vertice-chat" && (url === "" || url === "about:blank"))
+    return {
+      action: "allow",
+      overrideBrowserWindowOptions: {
+        title: "Chat — Vértice",
+        minWidth: 320,
+        minHeight: 360,
+        backgroundColor: "#171a19",
+        autoHideMenuBar: true,
+        webPreferences: {
+          contextIsolation: true,
+          nodeIntegration: false,
+          sandbox: true,
+        },
+      },
+    };
+  if (frameName === "vertice-palco" && (url === "" || url === "about:blank"))
+    return {
+      action: "allow",
+      overrideBrowserWindowOptions: {
+        title: "Stage — Vértice",
+        minWidth: 360,
+        minHeight: 240,
+        backgroundColor: "#171a19",
+        autoHideMenuBar: true,
+        webPreferences: {
+          contextIsolation: true,
+          nodeIntegration: false,
+          sandbox: true,
+        },
+      },
+    };
+  if (url.startsWith("http")) shell.openExternal(url).catch(() => {});
+  return { action: "deny" };
+}
+
+function ensureContentView() {
+  if (contentView || !mainWindow) return contentView;
+  contentView = new WebContentsView({
+    webPreferences: {
+      preload: join(currentDir, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      additionalArguments: [`--vertice-version=${app.getVersion()}`],
+      autoplayPolicy: "no-user-gesture-required",
+      backgroundThrottling: false,
+    },
+  });
+  mainWindow.contentView.addChildView(contentView);
+  contentView.setBackgroundColor("#101312");
+  contentView.webContents.setWindowOpenHandler(contentWindowOpenHandler);
+  contentView.webContents.on(
+    "did-finish-load",
+    () => {
+      if (contentFailed) return;
+      try {
+        contentOrigin = new URL(contentView.webContents.getURL()).origin;
+        appOrigin = contentOrigin;
+      } catch {
+        /* keep the previous origin */
+      }
+      configureSession();
+      showContentView(true);
+      setContentState({ status: "online", error: "" });
+    },
+  );
+  contentView.webContents.on(
+    "did-fail-load",
+    (_event, code, description, url, isMainFrame) => {
+      if (!isMainFrame || code === -3) return;
+      contentFailed = true;
+      showContentView(false);
+      setContentState({
+        status: "offline",
+        error: description || `Could not open ${url}.`,
+        room: "",
+        url,
+      });
+      log(`content failed to load: ${description} (${code}) ${url}`);
+    },
+  );
+  contentView.webContents.on("preload-error", (_event, path, error) => {
+    log(`content preload failed (${path}): ${error?.stack || error}`);
+  });
+  contentView.webContents.on("console-message", (...args) => {
+    const event = args[0];
+    const level = typeof event === "object" ? event.level : args[1];
+    const text = typeof event === "object" ? event.message : args[2];
+    const isError = level === "error" || level >= 2;
+    if (isError) {
+      console.error(`[page] ${text}`);
+      writeLog("pagina", `[${level}] ${text}`);
+    }
+  });
+  const recentReloads = [];
+  contentView.webContents.on("render-process-gone", (_event, details) => {
+    log(
+      `content renderer exited: ${details?.reason}` +
+        ` (exit ${details?.exitCode ?? "?"})`,
+    );
+    if (quitting || isSmokeTest) return;
+    const now = Date.now();
+    recentReloads.push(now);
+    while (recentReloads.length && now - recentReloads[0] > 120_000)
+      recentReloads.shift();
+    if (recentReloads.length > 2) return;
+    setTimeout(() => {
+      if (contentView && !contentView.webContents.isDestroyed())
+        void contentView.webContents.reload();
+    }, 800);
+  });
+  updateContentBounds();
+  return contentView;
+}
+
+async function loadContentView() {
+  if (!mainWindow) return;
+  ensureContentView();
+  if (!contentView) return;
+  const entry = selectedEntry();
+  if (entry) {
+    appUrl = entry.url;
+  } else {
+    if (!server) await startEmbeddedServer();
+    appUrl = server?.url ?? "";
+  }
+  if (!appUrl) {
+    setContentState({ status: "offline", error: "No server available." });
+    return;
+  }
+  try {
+    appOrigin = new URL(appUrl).origin;
+    contentOrigin = appOrigin;
+  } catch {
+    setContentState({ status: "offline", error: "Invalid server address." });
+    return;
+  }
+  configureSession();
+  contentFailed = false;
+  showContentView(false);
+  setContentState({
+    status: "loading",
+    error: "",
+    room: "",
+    url: appUrl,
+    name: entry?.name ?? "Local",
+  });
+  const target = process.env.VERTICE_TEST_SCRIPT
+    ? new URL("?teste=1", appUrl).href
+    : appUrl;
+  try {
+    await contentView.webContents.loadURL(target);
+  } catch (error) {
+    contentFailed = true;
+    showContentView(false);
+    setContentState({ status: "offline", error: String(error), url: appUrl });
+  }
+}
+
+function persistSelection(id) {
+  const state = configState();
+  let selected = null;
+  if (id && id !== "local") {
+    const entry = state.servers.find(
+      (item) => item.id === id || item.url === id,
+    );
+    if (!entry) return { error: "Server not found." };
+    selected = entry.url;
+  }
+  writeConfig({
+    server: selected,
+    selected,
+    servers: state.servers,
+  });
+  broadcastShellState();
+  void loadContentView();
+  return { state: shellState() };
+}
+
+async function addServerFromShell(input = {}) {
+  const origin = normalizeServer(input.url);
+  if (!origin)
+    return { error: translate("setup.invalidAddress", {}, currentLanguage) };
+  const verification = await verifyServer(origin);
+  if (verification.error) return verification;
+  const state = configState();
+  let entry = state.servers.find((item) => item.url === origin);
+  if (!entry) {
+    entry = serverEntry(origin, input.name);
+    if (!entry) return { error: translate("setup.invalidAddress", {}, currentLanguage) };
+    state.servers.push(entry);
+  } else if (String(input.name ?? "").trim()) {
+    entry.name = String(input.name).trim().slice(0, 40);
+  }
+  writeConfig({
+    servers: state.servers,
+    server: origin,
+    selected: origin,
+  });
+  broadcastShellState();
+  await loadContentView();
+  return { state: shellState(), server: entry };
+}
+
+function removeServerFromShell(id) {
+  const state = configState();
+  const servers = state.servers.filter(
+    (entry) => entry.id !== id && entry.url !== id,
+  );
+  const removingSelected =
+    state.selected === id ||
+    state.servers.some(
+      (entry) => (entry.id === id || entry.url === id) && entry.url === state.selected,
+    );
+  const badges = { ...state.badges };
+  const themes = { ...state.themes };
+  delete badges[id];
+  delete themes[id];
+  if (badgeCache) delete badgeCache[id];
+  if (themeCache) delete themeCache[id];
+  writeConfig({
+    servers,
+    badges,
+    themes,
+    ...(removingSelected ? { server: null, selected: null } : {}),
+  });
+  broadcastShellState();
+  if (removingSelected) void loadContentView();
+  return { state: shellState() };
+}
+
+function flushShellCache() {
+  if (shellCacheTimer) {
+    clearTimeout(shellCacheTimer);
+    shellCacheTimer = null;
+  }
+  const badges = badgeCache;
+  const themes = themeCache;
+  badgeCache = null;
+  themeCache = null;
+  if (badges || themes) {
+    const state = configState();
+    writeConfig({
+      badges: badges ?? state.badges,
+      themes: themes ?? state.themes,
+    });
+  }
+}
+
+function scheduleShellCacheWrite() {
+  if (shellCacheTimer) clearTimeout(shellCacheTimer);
+  shellCacheTimer = setTimeout(flushShellCache, 400);
+}
+
+function saveBadge(count) {
+  const id = configuredServer() ?? "local";
+  const value = Math.max(0, Math.min(9999, Math.round(Number(count) || 0)));
+  badgeCache = {
+    ...(badgeCache ?? configState().badges),
+    [id]: value,
+  };
+  broadcastShellState();
+  scheduleShellCacheWrite();
+}
+
+function saveThemeCache(palette) {
+  if (!palette || typeof palette !== "object") return;
+  const id = configuredServer() ?? "local";
+  themeCache = {
+    ...(themeCache ?? configState().themes),
+    [id]: palette,
+  };
+  sendToShell("vertice:shell-theme", palette);
+  scheduleShellCacheWrite();
+}
+
 const secure = Boolean(process.env.HTTPS_KEY && process.env.HTTPS_CERT);
 const isDev =
   !app.isPackaged ||
@@ -352,7 +808,15 @@ let server = null;
 let vpnAgent = null;
 let appUrl = "";
 let appOrigin = "";
+let contentOrigin = "";
 let mainWindow = null;
+let contentView = null;
+let contentStatus = { status: "loading", error: "" };
+let contentFailed = false;
+let shellReady = false;
+let shellCacheTimer = null;
+let badgeCache = null;
+let themeCache = null;
 // The configured server did not answer the startup handshake. Instead of
 // leaving a blank window while Chromium times out, the setup screen opens
 // with the reason and the way out (retry, another address, this machine).
@@ -489,45 +953,30 @@ async function startEmbeddedServer() {
 }
 
 async function resolveServer() {
-  serverFailure = null;
-  const remoto = configuredServer();
-  if (remoto) {
-    // Ask before loading the page. A dead server leaves loadURL pending for a
-    // long time, with no window contents and no way to choose another address.
-    const verification = await verifyServer(remoto, 6000);
-    if (verification.error) {
-      serverFailure = verification.error;
-      log(`configured server did not answer: ${verification.error}`);
-      return;
-    }
-    appUrl = remoto;
-    log(`using the server ${appUrl} (no local server will be started)`);
-    if (insecureServer)
-      console.warn(
-        `[vertice] warning: ${appUrl} does not use HTTPS. The microphone was allowed` +
-          " for this address, but signaling (including account passwords)" +
-          " travels unencrypted. Use HTTPS outside your local network.",
-      );
-    return;
+  // The shell itself is always local: it serves the rail and the Local item,
+  // even when the selected server is remote.
+  if (!server) await startEmbeddedServer();
+  const entry = selectedEntry();
+  appUrl = entry?.url ?? server.url;
+  try {
+    appOrigin = new URL(appUrl).origin;
+    contentOrigin = appOrigin;
+  } catch {
+    appUrl = server.url;
+    appOrigin = new URL(appUrl).origin;
+    contentOrigin = appOrigin;
   }
-  // In development a `pnpm dev:server` is often already running: reuse it.
-  // A busy port proves nothing — Steam, for example, leaves the embedded
-  // browser debugging at 127.0.0.1:8080, and the window (with the bridge and
-  // the microphone and screen permissions) loaded its page. Only reuses
-  // whoever speaks the protocol; otherwise the embedded server starts on another port.
-  if (await isPortOpen(requestedPort)) {
-    const local = `${secure ? "https" : "http"}://localhost:${requestedPort}`;
-    const verification = await verifyServer(local, 3000);
-    if (verification.ok) {
-      appUrl = local;
-      log(`reusing the server already running at ${appUrl}`);
-      return;
-    }
-    log(`port ${requestedPort} is taken by another program (${verification.error})`);
-  }
-  const started = await startEmbeddedServer();
-  appUrl = started.url;
-  log(`server at ${appUrl}`);
+  log(
+    entry
+      ? `shell at ${server.url}; content at ${appUrl}`
+      : `shell and content at ${server.url}`,
+  );
+  if (entry && insecureServer)
+    console.warn(
+      `[vertice] warning: ${appUrl} does not use HTTPS. The microphone was allowed` +
+        " for this address, but signaling (including account passwords)" +
+        " travels unencrypted. Use HTTPS outside your local network.",
+    );
 }
 
 async function stopServer() {
@@ -751,7 +1200,7 @@ function getPassiveListener() {
     const { uIOhook } = createRequire(import.meta.url)("uiohook-napi");
     passiveListener = createPassiveListener({
       keyboard: uIOhook,
-      onTrigger: (action) => mainWindow?.webContents.send("vertice:atalho", action),
+      onTrigger: (action) => contentView?.webContents.send("vertice:atalho", action),
     });
     uIOhook.start();
     app.on("will-quit", () => uIOhook.stop());
@@ -790,7 +1239,7 @@ function registerShortcuts(bindings) {
     }
     // False when another program (or the system) already uses the combination.
     const accepted = globalShortcut.register(shortcut, () =>
-      mainWindow?.webContents.send("vertice:atalho", action),
+      contentView?.webContents.send("vertice:atalho", action),
     );
     if (accepted) registeredShortcuts.add(shortcut);
     else rejected[action] = translate("shortcuts.inUse", {}, currentLanguage);
@@ -807,7 +1256,7 @@ function ensureVpnAgent() {
     });
     vpnAgent.onEvent((event) => {
       if (mainWindow && !mainWindow.isDestroyed())
-        mainWindow.webContents.send("vertice:vpn-event", event);
+        contentView?.webContents.send("vertice:vpn-event", event);
     });
   }
   return vpnAgent;
@@ -821,15 +1270,15 @@ function registerBridge() {
       serverChoice?.window?.webContents === event.sender;
     if (!fromSetupWindow && !fromAppWindow(event))
       return { error: "unauthorized origin" };
-    const result = await saveServer(raw).catch((error) => ({
-      error: error.message,
-    }));
-    if (result.error) return result;
 
     if (fromSetupWindow) {
+      const result = await saveServer(raw).catch((error) => ({
+        error: error.message,
+      }));
+      if (result.error) return result;
       // The person closed the setup window while the check was running: there
       // is nowhere to deliver the result, and this must not be mistaken for a
-      // settings change (which would relaunch the app behind their back).
+      // settings change.
       if (!serverChoice) return result;
       // First run: continues the normal flow with the choice made.
       const { resolve, window } = serverChoice;
@@ -838,10 +1287,13 @@ function registerBridge() {
       resolve(true);
       return result;
     }
-    // Change from settings: the address only takes effect from the next start.
-    app.relaunch();
-    app.exit(0);
-    return result;
+    // Old clients still call this from the account tab. In the shell it means
+    // "add/select this server", not "restart the whole app".
+    if (raw === null || raw === "") return persistSelection(null);
+    const added = await addServerFromShell({ url: raw });
+    return added.error
+      ? added
+      : { ok: true, server: added.server?.url, state: added.state };
   });
 
   // The startup recovery screen asks for the local server without giving up
@@ -878,27 +1330,15 @@ function registerBridge() {
     }
   };
 
-  // Recovery screen: the configured server is down, so bring up the embedded
-  // server and load the window from it. The saved address is deliberately not
-  // touched — the next launch tries the remote server again.
+  // The client can still ask for the Local server from the offline screen.
+  // In the shell this changes the selected item and the content view; it never
+  // reloads the whole window.
   ipcMain.handle(
     "vertice:iniciar-servidor-local",
     guard(async () => {
-      if (!server) await startEmbeddedServer();
-      appUrl = server.url;
-      appOrigin = new URL(appUrl).origin;
-      // The window changes origin, so the microphone/screen permissions must
-      // be granted for the new one as well.
-      configureSession();
-      log(`configured server unavailable; using the local server at ${appUrl}`);
-      if (!mainWindow || mainWindow.isDestroyed()) await createWindow();
-      else {
-        const target = process.env.VERTICE_TEST_SCRIPT
-          ? new URL("?teste=1", appUrl).href
-          : appUrl;
-        await mainWindow.loadURL(target);
-      }
-      return { ok: true, url: appUrl };
+      const result = persistSelection(null);
+      if (result.error) return result;
+      return { ok: true, url: server?.url ?? "" };
     }),
   );
 
@@ -930,7 +1370,7 @@ function registerBridge() {
     const data = appWindow ? notificationNotice.get(appWindow) : null;
     if (mainWindow && !mainWindow.isDestroyed()) {
       showWindow();
-      if (data) mainWindow.webContents.send("vertice:abrir-sala", data.codigoDaSala);
+      if (data) contentView?.webContents.send("vertice:abrir-sala", data.codigoDaSala);
     }
     if (appWindow) closeNotification(appWindow);
   });
@@ -1037,11 +1477,8 @@ function registerBridge() {
     "vertice:servidor",
     guard(async () => ({
       emUso: appUrl,
-      configurado: readConfig()?.server ?? null,
-      // After the temporary fallback the saved address is still remote, but
-      // the window is already being served by the embedded server.
-      embutido:
-        Boolean(server && appUrl === server.url) || !configuredServer(),
+      configurado: configState().selected,
+      embutido: !configState().selected,
     })),
   );
 
@@ -1196,6 +1633,73 @@ function registerBridge() {
   );
 }
 
+function registerShellBridge() {
+  const fromShell = (event) =>
+    Boolean(
+      mainWindow &&
+        !mainWindow.isDestroyed() &&
+        event.sender === mainWindow.webContents,
+    );
+  const handle = (channel, task) =>
+    ipcMain.handle(channel, async (event, ...args) => {
+      if (!fromShell(event)) return { error: "unauthorized origin" };
+      try {
+        return await task(...args);
+      } catch (error) {
+        console.error(`[shell] ${channel}:`, error);
+        return { error: String(error?.message ?? error) };
+      }
+    });
+
+  handle("vertice:shell-servers", () => shellState());
+  handle("vertice:shell-add-server", (input) => addServerFromShell(input));
+  handle("vertice:shell-remove-server", (id) => removeServerFromShell(id));
+  handle("vertice:shell-select-server", (id) => persistSelection(id));
+  handle("vertice:shell-retry", () => {
+    void loadContentView();
+    return { ok: true };
+  });
+  handle("vertice:shell-is-maximized", () =>
+    Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isMaximized()),
+  );
+  handle("vertice:shell-window", (action) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return { error: "no window" };
+    if (action === "minimize") mainWindow.minimize();
+    else if (action === "maximize") {
+      if (mainWindow.isMaximized()) mainWindow.unmaximize();
+      else mainWindow.maximize();
+    } else if (action === "close") mainWindow.close();
+    else return { error: "unknown action" };
+    return { ok: true };
+  });
+
+  // The content view reports the resolved theme and unread count. Only the
+  // current content view may do it; the shell itself cannot spoof them.
+  ipcMain.on("vertice:content-theme", (event, palette) => {
+    if (!contentView || event.sender !== contentView.webContents) return;
+    saveThemeCache(palette);
+  });
+  ipcMain.on("vertice:content-badge", (event, count) => {
+    if (!contentView || event.sender !== contentView.webContents) return;
+    saveBadge(count);
+  });
+  ipcMain.on("vertice:content-room", (event, name) => {
+    if (!contentView || event.sender !== contentView.webContents) return;
+    contentStatus = {
+      ...contentStatus,
+      room: String(name ?? "").slice(0, 120),
+    };
+    sendToShell("vertice:shell-content", contentStatus);
+  });
+  ipcMain.on("vertice:content-language", (event, language) => {
+    if (!contentView || event.sender !== contentView.webContents) return;
+    const value = String(language ?? "").slice(0, 2).toLowerCase();
+    if (!["pt", "en", "es"].includes(value)) return;
+    currentLanguage = value;
+    sendToShell("vertice:shell-language", value);
+  });
+}
+
 function fail(title, error) {
   const message = error?.stack || error?.message || String(error);
   console.error(`[vertice] ${title}: ${message}`);
@@ -1208,6 +1712,8 @@ function fail(title, error) {
 }
 
 async function createWindow() {
+  if (!server) await startEmbeddedServer();
+  shellReady = false;
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -1219,22 +1725,18 @@ async function createWindow() {
     backgroundColor: "#101312",
     title: "Vértice",
     icon: getWindowIcon(),
-    // Linux and Windows: without the system frame, the page draws the title
-    // bar (BarraDeTitulo). On macOS the native one remains, with the system buttons.
+    // The shell draws the title bar and the rail; the server client lives in a
+    // child WebContentsView below/right of them.
     frame: !FRAMELESS,
     webPreferences: {
-      preload: join(currentDir, "preload.cjs"),
+      preload: join(currentDir, "shell-preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      // The renderer shows the version of the app actually installed, not the
-      // package.json value frozen into the client bundle at build time.
-      additionalArguments: [`--vertice-version=${app.getVersion()}`],
-      autoplayPolicy: "no-user-gesture-required",
-      // The watchdog and the reconnect backoff must keep their rhythm when the
-      // window is hidden in the tray. Audio already keeps the renderer awake;
-      // Chromium throttling the timers would only make a dead server look
-      // frozen for longer.
+      additionalArguments: [
+        `--vertice-version=${app.getVersion()}`,
+        `--vertice-language=${currentLanguage}`,
+      ],
       backgroundThrottling: false,
     },
   });
@@ -1244,50 +1746,79 @@ async function createWindow() {
     if (isDev) mainWindow.webContents.openDevTools({ mode: "detach" });
   });
   mainWindow.on("closed", () => {
+    contentView = null;
     mainWindow = null;
+    shellReady = false;
   });
-  // The title bar toggles the button between maximize and restore.
-  for (const [event, maximized] of [["maximize", true], ["unmaximize", false]])
-    mainWindow.on(event, () => mainWindow?.webContents.send("vertice:janela-maximizada", maximized));
-  // External links (invites, docs) open in the browser, not in orphan windows.
-  // The only windows the page can open are the detached chat and the detached
-  // stage: blank, fixed names, drawn by the page itself (same connection, same
-  // state). Anything else remains denied.
-  mainWindow.webContents.setWindowOpenHandler(({ url, frameName }) => {
-    if (frameName === "vertice-chat" && (url === "" || url === "about:blank"))
-      return {
-        action: "allow",
-        overrideBrowserWindowOptions: {
-          title: "Chat — Vértice",
-          minWidth: 320,
-          minHeight: 360,
-          backgroundColor: "#171a19",
-          autoHideMenuBar: true,
-          webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
-        },
-      };
-    if (frameName === "vertice-palco" && (url === "" || url === "about:blank"))
-      return {
-        action: "allow",
-        overrideBrowserWindowOptions: {
-          title: "Stage — Vértice",
-          minWidth: 360,
-          minHeight: 240,
-          backgroundColor: "#171a19",
-          autoHideMenuBar: true,
-          webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
-        },
-      };
-    if (url.startsWith("http")) shell.openExternal(url).catch(() => {});
-    return { action: "deny" };
+  // The shell title bar toggles maximize/restore and the content view follows
+  // the new client area.
+  for (const [event, maximized] of [
+    ["maximize", true],
+    ["unmaximize", false],
+  ])
+    mainWindow.on(event, () => {
+      updateContentBounds();
+      sendToShell("vertice:shell-maximized", maximized);
+    });
+  for (const event of [
+    "resize",
+    "enter-full-screen",
+    "leave-full-screen",
+  ])
+    mainWindow.on(event, updateContentBounds);
+
+  mainWindow.webContents.on("did-finish-load", () => {
+    shellReady = true;
+    broadcastShellState();
+    sendToShell("vertice:shell-content", contentStatus);
+    const state = configState();
+    const cached = state.themes[state.selected ?? "local"];
+    if (cached) sendToShell("vertice:shell-theme", cached);
   });
-  // The chat window is a child of this page: without the main one, it has nothing to
-  // show — and, if open, it would prevent the app from quitting.
+  mainWindow.webContents.on(
+    "did-fail-load",
+    (_event, code, description, url, isMainFrame) => {
+      if (!isMainFrame || code === -3) return;
+      fail("Vértice shell did not load", `${description} (${code}) opening ${url}`);
+    },
+  );
+  mainWindow.webContents.on("preload-error", (_event, path, error) => {
+    log(`shell preload failed (${path}): ${error?.stack || error}`);
+  });
+  mainWindow.on("unresponsive", () => log("the shell stopped responding"));
+  const recentReloads = [];
+  mainWindow.webContents.on("render-process-gone", (_event, details) => {
+    log(
+      `shell renderer exited: ${details?.reason}` +
+        ` (exit ${details?.exitCode ?? "?"})`,
+    );
+    if (quitting || isSmokeTest) return;
+    const now = Date.now();
+    recentReloads.push(now);
+    while (recentReloads.length && now - recentReloads[0] > 120_000)
+      recentReloads.shift();
+    if (recentReloads.length > 2) {
+      log("shell renderer crashed again; not reloading another time");
+      return;
+    }
+    setTimeout(() => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
+    }, 800);
+  });
+  mainWindow.webContents.on("console-message", (...args) => {
+    const event = args[0];
+    const level = typeof event === "object" ? event.level : args[1];
+    const text = typeof event === "object" ? event.message : args[2];
+    const isError = level === "error" || level >= 2;
+    const isWarning = level === "warning" || level === 1;
+    if (isError || (isDev && isWarning)) {
+      console.error(`[shell] ${text}`);
+      writeLog("pagina", `[shell:${level}] ${text}`);
+    }
+  });
+
+  // Detached chat/stage windows belong to the content view, not to the shell.
   const children = new Set();
-  mainWindow.webContents.on("did-create-window", (appWindow) => {
-    children.add(appWindow);
-    appWindow.on("closed", () => children.delete(appWindow));
-  });
   mainWindow.on("close", (event) => {
     // With a tray, closing hides the window and the call keeps running. Without
     // one (GNOME without an extension, for example), hiding would leave the app
@@ -1301,73 +1832,16 @@ async function createWindow() {
     }
     for (const appWindow of children) appWindow.close();
   });
-  mainWindow.webContents.on(
-    "did-fail-load",
-    async (_event, code, description, url, isMainFrame) => {
-      if (!isMainFrame || code === -3) return;
-      // A configured address that does not open left the application with no way out: the
-      // setup screen did not come back, and only editing the file by hand could
-      // fix it. Now it comes back, with the reason written.
-      if (configuredServer()) {
-        log(`configured server did not respond: ${description} (${code})`);
-        mainWindow?.destroy();
-        mainWindow = null;
-        const chosen = await openInitialSetup(
-          `Could not open ${url}: ${description}.`,
-        );
-        if (chosen) app.relaunch();
-        app.exit(0);
-        return;
-      }
-      fail("Vértice did not load", `${description} (${code}) opening ${url}`);
-    },
-  );
-  mainWindow.webContents.on("preload-error", (_event, path, error) => {
-    log(`preload failed (${path}): ${error?.stack || error}`);
-  });
-  mainWindow.on("unresponsive", () => log("the window stopped responding"));
-  // A renderer crash used to leave a black window with no way back. Log the
-  // reason and reload once or twice, so a GPU/driver hiccup recovers by itself.
-  const recentReloads = [];
-  mainWindow.webContents.on("render-process-gone", (_event, details) => {
-    log(
-      `renderer exited: ${details?.reason}` +
-        ` (exit ${details?.exitCode ?? "?"})`,
-    );
-    if (quitting || isSmokeTest) return;
-    const now = Date.now();
-    const recent = recentReloads.filter((t) => now - t < 120000);
-    recent.push(now);
-    recentReloads.splice(0, recentReloads.length, ...recent);
-    if (recent.length > 2) {
-      log("renderer crashed again; not reloading another time");
-      return;
-    }
-    setTimeout(() => {
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
-    }, 800);
-  });
-  // Renderer errors go to userData/logs/pagina.log in every build: a black
-  // window must leave a trace even when the app was opened from the menu.
-  mainWindow.webContents.on("console-message", (...args) => {
-    // The signature changed between Electron versions: accept both.
-    const event = args[0];
-    const level = typeof event === "object" ? event.level : args[1];
-    const text = typeof event === "object" ? event.message : args[2];
-    const isError = level === "error" || level >= 2;
-    const isWarning = level === "warning" || level === 1;
-    if (isError || (isDev && isWarning)) {
-      console.error(`[page] ${text}`);
-      writeLog("pagina", `[${level}] ${text}`);
-    }
+
+  ensureContentView();
+  contentView.webContents.on("did-create-window", (appWindow) => {
+    children.add(appWindow);
+    appWindow.on("closed", () => children.delete(appWindow));
   });
 
-  // The end-to-end scripts observe the client's internal state; it is only
-  // published when the page is opened this way, never in normal use.
-  const windowUrl = process.env.VERTICE_TEST_SCRIPT
-    ? new URL("?teste=1", appUrl).href
-    : appUrl;
-  await mainWindow.loadURL(windowUrl);
+  const shellUrl = new URL("/shell.html", server.url).href;
+  await mainWindow.loadURL(shellUrl);
+  await loadContentView();
   log("window ready");
   await runDevHooks();
   if (isSmokeTest) {
@@ -1387,7 +1861,7 @@ async function runDevHooks() {
     // before `ui`/`state` exist.
     const readyUntil = Date.now() + 20000;
     while (Date.now() < readyUntil) {
-      const ready = await mainWindow.webContents
+      const ready = await contentView.webContents
         .executeJavaScript("Boolean(window.ui && window.state)", true)
         .catch(() => false);
       if (ready) break;
@@ -1395,7 +1869,7 @@ async function runDevHooks() {
     }
     const source = await readFile(scriptPath, "utf8");
     try {
-      const result = await mainWindow.webContents.executeJavaScript(
+      const result = await contentView.webContents.executeJavaScript(
         source,
         true,
       );
@@ -1416,7 +1890,7 @@ async function runDevHooks() {
       .map((pair) => pair.split("x").map(Number))) {
       mainWindow.setContentSize(size[0], size[1]);
       await new Promise((resolve) => setTimeout(resolve, 900));
-      const image = await mainWindow.webContents.capturePage();
+      const image = await contentView.webContents.capturePage();
       const file = join(shotDir, `vertice-${size[0]}x${size[1]}.png`);
       await writeFile(file, image.toPNG());
       log(`capture saved to ${file}`);
@@ -1434,8 +1908,9 @@ async function runDevHooks() {
 
 // A self-signed certificate on localhost is accepted; any other host is not.
 app.on("certificate-error", (event, _contents, url, _error, _cert, callback) => {
-  const isLocal =
-    url.startsWith(appUrl) && /^https:\/\/(localhost|127\.0\.0\.1)/.test(appUrl);
+  // The shell and the Local server are on localhost and may use a self-signed
+  // certificate. A remote server still needs a valid certificate.
+  const isLocal = /^https:\/\/(localhost|127\.0\.0\.1)(?::\d+)?\//i.test(url);
   if (!isLocal) return callback(false);
   event.preventDefault();
   callback(true);
@@ -1527,10 +2002,7 @@ app.on("second-instance", showWindow);
 
 async function startUpdater() {
   if (updater || !app.isPackaged || isSmokeTest) return;
-  const notifyInterface = (estado) => {
-    if (mainWindow && !mainWindow.isDestroyed())
-      mainWindow.webContents.send(UPDATE_EVENT, estado);
-  };
+  const notifyInterface = (estado) => sendToContent(UPDATE_EVENT, estado);
   // Updates always come from the official release feed, never from the server
   // this installation is connected to. The feed is fixed in update-source.js.
   // On Linux the AppImage replaces itself silently. The .deb cannot do that
@@ -1601,51 +2073,19 @@ app.whenReady().then(async () => {
     if (FRAMELESS) Menu.setApplicationMenu(null);
     registerThemeLibrary();
     registerBridge();
-    if (needsSetup() && !(await openInitialSetup())) {
-      app.exit(0);
-      return;
-    }
+    registerShellBridge();
+    // Old installs only had `server`; it becomes the first rail item and stays
+    // selected. Fresh installs start on Local.
+    migrateServerConfig();
     await resolveServer();
-    if (serverFailure) {
-      // Same way out as a page that fails to load, but without waiting for the
-      // browser's own timeout: retry, change the address, or use this machine.
-      const choice = await openInitialSetup(serverFailure);
-      settingUp = false;
-      if (!choice) {
-        app.exit(0);
-        return;
-      }
-      if (choice === "local") {
-        // The setup bridge already started the embedded server and set appUrl.
-      } else {
-        // The address was verified while saving, so continue without
-        // restarting the process. If "this machine" was chosen persistently
-        // (old preload), resolveServer starts the embedded server.
-        appUrl = configuredServer() ?? "";
-        if (!appUrl) {
-          await resolveServer();
-          if (serverFailure || !appUrl) {
-            app.exit(0);
-            return;
-          }
-        } else {
-          log(`using the server ${appUrl} after the recovery screen`);
-        }
-      }
-      serverFailure = null;
-    }
-    appOrigin = new URL(appUrl).origin;
-    configureSession();
     // The tray comes before the window: an X right at opening (page still
     // loading) already has somewhere to go, instead of quitting the app.
     mountTray();
     await createWindow();
-    settingUp = false;
     // After the window: the status dialog and the "restart to update" chip
     // need somewhere to receive events.
     void startUpdater();
   } catch (error) {
-    settingUp = false;
     fail(translate("app.startFailed", {}, currentLanguage), error);
   }
 
@@ -1679,6 +2119,7 @@ app.on("will-quit", () => {
 
 app.on("before-quit", (event) => {
   quitting = true;
+  flushShellCache();
   if (!server && !systemAudio.isRunning()) return;
   event.preventDefault();
   Promise.allSettled([stopServer(), systemAudio.stop()]).then(() => app.quit());
