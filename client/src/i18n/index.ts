@@ -97,7 +97,10 @@ i18n.on("languageChanged", applyLanguage);
 
 export const i18nReady = initialized.then(async () => {
   const language = normalizeLanguage(i18n.resolvedLanguage) ?? DEFAULT_LANGUAGE;
-  await loadResource(language);
+  // The server protocol still speaks Portuguese; its messages are mapped from
+  // this bundle even when the interface is in another language.
+  await loadResource(DEFAULT_LANGUAGE);
+  if (language !== DEFAULT_LANGUAGE) await loadResource(language);
   if (i18n.resolvedLanguage !== language) await nativeChangeLanguage(language);
   else applyLanguage(language);
 });
