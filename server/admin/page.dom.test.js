@@ -62,6 +62,12 @@ test("the admin page script initialises and switches every tab", async () => {
     dom.window.document.getElementById(tab).click();
     assert.equal(dom.window.document.getElementById(section).hidden, false, tab);
   }
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(
+    dom.window.document.getElementById("server-update").disabled,
+    true,
+    "without a configured updater the button stays disabled",
+  );
 
   dom.window.document.getElementById("theme-new").click();
   assert.equal(
