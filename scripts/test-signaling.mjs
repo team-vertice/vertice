@@ -332,7 +332,7 @@ try {
 
   const oldVersion = client(url);
   await new Promise((resolve) => oldVersion.socket.once("open", resolve));
-  oldVersion.send({ type: "client", protocol: 2, version: "2.9.2" });
+  oldVersion.send({ type: "client", protocol: 2, version: "1.10.0" });
   const oldRefusal = await oldVersion.expect("incompatible");
   check(
     "a client below the minimum version is rejected",
