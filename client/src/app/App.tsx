@@ -143,6 +143,10 @@ export function App() {
   useEffect(() => {
     shellBridge?.room(room?.roomName ?? "");
   }, [shellBridge, room?.roomName]);
+  const inVoice = Boolean(room && room.kind !== "text");
+  useEffect(() => {
+    shellBridge?.voice?.(inVoice);
+  }, [shellBridge, inVoice]);
   useEffect(() => {
     shellBridge?.language?.(
       i18n.resolvedLanguage ?? i18n.language ?? "pt",

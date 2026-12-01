@@ -11,6 +11,10 @@ const page = readFileSync(join(root, "client", "public", "shell.html"), "utf8");
 describe("persistent shell page", () => {
   it("has the Local item, the add button and the server list", () => {
     assert.match(page, /id="local-server"/);
+    assert.match(page, /local-computer/);
+    assert.match(page, /Seu vértice/);
+    assert.match(page, /class="brand-logo"/);
+    assert.match(page, /voice-badge/);
     assert.match(page, /id="add-server"/);
     assert.match(page, /id="server-list"/);
     assert.match(page, /id="add-dialog"/);

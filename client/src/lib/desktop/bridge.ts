@@ -61,6 +61,7 @@ export interface ShellBridge {
   theme(palette: ShellPalette): void;
   badge(count: number): void;
   room(name: string): void;
+  voice?(active: boolean): void;
   language?(language: string): void;
 }
 

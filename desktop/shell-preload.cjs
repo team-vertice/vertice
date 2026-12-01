@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld("verticeShell", {
   language: argument("--vertice-language=", "pt"),
   servers: () => ipcRenderer.invoke("vertice:shell-servers"),
   addServer: (input) => ipcRenderer.invoke("vertice:shell-add-server", input),
+  dialog: (open) => ipcRenderer.invoke("vertice:shell-dialog", Boolean(open)),
   removeServer: (id) => ipcRenderer.invoke("vertice:shell-remove-server", id),
   selectServer: (id) => ipcRenderer.invoke("vertice:shell-select-server", id),
   retry: () => ipcRenderer.invoke("vertice:shell-retry"),

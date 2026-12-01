@@ -76,8 +76,15 @@ const sessionJob = createSessionJob({
 
 const systemAudio = createSystemAudioCapture({
   platform: process.platform,
-  onFrame: (pcm) =>
-    contentView?.webContents.send("vertice:process-loopback-frame", pcm),
+  onFrame: (pcm) => {
+    // The capture belongs to the server view that asked for it, even after the
+    // person switches to another server.
+    sendToView(
+      captureOwner ?? activeViewId ?? selectedViewId(),
+      "vertice:process-loopback-frame",
+      pcm,
+    );
+  },
   onSpawn: (pid) => sessionJob.track(pid),
 });
 
@@ -456,6 +463,27 @@ function selectedEntry() {
   );
 }
 
+function selectedViewId() {
+  return configuredServer() ?? "local";
+}
+
+function metaFor(id) {
+  let meta = contentMeta.get(id);
+  if (!meta) {
+    meta = {
+      status: "loading",
+      error: "",
+      room: "",
+      voice: false,
+      failed: false,
+      url: "",
+      name: "",
+    };
+    contentMeta.set(id, meta);
+  }
+  return meta;
+}
+
 function shellState() {
   const state = configState();
   const selected = configuredServer();
@@ -464,11 +492,14 @@ function shellState() {
     const entry = serverEntry(selected);
     if (entry) servers = [entry, ...servers];
   }
+  const voices = {};
+  for (const [id, meta] of contentMeta) if (meta.voice) voices[id] = true;
   return {
     servers,
     selected,
     badges: badgeCache ?? state.badges,
     themes: themeCache ?? state.themes,
+    voices,
     content: contentStatus,
   };
 }
@@ -478,18 +509,46 @@ function sendToShell(channel, payload) {
   mainWindow.webContents.send(channel, payload);
 }
 
+function sendToView(id, channel, payload) {
+  const view = contentViews.get(id);
+  if (!view || view.webContents.isDestroyed()) return;
+  view.webContents.send(channel, payload);
+}
+
 function sendToContent(channel, payload) {
-  if (!contentView || contentView.webContents.isDestroyed()) return;
-  contentView.webContents.send(channel, payload);
+  const id = activeViewId ?? selectedViewId();
+  sendToView(id, channel, payload);
+}
+
+function sendShortcut(action) {
+  // A global mute/deafen belongs to the voice call, not to whichever server
+  // happens to be visible. If there is no call, send it to the active view.
+  const targets = [];
+  for (const [id, meta] of contentMeta) if (meta.voice) targets.push(id);
+  if (!targets.length) targets.push(activeViewId ?? selectedViewId());
+  for (const id of new Set(targets))
+    sendToView(id, "vertice:atalho", action);
 }
 
 function broadcastShellState() {
   sendToShell("vertice:shell-state", shellState());
 }
 
-function setContentState(next) {
-  contentStatus = { ...contentStatus, ...next };
+function setViewMeta(id, next) {
+  const meta = { ...metaFor(id), ...next };
+  contentMeta.set(id, meta);
+  if (id === selectedViewId()) {
+    contentStatus = meta;
+    sendToShell("vertice:shell-content", contentStatus);
+  }
+  if ("voice" in next) broadcastShellState();
+}
+
+function syncActiveContent() {
+  const id = selectedViewId();
+  contentStatus = { ...metaFor(id) };
   sendToShell("vertice:shell-content", contentStatus);
+  broadcastShellState();
 }
 
 function contentBounds() {
@@ -506,17 +565,25 @@ function contentBounds() {
 
 function showContentView(visible) {
   if (!contentView) return;
-  const bounds = contentBounds();
-  contentView.setBounds(
-    visible
-      ? bounds
-      : { x: 0, y: 0, width: 0, height: 0 },
-  );
+  contentView.setBounds(contentBounds());
+  contentView.setVisible(Boolean(visible));
+}
+
+let contentBoundsTimer = null;
+function scheduleContentBounds() {
+  // Electron emits maximize/resize before the new content size is visible to
+  // getContentSize() on some window managers. Reapply on the next turns.
+  if (contentBoundsTimer) clearTimeout(contentBoundsTimer);
+  contentBoundsTimer = setTimeout(() => {
+    contentBoundsTimer = null;
+    updateContentBounds();
+  }, 50);
 }
 
 function updateContentBounds() {
   if (!contentView) return;
-  showContentView(contentStatus.status === "online");
+  contentView.setBounds(contentBounds());
+  contentView.setVisible(metaFor(selectedViewId()).status === "online");
 }
 
 function contentWindowOpenHandler({ url, frameName }) {
@@ -556,9 +623,11 @@ function contentWindowOpenHandler({ url, frameName }) {
   return { action: "deny" };
 }
 
-function ensureContentView() {
-  if (contentView || !mainWindow) return contentView;
-  contentView = new WebContentsView({
+function ensureContentView(id, url) {
+  if (!mainWindow) return null;
+  const existing = contentViews.get(id);
+  if (existing) return existing;
+  const view = new WebContentsView({
     webPreferences: {
       preload: join(currentDir, "preload.cjs"),
       contextIsolation: true,
@@ -569,56 +638,79 @@ function ensureContentView() {
       backgroundThrottling: false,
     },
   });
-  mainWindow.contentView.addChildView(contentView);
-  contentView.setBackgroundColor("#101312");
-  contentView.webContents.setWindowOpenHandler(contentWindowOpenHandler);
-  contentView.webContents.on(
-    "did-finish-load",
-    () => {
-      if (contentFailed) return;
-      try {
-        contentOrigin = new URL(contentView.webContents.getURL()).origin;
-        appOrigin = contentOrigin;
-      } catch {
-        /* keep the previous origin */
+  contentViews.set(id, view);
+  contentIds.set(view.webContents.id, id);
+  contentMeta.set(id, {
+    status: "loading",
+    error: "",
+    room: "",
+    voice: false,
+    failed: false,
+    url,
+    name: selectedEntry()?.name ?? "Local",
+  });
+  try {
+    contentOrigins.add(new URL(url).origin);
+  } catch {
+    /* invalid addresses are handled when the view loads */
+  }
+  mainWindow.contentView.addChildView(view);
+  view.setBackgroundColor("#101312");
+  view.setBounds(contentBounds());
+  view.setVisible(false);
+  view.webContents.setWindowOpenHandler(contentWindowOpenHandler);
+  view.webContents.on("did-finish-load", () => {
+    const meta = metaFor(id);
+    if (meta.failed) return;
+    try {
+      const origin = new URL(view.webContents.getURL()).origin;
+      contentOrigins.add(origin);
+      if (id === selectedViewId()) {
+        appOrigin = origin;
+        contentOrigin = origin;
       }
-      configureSession();
-      showContentView(true);
-      setContentState({ status: "online", error: "" });
-    },
-  );
-  contentView.webContents.on(
+    } catch {
+      /* keep the previous origin */
+    }
+    configureSession();
+    setViewMeta(id, { status: "online", error: "", failed: false });
+    if (id === selectedViewId()) {
+      contentView = view;
+      updateContentBounds();
+    }
+  });
+  view.webContents.on(
     "did-fail-load",
-    (_event, code, description, url, isMainFrame) => {
+    (_event, code, description, failedUrl, isMainFrame) => {
       if (!isMainFrame || code === -3) return;
-      contentFailed = true;
-      showContentView(false);
-      setContentState({
+      setViewMeta(id, {
         status: "offline",
-        error: description || `Could not open ${url}.`,
+        error: description || `Could not open ${failedUrl}.`,
         room: "",
-        url,
+        url: failedUrl,
+        failed: true,
       });
-      log(`content failed to load: ${description} (${code}) ${url}`);
+      if (id === selectedViewId()) updateContentBounds();
+      log(`content ${id} failed to load: ${description} (${code}) ${failedUrl}`);
     },
   );
-  contentView.webContents.on("preload-error", (_event, path, error) => {
+  view.webContents.on("preload-error", (_event, path, error) => {
     log(`content preload failed (${path}): ${error?.stack || error}`);
   });
-  contentView.webContents.on("console-message", (...args) => {
+  view.webContents.on("console-message", (...args) => {
     const event = args[0];
     const level = typeof event === "object" ? event.level : args[1];
     const text = typeof event === "object" ? event.message : args[2];
     const isError = level === "error" || level >= 2;
     if (isError) {
-      console.error(`[page] ${text}`);
-      writeLog("pagina", `[${level}] ${text}`);
+      console.error(`[page ${id}] ${text}`);
+      writeLog("pagina", `[${id}:${level}] ${text}`);
     }
   });
   const recentReloads = [];
-  contentView.webContents.on("render-process-gone", (_event, details) => {
+  view.webContents.on("render-process-gone", (_event, details) => {
     log(
-      `content renderer exited: ${details?.reason}` +
+      `content ${id} renderer exited: ${details?.reason}` +
         ` (exit ${details?.exitCode ?? "?"})`,
     );
     if (quitting || isSmokeTest) return;
@@ -628,18 +720,48 @@ function ensureContentView() {
       recentReloads.shift();
     if (recentReloads.length > 2) return;
     setTimeout(() => {
-      if (contentView && !contentView.webContents.isDestroyed())
-        void contentView.webContents.reload();
+      if (!view.webContents.isDestroyed()) void view.webContents.reload();
     }, 800);
   });
-  updateContentBounds();
-  return contentView;
+  view.webContents.on("destroyed", () => {
+    contentIds.delete(view.webContents.id);
+    contentViews.delete(id);
+    contentMeta.delete(id);
+    if (contentView === view) contentView = null;
+    if (captureOwner === id) captureOwner = null;
+    broadcastShellState();
+  });
+  view.webContents.on("did-create-window", (appWindow) => {
+    contentWindows.add(appWindow);
+    appWindow.on("closed", () => contentWindows.delete(appWindow));
+  });
+  configureSession();
+  return view;
 }
 
-async function loadContentView() {
+function destroyContentView(id) {
+  const view = contentViews.get(id);
+  if (!view) return;
+  contentViews.delete(id);
+  contentIds.delete(view.webContents.id);
+  contentMeta.delete(id);
+  if (contentView === view) contentView = null;
+  if (captureOwner === id) captureOwner = null;
+  try {
+    mainWindow?.contentView.removeChildView(view);
+  } catch {
+    /* the window may be closing */
+  }
+  try {
+    view.webContents.close();
+  } catch {
+    /* already destroyed */
+  }
+}
+
+async function loadContentView({ reload = false } = {}) {
   if (!mainWindow) return;
-  ensureContentView();
-  if (!contentView) return;
+  const id = selectedViewId();
   const entry = selectedEntry();
   if (entry) {
     appUrl = entry.url;
@@ -648,36 +770,74 @@ async function loadContentView() {
     appUrl = server?.url ?? "";
   }
   if (!appUrl) {
-    setContentState({ status: "offline", error: "No server available." });
+    setViewMeta(id, {
+      status: "offline",
+      error: "No server available.",
+      room: "",
+    });
+    syncActiveContent();
     return;
   }
+  let origin;
   try {
-    appOrigin = new URL(appUrl).origin;
-    contentOrigin = appOrigin;
+    origin = new URL(appUrl).origin;
   } catch {
-    setContentState({ status: "offline", error: "Invalid server address." });
+    setViewMeta(id, {
+      status: "offline",
+      error: "Invalid server address.",
+      room: "",
+    });
+    syncActiveContent();
     return;
   }
-  configureSession();
-  contentFailed = false;
-  showContentView(false);
-  setContentState({
-    status: "loading",
-    error: "",
-    room: "",
-    url: appUrl,
-    name: entry?.name ?? "Local",
-  });
-  const target = process.env.VERTICE_TEST_SCRIPT
-    ? new URL("?teste=1", appUrl).href
-    : appUrl;
-  try {
-    await contentView.webContents.loadURL(target);
-  } catch (error) {
-    contentFailed = true;
-    showContentView(false);
-    setContentState({ status: "offline", error: String(error), url: appUrl });
+  const view = ensureContentView(id, appUrl);
+  if (!view) return;
+  contentView = view;
+  activeViewId = id;
+  for (const [otherId, other] of contentViews) {
+    if (otherId !== id) other.setVisible(false);
   }
+  const loaded = view.webContents.getURL();
+  if (reload || !loaded || loaded === "about:blank") {
+    appOrigin = origin;
+    contentOrigin = origin;
+    contentOrigins.add(origin);
+    configureSession();
+    setViewMeta(id, {
+      status: "loading",
+      error: "",
+      room: "",
+      url: appUrl,
+      name: entry?.name ?? "Local",
+      failed: false,
+    });
+    view.setVisible(false);
+    const target = process.env.VERTICE_TEST_SCRIPT
+      ? new URL("?teste=1", appUrl).href
+      : appUrl;
+    try {
+      await view.webContents.loadURL(target);
+    } catch (error) {
+      setViewMeta(id, {
+        status: "offline",
+        error: String(error),
+        url: appUrl,
+        failed: true,
+      });
+    }
+  } else {
+    try {
+      appOrigin = new URL(loaded).origin;
+      contentOrigin = appOrigin;
+    } catch {
+      /* keep the previous origin */
+    }
+    configureSession();
+  }
+  contentStatus = { ...metaFor(id) };
+  sendToShell("vertice:shell-content", contentStatus);
+  updateContentBounds();
+  broadcastShellState();
 }
 
 function persistSelection(id) {
@@ -747,6 +907,7 @@ function removeServerFromShell(id) {
     themes,
     ...(removingSelected ? { server: null, selected: null } : {}),
   });
+  destroyContentView(id);
   broadcastShellState();
   if (removingSelected) void loadContentView();
   return { state: shellState() };
@@ -775,8 +936,7 @@ function scheduleShellCacheWrite() {
   shellCacheTimer = setTimeout(flushShellCache, 400);
 }
 
-function saveBadge(count) {
-  const id = configuredServer() ?? "local";
+function saveBadge(count, id = configuredServer() ?? "local") {
   const value = Math.max(0, Math.min(9999, Math.round(Number(count) || 0)));
   badgeCache = {
     ...(badgeCache ?? configState().badges),
@@ -786,14 +946,13 @@ function saveBadge(count) {
   scheduleShellCacheWrite();
 }
 
-function saveThemeCache(palette) {
+function saveThemeCache(palette, id = configuredServer() ?? "local") {
   if (!palette || typeof palette !== "object") return;
-  const id = configuredServer() ?? "local";
   themeCache = {
     ...(themeCache ?? configState().themes),
     [id]: palette,
   };
-  sendToShell("vertice:shell-theme", palette);
+  if (id === selectedViewId()) sendToShell("vertice:shell-theme", palette);
   scheduleShellCacheWrite();
 }
 
@@ -812,7 +971,13 @@ let contentOrigin = "";
 let mainWindow = null;
 let contentView = null;
 let contentStatus = { status: "loading", error: "" };
-let contentFailed = false;
+const contentViews = new Map();
+const contentMeta = new Map();
+const contentIds = new Map();
+const contentWindows = new Set();
+const contentOrigins = new Set();
+let activeViewId = null;
+let captureOwner = null;
 let shellReady = false;
 let shellCacheTimer = null;
 let badgeCache = null;
@@ -999,11 +1164,14 @@ function configureSession() {
   // Chromium sends the origin sometimes with a trailing slash, sometimes empty (with the real value
   // in `details`). Comparing the raw string rejected the app itself, and without the
   // permission granted the renderer sees no audio device at all.
-  const fromApp = (...candidates) => {
+  const fromApp = (contents, ...candidates) => {
+    // Every server view is trusted for media, including the hidden ones: a
+    // call must keep its microphone while the person browses another server.
+    if (contents && contentIds.has(contents.id)) return true;
     for (const candidate of candidates) {
       if (!candidate) continue;
       try {
-        if (new URL(candidate).origin === appOrigin) return true;
+        if (contentOrigins.has(new URL(candidate).origin)) return true;
       } catch {
         /* value is not a URL: try the next one */
       }
@@ -1011,15 +1179,16 @@ function configureSession() {
     return false;
   };
 
-  // Microphone, screen and clipboard granted only to the app's own origin.
+  // Microphone, screen and clipboard granted only to the app's server views.
   session.defaultSession.setPermissionRequestHandler(
     (contents, permission, callback) =>
-      callback(media.has(permission) && fromApp(contents.getURL())),
+      callback(media.has(permission) && fromApp(contents, contents.getURL())),
   );
   session.defaultSession.setPermissionCheckHandler(
     (contents, permission, origin, details) =>
       media.has(permission) &&
       fromApp(
+        contents,
         origin,
         details?.securityOrigin,
         details?.embeddingOrigin,
@@ -1082,12 +1251,9 @@ function configureSession() {
 }
 
 function fromAppWindow(event) {
-  const url = event.senderFrame?.url || "";
-  try {
-    return new URL(url).origin === appOrigin;
-  } catch {
-    return false;
-  }
+  // Any server client view may use the desktop bridge, not only the selected
+  // one: a voice call in another server stays connected in the background.
+  return Boolean(event?.sender && contentIds.has(event.sender.id));
 }
 
 /**
@@ -1200,7 +1366,7 @@ function getPassiveListener() {
     const { uIOhook } = createRequire(import.meta.url)("uiohook-napi");
     passiveListener = createPassiveListener({
       keyboard: uIOhook,
-      onTrigger: (action) => contentView?.webContents.send("vertice:atalho", action),
+      onTrigger: (action) => sendShortcut(action),
     });
     uIOhook.start();
     app.on("will-quit", () => uIOhook.stop());
@@ -1239,7 +1405,7 @@ function registerShortcuts(bindings) {
     }
     // False when another program (or the system) already uses the combination.
     const accepted = globalShortcut.register(shortcut, () =>
-      contentView?.webContents.send("vertice:atalho", action),
+      sendShortcut(action),
     );
     if (accepted) registeredShortcuts.add(shortcut);
     else rejected[action] = translate("shortcuts.inUse", {}, currentLanguage);
@@ -1323,7 +1489,7 @@ function registerBridge() {
   const guard = (handler) => async (event, payload) => {
     if (!fromAppWindow(event)) return { error: "unauthorized origin" };
     try {
-      return await handler(payload);
+      return await handler(payload, event);
     } catch (error) {
       console.error("[vertice] bridge failed:", error);
       return { error: error.message };
@@ -1568,7 +1734,8 @@ function registerBridge() {
 
   ipcMain.handle(
     "vertice:prepare-capture",
-    guard(async ({ sourceId, withSystemAudio, outputId } = {}) => {
+    guard(async ({ sourceId, withSystemAudio, outputId } = {}, event) => {
+      captureOwner = contentIds.get(event.sender.id) ?? null;
       pendingCapture = {
         sourceId,
         withSystemAudio: Boolean(withSystemAudio),
@@ -1576,6 +1743,7 @@ function registerBridge() {
         windowsLoopback: false,
       };
       if (!withSystemAudio) {
+        captureOwner = null;
         await systemAudio.stop();
         return {
           mode: systemAudio.systemAudioMode(),
@@ -1602,6 +1770,7 @@ function registerBridge() {
     "vertice:release-capture",
     guard(async () => {
       pendingCapture = null;
+      captureOwner = null;
       await systemAudio.stop();
       return { ok: true };
     }),
@@ -1656,7 +1825,12 @@ function registerShellBridge() {
   handle("vertice:shell-remove-server", (id) => removeServerFromShell(id));
   handle("vertice:shell-select-server", (id) => persistSelection(id));
   handle("vertice:shell-retry", () => {
-    void loadContentView();
+    void loadContentView({ reload: true });
+    return { ok: true };
+  });
+  handle("vertice:shell-dialog", (open) => {
+    if (!contentView) return { ok: true };
+    showContentView(!open && contentStatus.status === "online");
     return { ok: true };
   });
   handle("vertice:shell-is-maximized", () =>
@@ -1673,26 +1847,31 @@ function registerShellBridge() {
     return { ok: true };
   });
 
-  // The content view reports the resolved theme and unread count. Only the
-  // current content view may do it; the shell itself cannot spoof them.
+  // Every server view reports its own theme, badge, room and voice state.
+  // Inactive views stay loaded, so their badges and calls keep updating.
+  const contentId = (event) => contentIds.get(event.sender?.id) ?? null;
   ipcMain.on("vertice:content-theme", (event, palette) => {
-    if (!contentView || event.sender !== contentView.webContents) return;
-    saveThemeCache(palette);
+    const id = contentId(event);
+    if (!id) return;
+    saveThemeCache(palette, id);
   });
   ipcMain.on("vertice:content-badge", (event, count) => {
-    if (!contentView || event.sender !== contentView.webContents) return;
-    saveBadge(count);
+    const id = contentId(event);
+    if (!id) return;
+    saveBadge(count, id);
   });
   ipcMain.on("vertice:content-room", (event, name) => {
-    if (!contentView || event.sender !== contentView.webContents) return;
-    contentStatus = {
-      ...contentStatus,
-      room: String(name ?? "").slice(0, 120),
-    };
-    sendToShell("vertice:shell-content", contentStatus);
+    const id = contentId(event);
+    if (!id) return;
+    setViewMeta(id, { room: String(name ?? "").slice(0, 120) });
+  });
+  ipcMain.on("vertice:content-voice", (event, active) => {
+    const id = contentId(event);
+    if (!id) return;
+    setViewMeta(id, { voice: Boolean(active) });
   });
   ipcMain.on("vertice:content-language", (event, language) => {
-    if (!contentView || event.sender !== contentView.webContents) return;
+    if (!contentId(event)) return;
     const value = String(language ?? "").slice(0, 2).toLowerCase();
     if (!["pt", "en", "es"].includes(value)) return;
     currentLanguage = value;
@@ -1747,6 +1926,11 @@ async function createWindow() {
   });
   mainWindow.on("closed", () => {
     contentView = null;
+    activeViewId = null;
+    contentViews.clear();
+    contentMeta.clear();
+    contentIds.clear();
+    contentWindows.clear();
     mainWindow = null;
     shellReady = false;
   });
@@ -1757,7 +1941,7 @@ async function createWindow() {
     ["unmaximize", false],
   ])
     mainWindow.on(event, () => {
-      updateContentBounds();
+      scheduleContentBounds();
       sendToShell("vertice:shell-maximized", maximized);
     });
   for (const event of [
@@ -1765,7 +1949,7 @@ async function createWindow() {
     "enter-full-screen",
     "leave-full-screen",
   ])
-    mainWindow.on(event, updateContentBounds);
+    mainWindow.on(event, scheduleContentBounds);
 
   mainWindow.webContents.on("did-finish-load", () => {
     shellReady = true;
@@ -1818,7 +2002,6 @@ async function createWindow() {
   });
 
   // Detached chat/stage windows belong to the content view, not to the shell.
-  const children = new Set();
   mainWindow.on("close", (event) => {
     // With a tray, closing hides the window and the call keeps running. Without
     // one (GNOME without an extension, for example), hiding would leave the app
@@ -1830,13 +2013,7 @@ async function createWindow() {
       else mainWindow.minimize();
       return;
     }
-    for (const appWindow of children) appWindow.close();
-  });
-
-  ensureContentView();
-  contentView.webContents.on("did-create-window", (appWindow) => {
-    children.add(appWindow);
-    appWindow.on("closed", () => children.delete(appWindow));
+    for (const appWindow of contentWindows) appWindow.close();
   });
 
   const shellUrl = new URL("/shell.html", server.url).href;

@@ -107,6 +107,8 @@ contextBridge.exposeInMainWorld("vertice", {
     theme: (palette) => ipcRenderer.send("vertice:content-theme", palette),
     badge: (count) => ipcRenderer.send("vertice:content-badge", count),
     room: (name) => ipcRenderer.send("vertice:content-room", name),
+    voice: (active) =>
+      ipcRenderer.send("vertice:content-voice", Boolean(active)),
     language: (language) =>
       ipcRenderer.send("vertice:content-language", language),
   },

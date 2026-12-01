@@ -82,35 +82,11 @@
         min-width: 0;
       }
 
-      .brand-mark {
-        display: inline-flex;
-        align-items: flex-end;
-        justify-content: center;
-        gap: 2px;
-        width: 22px;
-        height: 22px;
-        padding: 4px;
-        border-radius: 7px;
-        background: var(--shell-accent);
-      }
-
-      .brand-mark i {
-        display: block;
-        width: 3px;
-        border-radius: 2px;
-        background: var(--shell-on-accent);
-      }
-
-      .brand-mark i:nth-child(1) {
-        height: 7px;
-      }
-
-      .brand-mark i:nth-child(2) {
-        height: 13px;
-      }
-
-      .brand-mark i:nth-child(3) {
-        height: 9px;
+      .brand-logo {
+        width: 24px;
+        height: 24px;
+        flex: 0 0 auto;
+        color: var(--shell-accent);
       }
 
       .brand-name {
@@ -281,30 +257,14 @@
         color: var(--shell-on-accent);
       }
 
-      .local-glyph {
-        display: inline-flex;
-        align-items: flex-end;
-        gap: 2px;
-        height: 19px;
-      }
-
-      .local-glyph i {
-        display: block;
-        width: 4px;
-        border-radius: 2px;
-        background: currentColor;
-      }
-
-      .local-glyph i:nth-child(1) {
-        height: 9px;
-      }
-
-      .local-glyph i:nth-child(2) {
-        height: 18px;
-      }
-
-      .local-glyph i:nth-child(3) {
-        height: 12px;
+      .local-computer {
+        width: 27px;
+        height: 27px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
 
       .badge {
@@ -328,6 +288,34 @@
 
       .badge[hidden] {
         display: none;
+      }
+
+      .voice-badge {
+        position: absolute;
+        right: -3px;
+        bottom: -3px;
+        display: grid;
+        place-items: center;
+        width: 19px;
+        height: 19px;
+        border: 2px solid var(--shell-rail);
+        border-radius: 50%;
+        background: var(--shell-topbar);
+        color: var(--shell-accent);
+      }
+
+      .voice-badge[hidden] {
+        display: none;
+      }
+
+      .voice-badge svg {
+        width: 11px;
+        height: 11px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.5;
       }
 
       .add-server {
@@ -581,7 +569,14 @@
     <div class="shell">
       <header class="topbar">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.2" />
+            <g fill="currentColor" transform="rotate(-12 16 16)">
+              <rect x="10.5" y="12" width="2.6" height="8" rx="1.3" />
+              <rect x="14.7" y="9" width="2.6" height="14" rx="1.3" />
+              <rect x="18.9" y="13" width="2.6" height="6" rx="1.3" />
+            </g>
+          </svg>
           <span class="brand-name">Vértice</span>
           <span class="brand-version" id="version"></span>
         </div>
@@ -602,16 +597,25 @@
 
       <div class="shell-body">
         <nav class="rail" id="rail" aria-label="Servidores">
-          <button class="server" id="local-server" type="button" data-id="local" title="Local">
+          <button class="server" id="local-server" type="button" data-id="local" title="Seu vértice" aria-label="Seu vértice">
             <span class="server-icon is-local" aria-hidden="true">
-              <span class="local-glyph"><i></i><i></i><i></i></span>
+              <svg class="local-computer" viewBox="0 0 24 24" focusable="false">
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <path d="M8 20h8M12 16v4" />
+              </svg>
             </span>
             <span class="badge" id="local-badge" hidden></span>
+            <span class="voice-badge" id="local-voice" hidden aria-label="Em chamada">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="6" y="2.5" width="4" height="7" rx="2" />
+                <path d="M4.5 8.5a3.5 3.5 0 0 0 7 0M8 12v2M6 14h4" />
+              </svg>
+            </span>
           </button>
+          <div class="server-list" id="server-list"></div>
           <button class="add-server" id="add-server" type="button" title="Adicionar servidor" aria-label="Adicionar servidor">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
           </button>
-          <div class="server-list" id="server-list"></div>
         </nav>
 
         <main class="content" id="content">
@@ -655,7 +659,7 @@
         const $ = (id) => document.getElementById(id);
         const TEXTS = {
           pt: {
-            local: "Local",
+            local: "Seu vértice",
             add: "Adicionar servidor",
             address: "Endereço",
             name: "Nome (opcional)",
@@ -683,7 +687,7 @@
             close: "Fechar",
           },
           en: {
-            local: "Local",
+            local: "Your Vértice",
             add: "Add server",
             address: "Address",
             name: "Name (optional)",
@@ -711,7 +715,7 @@
             close: "Close",
           },
           es: {
-            local: "Local",
+            local: "Tu Vértice",
             add: "Agregar servidor",
             address: "Dirección",
             name: "Nombre (opcional)",
@@ -746,7 +750,7 @@
             (_, name) => String(values[name] ?? ""),
           );
 
-        let state = { servers: [], selected: null, badges: {}, themes: {} };
+        let state = { servers: [], selected: null, badges: {}, themes: {}, voices: {} };
         let content = { status: "loading", name: "", error: "" };
         let adding = false;
         let maximized = false;
@@ -866,6 +870,14 @@
           badge.className = "badge";
           renderBadge(badge, badgeFor(server.id));
           button.append(icon, badge);
+          if (state.voices?.[server.id]) {
+            const voice = document.createElement("span");
+            voice.className = "voice-badge";
+            voice.setAttribute("aria-label", "Em chamada");
+            voice.innerHTML =
+              '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="2.5" width="4" height="7" rx="2"/><path d="M4.5 8.5a3.5 3.5 0 0 0 7 0M8 12v2M6 14h4"/></svg>';
+            button.append(voice);
+          }
           button.addEventListener("click", () => void selectServer(server.id));
           button.addEventListener("contextmenu", (event) => {
             event.preventDefault();
@@ -879,6 +891,7 @@
           local.classList.toggle("is-selected", state.selected == null);
           local.title = t("local");
           renderBadge($("local-badge"), badgeFor("local"));
+          $("local-voice").hidden = !state.voices?.local;
           const list = $("server-list");
           list.replaceChildren(...state.servers.map(serverButton));
         }
@@ -943,8 +956,15 @@
           $("add-url").value = "";
           $("add-name").value = "";
           $("add-submit").disabled = false;
-          $("add-dialog").showModal();
-          $("add-url").focus();
+          // The native content view sits above the shell DOM. Hide it while
+          // the modal is open, otherwise the dialog renders behind the server.
+          void api.dialog?.(true);
+          try {
+            $("add-dialog").showModal();
+            $("add-url").focus();
+          } catch {
+            void api.dialog?.(false);
+          }
         }
 
         async function submitAdd(event) {
@@ -1000,6 +1020,7 @@
           $("retry").textContent = t("retry");
           $("open-local").textContent = t("openLocal");
           $("local-server").title = t("local");
+          $("local-server").setAttribute("aria-label", t("local"));
           $("add-eyebrow").textContent = t("dialogEyebrow");
           $("add-title").textContent = t("dialogTitle");
           $("add-text").textContent = t("dialogText");
@@ -1020,6 +1041,7 @@
           $("close").addEventListener("click", () => api.close());
           $("add-server").addEventListener("click", openAddDialog);
           $("add-cancel").addEventListener("click", () => $("add-dialog").close());
+          $("add-dialog").addEventListener("close", () => void api.dialog?.(false));
           $("add-form").addEventListener("submit", submitAdd);
           $("local-server").addEventListener("click", () => void selectServer(null));
           $("retry").addEventListener("click", () => api.retry());
