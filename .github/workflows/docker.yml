@@ -2,8 +2,6 @@ name: Publish server image
 
 on:
   push:
-    branches:
-      - "feature/theme"
     tags:
       - "v*"
   workflow_dispatch:
@@ -37,9 +35,8 @@ jobs:
           images: ghcr.io/team-vertice/vertice-server
           tags: |
             type=semver,pattern={{version}}
-            type=raw,value=2.10.1
             type=raw,value=${{ inputs.version }},enable=${{ inputs.version != '' }}
-            type=raw,value=latest,enable=${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
