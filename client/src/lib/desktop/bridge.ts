@@ -211,6 +211,8 @@ export interface LocalThemeBridge {
 export interface PonteDoDesktop {
   desktop: true;
   platform: NodeJS.Platform;
+  /** Installed app version reported by Electron; absent in older builds. */
+  appVersion?: string;
   listSources(): Promise<RespostaDeFontes>;
   listAudioOutputs(): Promise<RespostaDeSaidas>;
   prepareCapture(opcoes: {

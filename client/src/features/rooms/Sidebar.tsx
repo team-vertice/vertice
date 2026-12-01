@@ -112,6 +112,7 @@ export function Sidebar({
   onCloseMenu,
 }: Props) {
   const { t } = useTranslation();
+  const appVersion = getDesktopBridge()?.appVersion ?? version;
   const {
     rooms,
     room,
@@ -591,7 +592,7 @@ export function Sidebar({
         <span className="brand-copy">
           <span className="brand-title">
             <span className="brand-name">Vértice </span>
-            <span className="brand-version">v{version}</span>
+            <span className="brand-version">v{appVersion}</span>
           </span>
           <span className="brand-caption">{t("rooms.brand.caption")}</span>
         </span>

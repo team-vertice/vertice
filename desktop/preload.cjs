@@ -2,9 +2,14 @@
 // `sandbox: true` the preload cannot be ESM.
 const { contextBridge, ipcRenderer } = require("electron");
 
+const appVersion = process.argv
+  .find((argument) => argument.startsWith("--vertice-version="))
+  ?.slice("--vertice-version=".length);
+
 contextBridge.exposeInMainWorld("vertice", {
   desktop: true,
   platform: process.platform,
+  appVersion,
   listSources: () => ipcRenderer.invoke("vertice:sources"),
   listAudioOutputs: () => ipcRenderer.invoke("vertice:audio-outputs"),
   prepareCapture: (options) => ipcRenderer.invoke("vertice:prepare-capture", options),

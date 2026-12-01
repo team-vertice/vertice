@@ -1227,6 +1227,9 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // The renderer shows the version of the app actually installed, not the
+      // package.json value frozen into the client bundle at build time.
+      additionalArguments: [`--vertice-version=${app.getVersion()}`],
       autoplayPolicy: "no-user-gesture-required",
       // The watchdog and the reconnect backoff must keep their rhythm when the
       // window is hidden in the tray. Audio already keeps the renderer awake;

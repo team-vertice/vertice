@@ -6,7 +6,7 @@ import { TitleBar } from "./TitleBar";
 
 const room = { code: "PATIO", roomName: "Pátio", description: "", icon: "⌁" };
 
-function fakeBridge() {
+function fakeBridge(appVersion?: string) {
   let avisarMaximizada: (maximizada: boolean) => void = () => {};
   const appWindow = {
     minimizar: vi.fn(),
@@ -15,7 +15,12 @@ function fakeBridge() {
     maximizada: vi.fn(async () => false),
     aoMudarMaximizada: (f: (m: boolean) => void) => ((avisarMaximizada = f), () => {}),
   };
-  (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", janela: appWindow };
+  (window as { vertice?: unknown }).vertice = {
+    desktop: true,
+    platform: "linux",
+    appVersion,
+    janela: appWindow,
+  };
   return { janela: appWindow, maximizar: (m: boolean) => avisarMaximizada(m) };
 }
 
@@ -32,17 +37,23 @@ describe("desktop title bar", () => {
     expect(document.body.classList.contains("with-titlebar")).toBe(false);
   });
 
-  it("shows the app and, within a room, its name", () => {
-    fakeBridge();
+  it("shows the installed client version and, within a room, its name", () => {
+    fakeBridge("2.10.0");
     render(<TitleBar />);
     const bar = screen.getByTestId("title-bar");
     expect(bar).toHaveTextContent("Vértice");
-    expect(screen.getByTestId("version-title")).toHaveTextContent(`v${version}`);
+    expect(screen.getByTestId("version-title")).toHaveTextContent("v2.10.0");
     expect(screen.queryByTestId("room-window-title")).toBeNull();
     act(() => useCall.setState({ room: room }));
     expect(screen.getByTestId("room-window-title")).toHaveTextContent("Pátio");
     // Reserve space: the rest of the app drops down to avoid being under the bar.
     expect(document.body.classList.contains("with-titlebar")).toBe(true);
+  });
+
+  it("falls back to the bundled version when the bridge has none", () => {
+    fakeBridge();
+    render(<TitleBar />);
+    expect(screen.getByTestId("version-title")).toHaveTextContent(`v${version}`);
   });
 
   it("buttons minimize, maximize and close; double click maximize", () => {

@@ -34,7 +34,9 @@ function WindowGlyph({ type }: { type: "minimize" | "maximize" | "restore" }) {
  */
 export function TitleBar() {
   const { t } = useTranslation();
-  const appWindow = getDesktopBridge()?.janela ?? null;
+  const bridge = getDesktopBridge();
+  const appWindow = bridge?.janela ?? null;
+  const appVersion = bridge?.appVersion ?? version;
   const room = useCall((state) => state.room);
   const [maximized, setMaximized] = useState(false);
 
@@ -65,7 +67,7 @@ export function TitleBar() {
         </span>
         <span className="titlebar-app">Vértice</span>
         <span className="titlebar-version" data-testid="version-title">
-          v{version}
+          v{appVersion}
         </span>
         {room && (
           <>
