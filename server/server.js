@@ -4795,8 +4795,17 @@ async function startAdmin() {
     );
     return null;
   }
+  const updateUrl = String(process.env.VERTICE_UPDATE_URL ?? "").trim();
+  const updateToken = String(process.env.VERTICE_UPDATE_TOKEN ?? "").trim();
   const admin = createAdmin({
     log: log,
+    version: VERSION,
+    // Watchtower sidecar: the panel only talks to it on the internal network.
+    // Without both values the button reports that updates are not configured.
+    update:
+      updateUrl && updateToken ? { url: updateUrl, token: updateToken } : null,
+    activeRooms: () =>
+      [...rooms.values()].filter((room) => room.members.size > 0).length,
     themes: themeStore,
     bans,
     accounts,

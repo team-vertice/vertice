@@ -96,7 +96,7 @@ export const PAGE = `<!doctype html>
   @media (max-width: 760px) { .theme-editor__body { grid-template-columns:1fr; } .theme-editor__preview-col { position:static; } .theme-sound { grid-template-columns:1fr 1fr; } .theme-sound__value { grid-column:1 / -1; } }
 </style>
 </head>
-<body data-admin-build="2026-11-29-admin1">
+<body data-admin-build="2026-12-01-server1">
 <header>
   <h1><span>Vértice</span> · <span data-i18n="brand">painel</span></h1>
   <nav>
@@ -105,6 +105,7 @@ export const PAGE = `<!doctype html>
     <button id="tab-bots" data-i18n="tabs.bots">Bots</button>
     <button id="tab-themes" data-i18n="tabs.themes">Temas</button>
     <button id="tab-network" data-i18n="tabs.network">Rede</button>
+    <button id="tab-server" data-i18n="tabs.server">Servidor</button>
   </nav>
   <select id="language" aria-label="Idioma" data-i18n-aria-label="language">
     <option value="pt">Português</option>
@@ -127,6 +128,15 @@ export const PAGE = `<!doctype html>
       <span id="count" style="color:var(--muted)"></span>
     </div>
     <div id="logs"></div>
+  </section>
+  <section id="server-tab" hidden>
+    <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="serverUpdate.intro">Atualize a imagem do container do servidor. O volume de dados e o banco continuam intactos; as pessoas conectadas caem por alguns segundos.</p>
+    <div class="bar">
+      <span><span data-i18n="serverUpdate.version">Versão atual</span>: <strong id="server-version">—</strong></span>
+      <button class="action" type="button" id="server-update" data-i18n="serverUpdate.update">Atualizar servidor</button>
+    </div>
+    <p id="server-rooms" class="aviso"></p>
+    <p id="server-update-status" class="aviso"></p>
   </section>
   <section id="themes-tab" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="themes.intro">Temas de evento publicados pelo servidor. Eles aparecem na Lojinha dos clientes; marcar “forçar” aplica o tema ao entrar.</p>
@@ -584,6 +594,21 @@ export const PAGE = `<!doctype html>
       "themes.packConfirmDelete": "Excluir o pacote '{{name}}'?",
       "tabs.users": "Usuários",
       "tabs.network": "Rede",
+      "tabs.server": "Servidor",
+      "serverUpdate.intro": "Atualize a imagem do container do servidor. O volume de dados e o banco continuam intactos; as pessoas conectadas caem por alguns segundos.",
+      "serverUpdate.version": "Versão atual",
+      "serverUpdate.update": "Atualizar servidor",
+      "serverUpdate.confirm": "Atualizar o servidor agora? As pessoas conectadas serão desconectadas por alguns segundos.",
+      "serverUpdate.disabled": "Atualização pelo painel não está configurada neste servidor.",
+      "serverUpdate.rooms": "{{count}} sala(s) com pessoas conectadas. Atualizar agora vai derrubar essas conexões.",
+      "serverUpdate.requested": "Atualização solicitada. Aguardando o servidor reiniciar…",
+      "serverUpdate.waiting": "Aguardando o servidor voltar…",
+      "serverUpdate.updated": "Servidor atualizado para {{versao}}.",
+      "serverUpdate.timeout": "O servidor não voltou a tempo. Confira os logs do container.",
+      "serverUpdate.unreachable": "Não consegui falar com o atualizador.",
+      "serverUpdate.badToken": "O token do atualizador foi recusado.",
+      "serverUpdate.inProgress": "Já existe uma atualização em andamento.",
+      "serverUpdate.configError": "Atualização pelo painel não está configurada.",
       "users.intro": "Contas desta instância. Edite o nome de exibição, o login ou defina uma nova senha. Redefinir a senha encerra as sessões abertas da conta.",
       "users.login": "Login",
       "users.display": "Nome de exibição",
@@ -842,6 +867,21 @@ export const PAGE = `<!doctype html>
       "themes.packConfirmDelete": "Delete the pack '{{name}}'?",
       "tabs.users": "Users",
       "tabs.network": "Network",
+      "tabs.server": "Server",
+      "serverUpdate.intro": "Update the server container image. The data volume and database are preserved; connected people drop for a few seconds.",
+      "serverUpdate.version": "Current version",
+      "serverUpdate.update": "Update server",
+      "serverUpdate.confirm": "Update the server now? Connected people will be disconnected for a few seconds.",
+      "serverUpdate.disabled": "Panel updates are not configured on this server.",
+      "serverUpdate.rooms": "{{count}} room(s) with connected people. Updating now will drop those connections.",
+      "serverUpdate.requested": "Update requested. Waiting for the server to restart…",
+      "serverUpdate.waiting": "Waiting for the server to come back…",
+      "serverUpdate.updated": "Server updated to {{versao}}.",
+      "serverUpdate.timeout": "The server did not come back in time. Check the container logs.",
+      "serverUpdate.unreachable": "Could not reach the updater.",
+      "serverUpdate.badToken": "The updater rejected the token.",
+      "serverUpdate.inProgress": "An update is already in progress.",
+      "serverUpdate.configError": "Panel updates are not configured.",
       "users.intro": "Accounts on this instance. Edit the display name, the login, or set a new password. Resetting the password ends that account's open sessions.",
       "users.login": "Login",
       "users.display": "Display name",
@@ -1097,6 +1137,21 @@ export const PAGE = `<!doctype html>
       "themes.packConfirmDelete": "¿Eliminar el paquete '{{name}}'?",
       "tabs.users": "Usuarios",
       "tabs.network": "Red",
+      "tabs.server": "Servidor",
+      "serverUpdate.intro": "Actualiza la imagen del contenedor del servidor. El volumen de datos y la base de datos se conservan; las personas conectadas se caen unos segundos.",
+      "serverUpdate.version": "Versión actual",
+      "serverUpdate.update": "Actualizar servidor",
+      "serverUpdate.confirm": "¿Actualizar el servidor ahora? Las personas conectadas se desconectarán unos segundos.",
+      "serverUpdate.disabled": "La actualización desde el panel no está configurada en este servidor.",
+      "serverUpdate.rooms": "{{count}} sala(s) con personas conectadas. Actualizar ahora cortará esas conexiones.",
+      "serverUpdate.requested": "Actualización solicitada. Esperando que el servidor se reinicie…",
+      "serverUpdate.waiting": "Esperando que el servidor vuelva…",
+      "serverUpdate.updated": "Servidor actualizado a la {{versao}}.",
+      "serverUpdate.timeout": "El servidor no volvió a tiempo. Revisa los logs del contenedor.",
+      "serverUpdate.unreachable": "No pude comunicarme con el actualizador.",
+      "serverUpdate.badToken": "El actualizador rechazó el token.",
+      "serverUpdate.inProgress": "Ya hay una actualización en curso.",
+      "serverUpdate.configError": "La actualización desde el panel no está configurada.",
       "users.intro": "Cuentas de esta instancia. Edite el nombre de exhibición, el login o defina una nueva contraseña. Restablecer la contraseña cierra las sesiones abiertas de la cuenta.",
       "users.login": "Login",
       "users.display": "Nombre de exhibición",
@@ -1278,6 +1333,10 @@ export const PAGE = `<!doctype html>
     "Sessão expirada. Troque o token de novo.": "server.botSessionExpired",
     "Sessão encerrada (o token foi girado). Troque o token de novo.": "server.botSessionEnded",
     "Webhook inválido ou revogado.": "server.botWebhookInvalid",
+    "Atualização pelo painel não está configurada.": "serverUpdate.configError",
+    "Atualizador indisponível.": "serverUpdate.unreachable",
+    "Atualizador recusou o token.": "serverUpdate.badToken",
+    "Já existe uma atualização em andamento.": "serverUpdate.inProgress",
   };
   const translateServerError = (text, code) => {
     if (!text) return "";
@@ -1312,7 +1371,7 @@ export const PAGE = `<!doctype html>
   applyLanguage();
 
   // ---- tabs
-  const tabs = { logs: ["tab-logs", "logs-tab"], temas: ["tab-themes", "themes-tab"], usuarios: ["tab-users", "users-tab"], bots: ["tab-bots", "bots-tab"], rede: ["tab-network", "network-tab"] };
+  const tabs = { logs: ["tab-logs", "logs-tab"], temas: ["tab-themes", "themes-tab"], usuarios: ["tab-users", "users-tab"], bots: ["tab-bots", "bots-tab"], rede: ["tab-network", "network-tab"], servidor: ["tab-server", "server-tab"] };
   for (const [name, [button, section]] of Object.entries(tabs))
     $(button).onclick = () => {
       for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("active", b === button); $(s).hidden = s !== section; }
@@ -1320,6 +1379,7 @@ export const PAGE = `<!doctype html>
       if (name === "usuarios") listUsers();
       if (name === "bots") listBots();
       if (name === "rede") listBans();
+      if (name === "servidor") loadServer();
     };
 
   // ---- logs
@@ -2307,12 +2367,89 @@ export const PAGE = `<!doctype html>
     listBots();
   };
 
+  // ---- server update
+  let serverInfo = null;
+  let serverPoll = null;
+  function setServerStatus(text, kind) {
+    const status = $("server-update-status");
+    status.textContent = text;
+    status.className = kind ?? "aviso";
+  }
+  async function loadServer() {
+    try {
+      const response = await fetch("/api/server");
+      if (!response.ok) throw new Error("server");
+      serverInfo = await response.json();
+      $("server-version").textContent = serverInfo.versao || "?";
+      const enabled = Boolean(serverInfo.atualizacao?.habilitada);
+      $("server-update").disabled = !enabled;
+      if (!enabled) setServerStatus(T("serverUpdate.disabled"), "aviso");
+      else if (!serverPoll) setServerStatus("", "aviso");
+      const activeRooms = Number(serverInfo.salasAtivas) || 0;
+      $("server-rooms").textContent = activeRooms > 0 ? T("serverUpdate.rooms", { count: activeRooms }) : "";
+      $("server-rooms").className = activeRooms > 0 ? "aviso erro" : "aviso";
+    } catch {
+      setServerStatus(T("serverUpdate.unreachable"), "erro");
+    }
+  }
+  async function requestServerUpdate() {
+    if (!confirm(T("serverUpdate.confirm"))) return;
+    $("server-update").disabled = true;
+    setServerStatus(T("serverUpdate.waiting"), "aviso");
+    try {
+      const response = await fetch("/api/server/update", { method: "POST", headers: HEADERS });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        $("server-update").disabled = false;
+        setServerStatus(translateServerError(data.erro, data.codigo) || T("serverUpdate.unreachable"), "erro");
+        return;
+      }
+      const before = serverInfo;
+      setServerStatus(T("serverUpdate.requested"), "ok");
+      let attempts = 0;
+      if (serverPoll) clearInterval(serverPoll);
+      serverPoll = setInterval(async () => {
+        attempts += 1;
+        try {
+          const poll = await fetch("/api/server");
+          if (!poll.ok) throw new Error("server");
+          const info = await poll.json();
+          const restarted = Boolean(before?.iniciadoEm) && info.iniciadoEm !== before.iniciadoEm;
+          const changed = Boolean(before?.versao) && info.versao !== before.versao;
+          if (restarted || changed) {
+            clearInterval(serverPoll);
+            serverPoll = null;
+            serverInfo = info;
+            $("server-version").textContent = info.versao || "?";
+            $("server-rooms").textContent = "";
+            $("server-update").disabled = !info.atualizacao?.habilitada;
+            setServerStatus(T("serverUpdate.updated", { versao: info.versao }), "ok");
+            load();
+            return;
+          }
+        } catch {
+          // The container is down while Watchtower replaces it.
+        }
+        if (attempts >= 60) {
+          clearInterval(serverPoll);
+          serverPoll = null;
+          $("server-update").disabled = false;
+          setServerStatus(T("serverUpdate.timeout"), "erro");
+        }
+      }, 2000);
+    } catch {
+      $("server-update").disabled = false;
+      setServerStatus(T("serverUpdate.unreachable"), "erro");
+    }
+  }
+  $("server-update").onclick = requestServerUpdate;
+
   function reloadAll() {
     load();
-    listInstallers();
     listThemes();
     listPacks();
     if (!$("users-tab").hidden) listUsers();
+    if (!$("server-tab").hidden) loadServer();
     listBots();
   }
 

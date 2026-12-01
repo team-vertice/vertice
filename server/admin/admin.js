@@ -15,7 +15,7 @@ import { ThemeError } from "../themes/store.js";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 // Visible on every response, including 401: lets an operator check whether the
 // container was actually recreated after an update.
-const ADMIN_BUILD = "2026-11-29-admin1";
+const ADMIN_BUILD = "2026-12-01-server1";
 const digest = (text) => createHash("sha256").update(String(text)).digest();
 const equal = (a, b) => timingSafeEqual(digest(a), digest(b));
 
@@ -65,6 +65,9 @@ export function createAdmin({
   avatarStorage = null,
   avatarMaxMb = 0,
   rooms = () => [],
+  activeRooms = () => 0,
+  version = "unknown",
+  update = null,
   password,
   user = "admin",
   allowedHosts = [],
@@ -72,6 +75,11 @@ export function createAdmin({
   if (!password) throw new Error("The admin panel requires a password (VERTICE_ADMIN_SENHA).");
   const hosts = new Set([...LOCAL_HOSTS, ...allowedHosts.map((h) => h.toLowerCase())]);
   const connections = new Set();
+  // Restart marker for the panel: after an update the process starts again and
+  // this timestamp changes even when the image keeps the same version.
+  const startedAt = Date.now();
+  const updateEnabled = Boolean(update?.url && update?.token);
+  let lastUpdateRequest = 0;
   const handleBots = createBotRoutes({
     bots,
     rooms,
@@ -81,6 +89,15 @@ export function createAdmin({
   let server = null;
 
   const ipOf = (request) => request.socket.remoteAddress ?? "?";
+  const updaterRequest = (path, options = {}) =>
+    fetch(new URL(path, update.url), {
+      ...options,
+      headers: {
+        Authorization: `Bearer ${update.token}`,
+        ...(options.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(3000),
+    });
   const authenticated = (request) => {
     const [kind, value] = String(request.headers.authorization ?? "").split(" ");
     if (kind !== "Basic" || !value) return false;
@@ -143,6 +160,59 @@ export function createAdmin({
       });
     }
     if (request.method === "GET" && pathname === "/api/logs/ao-vivo") return live(request, response);
+
+    if (request.method === "GET" && pathname === "/api/server") {
+      return json(response, 200, {
+        versao: version,
+        iniciadoEm: startedAt,
+        salasAtivas: Number(activeRooms()) || 0,
+        atualizacao: { habilitada: updateEnabled },
+      });
+    }
+    if (request.method === "POST" && pathname === "/api/server/update") {
+      if (!updateEnabled)
+        return json(response, 503, {
+          erro: "Atualização pelo painel não está configurada.",
+          codigo: "atualizacao-indisponivel",
+        });
+      if (Date.now() - lastUpdateRequest < 60_000)
+        return json(response, 429, {
+          erro: "Já existe uma atualização em andamento.",
+          codigo: "atualizacao-em-andamento",
+        });
+      // Confirm the sidecar is up and accepts the token before promising an
+      // update. A 404 means only metrics are off; the update API is still up.
+      let health;
+      try {
+        health = await updaterRequest("/v1/metrics");
+      } catch {
+        return json(response, 502, {
+          erro: "Atualizador indisponível.",
+          codigo: "atualizador-indisponivel",
+        });
+      }
+      if (health.status === 401 || health.status === 403)
+        return json(response, 502, {
+          erro: "Atualizador recusou o token.",
+          codigo: "atualizador-token",
+        });
+      await health.text().catch(() => "");
+      if (!health.ok && health.status !== 404)
+        return json(response, 502, {
+          erro: "Atualizador indisponível.",
+          codigo: "atualizador-indisponivel",
+        });
+      lastUpdateRequest = Date.now();
+      log.info("admin", "server update requested", {
+        ip: ipOf(request),
+        versao: version,
+      });
+      // The response must leave before Watchtower replaces this container.
+      setTimeout(() => {
+        updaterRequest("/v1/update", { method: "POST" }).catch(() => {});
+      }, 250);
+      return json(response, 202, { ok: true, versao: version });
+    }
 
     if (themes && pathname === "/api/themes" && request.method === "GET")
       return json(response, 200, await themes.listAll());

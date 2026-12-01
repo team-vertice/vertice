@@ -13,8 +13,13 @@ services:
   vertice:
     build:
       context: .
-    image: vertice-server
+    # Versioned image published by the Docker workflow. Use VERTICE_IMAGE_TAG
+    # to pin a release; "latest" lets the admin button pull the newest build.
+    image: ghcr.io/team-vertice/vertice-server:${VERTICE_IMAGE_TAG:-latest}
     restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.scope: "vertice"
     ports:
       - "${VERTICE_PORT:-8080}:8080"
       - "${CLOUDFLARE_STURN_PORT:-3478}:3478"
@@ -65,6 +70,10 @@ services:
       VERTICE_ADMIN_HOST: 0.0.0.0
       # Any Host (IP or name) is accepted. To restrict it: comma-separated names.
       VERTICE_ADMIN_HOSTS: ${VERTICE_ADMIN_HOSTS:-*}
+      # Manual "Update server" button. The panel talks to the updater sidecar
+      # over the internal Docker network; the token never leaves the stack.
+      VERTICE_UPDATE_URL: ${VERTICE_UPDATE_URL:-http://updater:8080}
+      VERTICE_UPDATE_TOKEN: ${VERTICE_UPDATE_TOKEN:-}
       # The panel stores its event history in the same Postgres (DATABASE_URL)
       # or in SQLite in the volume.
       # How many days of logs are kept in the database.
@@ -117,6 +126,33 @@ services:
         --external-ip=${TURN_EXTERNAL_IP:-$$(detect-external-ip)}
         --no-tls
         --no-dtls
+
+  # Manual updater. It is the only service with access to the Docker socket,
+  # and it only watches the Vértice container (label + scope). The admin panel
+  # calls its internal HTTP API; no port is published.
+  #
+  # Enable with:
+  #   VERTICE_UPDATE_TOKEN=<long-random-token> docker compose --profile update up -d
+  #
+  # For a private GHCR image, run `docker login ghcr.io` on the host and
+  # uncomment the config.json volume below.
+  updater:
+    profiles: ["update"]
+    image: containrrr/watchtower:1.7.1
+    restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+      com.centurylinklabs.watchtower.scope: "vertice"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # - ${HOME}/.docker/config.json:/config.json:ro
+    environment:
+      WATCHTOWER_HTTP_API_UPDATE: "true"
+      WATCHTOWER_HTTP_API_METRICS: "true"
+      WATCHTOWER_HTTP_API_TOKEN: ${VERTICE_UPDATE_TOKEN:-}
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_SCOPE: "vertice"
+      WATCHTOWER_TIMEOUT: "30s"
 
 volumes:
   vertice-dados:

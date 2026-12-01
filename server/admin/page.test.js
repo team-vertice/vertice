@@ -10,6 +10,15 @@ const inlineScript = () => {
 };
 
 describe("admin page", () => {
+  it("has a Server tab with a manual container update button", () => {
+    assert.match(PAGE, /id="tab-server"/);
+    assert.match(PAGE, /id="server-tab"/);
+    assert.match(PAGE, /id="server-update"/);
+    assert.match(PAGE, /id="server-version"/);
+    assert.match(PAGE, /\/api\/server\/update/);
+    assert.match(PAGE, /serverUpdate\.confirm/);
+  });
+
   it("has a Users tab to edit names and reset passwords", () => {
     assert.match(PAGE, /id="tab-users"/);
     assert.match(PAGE, /id="users-list"/);

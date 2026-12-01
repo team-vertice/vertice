@@ -21,6 +21,13 @@ test("the admin page script initialises and switches every tab", async () => {
         json: async () => {
           const path = String(url);
           if (path.includes("/api/logs")) return { eventos: [] };
+          if (path.includes("/api/server"))
+            return {
+              versao: "2.10.1",
+              iniciadoEm: 1,
+              salasAtivas: 0,
+              atualizacao: { habilitada: false },
+            };
           if (path.includes("/api/themes")) return { themes: [], packs: [] };
           if (path.includes("/api/usuarios")) return { usuarios: [] };
           if (path.includes("/api/bots")) return { bots: [], salas: [] };
@@ -49,6 +56,7 @@ test("the admin page script initialises and switches every tab", async () => {
     ["tab-bots", "bots-tab"],
     ["tab-themes", "themes-tab"],
     ["tab-network", "network-tab"],
+    ["tab-server", "server-tab"],
   ];
   for (const [tab, section] of tabs) {
     dom.window.document.getElementById(tab).click();

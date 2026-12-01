@@ -31,6 +31,36 @@ async function start(options = {}) {
 }
 const brand = { "x-vertice-admin": "1" };
 
+async function startUpdater() {
+  const requests = [];
+  let activeUpdate;
+  const updated = new Promise((resolve) => {
+    activeUpdate = resolve;
+  });
+  const server = http.createServer((request, response) => {
+    requests.push({
+      method: request.method,
+      url: request.url,
+      authorization: request.headers.authorization,
+    });
+    if (request.url === "/v1/metrics") {
+      response.writeHead(200, { "Content-Type": "text/plain" });
+      response.end("watchtower_scans_total 1\n");
+      return;
+    }
+    if (request.url === "/v1/update" && request.method === "POST") {
+      response.writeHead(200, { "Content-Type": "text/plain" });
+      response.end("ok\n");
+      activeUpdate();
+      return;
+    }
+    response.writeHead(404);
+    response.end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { server, port: server.address().port, requests, updated };
+}
+
 describe("admin panel", () => {
   it("manages event themes: create, upload, force and delete", async () => {
     const folder = mkdtempSync(join(tmpdir(), "admin-themes-"));
@@ -107,7 +137,7 @@ describe("admin panel", () => {
     const { base, request } = await start();
     const without = await fetch(base + "/");
     assert.equal(without.status, 401);
-    assert.equal(without.headers.get("x-vertice-admin-build"), "2026-11-29-admin1");
+    assert.equal(without.headers.get("x-vertice-admin-build"), "2026-12-01-server1");
     assert.match(without.headers.get("www-authenticate"), /Basic/);
     const errada = await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:outra").toString("base64") } });
     assert.equal(errada.status, 401);
@@ -184,6 +214,75 @@ describe("admin panel", () => {
   it("route that does not exist: 404", async () => {
     const { request } = await start();
     assert.equal((await request("/nao-existe")).status, 404);
+  });
+});
+
+describe("admin server tab", () => {
+  it("reports the installed version and triggers the updater after responding", async () => {
+    const updater = await startUpdater();
+    try {
+      const { request, log } = await start({
+        version: "2.10.1",
+        activeRooms: () => 2,
+        update: {
+          url: `http://127.0.0.1:${updater.port}`,
+          token: "segredo-do-updater",
+        },
+      });
+      const info = await (await request("/api/server")).json();
+      assert.equal(info.versao, "2.10.1");
+      assert.equal(info.salasAtivas, 2);
+      assert.equal(info.atualizacao.habilitada, true);
+
+      const resposta = await request("/api/server/update", {
+        method: "POST",
+        headers: brand,
+      });
+      assert.equal(resposta.status, 202);
+      assert.deepEqual(await resposta.json(), { ok: true, versao: "2.10.1" });
+
+      await updater.updated;
+      assert.ok(
+        updater.requests.some(
+          (entry) =>
+            entry.url === "/v1/metrics" &&
+            entry.authorization === "Bearer segredo-do-updater",
+        ),
+      );
+      assert.ok(
+        updater.requests.some(
+          (entry) => entry.url === "/v1/update" && entry.method === "POST",
+        ),
+      );
+      assert.ok(
+        log.recent().some((event) => /server update requested/.test(event.mensagem)),
+        "the request is written to the admin log",
+      );
+    } finally {
+      await new Promise((resolve) => updater.server.close(resolve));
+    }
+  });
+
+  it("keeps the button disabled when no updater is configured", async () => {
+    const { request } = await start({ version: "2.10.1" });
+    const info = await (await request("/api/server")).json();
+    assert.equal(info.versao, "2.10.1");
+    assert.equal(info.atualizacao.habilitada, false);
+    const resposta = await request("/api/server/update", {
+      method: "POST",
+      headers: brand,
+    });
+    assert.equal(resposta.status, 503);
+    assert.equal((await resposta.json()).codigo, "atualizacao-indisponivel");
+  });
+
+  it("requires the anti-CSRF header to request an update", async () => {
+    const { request } = await start({
+      version: "2.10.1",
+      update: { url: "http://127.0.0.1:9", token: "token" },
+    });
+    const resposta = await request("/api/server/update", { method: "POST" });
+    assert.equal(resposta.status, 403);
   });
 });
 

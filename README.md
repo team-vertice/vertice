@@ -490,6 +490,27 @@ included.
 docker compose up -d --build     # builds from the Dockerfile and publishes on port 8080
 ```
 
+### Updating the server from the admin panel
+
+The stack includes an opt-in Watchtower sidecar. It is the only service with
+access to the Docker socket; the admin panel only calls its internal HTTP API.
+Publish the image with the **Publish server image** workflow, then:
+
+```bash
+export VERTICE_UPDATE_TOKEN=$(openssl rand -hex 32)
+docker compose pull vertice
+docker compose --profile update up -d
+```
+
+Open **Admin → Servidor** and click **Atualizar servidor**. The container is
+recreated from the newest image and the `vertice-dados` volume is preserved.
+The panel reconnects and shows the new version.
+
+For a private GHCR image, run `docker login ghcr.io` on the host and uncomment
+the `config.json` volume in the `updater` service. Keep
+`VERTICE_IMAGE_TAG=latest` to follow new builds; pin a version for a
+reproducible deployment.
+
 ### Without Docker
 
 Copy the two folders to the machine and install only the server dependencies:
