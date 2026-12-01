@@ -942,7 +942,7 @@ const MIN_CLIENT_VERSION = (() => {
       /* try the next one */
     }
   }
-  return "2.10.0";
+  return "1.10.1";
 })();
 
 const MAX_ROOM_NAME = 40;

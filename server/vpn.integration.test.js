@@ -44,7 +44,7 @@ async function client() {
         .join(",")}`,
     );
   };
-  send({ type: "client", protocol: 2, version: "2.10.0", wire: "en" });
+  send({ type: "client", protocol: 2, version: "1.10.1", wire: "en" });
   const config = await expect((message) => message.type === "auth-config");
   return { ws, send, expect, received, config };
 }

@@ -742,7 +742,7 @@ describe("commands in autocomplete", () => {
     humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
-    humano.send(JSON.stringify({ type: "client", protocol: 2, version: "2.10.0" }));
+    humano.send(JSON.stringify({ type: "client", protocol: 2, version: "1.10.1" }));
     await esperar((m) => m.type === "session");
     humano.send(JSON.stringify({ type: "guest", guestName: "Convidado" }));
     await esperar((m) => m.type === "authenticated");
@@ -840,7 +840,7 @@ describe("all channels (wildcard)", () => {
     humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
-    humano.send(JSON.stringify({ type: "client", protocol: 2, version: "2.10.0" }));
+    humano.send(JSON.stringify({ type: "client", protocol: 2, version: "1.10.1" }));
     await esperar(doHumano, (m) => m.type === "session");
     // Text room is only created per account (guest cannot delete later).
     humano.send(
@@ -1013,7 +1013,7 @@ describe("where the author is in the voice", () => {
     humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
-    humano.send(JSON.stringify({ type: "client", protocol: 2, version: "2.10.0" }));
+    humano.send(JSON.stringify({ type: "client", protocol: 2, version: "1.10.1" }));
     await esperar(doHumano, (m) => m.type === "session");
     humano.send(
       JSON.stringify({ type: "register", username: "bussola", password: "senha-boa-123" }),
@@ -1147,7 +1147,7 @@ describe("wildcard listens to the chat of voice rooms too", () => {
     humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", () => {});
     await new Promise((r) => humano.once("open", r));
-    humano.send(JSON.stringify({ type: "client", protocol: 2, version: "2.10.0" }));
+    humano.send(JSON.stringify({ type: "client", protocol: 2, version: "1.10.1" }));
     humano.send(JSON.stringify({ type: "guest", guestName: "Convidado" }));
     await new Promise((r) => setTimeout(r, 100));
     humano.send(JSON.stringify({ type: "join-room", code: "PATIO" }));
