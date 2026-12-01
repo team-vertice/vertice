@@ -32,6 +32,14 @@ export function Boot() {
     };
   }, []);
 
+  useEffect(() => {
+    // The static splash in index.html owns the spinner until the app (or the
+    // Android setup screen) has committed. Removing it before the first render
+    // left a spinnerless dark frame behind, which read as a flicker.
+    if (state === "checking") return;
+    document.getElementById("boot-splash")?.remove();
+  }, [state]);
+
   if (state === "checking") {
     return <div className="boot-splash" aria-hidden="true" />;
   }

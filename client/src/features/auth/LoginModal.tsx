@@ -239,9 +239,17 @@ export function LoginModal({
     (canInProfile(profile, "gerenciar_cargos") ||
       canInProfile(profile, "gerenciar_membros"));
 
+  // The boot screen is already the login: there is nothing to animate in. The
+  // entry animation here would leave the app shell visible for 160 ms after the
+  // splash goes away, which reads as a flash before the form appears.
+  const initial = !authenticated && !open;
+
   return (
     <>
-      <div className="modal-backdrop" data-testid="login-modal">
+      <div
+        className={`modal-backdrop${initial ? " modal-backdrop--initial" : ""}`}
+        data-testid="login-modal"
+      >
         <form className="modal" onSubmit={send}>
           {canClose && (
             <button

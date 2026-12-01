@@ -71,6 +71,20 @@ describe("LoginModal", () => {
     expect(screen.queryByTestId("login-modal")).not.toBeInTheDocument();
   });
 
+  it("skips the entrance animation on the boot screen", () => {
+    render(<LoginModal />);
+    expect(screen.getByTestId("login-modal")).toHaveClass(
+      "modal-backdrop--initial",
+    );
+  });
+
+  it("keeps the entrance animation when opened later", () => {
+    render(<LoginModal open />);
+    expect(screen.getByTestId("login-modal")).not.toHaveClass(
+      "modal-backdrop--initial",
+    );
+  });
+
   it("opens directly on the VPN tab when the sidebar asks for it", async () => {
     render(<LoginModal open initialTab="vpn" />);
     expect(await screen.findByTestId("vpn-desktop-only")).toBeInTheDocument();

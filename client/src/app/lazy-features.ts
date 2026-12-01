@@ -2,12 +2,6 @@
 // the navigation, theme and call controls in the initial chunk.
 import { lazyWithPreload } from "./Lazy";
 
-export const LazyLoginModal = lazyWithPreload(() =>
-  import("@/features/auth/LoginModal").then((module) => ({
-    default: module.LoginModal,
-  })),
-);
-
 export const LazyThemeStore = lazyWithPreload(() =>
   import("@/features/theme/ThemeStore").then((module) => ({
     default: module.ThemeStore,

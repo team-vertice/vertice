@@ -25,6 +25,9 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    // The static splash sits above the tree; an error screen behind it would
+    // stay invisible until the boot safety timeout.
+    document.getElementById("boot-splash")?.remove();
     console.error(
       `[vertice] interface error: ${error?.stack || error}\n${
         info.componentStack ?? ""

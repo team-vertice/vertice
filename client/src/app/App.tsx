@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/Notice";
 import { IncompatibilityNotice } from "@/features/auth/IncompatibilityNotice";
+import { LoginModal } from "@/features/auth/LoginModal";
 import { ConnectionLostNotice } from "@/features/connection/ConnectionLostNotice";
 import { ReconnectingBanner } from "@/features/connection/ReconnectingBanner";
 import { UpdateReadyBanner } from "@/features/updates/UpdateReadyBanner";
@@ -58,7 +59,6 @@ import {
   LazyChatWindow,
   LazyCreateRoomModal,
   LazyEffectsPanel,
-  LazyLoginModal,
   LazyPeopleDrawer,
   LazyRoleManager,
   LazyRoomPasswordModal,
@@ -459,7 +459,6 @@ export function App() {
           onOpenAccount={() => {
             setMenuOpen(false);
             setAccountTab("account");
-            void LazyLoginModal.preload();
             void preloadAccountSettings();
             setAccountOpen(true);
           }}
@@ -471,7 +470,6 @@ export function App() {
           onOpenVpn={() => {
             setMenuOpen(false);
             setAccountTab("vpn");
-            void LazyLoginModal.preload();
             void preloadAccountSettings();
             setAccountOpen(true);
           }}
@@ -664,18 +662,16 @@ export function App() {
         </LazyLoad>
       )}
       {!offline && (!authenticated || accountOpen) && (
-        <LazyLoad variant="modal">
-          <LazyLoginModal
-            open={accountOpen}
-            initialTab={accountTab}
-            onClose={() => setAccountOpen(false)}
-            onOpenRoles={() => {
-              setAccountOpen(false);
-              void LazyRoleManager.preload();
-              setRolesOpen(true);
-            }}
-          />
-        </LazyLoad>
+        <LoginModal
+          open={accountOpen}
+          initialTab={accountTab}
+          onClose={() => setAccountOpen(false)}
+          onOpenRoles={() => {
+            setAccountOpen(false);
+            void LazyRoleManager.preload();
+            setRolesOpen(true);
+          }}
+        />
       )}
       {rolesOpen && (
         <LazyLoad variant="modal">

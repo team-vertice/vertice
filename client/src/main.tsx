@@ -43,7 +43,6 @@ if (!raiz) throw new Error("element #raiz not found");
 void ready()
   .catch(() => undefined)
   .finally(() => {
-    document.getElementById("boot-splash")?.remove();
     createRoot(raiz).render(
       <StrictMode>
         <ErrorBoundary>
@@ -52,4 +51,10 @@ void ready()
         </ErrorBoundary>
       </StrictMode>,
     );
+    // Boot removes the static splash after the first real screen commits, so
+    // the spinner never disappears into an empty canvas. This is only the
+    // safety net for a render that never mounts.
+    window.setTimeout(() => {
+      document.getElementById("boot-splash")?.remove();
+    }, 10000);
   });

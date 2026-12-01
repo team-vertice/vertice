@@ -100,6 +100,31 @@
 }
 
 .boot-splash {
+  display: grid;
+  place-items: center;
   min-height: 100dvh;
   background: var(--canvas);
+}
+
+/* Same spinner as the static splash, for when this one is visible alone. */
+.boot-splash::after {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border: 2px solid color-mix(in srgb, var(--lime) 25%, transparent);
+  border-top-color: var(--lime);
+  border-radius: 50%;
+  animation: boot-splash-spin 0.8s linear infinite;
+}
+
+@keyframes boot-splash-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-splash::after {
+    animation-duration: 2.4s;
+  }
 }
