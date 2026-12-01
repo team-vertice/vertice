@@ -4,6 +4,11 @@
     "save": "Save",
     "close": "Close"
   },
+  "lazy": {
+    "loading": "Loading…",
+    "error": "Could not load this part of Vértice.",
+    "retry": "Try again"
+  },
   "language": {
     "label": "Language"
   },

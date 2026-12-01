@@ -1131,11 +1131,9 @@ async function resolveServer() {
     appOrigin = new URL(appUrl).origin;
     contentOrigin = appOrigin;
   }
-  log(
-    entry
-      ? `shell at ${server.url}; content at ${appUrl}`
-      : `shell and content at ${server.url}`,
-  );
+  if (entry) log(`shell at ${server.url}`);
+  // The end-to-end scripts and the legacy setup screen look for this line.
+  log(`server at ${appUrl}`);
   if (entry && insecureServer)
     console.warn(
       `[vertice] warning: ${appUrl} does not use HTTPS. The microphone was allowed` +

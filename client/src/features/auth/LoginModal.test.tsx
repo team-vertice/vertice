@@ -71,9 +71,9 @@ describe("LoginModal", () => {
     expect(screen.queryByTestId("login-modal")).not.toBeInTheDocument();
   });
 
-  it("opens directly on the VPN tab when the sidebar asks for it", () => {
+  it("opens directly on the VPN tab when the sidebar asks for it", async () => {
     render(<LoginModal open initialTab="vpn" />);
-    expect(screen.getByTestId("vpn-desktop-only")).toBeInTheDocument();
+    expect(await screen.findByTestId("vpn-desktop-only")).toBeInTheDocument();
     expect(screen.getByTestId("tab-vpn")).toHaveClass("active");
   });
 
@@ -96,7 +96,7 @@ describe("LoginModal", () => {
     rememberName("marina");
     render(<LoginModal />);
     await userEvent.click(screen.getByTestId("tab-settings"));
-    expect(screen.getByTestId("shortcut-settings")).toBeInTheDocument();
+    expect(await screen.findByTestId("shortcut-settings")).toBeInTheDocument();
     expect(screen.getByText("marina")).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("forget-name"));
     expect(rememberedName()).toBeNull();
@@ -106,7 +106,7 @@ describe("LoginModal", () => {
   it("the Configuration tab brings notification options", async () => {
     render(<LoginModal />);
     await userEvent.click(screen.getByTestId("tab-settings"));
-    expect(screen.getByTestId("notifications")).toBeInTheDocument();
+    expect(await screen.findByTestId("notifications")).toBeInTheDocument();
     expect(screen.getByTestId("notification-sound")).toBeInTheDocument();
   });
 

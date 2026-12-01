@@ -46,6 +46,7 @@
     "shot": "node scripts/shot.mjs",
     "electron:install": "pnpm rebuild electron",
     "build:client": "vite build --config client/vite.config.ts",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "cap:sync": "node scripts/capacitor-build.mjs && cap sync android",
     "open:android": "cap open android",
     "build:android": "npm run cap:sync && node scripts/gradle-android.mjs && npm run build:client",

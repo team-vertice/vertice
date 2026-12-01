@@ -5,10 +5,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { STORAGE } from "@/config";
-import { ShortcutSettings } from "@/features/shortcuts/ShortcutSettings";
-import { NotificationSettings } from "@/features/notifications/NotificationSettings";
-import { UpdateSettings } from "@/features/updates/UpdateSettings";
-import { LanguageSelector } from "@/features/language/LanguageSelector";
 import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { TabBar } from "@/components/TabBar";
@@ -24,12 +20,19 @@ import {
   signOut,
 } from "@/lib/runtime";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { LazyLoad } from "@/app/Lazy";
+import {
+  LazyLanguageSelector,
+  LazyLocalAccountsModal,
+  LazyNotificationSettings,
+  LazyShortcutSettings,
+  LazyUpdateSettings,
+  LazyVpnSettings,
+} from "@/app/lazy-features";
 import { useCall } from "@/stores/call";
 import { useIdentity } from "@/stores/identity";
 import { canInProfile } from "@/types/roles";
 import { GoogleButton } from "./GoogleButton";
-import { LocalAccountsModal } from "./LocalAccountsModal";
-import { VpnSettings } from "@/features/vpn/VpnSettings";
 
 interface Props {
   /**
@@ -303,10 +306,12 @@ export function LoginModal({
 
           {currentTab === "config" ? (
             <div>
-              <LanguageSelector />
-              <ShortcutSettings />
-              <NotificationSettings />
-              <UpdateSettings />
+              <LazyLoad variant="inline">
+                <LazyLanguageSelector />
+                <LazyShortcutSettings />
+                <LazyNotificationSettings />
+                <LazyUpdateSettings />
+              </LazyLoad>
               {remembered && (
                 <p className="modal-hint">
                   <Trans
@@ -329,7 +334,9 @@ export function LoginModal({
               )}
             </div>
           ) : currentTab === "vpn" ? (
-            <VpnSettings />
+            <LazyLoad variant="inline">
+              <LazyVpnSettings />
+            </LazyLoad>
           ) : currentTab === "guest" ? (
             <div className="auth-guest">
               {!server && authenticated && !ownAccount && (
@@ -711,10 +718,14 @@ export function LoginModal({
           )}
         </form>
       </div>
-      <LocalAccountsModal
-        open={open && localAccountsOpen}
-        onClose={() => setLocalAccountsOpen(false)}
-      />
+      {open && localAccountsOpen && (
+        <LazyLoad variant="modal">
+          <LazyLocalAccountsModal
+            open
+            onClose={() => setLocalAccountsOpen(false)}
+          />
+        </LazyLoad>
+      )}
     </>
   );
 }

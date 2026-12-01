@@ -58,6 +58,7 @@ jobs:
           fi
       - run: pnpm check
       - run: pnpm build:client
+      - run: pnpm check:bundle
       - name: Run test suite
         env:
           VERTICE_TEST_NO_SANDBOX: "1"

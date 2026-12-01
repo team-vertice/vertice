@@ -42,7 +42,7 @@
 
   // 3. Account and server
   ui.clicar("open-account");
-  await wait(400);
+  await waitFor(() => ui.existe("login-modal"), 40);
   registrar("account and server", ui.existe("login-modal"));
   ui.clicar("close-login");
   await wait(300);
@@ -50,7 +50,7 @@
 
   // 4. Create room, with and without password
   ui.clicar("create-room");
-  await wait(300);
+  await waitFor(() => ui.existe("modal-create-room"), 40);
   registrar("create room", ui.existe("modal-create-room"));
   ui.clicar("room-with-password");
   await wait(200);
@@ -69,7 +69,7 @@
 
   // 6. Audio panel and all its controls
   ui.clicar("open-audio-settings");
-  await wait(400);
+  await waitFor(() => ui.existe("audio-panel"), 40);
   registrar("audio panel", ui.existe("audio-panel"));
   for (const [controle, value] of [
     ["microphone-gain", 150],

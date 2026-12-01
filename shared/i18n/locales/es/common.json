@@ -4,6 +4,11 @@
     "save": "Guardar",
     "close": "Cerrar"
   },
+  "lazy": {
+    "loading": "Cargando…",
+    "error": "No pude cargar esta parte de Vértice.",
+    "retry": "Intentar de nuevo"
+  },
   "language": {
     "label": "Idioma"
   },

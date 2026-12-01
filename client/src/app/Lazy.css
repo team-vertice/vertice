@@ -1,0 +1,165 @@
+/* Loading placeholders for features that arrive in a separate chunk. */
+
+.lazy-skeleton {
+  box-sizing: border-box;
+  color: var(--ink);
+}
+
+.lazy-skeleton--content {
+  display: grid;
+  min-height: 260px;
+  place-items: center;
+  padding: 32px 20px;
+}
+
+.lazy-skeleton--panel {
+  position: fixed;
+  z-index: 80;
+  right: 24px;
+  bottom: 96px;
+  width: min(340px, calc(100vw - 32px));
+}
+
+.lazy-skeleton--modal {
+  position: fixed;
+  z-index: 120;
+  inset: var(--topo-da-janela) 0 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+.lazy-skeleton__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(360px, 100%);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+}
+
+.lazy-skeleton--content .lazy-skeleton__card {
+  width: min(520px, 100%);
+}
+
+.lazy-skeleton__eyebrow,
+.lazy-skeleton__title,
+.lazy-skeleton__bars span {
+  display: block;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--panel-soft);
+  background-image: linear-gradient(
+    100deg,
+    transparent 10%,
+    color-mix(in srgb, var(--ink) 8%, transparent) 45%,
+    transparent 80%
+  );
+  background-size: 220% 100%;
+  animation: lazy-shimmer 1.35s ease-in-out infinite;
+}
+
+.lazy-skeleton__eyebrow {
+  width: 82px;
+  height: 9px;
+}
+
+.lazy-skeleton__title {
+  width: 58%;
+  height: 18px;
+}
+
+.lazy-skeleton__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.lazy-skeleton__bars span {
+  height: 9px;
+}
+
+@keyframes lazy-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.lazy-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--coral) 40%, var(--line));
+  border-radius: 9px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--coral) 9%, var(--panel));
+  font-size: 12px;
+}
+
+.lazy-retry {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--panel-soft);
+  cursor: pointer;
+}
+
+.lazy-retry:hover {
+  border-color: var(--lime);
+  color: var(--lime-text);
+}
+
+.lazy-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 24px;
+  min-height: 16px;
+}
+
+.lazy-inline__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: lazy-pulse 0.9s ease-in-out infinite alternate;
+}
+
+.lazy-inline__dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.lazy-inline__dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes lazy-pulse {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lazy-skeleton__eyebrow,
+  .lazy-skeleton__title,
+  .lazy-skeleton__bars span,
+  .lazy-inline__dot {
+    animation: none;
+  }
+}
