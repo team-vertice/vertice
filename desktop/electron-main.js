@@ -1404,6 +1404,48 @@ function broadcastGlobalShortcuts(bindings) {
   }
 }
 
+const PREFERENCE_LANGUAGES = new Set(["pt", "en", "es"]);
+const preferencesFile = () => join(app.getPath("userData"), "preferences.json");
+
+function readGlobalPreferences() {
+  try {
+    const raw = JSON.parse(readFileSync(preferencesFile(), "utf8"));
+    if (!raw || typeof raw !== "object") return null;
+    const value = {};
+    if (PREFERENCE_LANGUAGES.has(raw.language)) value.language = raw.language;
+    if (typeof raw.notifications === "boolean")
+      value.notifications = raw.notifications;
+    if (typeof raw.notificationSound === "boolean")
+      value.notificationSound = raw.notificationSound;
+    return Object.keys(value).length ? value : null;
+  } catch {
+    /* first run or invalid file: the page migrates its local values */
+    return null;
+  }
+}
+
+function writeGlobalPreferences(change) {
+  const next = { ...(readGlobalPreferences() ?? {}) };
+  if (PREFERENCE_LANGUAGES.has(change?.language))
+    next.language = change.language;
+  if (typeof change?.notifications === "boolean")
+    next.notifications = change.notifications;
+  if (typeof change?.notificationSound === "boolean")
+    next.notificationSound = change.notificationSound;
+  const file = preferencesFile();
+  const temporary = `${file}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`);
+  renameSync(temporary, file);
+  return next;
+}
+
+function broadcastGlobalPreferences(preferences) {
+  for (const view of contentViews.values()) {
+    if (!view.webContents.isDestroyed())
+      view.webContents.send("vertice:preferencias-globais", preferences);
+  }
+}
+
 function getPassiveListener() {
   if (passiveListener !== undefined) return passiveListener;
   passiveListener = null;
@@ -1555,6 +1597,27 @@ function registerBridge() {
       const result = persistSelection(null);
       if (result.error) return result;
       return { ok: true, url: server?.url ?? "" };
+    }),
+  );
+
+  // Language and notification choices are device-wide, like the shortcuts.
+  // The synchronous read seeds localStorage in the content preload before the
+  // page's stores and the i18n detector run.
+  ipcMain.on("vertice:preferencias-ler-sync", (event) => {
+    event.returnValue = fromAppWindow(event) ? readGlobalPreferences() : null;
+  });
+
+  ipcMain.handle(
+    "vertice:preferencias-ler",
+    guard(async () => ({ preferencias: readGlobalPreferences() })),
+  );
+
+  ipcMain.handle(
+    "vertice:preferencias-salvar",
+    guard(async (change) => {
+      const preferencias = writeGlobalPreferences(change);
+      broadcastGlobalPreferences(preferencias);
+      return { preferencias };
     }),
   );
 

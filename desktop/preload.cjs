@@ -6,6 +6,55 @@ const appVersion = process.argv
   .find((argument) => argument.startsWith("--vertice-version="))
   ?.slice("--vertice-version=".length);
 
+// Device-wide choices are seeded into this origin's localStorage before the
+// page scripts run: i18n and the audio store read these keys at import.
+const PREFERENCE_STORAGE = {
+  language: "vertice-idioma",
+  notifications: "vertice-notificacoes",
+  notificationSound: "vertice-som-das-notificacoes",
+};
+let globalPreferences = null;
+try {
+  globalPreferences = ipcRenderer.sendSync("vertice:preferencias-ler-sync") ?? null;
+} catch {
+  globalPreferences = null;
+}
+if (globalPreferences) {
+  for (const [key, storageKey] of Object.entries(PREFERENCE_STORAGE)) {
+    const value = globalPreferences[key];
+    if (value === undefined) continue;
+    try {
+      localStorage.setItem(
+        storageKey,
+        typeof value === "boolean" ? (value ? "1" : "0") : String(value),
+      );
+    } catch {
+      /* storage unavailable: the page keeps its own value */
+    }
+  }
+} else {
+  // First run of a device-wide build: promote this origin's choices (if any)
+  // to the global file. The server views that never saved anything keep the
+  // defaults.
+  const local = {};
+  try {
+    const rawLanguage = localStorage.getItem(PREFERENCE_STORAGE.language);
+    const language = String(rawLanguage ?? "")
+      .toLowerCase()
+      .split(/[-_]/)[0];
+    if (["pt", "en", "es"].includes(language)) local.language = language;
+    const rawNotifications = localStorage.getItem(PREFERENCE_STORAGE.notifications);
+    if (rawNotifications !== null)
+      local.notifications = rawNotifications !== "0";
+    const rawSound = localStorage.getItem(PREFERENCE_STORAGE.notificationSound);
+    if (rawSound !== null) local.notificationSound = rawSound !== "0";
+  } catch {
+    /* storage unavailable: nothing to migrate */
+  }
+  if (Object.keys(local).length)
+    void ipcRenderer.invoke("vertice:preferencias-salvar", local).catch(() => {});
+}
+
 contextBridge.exposeInMainWorld("vertice", {
   desktop: true,
   platform: process.platform,
@@ -98,6 +147,17 @@ contextBridge.exposeInMainWorld("vertice", {
     ipcRenderer.on("vertice:atalhos-globais", repassar);
     return () =>
       ipcRenderer.removeListener("vertice:atalhos-globais", repassar);
+  },
+  // Device-wide language and notification choices.
+  preferenciasGlobais: globalPreferences,
+  lerPreferencias: () => ipcRenderer.invoke("vertice:preferencias-ler"),
+  salvarPreferencias: (change) =>
+    ipcRenderer.invoke("vertice:preferencias-salvar", change),
+  aoPreferenciasMudarem: (listener) => {
+    const repassar = (_evento, prefs) => listener(prefs);
+    ipcRenderer.on("vertice:preferencias-globais", repassar);
+    return () =>
+      ipcRenderer.removeListener("vertice:preferencias-globais", repassar);
   },
   aoAtalho: (listener) => {
     const repassar = (_evento, acao) => listener(acao);

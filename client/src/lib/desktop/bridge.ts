@@ -18,6 +18,13 @@ interface RespostaDeSaidas {
   error?: string;
 }
 
+/** Device-wide choices shared by every server view (desktop only). */
+export interface GlobalPreferences {
+  language?: "pt" | "en" | "es";
+  notifications?: boolean;
+  notificationSound?: boolean;
+}
+
 export type UpdateState =
   | "indisponivel"
   | "verificando"
@@ -280,6 +287,21 @@ export interface PonteDoDesktop {
    */
   aoAtalhosMudarem?(
     ouvinte: (mapa: Record<string, string | null>) => void,
+  ): () => void;
+  /**
+   * Device-wide language and notification choices, already seeded into this
+   * origin's localStorage before the page scripts ran.
+   */
+  preferenciasGlobais?: GlobalPreferences | null;
+  lerPreferencias?(): Promise<{
+    preferencias?: GlobalPreferences | null;
+    error?: string;
+  }>;
+  salvarPreferencias?(
+    change: GlobalPreferences,
+  ): Promise<{ preferencias?: GlobalPreferences; error?: string }>;
+  aoPreferenciasMudarem?(
+    ouvinte: (preferencias: GlobalPreferences) => void,
   ): () => void;
   /**
  * Warns when a global shortcut is pressed; returns how to stop.

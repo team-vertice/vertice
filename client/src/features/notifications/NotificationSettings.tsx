@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useAudio } from "@/stores/audio";
 
 /**
@@ -22,7 +23,13 @@ export function NotificationSettings() {
           type="checkbox"
           checked={notifications}
           data-testid="notifications"
-          onChange={(event) => setNotifications(event.target.checked)}
+          onChange={(event) => {
+            const value = event.target.checked;
+            setNotifications(value);
+            void getDesktopBridge()?.salvarPreferencias?.({
+              notifications: value,
+            });
+          }}
         />
       </label>
       <label className={`hotkey-row option-row${notifications ? "" : " is-disabled"}`}>
@@ -35,7 +42,13 @@ export function NotificationSettings() {
           checked={notificationSound}
           disabled={!notifications}
           data-testid="notification-sound"
-          onChange={(event) => setNotificationSound(event.target.checked)}
+          onChange={(event) => {
+            const value = event.target.checked;
+            setNotificationSound(value);
+            void getDesktopBridge()?.salvarPreferencias?.({
+              notificationSound: value,
+            });
+          }}
         />
       </label>
       <p className="modal-hint">{t("notifications.localOnly")}</p>

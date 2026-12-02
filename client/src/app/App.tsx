@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/Notice";
+import { STORAGE } from "@/config";
 import { IncompatibilityNotice } from "@/features/auth/IncompatibilityNotice";
 import { LoginModal } from "@/features/auth/LoginModal";
 import { ConnectionLostNotice } from "@/features/connection/ConnectionLostNotice";
@@ -27,7 +28,10 @@ import {
   stopPeeking,
 } from "@/lib/chat/client";
 import { connectRoles } from "@/lib/roles/client";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
+import {
+  getDesktopBridge,
+  type GlobalPreferences,
+} from "@/lib/desktop/bridge";
 import { connectEffects } from "@/lib/effects/client";
 import { connectIdentity } from "@/lib/identity/client";
 import { connectRoomPermissions } from "@/lib/rooms/client";
@@ -45,6 +49,7 @@ import {
   start,
 } from "@/lib/runtime";
 import { serverHttpAddress } from "@/lib/signaling/client";
+import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { unreadCount, useNotifications } from "@/stores/notifications";
@@ -195,6 +200,34 @@ export function App() {
       i18n.resolvedLanguage ?? i18n.language ?? "pt",
     );
   }, [shellBridge, i18n.resolvedLanguage, i18n.language]);
+
+  // Language and notifications are device-wide. The preload seeds fresh pages;
+  // this also catches a page that was already loading when another server
+  // changed the choice, and keeps following later changes.
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    if (!bridge) return;
+    const apply = (prefs: GlobalPreferences | null | undefined) => {
+      if (!prefs) return;
+      if (prefs.language) {
+        try {
+          localStorage.setItem(STORAGE.language, prefs.language);
+        } catch {
+          /* storage unavailable: the global file remains the source */
+        }
+        if (prefs.language !== i18n.resolvedLanguage)
+          void i18n.changeLanguage(prefs.language);
+      }
+      if (typeof prefs.notifications === "boolean")
+        useAudio.getState().setNotifications(prefs.notifications);
+      if (typeof prefs.notificationSound === "boolean")
+        useAudio.getState().setNotificationSound(prefs.notificationSound);
+    };
+    void bridge
+      .lerPreferencias?.()
+      .then((response) => apply(response?.preferencias));
+    return bridge.aoPreferenciasMudarem?.(apply);
+  }, [i18n]);
 
   // The button bar travels with the drawer: the footer stays behind it, and the
   // same controls appear at the drawer top.

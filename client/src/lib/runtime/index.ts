@@ -5,6 +5,7 @@
 import { STORAGE, DEFAULTS } from "@/config";
 import { i18n, forcedLanguageFromUrl } from "@/i18n";
 import { normalizeLanguage } from "@/i18n/languages";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
@@ -85,18 +86,31 @@ function renewNow(): void {
 }
 
 /**
- * Apply the language that came in the profile. The choice of account beats the choice of
- * device; the localStorage is updated for the next load already
- * open in the right language, even before the server responds.
+ * Apply the language that came in the profile. On the browser the account
+ * choice still beats the device choice. In the desktop shell the language is
+ * device-wide: an explicit choice already saved on this machine wins, and a
+ * first-run profile choice is promoted to the global file so every server
+ * keeps the same language.
  */
 function applyProfileLanguage(
   profile: { language?: string | null } | null | undefined,
 ): void {
   // `?lang=` is a debugging/testing override and wins over the account choice.
   if (forcedLanguageFromUrl()) return;
+  const bridge = getDesktopBridge();
+  const globalLanguage = normalizeLanguage(
+    bridge?.preferenciasGlobais?.language,
+  );
+  if (
+    bridge &&
+    (globalLanguage ||
+      normalizeLanguage(localStorage.getItem(STORAGE.language)))
+  )
+    return;
   const language = normalizeLanguage(profile?.language);
   if (!language) return;
   localStorage.setItem(STORAGE.language, language);
+  if (bridge) void bridge.salvarPreferencias?.({ language });
   if (normalizeLanguage(i18n.resolvedLanguage) !== language)
     void i18n.changeLanguage(language);
 }
