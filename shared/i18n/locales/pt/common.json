@@ -4,6 +4,11 @@
     "save": "Salvar",
     "close": "Fechar"
   },
+  "lazy": {
+    "loading": "Carregando…",
+    "error": "Não consegui carregar esta parte do Vértice.",
+    "retry": "Tentar novamente"
+  },
   "language": {
     "label": "Idioma"
   },
@@ -234,6 +239,7 @@
     "useThisMachine": "Usar este computador",
     "localStarting": "Iniciando o servidor local…",
     "localHint": "O servidor desta máquina fica ativo até você fechar o Vértice. Sua configuração remota continua salva e volta a ser usada na próxima abertura.",
+    "shellHint": "Use a barra lateral para trocar de servidor ou abrir o Local.",
     "localError": "Não consegui iniciar o servidor local: {{motivo}}",
     "serverError": "Não consegui trocar o servidor: {{motivo}}",
     "browserHint": "Esta página foi aberta pelo próprio servidor. Se ele caiu, tente de novo quando o serviço voltar.",

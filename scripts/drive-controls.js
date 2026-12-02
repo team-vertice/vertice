@@ -89,8 +89,8 @@
     } catch {}
   }
   ui.clicar("open-audio-settings");
-  await wait(200);
-  r.audioPanelOpened = ui.existe("audio-panel");
+  // The panel is a lazy chunk: wait for it instead of assuming a fixed delay.
+  r.audioPanelOpened = await waitFor(() => ui.existe("audio-panel"), 40);
   // Exercises the button both ways: close, then open the microphone again.
   ui.clicar("microphone-button");
   for (let i = 0; i < 40 && !state.muted; i += 1) await wait(100);
@@ -170,8 +170,7 @@
   };
   r.volumeButtonExists = ui.existe(`open-volume-${peer.id}`);
   ui.clicar(`open-volume-${peer.id}`);
-  await wait(300);
-  r.volumePanelOpened = ui.existe("volume-panel");
+  r.volumePanelOpened = await waitFor(() => ui.existe("volume-panel"), 40);
   r.streamSliderVisible = ui.existe("stream-volume");
   ui.definir("voice-volume", 0);
   ui.definir("stream-volume", 150);
@@ -227,6 +226,6 @@
   ui.clicar("mode-spotlight");
   await wait(300);
   ui.clicar(`volume-${peer.id}`);
-  await wait(400);
+  await waitFor(() => ui.existe("volume-panel"), 40);
   return r;
 })();

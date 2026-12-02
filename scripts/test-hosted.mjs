@@ -90,8 +90,8 @@ app.on("exit", async () => {
   console.log("\n" + JSON.stringify(r, null, 2));
 
   const checks = [
-    ["the app uses the configured server", output.includes("using the server")],
-    ["no local server was started", !output.includes("[vertice] server at")],
+    ["the app uses the configured server", output.includes(`[vertice] server at http://localhost:${port}`)],
+    ["the shell has its own local server", /\[vertice\] shell at http:\/\/localhost:\d+/.test(output)],
     ["the page came from the external server", r?.origin === `http://localhost:${port}`],
     ["authenticated through the external server", r?.authenticated === true],
     ["joined the room", r?.room === "PATIO"],

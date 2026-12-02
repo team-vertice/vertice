@@ -28,6 +28,13 @@
   animation: modal-backdrop-enter 0.16s ease-out both;
 }
 
+/* First screen after boot: skip the entrance so the splash reveals the form
+   directly instead of fading it over the app shell. */
+.modal-backdrop--initial,
+.modal-backdrop--initial .modal {
+  animation: none;
+}
+
 .modal {
   position: relative;
   width: min(100%, 420px);

@@ -180,7 +180,7 @@ programa, o app escolhe uma livre e informa a URL no terminal.
 ### Aplicativo desktop
 
 O app sobe o servidor dentro do próprio processo (ou usa o seu, veja
-[Apontar o app desktop](#apontar-o-app-desktop-para-o-seu-servidor)) e pede
+[Servidores no app desktop](#servidores-no-app-desktop)) e pede
 captura nativa de tela e áudio do sistema.
 
 ```bash
@@ -574,50 +574,41 @@ Ele obriga o WebRTC a usar só retransmissão e falha se nenhum candidato
 `relay` aparecer. Na interface, engrenagem → Transmissão mostra se o cliente
 recebeu TURN ou está "só STUN".
 
-## Apontar o app desktop para o seu servidor
+## Servidores no app desktop
 
-Por padrão o app sobe um servidor próprio e fala sozinho. Para usar a sua
-hospedagem, basta dizer o endereço — aí ele vira só cliente:
+O app desktop tem uma barra lateral fixa. O primeiro item é **Local** (o
+servidor embutido); o botão **+** adiciona um servidor por URL. Os servidores
+adicionados aparecem abaixo, e selecionar um muda só o conteúdo da direita — a
+barra, a janela e o servidor selecionado continuam no lugar.
 
-```bash
-pnpm desktop -- --server=https://vertice.exemplo.com    # na linha de comando
-VERTICE_SERVER=https://vertice.exemplo.com pnpm desktop # por variável
-```
+O último servidor selecionado é lembrado ao fechar e abrir. Se ele estiver
+offline, continua selecionado e o conteúdo mostra o erro com **Tentar
+novamente** e **Abrir Local**; a barra continua funcionando. Instalações antigas
+que só tinham `server` no `config.json` são migradas automaticamente: esse
+servidor vira o primeiro item e continua selecionado.
 
-### Pela primeira execução (Linux)
+A aba da conta não tem mais o campo de endereço do servidor; use a barra para
+adicionar, remover ou trocar de servidor.
 
-No Linux, a primeira vez que o app abre ele pergunta o endereço antes de tentar
-qualquer conexão. A resposta vira o padrão e não é perguntada de novo. Quem quer
-usar só a própria máquina escolhe "Usar o servidor desta máquina".
-
-No Windows não há essa tela: quem pergunta é o instalador.
-
-### Pelas configurações do app
-
-Nos dois sistemas, a engrenagem ao lado do seu nome abre as configurações, que
-trazem o campo **Servidor**. Ao salvar, o app reinicia já conectado no novo
-endereço.
-
-### Pelo arquivo de configuração
-
-Se preferir editar à mão, o `config.json` fica na pasta de dados do usuário. O
-nome da pasta é `vertice-voice` (vem do `name` do `package.json`, não do nome
-exibido):
-
-| Sistema | Caminho                               |
-| ------- | ------------------------------------- |
-| Linux   | `~/.config/vertice-voice/config.json` |
-| Windows | `%APPDATA%\vertice-voice\config.json` |
+O `config.json` agora guarda a lista e a seleção:
 
 ```json
-{ "server": "https://vertice.exemplo.com" }
+{
+  "selected": "https://vertice.exemplo.com",
+  "servers": [
+    {
+      "id": "https://vertice.exemplo.com",
+      "url": "https://vertice.exemplo.com",
+      "name": "Vértice",
+      "addedAt": 0
+    }
+  ]
+}
 ```
 
-O mesmo arquivo vale para o app em desenvolvimento. No Windows, quem instala
-pelo `.exe` normalmente não precisa disso: o instalador já pergunta o endereço.
-
-A ordem de precedência é `--server=` > `VERTICE_SERVER` > `config.json`. Sem
-nenhum dos três, o app usa o servidor embutido.
+`selected: null` significa Local. O campo antigo `server` fica sincronizado por
+uma versão para permitir rollback. `--server=` e `VERTICE_SERVER` continuam
+tendo prioridade sobre a seleção salva em desenvolvimento.
 
 ### O que vai na URL
 

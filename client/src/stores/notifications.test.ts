@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { STORAGE } from "@/config";
 import { unreadCount, useNotifications } from "./notifications";
 
 const base = {
@@ -34,6 +35,22 @@ describe("notification center", () => {
 
     useNotifications.getState().clear();
     expect(useNotifications.getState().items).toEqual([]);
+  });
+
+  it("persists the unread center for the current server", () => {
+    useNotifications.setState({ items: [] });
+    useNotifications.getState().add(base);
+    const saved = JSON.parse(
+      localStorage.getItem(STORAGE.notificationsCenter) ?? "[]",
+    );
+    expect(saved).toHaveLength(1);
+    expect(saved[0].read).toBe(false);
+
+    useNotifications.getState().markAllRead();
+    const read = JSON.parse(
+      localStorage.getItem(STORAGE.notificationsCenter) ?? "[]",
+    );
+    expect(read[0].read).toBe(true);
   });
 
   it("keeps the room and author identifiers", () => {

@@ -5,10 +5,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { STORAGE } from "@/config";
-import { ShortcutSettings } from "@/features/shortcuts/ShortcutSettings";
-import { NotificationSettings } from "@/features/notifications/NotificationSettings";
-import { UpdateSettings } from "@/features/updates/UpdateSettings";
-import { LanguageSelector } from "@/features/language/LanguageSelector";
 import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { TabBar } from "@/components/TabBar";
@@ -23,14 +19,20 @@ import {
   enterAsGuest,
   signOut,
 } from "@/lib/runtime";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { LazyLoad } from "@/app/Lazy";
+import {
+  LazyLanguageSelector,
+  LazyLocalAccountsModal,
+  LazyNotificationSettings,
+  LazyShortcutSettings,
+  LazyUpdateSettings,
+  LazyVpnSettings,
+} from "@/app/lazy-features";
 import { useCall } from "@/stores/call";
 import { useIdentity } from "@/stores/identity";
-import { useLocalVpn } from "@/stores/localVpn";
 import { canInProfile } from "@/types/roles";
 import { GoogleButton } from "./GoogleButton";
-import { ServerSettings } from "./ServerSettings";
-import { LocalAccountsModal } from "./LocalAccountsModal";
-import { VpnSettings } from "@/features/vpn/VpnSettings";
 
 interface Props {
   /**
@@ -66,17 +68,12 @@ export function LoginModal({
   const guests = useCall((state) => state.guests);
   const minimumPasswordLength = useCall((state) => state.minimumPasswordLength);
   const sessionExpired = useCall((state) => state.sessionExpired);
-  // With the local VPN on (host) or joined, the embedded server is no longer
-  // the address this machine should use: joining points at the host and
-  // hosting must stay put, so the Server section is hidden while it is up.
-  const localVpnActive = useLocalVpn(
-    (state) =>
-      state.mode !== "off" &&
-      (state.phase === "connecting" || state.phase === "connected"),
-  );
   // Local VPN join: the page is served by our local server but the data comes
   // from the host. Its local accounts belong to the host, not to this screen.
   const remoteServer = (() => {
+    // The shell content view always uses its own page origin; an old saved
+    // address is not a second server there.
+    if (getDesktopBridge()?.shell) return false;
     try {
       const saved = localStorage.getItem(STORAGE.server);
       return Boolean(
@@ -242,9 +239,17 @@ export function LoginModal({
     (canInProfile(profile, "gerenciar_cargos") ||
       canInProfile(profile, "gerenciar_membros"));
 
+  // The boot screen is already the login: there is nothing to animate in. The
+  // entry animation here would leave the app shell visible for 160 ms after the
+  // splash goes away, which reads as a flash before the form appears.
+  const initial = !authenticated && !open;
+
   return (
     <>
-      <div className="modal-backdrop" data-testid="login-modal">
+      <div
+        className={`modal-backdrop${initial ? " modal-backdrop--initial" : ""}`}
+        data-testid="login-modal"
+      >
         <form className="modal" onSubmit={send}>
           {canClose && (
             <button
@@ -309,10 +314,12 @@ export function LoginModal({
 
           {currentTab === "config" ? (
             <div>
-              <LanguageSelector />
-              <ShortcutSettings />
-              <NotificationSettings />
-              <UpdateSettings />
+              <LazyLoad variant="inline" skeleton="config">
+                <LazyLanguageSelector />
+                <LazyShortcutSettings />
+                <LazyNotificationSettings />
+                <LazyUpdateSettings />
+              </LazyLoad>
               {remembered && (
                 <p className="modal-hint">
                   <Trans
@@ -335,7 +342,9 @@ export function LoginModal({
               )}
             </div>
           ) : currentTab === "vpn" ? (
-            <VpnSettings />
+            <LazyLoad variant="inline" skeleton="vpn">
+              <LazyVpnSettings />
+            </LazyLoad>
           ) : currentTab === "guest" ? (
             <div className="auth-guest">
               {!server && authenticated && !ownAccount && (
@@ -713,15 +722,18 @@ export function LoginModal({
                   ? t("auth.login.serverHint")
                   : t("auth.login.localHint")}
               </p>
-              {!localVpnActive && <ServerSettings />}
             </div>
           )}
         </form>
       </div>
-      <LocalAccountsModal
-        open={open && localAccountsOpen}
-        onClose={() => setLocalAccountsOpen(false)}
-      />
+      {open && localAccountsOpen && (
+        <LazyLoad variant="modal" skeleton="local-accounts">
+          <LazyLocalAccountsModal
+            open
+            onClose={() => setLocalAccountsOpen(false)}
+          />
+        </LazyLoad>
+      )}
     </>
   );
 }

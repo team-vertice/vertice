@@ -68,6 +68,7 @@ export function createAdmin({
   activeRooms = () => 0,
   version = "unknown",
   update = null,
+  onThemeChange = null,
   password,
   user = "admin",
   allowedHosts = [],
@@ -80,6 +81,13 @@ export function createAdmin({
   const startedAt = Date.now();
   const updateEnabled = Boolean(update?.url && update?.token);
   let lastUpdateRequest = 0;
+  const themeChanged = () => {
+    try {
+      onThemeChange?.();
+    } catch {
+      // A notification failure must not fail the admin save.
+    }
+  };
   const handleBots = createBotRoutes({
     bots,
     rooms,
@@ -219,7 +227,9 @@ export function createAdmin({
     if (themes && pathname === "/api/themes" && request.method === "POST") {
       try {
         const input = await readJson(request);
-        return json(response, 201, { theme: await themes.createTheme(input) });
+        const theme = await themes.createTheme(input);
+        themeChanged();
+        return json(response, 201, { theme });
       } catch (error) {
         return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
       }
@@ -228,9 +238,9 @@ export function createAdmin({
     if (themes && themeDuplicate && request.method === "POST") {
       try {
         const input = await readJson(request).catch(() => ({}));
-        return json(response, 201, {
-          theme: await themes.duplicateTheme(themeDuplicate[1], input),
-        });
+        const theme = await themes.duplicateTheme(themeDuplicate[1], input);
+        themeChanged();
+        return json(response, 201, { theme });
       } catch (error) {
         return json(response, 400, {
           erro: error.message,
@@ -242,13 +252,16 @@ export function createAdmin({
     if (themes && themeMatch && request.method === "PATCH") {
       try {
         const input = await readJson(request);
-        return json(response, 200, { theme: await themes.updateTheme(themeMatch[1], input) });
+        const theme = await themes.updateTheme(themeMatch[1], input);
+        themeChanged();
+        return json(response, 200, { theme });
       } catch (error) {
         return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
       }
     }
     if (themes && themeMatch && request.method === "DELETE") {
       const removed = await themes.deleteTheme(themeMatch[1]);
+      if (removed) themeChanged();
       return json(response, removed ? 200 : 404, { removed });
     }
     const themeUpload = /^\/api\/themes\/([^/]+)\/asset$/.exec(pathname);
@@ -261,6 +274,7 @@ export function createAdmin({
           mime: request.headers["content-type"],
           declaredSize: Number(request.headers["content-length"]) || undefined,
         });
+        themeChanged();
         return json(response, 201, { asset: saved });
       } catch (error) {
         const status = error instanceof ThemeError && error.code === "too-large" ? 413 : 400;
@@ -270,7 +284,9 @@ export function createAdmin({
     if (themes && pathname === "/api/themes/packs" && request.method === "POST") {
       try {
         const input = await readJson(request);
-        return json(response, 201, { pack: await themes.createPack(input) });
+        const pack = await themes.createPack(input);
+        themeChanged();
+        return json(response, 201, { pack });
       } catch (error) {
         return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
       }
@@ -279,13 +295,16 @@ export function createAdmin({
     if (themes && packMatch && request.method === "PATCH") {
       try {
         const input = await readJson(request);
-        return json(response, 200, { pack: await themes.updatePack(packMatch[1], input) });
+        const pack = await themes.updatePack(packMatch[1], input);
+        themeChanged();
+        return json(response, 200, { pack });
       } catch (error) {
         return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
       }
     }
     if (themes && packMatch && request.method === "DELETE") {
       const removed = await themes.deletePack(packMatch[1]);
+      if (removed) themeChanged();
       return json(response, removed ? 200 : 404, { removed });
     }
     const packUpload = /^\/api\/themes\/packs\/([^/]+)\/asset$/.exec(pathname);
@@ -297,6 +316,7 @@ export function createAdmin({
           mime: request.headers["content-type"],
           declaredSize: Number(request.headers["content-length"]) || undefined,
         });
+        themeChanged();
         return json(response, 201, { asset: saved });
       } catch (error) {
         const status = error instanceof ThemeError && error.code === "too-large" ? 413 : 400;

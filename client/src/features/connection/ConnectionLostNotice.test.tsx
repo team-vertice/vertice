@@ -97,24 +97,17 @@ describe("ConnectionLostNotice", () => {
     );
   });
 
-  it("on the desktop changes the address", async () => {
+  it("on the desktop points to the sidebar instead of an address form", async () => {
     const bridge = desktopBridge();
     (window as unknown as Record<string, unknown>).vertice = bridge;
     render(<ConnectionLostNotice />);
 
-    await waitFor(() =>
-      expect(bridge.servidor).toHaveBeenCalledOnce(),
-    );
-    await userEvent.click(screen.getByTestId("open-server-switch"));
-    const field = screen.getByTestId("server-address");
-    await waitFor(() => expect(field).toHaveValue("https://vertice.exemplo.com"));
-    await userEvent.clear(field);
-    await userEvent.type(field, "https://outro.exemplo.com");
-    await userEvent.click(screen.getByTestId("save-server-address"));
-
-    expect(bridge.definirServidor).toHaveBeenCalledWith(
-      "https://outro.exemplo.com",
-    );
+    await waitFor(() => expect(bridge.servidor).toHaveBeenCalledOnce());
+    expect(
+      screen.getByText(/Use a barra lateral para trocar de servidor/),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("server-address")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("open-server-switch")).not.toBeInTheDocument();
   });
 
   it("shows the bridge error instead of pretending it worked", async () => {

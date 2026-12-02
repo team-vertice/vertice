@@ -100,6 +100,56 @@
 }
 
 .boot-splash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
   min-height: 100dvh;
-  background: var(--canvas);
+  background:
+    radial-gradient(
+      circle at 50% 38%,
+      color-mix(in srgb, var(--lime) 10%, transparent),
+      transparent 34%
+    ),
+    var(--canvas);
+  color: var(--ink);
+  font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+.boot-splash__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.boot-splash__brand svg {
+  width: 34px;
+  height: 34px;
+  color: var(--lime);
+}
+
+/* Same spinner as the static splash, for when this one is visible alone. */
+.boot-splash__spinner {
+  width: 26px;
+  height: 26px;
+  border: 2px solid color-mix(in srgb, var(--lime) 25%, transparent);
+  border-top-color: var(--lime);
+  border-radius: 50%;
+  animation: boot-splash-spin 0.8s linear infinite;
+}
+
+@keyframes boot-splash-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-splash__spinner {
+    animation-duration: 2.4s;
+  }
 }

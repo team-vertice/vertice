@@ -71,13 +71,27 @@ describe("LoginModal", () => {
     expect(screen.queryByTestId("login-modal")).not.toBeInTheDocument();
   });
 
-  it("opens directly on the VPN tab when the sidebar asks for it", () => {
+  it("skips the entrance animation on the boot screen", () => {
+    render(<LoginModal />);
+    expect(screen.getByTestId("login-modal")).toHaveClass(
+      "modal-backdrop--initial",
+    );
+  });
+
+  it("keeps the entrance animation when opened later", () => {
+    render(<LoginModal open />);
+    expect(screen.getByTestId("login-modal")).not.toHaveClass(
+      "modal-backdrop--initial",
+    );
+  });
+
+  it("opens directly on the VPN tab when the sidebar asks for it", async () => {
     render(<LoginModal open initialTab="vpn" />);
-    expect(screen.getByTestId("vpn-desktop-only")).toBeInTheDocument();
+    expect(await screen.findByTestId("vpn-desktop-only")).toBeInTheDocument();
     expect(screen.getByTestId("tab-vpn")).toHaveClass("active");
   });
 
-  it("hides the Server section while the local VPN is hosting or joined", async () => {
+  it("does not show a server address section in the account tab", () => {
     (window as unknown as { vertice?: unknown }).vertice = {
       desktop: true,
       platform: "linux",
@@ -87,25 +101,16 @@ describe("LoginModal", () => {
         embutido: true,
       })),
     };
-    useLocalVpn.setState({ mode: "host", phase: "connected" });
-    const { rerender } = render(<LoginModal open initialTab="account" />);
+    render(<LoginModal open initialTab="account" />);
     expect(screen.getByTestId("username-input")).toBeInTheDocument();
     expect(screen.queryByTestId("server-config")).not.toBeInTheDocument();
-
-    useLocalVpn.setState({ mode: "join", phase: "connected" });
-    rerender(<LoginModal open initialTab="account" />);
-    expect(screen.queryByTestId("server-config")).not.toBeInTheDocument();
-
-    useLocalVpn.setState({ mode: "off", phase: "off" });
-    rerender(<LoginModal open initialTab="account" />);
-    expect(await screen.findByTestId("server-config")).toBeInTheDocument();
   });
 
   it("the Configuration tab shows the shortcuts and lets you forget the name", async () => {
     rememberName("marina");
     render(<LoginModal />);
     await userEvent.click(screen.getByTestId("tab-settings"));
-    expect(screen.getByTestId("shortcut-settings")).toBeInTheDocument();
+    expect(await screen.findByTestId("shortcut-settings")).toBeInTheDocument();
     expect(screen.getByText("marina")).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("forget-name"));
     expect(rememberedName()).toBeNull();
@@ -115,7 +120,7 @@ describe("LoginModal", () => {
   it("the Configuration tab brings notification options", async () => {
     render(<LoginModal />);
     await userEvent.click(screen.getByTestId("tab-settings"));
-    expect(screen.getByTestId("notifications")).toBeInTheDocument();
+    expect(await screen.findByTestId("notifications")).toBeInTheDocument();
     expect(screen.getByTestId("notification-sound")).toBeInTheDocument();
   });
 

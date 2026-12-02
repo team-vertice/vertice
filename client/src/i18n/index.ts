@@ -1,9 +1,6 @@
 import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
-import pt from "@shared/i18n/locales/pt/common.json";
-import en from "@shared/i18n/locales/en/common.json";
-import es from "@shared/i18n/locales/es/common.json";
 import { STORAGE } from "@/config";
 import {
   DEFAULT_LANGUAGE,
@@ -31,6 +28,26 @@ const instanceLanguage =
   normalizeLanguage(import.meta.env.VITE_IDIOMA) ??
   DEFAULT_LANGUAGE;
 
+const languageLoaders: Record<
+  Language,
+  () => Promise<{ default: Record<string, unknown> }>
+> = {
+  pt: () => import("@shared/i18n/locales/pt/common.json"),
+  en: () => import("@shared/i18n/locales/en/common.json"),
+  es: () => import("@shared/i18n/locales/es/common.json"),
+};
+
+const loaded = new Set<Language>();
+
+async function loadResource(language: string): Promise<Language> {
+  const code = normalizeLanguage(language) ?? DEFAULT_LANGUAGE;
+  if (loaded.has(code)) return code;
+  const module = await languageLoaders[code]();
+  i18n.addResourceBundle(code, "translation", module.default, true, true);
+  loaded.add(code);
+  return code;
+}
+
 const detector = new LanguageDetector();
 detector.addDetector({
   name: "instance",
@@ -39,15 +56,11 @@ detector.addDetector({
   },
 });
 
-void i18n
+const initialized = i18n
   .use(detector)
   .use(initReactI18next)
   .init({
-    resources: {
-      pt: { translation: pt },
-      en: { translation: en },
-      es: { translation: es },
-    },
+    resources: {},
     supportedLngs: [...LANGUAGES],
     nonExplicitSupportedLngs: true,
     load: "languageOnly",
@@ -62,6 +75,17 @@ void i18n
     react: { useSuspense: false },
   });
 
+// Direct calls (`useLanguage`, the runtime and the tests) must wait for the
+// locale chunk before switching, otherwise the UI flashes translation keys.
+const nativeChangeLanguage = i18n.changeLanguage.bind(i18n);
+i18n.changeLanguage = (async (
+  language: string,
+  callback?: (error: unknown, t: unknown) => void,
+) => {
+  const code = await loadResource(language);
+  return nativeChangeLanguage(code, callback);
+}) as typeof i18n.changeLanguage;
+
 function applyLanguage(value: string): void {
   if (typeof document === "undefined") return;
   const language = normalizeLanguage(value) ?? DEFAULT_LANGUAGE;
@@ -69,8 +93,39 @@ function applyLanguage(value: string): void {
   document.title = i18n.t("app.title");
 }
 
-applyLanguage(i18n.resolvedLanguage ?? DEFAULT_LANGUAGE);
 i18n.on("languageChanged", applyLanguage);
+
+export const i18nReady = initialized.then(async () => {
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? DEFAULT_LANGUAGE;
+  // The server protocol still speaks Portuguese; its messages are mapped from
+  // this bundle even when the interface is in another language. Both chunks
+  // load in parallel so the splash does not wait for one after the other.
+  await Promise.all([
+    loadResource(DEFAULT_LANGUAGE),
+    language === DEFAULT_LANGUAGE
+      ? Promise.resolve(DEFAULT_LANGUAGE)
+      : loadResource(language),
+  ]);
+  if (i18n.resolvedLanguage !== language) await nativeChangeLanguage(language);
+  else applyLanguage(language);
+});
+
+/**
+ * Load the detected language before the first render. Every locale is a
+ * separate chunk now; `ready()` is the one blocking load of the boot.
+ */
+export async function ready(): Promise<void> {
+  try {
+    await i18nReady;
+  } catch {
+    try {
+      await loadResource(DEFAULT_LANGUAGE);
+      await nativeChangeLanguage(DEFAULT_LANGUAGE);
+    } catch {
+      /* the boot still renders with the translation keys */
+    }
+  }
+}
 
 /** Valid `?lang=` from the URL, which overrides the account preference. */
 export function forcedLanguageFromUrl(): Language | null {

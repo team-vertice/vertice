@@ -36,6 +36,30 @@ export default defineConfig({
     assetsDir: "bundle",
     emptyOutDir: true,
     sourcemap: true,
+    rollupOptions: {
+      output: {
+        // Keep the big, stable vendors cacheable without letting one of them
+        // turn into a second monolithic chunk. Feature code is split by its
+        // own dynamic imports.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (
+            id.includes("/react-dom/") ||
+            id.includes("/react/") ||
+            id.includes("/scheduler/")
+          )
+            return "vendor-react";
+          if (
+            id.includes("i18next") ||
+            id.includes("react-i18next")
+          )
+            return "vendor-i18n";
+          if (id.includes("react-icons")) return "vendor-icons";
+          if (id.includes("highlight.js")) return "highlight";
+          return undefined;
+        },
+      },
+    },
   },
   server: {
     port: 5173,

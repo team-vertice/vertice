@@ -248,7 +248,7 @@ not part of this shell yet.
 ### Desktop application
 
 The app starts the server inside its own process (or uses yours, see
-[Pointing the desktop app at your server](#pointing-the-desktop-app-at-your-server))
+[Servers in the desktop app](#servers-in-the-desktop-app))
 and asks for native screen and system-audio capture.
 
 ```bash
@@ -652,51 +652,41 @@ It forces WebRTC to use relay only and fails if no `relay` candidate appears. In
 the interface, gear → Stream shows whether the client received TURN or is
 "STUN only".
 
-## Pointing the desktop app at your server
+## Servers in the desktop app
 
-By default the app starts its own server and talks to itself. To use your own
-hosting, just provide the address — then it becomes only a client:
+The desktop app has a persistent rail on the left. The first item is **Local**
+(the embedded server); the **+** button adds a server by URL. Added servers
+appear below it, and selecting one changes only the content on the right — the
+rail, the window and the selected server stay put.
 
-```bash
-pnpm desktop -- --server=https://vertice.example.com    # on the command line
-VERTICE_SERVER=https://vertice.example.com pnpm desktop # through a variable
-```
+The last selected server is remembered across restarts. If it is offline, it
+stays selected and the content area shows the error with **Try again** and
+**Open Local**; the rail keeps working. Old installs that only had `server` in
+`config.json` are migrated automatically: that server becomes the first item
+and stays selected.
 
-### On first run (Linux)
+The account tab no longer has a server address field; use the rail to add,
+remove or switch servers.
 
-On Linux, the first time the app opens it asks for the address before trying any
-connection. The answer becomes the default and is not asked again. Anyone who
-wants to use only their own machine chooses "Use this machine's server".
-
-On Windows there is no such screen: the installer asks.
-
-### Through the app settings
-
-On both systems, the gear next to your name opens the settings, which include
-the **Server** field. On save, the app restarts already connected to the new
-address.
-
-### Through the configuration file
-
-If you prefer to edit by hand, `config.json` lives in the user data folder. The
-folder name is `vertice-voice` (from the `name` in `package.json`, not from the
-displayed name):
-
-| System  | Path                                  |
-| ------- | ------------------------------------- |
-| Linux   | `~/.config/vertice-voice/config.json` |
-| Windows | `%APPDATA%\vertice-voice\config.json` |
+`config.json` now stores the list and the selection:
 
 ```json
-{ "server": "https://vertice.example.com" }
+{
+  "selected": "https://vertice.example.com",
+  "servers": [
+    {
+      "id": "https://vertice.example.com",
+      "url": "https://vertice.example.com",
+      "name": "Vértice",
+      "addedAt": 0
+    }
+  ]
+}
 ```
 
-The same file works for the app in development. On Windows, people who install
-through the `.exe` normally do not need it: the installer already asks for the
-address.
-
-The precedence order is `--server=` > `VERTICE_SERVER` > `config.json`. Without
-any of the three, the app uses the embedded server.
+`selected: null` means Local. The old `server` field is kept in sync for one
+release so a rollback still opens the same address. `--server=` and
+`VERTICE_SERVER` still override the saved selection for development.
 
 ### What goes in the URL
 

@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 // components, for component adjustments to overcome what is base.
 import "@/styles/base.css";
 import "@/styles/scrollbars.css";
-import "@/i18n";
+import { ready } from "@/i18n";
 import { Boot } from "@/app/Boot";
 import { ErrorBoundary } from "@/app/ErrorBoundary";
 import { expor } from "@/testing/exposure";
@@ -40,11 +40,21 @@ function TestSurface() {
 const raiz = document.getElementById("raiz");
 if (!raiz) throw new Error("element #raiz not found");
 
-createRoot(raiz).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <Boot />
-      {testing && <TestSurface />}
-    </ErrorBoundary>
-  </StrictMode>,
-);
+void ready()
+  .catch(() => undefined)
+  .finally(() => {
+    createRoot(raiz).render(
+      <StrictMode>
+        <ErrorBoundary>
+          <Boot />
+          {testing && <TestSurface />}
+        </ErrorBoundary>
+      </StrictMode>,
+    );
+    // Boot removes the static splash after the first real screen commits, so
+    // the spinner never disappears into an empty canvas. This is only the
+    // safety net for a render that never mounts.
+    window.setTimeout(() => {
+      document.getElementById("boot-splash")?.remove();
+    }, 10000);
+  });

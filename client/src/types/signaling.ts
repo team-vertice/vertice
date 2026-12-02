@@ -241,6 +241,7 @@ export type WebRTCSignal =
 
 export type ServerMessage =
   | { type: "session"; id: string; token?: string }
+  | { type: "themes:changed" }
   | { type: "ice-config"; servers: RTCIceServer[] }
   | {
       type: "vertice";
@@ -495,7 +496,7 @@ export type ClientMessage =
       reason?: string;
     }
   | { type: "resume"; token: string }
-  | { type: "client"; protocol: number; version: string }
+  | { type: "client"; protocol: number; version: string; features?: string[] }
   | { type: "echo"; t: number }
   | { type: "create-room"; code?: string; roomName?: string; kind?: "voice" | "text"; password?: string; temporary?: boolean; vpn?: { enabled: boolean; capacity: number } }
   | { type: "join-room"; code: string; password?: string }

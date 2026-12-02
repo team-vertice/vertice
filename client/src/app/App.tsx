@@ -7,34 +7,17 @@ import { ConnectionLostNotice } from "@/features/connection/ConnectionLostNotice
 import { ReconnectingBanner } from "@/features/connection/ReconnectingBanner";
 import { UpdateReadyBanner } from "@/features/updates/UpdateReadyBanner";
 import { AndroidUpdate } from "@/features/updates/AndroidUpdate";
-import { EffectsPanel } from "@/features/effects/EffectsPanel";
-import { AudioPanel } from "@/features/audio/AudioPanel";
-import {
-  VolumePanel,
-  type VolumeTarget,
-} from "@/features/audio/VolumePanel";
 import { CallControls } from "@/features/call/CallControls";
-import { VoiceStage } from "@/features/call/VoiceStage";
 import { RoomPreview } from "@/features/call/RoomPreview";
 import { Icon } from "@/components/Icon";
 import { ChatButton } from "@/features/chat/ChatButton";
-import { ChatDrawer } from "@/features/chat/ChatDrawer";
-import { PeopleDrawer } from "@/features/chat/PeopleDrawer";
 import { useOnlineInChannel } from "@/features/chat/PeopleList";
-import { TextRoom } from "@/features/chat/TextRoom";
-import { ChatWindow } from "@/features/chat/ChatWindow";
-import { StageWindow } from "@/features/call/StageWindow";
 import { TopBar } from "@/features/call/Top";
 import { Sidebar } from "@/features/rooms/Sidebar";
-import { CreateRoomModal } from "@/features/rooms/CreateRoomModal";
-import { RoomPermissionsModal } from "@/features/rooms/RoomPermissionsModal";
-import { RoomPasswordModal } from "@/features/rooms/RoomPasswordModal";
-import { RoleManager } from "@/features/roles/RoleManager";
 import { AppNotice } from "@/features/downloads/AppNotice";
 import { ModerationMenu } from "@/features/moderation/ModerationMenu";
 import { UserCard } from "@/features/profile/UserCard";
 import { TitleBar } from "@/features/window/TitleBar";
-import { ScreenSelector } from "@/features/screenshare/ScreenSelector";
 import {
   closeTextRoom,
   connectChat,
@@ -64,17 +47,39 @@ import {
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
+import { unreadCount, useNotifications } from "@/stores/notifications";
 import { useLocalVpn } from "@/stores/localVpn";
 import { useTheme } from "@/stores/theme";
-import { ThemeStore } from "@/features/theme/ThemeStore";
 import { ForcedThemeBanner } from "@/features/theme/ForcedThemeBanner";
+import type { VolumeTarget } from "@/features/audio/VolumePanel";
+import { LazyLoad } from "./Lazy";
+import {
+  LazyAudioPanel,
+  LazyChatDrawer,
+  LazyChatWindow,
+  LazyCreateRoomModal,
+  LazyEffectsPanel,
+  LazyPeopleDrawer,
+  LazyRoleManager,
+  LazyRoomPasswordModal,
+  LazyRoomPermissionsModal,
+  LazyScreenSelector,
+  LazyStageWindow,
+  LazyTextRoom,
+  LazyThemeStore,
+  LazyVoiceStage,
+  LazyVolumePanel,
+  preloadAccountSettings,
+  preloadChat,
+  preloadMedia,
+} from "./lazy-features";
 import { AppBackground } from "./AppBackground";
 import { useStreaming } from "@/stores/streaming";
 import type { AppNotification } from "@/stores/notifications";
 import { useBodyClasses } from "./useBodyClasses";
 
 export function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [notice, setNotice] = useState<string | null>(null);
   const [settingsAnchor, setSettingsAnchor] = useState<DOMRect | null>(
     null,
@@ -102,6 +107,7 @@ export function App() {
   const [peopleOnHome, setPeopleOnHome] = useState(false);
   const [volumeTarget, setVolumeTarget] = useState<VolumeTarget | null>(null);
   const room = useCall((state) => state.room);
+  const roomAskingPassword = useCall((state) => state.roomAskingPassword);
   const textRoom = useCall((state) => state.textRoom);
   const rooms = useCall((state) => state.rooms);
   const authenticated = useCall((state) => state.authenticated);
@@ -110,10 +116,16 @@ export function App() {
   // login modal behind it would only invite an attempt that cannot work.
   const offline = useCall((state) => state.connection === "offline");
   const chatDetached = useChat((state) => state.detached);
+  const chatOpen = useChat((state) => state.open);
+  const selectorOpen = useStreaming((state) => state.selectorOpen);
   const stageDetached = useStreaming((state) => state.stageDetached);
   const readingOutside = useChat((state) => state.outside);
   const readCode = useChat((state) => state.room);
   const onlineOnHome = useOnlineInChannel(null);
+  const shellBridge = getDesktopBridge()?.shell ?? null;
+  const unreadNotifications = useNotifications((state) =>
+    unreadCount(state.items),
+  );
   // The floating people button is part of the initial screen and the text room,
   // never over the voice stage.
   // The welcome screen is shown by `home` while the call keeps running, so
@@ -129,6 +141,60 @@ export function App() {
       : null;
 
   useBodyClasses();
+
+  // Next screens are likely to need chat/media; warm them after the first
+  // paint, but respect a metered/save-data connection.
+  useEffect(() => {
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection;
+    if (connection?.saveData) return;
+    const run = () => {
+      void preloadChat();
+      void preloadMedia();
+    };
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number },
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (idleWindow.requestIdleCallback) {
+      const id = idleWindow.requestIdleCallback(run, { timeout: 4000 });
+      return () => idleWindow.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(run, 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!room && !textRoom) return;
+    void preloadChat();
+    void preloadMedia();
+  }, [room?.code, textRoom?.code]);
+
+  useEffect(() => {
+    if (chatOpen) void preloadChat();
+  }, [chatOpen]);
+
+  // The persistent shell shows the unread badge and the room name in its own
+  // top bar. The client remains the source of truth for both.
+  useEffect(() => {
+    shellBridge?.badge(unreadNotifications);
+  }, [shellBridge, unreadNotifications]);
+  useEffect(() => {
+    shellBridge?.room(room?.roomName ?? "");
+  }, [shellBridge, room?.roomName]);
+  const inVoice = Boolean(room && room.kind !== "text");
+  useEffect(() => {
+    shellBridge?.voice?.(inVoice);
+  }, [shellBridge, inVoice]);
+  useEffect(() => {
+    shellBridge?.language?.(
+      i18n.resolvedLanguage ?? i18n.language ?? "pt",
+    );
+  }, [shellBridge, i18n.resolvedLanguage, i18n.language]);
 
   // The button bar travels with the drawer: the footer stays behind it, and the
   // same controls appear at the drawer top.
@@ -155,6 +221,14 @@ export function App() {
   useEffect(() => {
     if (!showPeople) setPeopleOnHome(false);
   }, [showPeople]);
+
+  // The real drawer owns this class when it mounts; applying it here already
+  // reserves the drawer width while the chunk (and its CSS) is still loading.
+  useEffect(() => {
+    const open = peopleOnHome && showPeople;
+    document.body.classList.toggle("people-open", open);
+    return () => document.body.classList.remove("people-open");
+  }, [peopleOnHome, showPeople]);
 
   // Leaving the account closes the manager: it should not be reopened to someone else.
   useEffect(() => {
@@ -195,9 +269,13 @@ export function App() {
     // Event themes have a schedule window: refresh often enough for a theme to
     // start and end while the app stays open.
     const timer = setInterval(refresh, 60_000);
+    // The server pushes this when the admin saves a theme, so a forced theme
+    // can apply immediately instead of waiting for the next poll.
+    window.addEventListener("vertice:themes-changed", refresh);
     return () => {
       alive = false;
       clearInterval(timer);
+      window.removeEventListener("vertice:themes-changed", refresh);
     };
   }, [profileId, accountMode]);
 
@@ -311,11 +389,10 @@ export function App() {
     else joinRoom(code.toUpperCase());
   }, [authenticated]);
 
-  const openVolume = useCallback(
-    (peerId: string, name: string, anchor: DOMRect) =>
-      setVolumeTarget({ peerId, name, anchor: anchor }),
-    [],
-  );
+  const openVolume = useCallback((peerId: string, name: string, anchor: DOMRect) => {
+    void LazyVolumePanel.preload();
+    setVolumeTarget({ peerId, name, anchor });
+  }, []);
 
   const openNotification = useCallback((item: AppNotification) => {
     if (!item.room) return;
@@ -330,12 +407,14 @@ export function App() {
 
   // Opening one panel closes the other: two floating panels cover each other at the same time.
   const toggleSettings = useCallback((anchor: DOMRect) => {
+    void LazyAudioPanel.preload();
     setVolumeTarget(null);
     setEffectsAnchor(null);
     setSettingsAnchor((current) => (current ? null : anchor));
   }, []);
 
   const toggleEffects = useCallback((anchor: DOMRect) => {
+    void LazyEffectsPanel.preload();
     setVolumeTarget(null);
     setSettingsAnchor(null);
     setEffectsAnchor((current) => (current ? null : anchor));
@@ -388,28 +467,34 @@ export function App() {
           onOpenAccount={() => {
             setMenuOpen(false);
             setAccountTab("account");
+            void preloadAccountSettings();
             setAccountOpen(true);
           }}
           onOpenThemes={() => {
             setMenuOpen(false);
+            void LazyThemeStore.preload();
             setThemesOpen(true);
           }}
           onOpenVpn={() => {
             setMenuOpen(false);
             setAccountTab("vpn");
+            void preloadAccountSettings();
             setAccountOpen(true);
           }}
           onCreateRoom={() => {
             setMenuOpen(false);
+            void LazyCreateRoomModal.preload();
             setHome(false);
             setCreatingRoom(true);
           }}
           onManageRoom={(code) => {
             setMenuOpen(false);
+            void LazyRoomPermissionsModal.preload();
             setRoomInPermissions(code);
           }}
           onManageGroup={(group) => {
             setMenuOpen(false);
+            void LazyRoomPermissionsModal.preload();
             setGroupInPermissions(group);
           }}
           onHome={() => {
@@ -468,11 +553,15 @@ export function App() {
                   </span>
                 )}
               </button>
-              <PeopleDrawer
-                code={room?.code}
-                open={peopleOnHome}
-                onClose={() => setPeopleOnHome(false)}
-              />
+              {peopleOnHome && (
+                <LazyLoad variant="panel" skeleton="drawer">
+                  <LazyPeopleDrawer
+                    code={room?.code}
+                    open
+                    onClose={() => setPeopleOnHome(false)}
+                  />
+                </LazyLoad>
+              )}
             </>
           </div>
 
@@ -480,7 +569,9 @@ export function App() {
             // Text room: channel in the center. If the person is also in a room
             // voice, the call continues — the controls are still at hand on the footer.
             <>
-              <TextRoom />
+              <LazyLoad variant="content" skeleton="text-room">
+                <LazyTextRoom />
+              </LazyLoad>
               {room && (
                 <CallControls
                   settingsOpen={Boolean(settingsAnchor)}
@@ -529,7 +620,9 @@ export function App() {
                           </div>
                         </section>
                       ) : (
-                        <VoiceStage onOpenVolume={openVolume} />
+                        <LazyLoad variant="content" skeleton="stage">
+                          <LazyVoiceStage onOpenVolume={openVolume} />
+                        </LazyLoad>
                       )
                     ) : (
                       <section className="room-notes" data-testid="no-room">
@@ -571,69 +664,114 @@ export function App() {
       <AndroidUpdate />
       <IncompatibilityNotice />
       <ConnectionLostNotice />
-      <ThemeStore open={themesOpen} onClose={() => setThemesOpen(false)} />
-      {!offline && (
+      {themesOpen && (
+        <LazyLoad variant="modal" skeleton="theme">
+          <LazyThemeStore open onClose={() => setThemesOpen(false)} />
+        </LazyLoad>
+      )}
+      {!offline && (!authenticated || accountOpen) && (
         <LoginModal
           open={accountOpen}
           initialTab={accountTab}
           onClose={() => setAccountOpen(false)}
           onOpenRoles={() => {
             setAccountOpen(false);
+            void LazyRoleManager.preload();
             setRolesOpen(true);
           }}
         />
       )}
-      <RoleManager
-        open={rolesOpen}
-        onClose={() => setRolesOpen(false)}
-      />
-      <ScreenSelector />
-      <CreateRoomModal
-        open={creatingRoom}
-        onClose={() => setCreatingRoom(false)}
-      />
-      <RoomPermissionsModal
-        code={roomInPermissions}
-        group={groupInPermissions}
-        onClose={() => {
-          setRoomInPermissions(null);
-          setGroupInPermissions(null);
-        }}
-      />
-      <RoomPasswordModal />
-      <AudioPanel
-        anchor={settingsAnchor}
-        onClose={() => setSettingsAnchor(null)}
-        controls={
-          <CallControls
-            settingsOpen
-            onToggleSettings={toggleSettings}
-            effectsOpen={Boolean(effectsAnchor)}
-            onToggleEffects={toggleEffects}
+      {rolesOpen && (
+        <LazyLoad variant="modal" skeleton="roles">
+          <LazyRoleManager open onClose={() => setRolesOpen(false)} />
+        </LazyLoad>
+      )}
+      {selectorOpen && (
+        <LazyLoad variant="modal" skeleton="share">
+          <LazyScreenSelector />
+        </LazyLoad>
+      )}
+      {creatingRoom && (
+        <LazyLoad variant="modal" skeleton="form">
+          <LazyCreateRoomModal open onClose={() => setCreatingRoom(false)} />
+        </LazyLoad>
+      )}
+      {(roomInPermissions || groupInPermissions) && (
+        <LazyLoad variant="modal" skeleton="permissions">
+          <LazyRoomPermissionsModal
+            code={roomInPermissions}
+            group={groupInPermissions}
+            onClose={() => {
+              setRoomInPermissions(null);
+              setGroupInPermissions(null);
+            }}
           />
-        }
-      />
-      <EffectsPanel
-        anchor={effectsAnchor}
-        onClose={() => setEffectsAnchor(null)}
-      />
-      <VolumePanel
-        target={volumeTarget}
-        onClose={() => setVolumeTarget(null)}
-      />
-      {room && stageDetached && <StageWindow onOpenVolume={openVolume} />}
+        </LazyLoad>
+      )}
+      {roomAskingPassword && (
+        <LazyLoad variant="modal" skeleton="form-small">
+          <LazyRoomPasswordModal />
+        </LazyLoad>
+      )}
+      {settingsAnchor && (
+        <LazyLoad variant="panel" skeleton="audio" anchor={settingsAnchor}>
+          <LazyAudioPanel
+            anchor={settingsAnchor}
+            onClose={() => setSettingsAnchor(null)}
+            controls={
+              <CallControls
+                settingsOpen
+                onToggleSettings={toggleSettings}
+                effectsOpen={Boolean(effectsAnchor)}
+                onToggleEffects={toggleEffects}
+              />
+            }
+          />
+        </LazyLoad>
+      )}
+      {effectsAnchor && (
+        <LazyLoad variant="panel" skeleton="effects" anchor={effectsAnchor}>
+          <LazyEffectsPanel
+            anchor={effectsAnchor}
+            onClose={() => setEffectsAnchor(null)}
+          />
+        </LazyLoad>
+      )}
+      {volumeTarget && (
+        <LazyLoad
+          variant="panel"
+          skeleton="volume"
+          anchor={volumeTarget.anchor}
+        >
+          <LazyVolumePanel
+            target={volumeTarget}
+            onClose={() => setVolumeTarget(null)}
+          />
+        </LazyLoad>
+      )}
+      {room && stageDetached && (
+        <LazyLoad variant="content" skeleton="none">
+          <LazyStageWindow onOpenVolume={openVolume} />
+        </LazyLoad>
+      )}
       {/*
        * In the text room, the chat is already the center of the screen: no drawer or FAB.
        */}
       {!textRoom &&
         (room && chatDetached ? (
-          <ChatWindow />
+          <LazyLoad variant="content" skeleton="none">
+            <LazyChatWindow />
+          </LazyLoad>
         ) : (
           <>
             {/*
              * Outside a room there is only the reading drawer, opened by the list icon.
              */}
-            {(room || readingOutside) && <ChatDrawer />}
+            {chatOpen && (room || readingOutside) && (
+              <LazyLoad variant="panel" skeleton="drawer">
+                <LazyChatDrawer />
+              </LazyLoad>
+            )}
             {room && !showPeople && <ChatButton />}
           </>
         ))}

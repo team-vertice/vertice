@@ -4,6 +4,11 @@
     "save": "Save",
     "close": "Close"
   },
+  "lazy": {
+    "loading": "Loading…",
+    "error": "Could not load this part of Vértice.",
+    "retry": "Try again"
+  },
   "language": {
     "label": "Language"
   },
@@ -234,6 +239,7 @@
     "useThisMachine": "Use this computer",
     "localStarting": "Starting the local server…",
     "localHint": "The server on this machine stays active until you close Vértice. Your remote setting is kept and is used again next time.",
+    "shellHint": "Use the sidebar to switch servers or open Local.",
     "localError": "Could not start the local server: {{motivo}}",
     "serverError": "Could not change the server: {{motivo}}",
     "browserHint": "This page was served by the server itself. If it went down, try again when the service returns.",
