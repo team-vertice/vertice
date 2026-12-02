@@ -33,6 +33,7 @@ import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
 import { createThemeLibrary } from "./theme-library.js";
 import { createPassiveListener, isValidGlobalShortcut } from "./shortcuts.js";
+import { deepLinkFromArgv, parseVerticeLink } from "./deep-link.js";
 import { createTray } from "./tray.js";
 import { desktopLanguage, normalizeLanguage, translate } from "./i18n.js";
 import { drawIcon } from "./icon.js";
@@ -685,6 +686,12 @@ function ensureContentView(id, url) {
         contentView = view;
         updateContentBounds();
       }
+      const pendingRoom = pendingRoomLinks.get(id);
+      if (pendingRoom && id === selectedViewId()) {
+        pendingRoomLinks.delete(id);
+        // The page still has to mount React and its bridge listener.
+        setTimeout(() => sendToView(id, "vertice:entrar-sala", pendingRoom), 300);
+      }
     };
     // The child view paints white before its first frame. Keep the shell's
     // branded overlay on top for a moment so the content view is revealed
@@ -825,9 +832,15 @@ async function loadContentView({ reload = false } = {}) {
       failed: false,
     });
     view.setVisible(false);
-    const target = process.env.VERTICE_TEST_SCRIPT
-      ? new URL("?teste=1", appUrl).href
-      : appUrl;
+    const targetUrl = new URL(appUrl);
+    const pendingRoom = pendingRoomLinks.get(id);
+    if (pendingRoom) {
+      targetUrl.searchParams.set("sala", pendingRoom);
+      pendingRoomLinks.delete(id);
+    }
+    if (process.env.VERTICE_TEST_SCRIPT)
+      targetUrl.searchParams.set("teste", "1");
+    const target = targetUrl.href;
     try {
       await view.webContents.loadURL(target);
     } catch (error) {
@@ -896,6 +909,50 @@ async function addServerFromShell(input = {}) {
   broadcastShellState();
   await loadContentView();
   return { state: shellState(), server: entry };
+}
+
+/**
+ * Opens a vertice:// link. The normal flow (login, password, offline server)
+ * still applies; this only picks the server and leaves the room request ready.
+ */
+async function handleDeepLink(link) {
+  if (!link?.server) return;
+  const origin = normalizeServer(link.server);
+  if (!origin) return;
+  const local = Boolean(server && origin === normalizeServer(server.url));
+  const id = local ? "local" : origin;
+  if (link.room) pendingRoomLinks.set(id, link.room);
+
+  if (local) {
+    persistSelection(null);
+  } else {
+    const state = configState();
+    if (state.servers.some((entry) => entry.url === origin)) {
+      persistSelection(origin);
+    } else {
+      const added = await addServerFromShell({ url: origin });
+      if (added.error) {
+        pendingRoomLinks.delete(id);
+        console.error(`[vertice] deep link server: ${added.error}`);
+        dialog.showErrorBox("Vértice", added.error);
+        return;
+      }
+    }
+  }
+  showWindow();
+
+  // The view may already be loaded (same server): deliver the room now.
+  const room = pendingRoomLinks.get(id);
+  const view = contentViews.get(id);
+  if (
+    room &&
+    view &&
+    !view.webContents.isLoading() &&
+    metaFor(id).status === "online"
+  ) {
+    pendingRoomLinks.delete(id);
+    setTimeout(() => sendToView(id, "vertice:entrar-sala", room), 50);
+  }
 }
 
 function removeServerFromShell(id) {
@@ -986,6 +1043,8 @@ let contentView = null;
 let contentStatus = { status: "loading", error: "" };
 const contentViews = new Map();
 const contentMeta = new Map();
+// Room requested by a vertice:// link while its server view is still loading.
+const pendingRoomLinks = new Map();
 const contentIds = new Map();
 const contentWindows = new Set();
 const contentOrigins = new Set();
@@ -1026,6 +1085,23 @@ let cachedSources = [];
 
 // One window per machine: the second run only focuses the one already open.
 if (!app.requestSingleInstanceLock()) app.exit(0);
+
+// vertice:// links: open/add the server and, when present, join the room.
+// The OS registration comes from electron-builder's `protocols` entry; this
+// call also asks xdg-settings/GNOME to make the app the default handler.
+if (app.isPackaged) app.setAsDefaultProtocolClient("vertice");
+let pendingDeepLink = deepLinkFromArgv(process.argv);
+app.on("open-url", (event, url) => {
+  event.preventDefault();
+  const link = parseVerticeLink(url);
+  if (!link) return;
+  if (app.isReady() && mainWindow) {
+    showWindow();
+    void handleDeepLink(link);
+  } else {
+    pendingDeepLink = link;
+  }
+});
 
 // Chromium only grants microphone and screen capture in a secure context. A
 // home server at http://network-ip is not considered secure, and without this the
@@ -2201,6 +2277,11 @@ async function createWindow() {
   const shellUrl = new URL("/shell.html", server.url).href;
   await mainWindow.loadURL(shellUrl);
   await loadContentView();
+  if (pendingDeepLink) {
+    const link = pendingDeepLink;
+    pendingDeepLink = null;
+    await handleDeepLink(link);
+  }
   log("window ready");
   await runDevHooks();
   if (isSmokeTest) {
@@ -2354,10 +2435,14 @@ function showWindow() {
   mainWindow.focus();
 }
 
-// Opening Vértice again (app menu) brings the window back, even
-// hidden in the tray — it is the way out when the tray icon does not appear
-// (GNOME without a tray extension, for example).
-app.on("second-instance", showWindow);
+// Opening Vértice again (app menu or a vertice:// link) brings the window
+// back, even hidden in the tray — it is the way out when the tray icon does
+// not appear (GNOME without a tray extension, for example).
+app.on("second-instance", (_event, argv) => {
+  showWindow();
+  const link = deepLinkFromArgv(argv);
+  if (link) void handleDeepLink(link);
+});
 
 async function startUpdater() {
   if (updater || !app.isPackaged || isSmokeTest) return;

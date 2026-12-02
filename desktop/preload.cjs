@@ -201,6 +201,12 @@ contextBridge.exposeInMainWorld("vertice", {
     ipcRenderer.on("vertice:abrir-sala", repassar);
     return () => ipcRenderer.removeListener("vertice:abrir-sala", repassar);
   },
+  // vertice:// link: enter the room on the selected server.
+  aoEntrarSala: (listener) => {
+    const repassar = (_evento, codigo) => listener(codigo);
+    ipcRenderer.on("vertice:entrar-sala", repassar);
+    return () => ipcRenderer.removeListener("vertice:entrar-sala", repassar);
+  },
   // The persistent shell owns the title bar and the rail. The client reports
   // the resolved palette, the room and the unread count so the chrome follows
   // the active server without a second connection.

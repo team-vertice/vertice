@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/Notice";
 import { STORAGE } from "@/config";
@@ -111,6 +111,8 @@ export function App() {
   const [home, setHome] = useState(true);
   const [peopleOnHome, setPeopleOnHome] = useState(false);
   const [volumeTarget, setVolumeTarget] = useState<VolumeTarget | null>(null);
+  // A vertice:// link may arrive before the server session is ready.
+  const pendingRoom = useRef<string | null>(null);
   const room = useCall((state) => state.room);
   const roomAskingPassword = useCall((state) => state.roomAskingPassword);
   const textRoom = useCall((state) => state.textRoom);
@@ -403,35 +405,54 @@ export function App() {
     });
   }, []);
 
+  const openRoom = useCallback((raw: string) => {
+    const code = String(raw ?? "").trim().toUpperCase();
+    if (!code) return;
+    if (!useCall.getState().authenticated) {
+      pendingRoom.current = code;
+      return;
+    }
+    if (useCall.getState().room?.code === code) return;
+    setHome(false);
+    const targetRoom = useCall.getState().rooms.find(
+      (item) => item.code === code,
+    );
+    if (targetRoom?.kind === "text") openTextRoom(code);
+    else joinRoom(code);
+  }, []);
+
   // Android native notification: the activity hands the room code to the web app.
   useEffect(() => {
     const onOpen = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       const code = typeof detail === "string" ? detail : detail?.codigo;
-      if (!code) return;
-      const targetRoom = useCall
-        .getState()
-        .rooms.find((item) => item.code === String(code).toUpperCase());
-      setHome(false);
-      if (targetRoom?.kind === "text") openTextRoom(targetRoom.code);
-      else joinRoom(String(code).toUpperCase());
+      if (code) openRoom(code);
     };
     window.addEventListener("vertice:abrir-sala", onOpen);
     return () => window.removeEventListener("vertice:abrir-sala", onOpen);
-  }, []);
+  }, [openRoom]);
+
+  // vertice:// link while the app is already open.
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    return bridge?.aoEntrarSala?.(openRoom);
+  }, [openRoom]);
+
+  // The link may arrive before login: keep the room and enter after auth.
+  useEffect(() => {
+    if (!authenticated) return;
+    const code = pendingRoom.current;
+    if (!code) return;
+    pendingRoom.current = null;
+    openRoom(code);
+  }, [authenticated, openRoom]);
 
   // An invitation link goes directly into the room once the session is accepted.
   useEffect(() => {
     if (!authenticated) return;
     const code = new URLSearchParams(location.search).get("sala");
-    if (!code) return;
-    const targetRoom = useCall
-      .getState()
-      .rooms.find((item) => item.code === code.toUpperCase());
-    setHome(false);
-    if (targetRoom?.kind === "text") openTextRoom(targetRoom.code);
-    else joinRoom(code.toUpperCase());
-  }, [authenticated]);
+    if (code) openRoom(code);
+  }, [authenticated, openRoom]);
 
   const openVolume = useCallback((peerId: string, name: string, anchor: DOMRect) => {
     void LazyVolumePanel.preload();

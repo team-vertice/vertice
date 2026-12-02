@@ -321,6 +321,8 @@ export interface PonteDoDesktop {
  * Notifies you when they click on a notification; returns how to stop.
  */
   aoClicarNaNotificacao?(ouvinte: (codigoDaSala: string) => void): () => void;
+  /** A vertice:// link asked to enter a room on the active server. */
+  aoEntrarSala?(ouvinte: (codigoDaSala: string) => void): () => void;
   /**
  * Virtual LAN agent (Nuuvia). Absent in the browser and in builds without the
  * component installed.

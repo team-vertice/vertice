@@ -1,5 +1,11 @@
 appId: com.vertice.voice
 productName: Vertice
+# vertice://join?server=...&sala=... (and the short host/path form). The
+# desktop entry/registry entries are generated from this list.
+protocols:
+  - name: Vértice
+    schemes:
+      - vertice
 files:
   - desktop/
   # The whole server tree: server.js imports protocol-english.js, config/ice.js,
