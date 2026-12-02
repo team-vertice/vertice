@@ -86,8 +86,19 @@ contextBridge.exposeInMainWorld("vertice", {
   // Keeps the call alive when the window goes to the tray.
   definirSegundoPlano: (ativo) =>
     ipcRenderer.invoke("vertice:segundo-plano", ativo),
-  // Global shortcuts: active while the app is in the background.
-  definirAtalhos: (mapa) => ipcRenderer.invoke("vertice:atalhos", mapa),
+  // Global shortcuts: one device-wide map shared by every server view.
+  lerAtalhos: () => ipcRenderer.invoke("vertice:atalhos-ler"),
+  definirAtalhos: (mapa, opcoes) =>
+    ipcRenderer.invoke("vertice:atalhos", {
+      mapa,
+      persistir: opcoes?.persistir === true,
+    }),
+  aoAtalhosMudarem: (listener) => {
+    const repassar = (_evento, mapa) => listener(mapa);
+    ipcRenderer.on("vertice:atalhos-globais", repassar);
+    return () =>
+      ipcRenderer.removeListener("vertice:atalhos-globais", repassar);
+  },
   aoAtalho: (listener) => {
     const repassar = (_evento, acao) => listener(acao);
     ipcRenderer.on("vertice:atalho", repassar);

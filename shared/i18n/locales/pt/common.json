@@ -292,7 +292,7 @@
   },
   "shortcuts": {
     "title": "Atalhos",
-    "globalHint": "Valem mesmo com o Vértice em segundo plano — num jogo, por exemplo.",
+    "globalHint": "Valem mesmo com o Vértice em segundo plano — num jogo, por exemplo. São os mesmos em todos os servidores.",
     "browserHint": "No navegador, valem com esta página em foco.",
     "mute": "Mudo",
     "muteDetail": "liga e desliga o microfone",

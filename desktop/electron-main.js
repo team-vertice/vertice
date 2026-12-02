@@ -1365,6 +1365,45 @@ const SHORTCUT_ACTIONS = new Set(["microfone", "som", "audio"]);
 const registeredShortcuts = new Set();
 let passiveListener;
 
+const shortcutsFile = () => join(app.getPath("userData"), "shortcuts.json");
+
+function readGlobalShortcuts() {
+  try {
+    const raw = JSON.parse(readFileSync(shortcutsFile(), "utf8"));
+    if (!raw || typeof raw !== "object") return null;
+    const value = {};
+    for (const action of SHORTCUT_ACTIONS) {
+      const shortcut = raw[action];
+      if (shortcut === null || typeof shortcut === "string")
+        value[action] = shortcut;
+    }
+    return Object.keys(value).length ? value : null;
+  } catch {
+    /* first run or invalid file: the page migrates its local map */
+    return null;
+  }
+}
+
+function writeGlobalShortcuts(bindings) {
+  const value = {};
+  for (const action of SHORTCUT_ACTIONS) {
+    const shortcut = bindings?.[action];
+    if (shortcut === null || typeof shortcut === "string")
+      value[action] = shortcut;
+  }
+  const file = shortcutsFile();
+  const temporary = `${file}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`);
+  renameSync(temporary, file);
+}
+
+function broadcastGlobalShortcuts(bindings) {
+  for (const view of contentViews.values()) {
+    if (!view.webContents.isDestroyed())
+      view.webContents.send("vertice:atalhos-globais", bindings);
+  }
+}
+
 function getPassiveListener() {
   if (passiveListener !== undefined) return passiveListener;
   passiveListener = null;
@@ -1520,8 +1559,36 @@ function registerBridge() {
   );
 
   ipcMain.handle(
+    "vertice:atalhos-ler",
+    guard(async () => ({ atalhos: readGlobalShortcuts() })),
+  );
+
+  ipcMain.handle(
     "vertice:atalhos",
-    guard(async (bindings) => registerShortcuts(bindings)),
+    guard(async (payload) => {
+      // New clients send { mapa, persistir }: only a real change is saved and
+      // broadcast. Suspending shortcuts while recording/without a session
+      // still unregisters them, but must not erase the global file.
+      const envelope =
+        payload && typeof payload === "object" && "mapa" in payload;
+      const bindings = envelope ? payload.mapa : payload;
+      if (!envelope) {
+        // An older client (served by an older remote server) does not know
+        // about the device-wide map. Once it exists, keep using it instead of
+        // letting that server's localStorage overwrite every other server.
+        const global = readGlobalShortcuts();
+        if (global) return registerShortcuts(global);
+        writeGlobalShortcuts(bindings);
+        const result = registerShortcuts(bindings);
+        broadcastGlobalShortcuts(bindings);
+        return result;
+      }
+      const persist = payload.persistir === true;
+      if (persist) writeGlobalShortcuts(bindings);
+      const result = registerShortcuts(bindings);
+      if (persist) broadcastGlobalShortcuts(bindings);
+      return result;
+    }),
   );
 
   // Custom title bar buttons (frameless window). Closing goes through the

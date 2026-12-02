@@ -33,4 +33,28 @@ describe("shortcuts store", () => {
     localStorage.setItem(STORAGE.shortcuts, "{x");
     expect((await open()).shortcuts.audio).toBe("Ctrl+Shift+D");
   });
+
+  it("hydrates the device-wide map and keeps defaults for missing actions", async () => {
+    const shortcuts = await open();
+    const { useShortcuts } = await import("./shortcuts");
+    useShortcuts.setState({ hydrated: false });
+    shortcuts.hydrate({ microfone: "F8", audio: null });
+    expect(useShortcuts.getState().shortcuts).toEqual({
+      microfone: "F8",
+      som: null,
+      audio: null,
+    });
+    expect(useShortcuts.getState().hydrated).toBe(true);
+  });
+
+  it("without a saved global file, keeps the current map and marks it hydrated", async () => {
+    const { useShortcuts } = await import("./shortcuts");
+    useShortcuts.setState({
+      shortcuts: { microfone: "F7", som: null, audio: null },
+      hydrated: false,
+    });
+    useShortcuts.getState().hydrate(null);
+    expect(useShortcuts.getState().shortcuts.microfone).toBe("F7");
+    expect(useShortcuts.getState().hydrated).toBe(true);
+  });
 });

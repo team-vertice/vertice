@@ -292,7 +292,7 @@
   },
   "shortcuts": {
     "title": "Shortcuts",
-    "globalHint": "They work even when Vértice is in the background — in a game, for example.",
+    "globalHint": "They work even when Vértice is in the background — in a game, for example. They are the same across every server.",
     "browserHint": "In the browser, they work while this page has focus.",
     "mute": "Mute",
     "muteDetail": "toggles the microphone",

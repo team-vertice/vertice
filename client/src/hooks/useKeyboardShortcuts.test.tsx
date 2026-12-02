@@ -11,6 +11,7 @@ describe("browser shortcuts", () => {
     useShortcuts.setState({
       shortcuts: { microfone: "Ctrl+Shift+M", som: "Alt+S", audio: "F9" },
       capturing: false,
+      hydrated: true,
     });
   });
 
@@ -70,7 +71,10 @@ describe("desktop shortcuts", () => {
     renderHook(() => useKeyboardShortcuts(run, true));
     await act(async () => {});
 
-    expect(setShortcuts).toHaveBeenCalledWith({ microfone: "Ctrl+Shift+M", som: null, audio: "F9" });
+    expect(setShortcuts).toHaveBeenCalledWith(
+      { microfone: "Ctrl+Shift+M", som: null, audio: "F9" },
+      { persistir: true },
+    );
     expect(useShortcuts.getState().rejected).toEqual({ audio: "in use by another program" });
     notify("microfone");
     notify("som");
@@ -79,5 +83,49 @@ describe("desktop shortcuts", () => {
     // On the desktop, the system listens; the page keyboard does not duplicate.
     press("F9");
     expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("loads the device-wide map before registering and follows other servers", async () => {
+    let changed: (map: Record<string, string | null>) => void = () => {};
+    const readShortcuts = vi.fn(async () => ({
+      atalhos: { microfone: "F8", som: null, audio: "F9" },
+    }));
+    const setShortcuts = vi.fn(async () => ({ recusados: {} }));
+    (window as { vertice?: unknown }).vertice = {
+      desktop: true,
+      lerAtalhos: readShortcuts,
+      definirAtalhos: setShortcuts,
+      aoAtalho: () => () => {},
+      aoAtalhosMudarem: (listener: (map: Record<string, string | null>) => void) => {
+        changed = listener;
+        return () => {};
+      },
+    };
+    useShortcuts.setState({
+      shortcuts: { microfone: "Ctrl+Shift+M", som: null, audio: "Ctrl+Shift+D" },
+      capturing: false,
+      hydrated: false,
+    });
+    const run = vi.fn();
+    renderHook(() => useKeyboardShortcuts(run, true));
+    await act(async () => {});
+
+    expect(readShortcuts).toHaveBeenCalled();
+    expect(useShortcuts.getState().shortcuts).toEqual({
+      microfone: "F8",
+      som: null,
+      audio: "F9",
+    });
+    expect(setShortcuts).toHaveBeenCalledWith(
+      { microfone: "F8", som: null, audio: "F9" },
+      { persistir: true },
+    );
+
+    act(() => changed({ microfone: "F7", som: "Alt+S", audio: null }));
+    expect(useShortcuts.getState().shortcuts).toEqual({
+      microfone: "F7",
+      som: "Alt+S",
+      audio: null,
+    });
   });
 });

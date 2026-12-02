@@ -265,7 +265,22 @@ export interface PonteDoDesktop {
  */
   definirAtalhos?(
     mapa: Record<string, string | null>,
+    opcoes?: { persistir?: boolean },
   ): Promise<{ recusados?: Record<string, string>; error?: string }>;
+  /**
+   * Device-wide shortcut map shared by every server view. Absent in older
+   * desktop builds, which fall back to the per-origin localStorage.
+   */
+  lerAtalhos?(): Promise<{
+    atalhos?: Record<string, string | null> | null;
+    error?: string;
+  }>;
+  /**
+   * Warns when another server changed the global map; returns how to stop.
+   */
+  aoAtalhosMudarem?(
+    ouvinte: (mapa: Record<string, string | null>) => void,
+  ): () => void;
   /**
  * Warns when a global shortcut is pressed; returns how to stop.
  */

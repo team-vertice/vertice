@@ -292,7 +292,7 @@
   },
   "shortcuts": {
     "title": "Atajos",
-    "globalHint": "Funcionan incluso con Vértice en segundo plano — en un juego, por ejemplo.",
+    "globalHint": "Funcionan incluso con Vértice en segundo plano — en un juego, por ejemplo. Son los mismos en todos los servidores.",
     "browserHint": "En el navegador, funcionan mientras esta página tiene el foco.",
     "mute": "Silenciar",
     "muteDetail": "activa y desactiva el micrófono",
