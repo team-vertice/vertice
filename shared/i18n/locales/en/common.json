@@ -9,7 +9,9 @@
     "handoffTitle": "Open in Vértice",
     "handoffText": "Continue in the Vértice app installed on your machine to join the room.",
     "handoffHint": "If it did not open, continue here.",
-    "continueBrowser": "Continue in the browser"
+    "continueBrowser": "Continue in the browser",
+    "promptText": "Prefer to use the installed Vértice app?",
+    "openApp": "Open in Vértice"
   },
   "lazy": {
     "loading": "Loading…",

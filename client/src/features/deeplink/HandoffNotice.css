@@ -1,3 +1,61 @@
+.handoff-prompt {
+  position: fixed;
+  z-index: 150;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  width: min(100% - 32px, 620px);
+  margin: 0 auto;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38);
+  font-size: 12px;
+  backdrop-filter: blur(10px);
+}
+
+.handoff-prompt span {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.handoff-prompt button {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.handoff-prompt__open {
+  border: 0;
+  color: var(--on-accent);
+  background: var(--lime);
+  font-weight: 700;
+}
+
+.handoff-prompt__open:hover {
+  background: var(--lime-hover);
+}
+
+.handoff-prompt__continue {
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--panel-soft);
+}
+
+.handoff-prompt__continue:hover {
+  border-color: var(--lime);
+  color: var(--lime-text);
+}
+
 .handoff-backdrop {
   position: fixed;
   z-index: 200;

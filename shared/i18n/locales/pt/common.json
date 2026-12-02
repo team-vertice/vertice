@@ -9,7 +9,9 @@
     "handoffTitle": "Abra no Vértice",
     "handoffText": "Siga para o Vértice instalado em sua máquina para entrar na sala.",
     "handoffHint": "Se ele não abriu, continue por aqui.",
-    "continueBrowser": "Continuar no navegador"
+    "continueBrowser": "Continuar no navegador",
+    "promptText": "Prefere entrar pelo Vértice instalado?",
+    "openApp": "Abrir no Vértice"
   },
   "lazy": {
     "loading": "Carregando…",

@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/Notice";
 import { STORAGE } from "@/config";
 import { desktopHandoffLink } from "@/features/deeplink/handoff";
-import { HandoffNotice } from "@/features/deeplink/HandoffNotice";
+import {
+  HandoffNotice,
+  HandoffPrompt,
+} from "@/features/deeplink/HandoffNotice";
 import { IncompatibilityNotice } from "@/features/auth/IncompatibilityNotice";
 import { LoginModal } from "@/features/auth/LoginModal";
 import { ConnectionLostNotice } from "@/features/connection/ConnectionLostNotice";
@@ -86,7 +89,7 @@ import { useStreaming } from "@/stores/streaming";
 import type { AppNotification } from "@/stores/notifications";
 import { useBodyClasses } from "./useBodyClasses";
 
-type HandoffState = "pending" | "opened" | "unavailable";
+type HandoffState = "pending" | "opened" | "unavailable" | "continued";
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -118,11 +121,12 @@ export function App() {
   const [volumeTarget, setVolumeTarget] = useState<VolumeTarget | null>(null);
   // A vertice:// link may arrive before the server session is ready.
   const pendingRoom = useRef<string | null>(null);
+  const autoHandoffTried = useRef(false);
   // In the browser, ?sala= tries the installed app once. A focus/visibility
   // loss is the only success signal browsers expose; otherwise we stay here.
   const [handoff, setHandoff] = useState<HandoffState>(() => {
-    if (!new URLSearchParams(location.search).get("sala")) return "unavailable";
-    if (getDesktopBridge() || isAndroidNativeApp()) return "unavailable";
+    if (!new URLSearchParams(location.search).get("sala")) return "continued";
+    if (getDesktopBridge() || isAndroidNativeApp()) return "continued";
     return "pending";
   });
   const room = useCall((state) => state.room);
@@ -433,6 +437,19 @@ export function App() {
     else joinRoom(code);
   }, []);
 
+  const launchDesktopHandoff = useCallback(() => {
+    const code = new URLSearchParams(location.search).get("sala");
+    if (!code) return;
+    // The click is the user gesture browsers require for an external protocol.
+    const anchor = document.createElement("a");
+    anchor.href = desktopHandoffLink(location, code);
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setHandoff("pending");
+  }, []);
+
   // Android native notification: the activity hands the room code to the web app.
   useEffect(() => {
     const onOpen = (event: Event) => {
@@ -459,17 +476,10 @@ export function App() {
     openRoom(code);
   }, [authenticated, openRoom]);
 
-  // Browser + ?sala=: try the installed app once. If the page keeps focus,
-  // there is no handler (or the browser blocked it) and the normal flow stays.
+  // While pending, a focus/visibility loss means the installed app opened.
   useEffect(() => {
     if (handoff !== "pending") return;
-    const code = new URLSearchParams(location.search).get("sala");
-    if (!code) {
-      setHandoff("unavailable");
-      return;
-    }
     let settled = false;
-    let frame: HTMLIFrameElement | null = null;
     let timer: number | undefined;
     let blurTimer: number | undefined;
     const onBlur = () => {
@@ -483,8 +493,6 @@ export function App() {
       if (blurTimer) window.clearTimeout(blurTimer);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisibility);
-      frame?.remove();
-      frame = null;
     };
     const finish = (opened: boolean) => {
       if (settled) return;
@@ -494,13 +502,30 @@ export function App() {
     };
     window.addEventListener("blur", onBlur);
     document.addEventListener("visibilitychange", onVisibility);
-    frame = document.createElement("iframe");
+    timer = window.setTimeout(() => finish(false), 1800);
+    return cleanup;
+  }, [handoff]);
+
+  // Automatic attempt once. Chrome may block it without a user gesture; the
+  // prompt then offers the same link through a real click.
+  useEffect(() => {
+    if (handoff !== "pending" || autoHandoffTried.current) return;
+    autoHandoffTried.current = true;
+    const code = new URLSearchParams(location.search).get("sala");
+    if (!code) {
+      setHandoff("continued");
+      return;
+    }
+    const frame = document.createElement("iframe");
     frame.style.display = "none";
     frame.setAttribute("aria-hidden", "true");
     frame.src = desktopHandoffLink(location, code);
     document.body.appendChild(frame);
-    timer = window.setTimeout(() => finish(false), 1800);
-    return cleanup;
+    const timer = window.setTimeout(() => frame.remove(), 2000);
+    return () => {
+      window.clearTimeout(timer);
+      frame.remove();
+    };
   }, [handoff]);
 
   // An invitation link goes directly into the room once the session is accepted.
@@ -788,7 +813,13 @@ export function App() {
       <IncompatibilityNotice />
       <ConnectionLostNotice />
       {handoff === "opened" && (
-        <HandoffNotice onContinue={() => setHandoff("unavailable")} />
+        <HandoffNotice onContinue={() => setHandoff("continued")} />
+      )}
+      {handoff === "unavailable" && (
+        <HandoffPrompt
+          onOpen={launchDesktopHandoff}
+          onContinue={() => setHandoff("continued")}
+        />
       )}
       {themesOpen && (
         <LazyLoad variant="modal" skeleton="theme">

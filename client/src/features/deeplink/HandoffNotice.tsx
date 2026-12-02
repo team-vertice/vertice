@@ -7,6 +7,38 @@ import "./HandoffNotice.css";
  * signal browsers expose, and this notice lets the person continue here if the
  * app did not actually open.
  */
+export function HandoffPrompt({
+  onOpen,
+  onContinue,
+}: {
+  onOpen: () => void;
+  onContinue: () => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="handoff-prompt" role="status" data-testid="handoff-prompt">
+      <span>{t("deepLink.promptText")}</span>
+      <button
+        type="button"
+        className="handoff-prompt__open"
+        data-testid="handoff-open"
+        onClick={onOpen}
+      >
+        {t("deepLink.openApp")}
+      </button>
+      <button
+        type="button"
+        className="handoff-prompt__continue"
+        data-testid="handoff-prompt-continue"
+        onClick={onContinue}
+      >
+        {t("deepLink.continueBrowser")}
+      </button>
+    </div>
+  );
+}
+
 export function HandoffNotice({ onContinue }: { onContinue: () => void }) {
   const { t } = useTranslation();
 
