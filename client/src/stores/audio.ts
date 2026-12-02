@@ -2,6 +2,7 @@
 // the others hear and so it is in a separate section of the interface.
 import { create } from "zustand";
 import { STORAGE, DEFAULTS, AUDIO_EXPERIMENT } from "@/config";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import type {
   MicrophonePreferences,
   NoiseSuppressionMode,
@@ -53,6 +54,29 @@ const initialSuppressionMode = suppressionMode(
   initialPreferences.noiseSuppression,
 );
 
+// Device-wide audio-panel choices; the main process persists them and every
+// server view receives the same values.
+const GLOBAL_AUDIO_KEYS = new Set<string>([
+  STORAGE.microphoneGain,
+  STORAGE.sensitivity,
+  STORAGE.microphone,
+  STORAGE.microphoneMode,
+  STORAGE.microphoneId,
+  STORAGE.outputId,
+  STORAGE.masterVolume,
+  STORAGE.effectsVolume,
+  STORAGE.soundNotices,
+  STORAGE.receiveShake,
+  STORAGE.returnProtection,
+]);
+
+function mirrorGlobalAudio(key: string, value: string | null): void {
+  if (!GLOBAL_AUDIO_KEYS.has(key)) return;
+  void getDesktopBridge()?.salvarPreferencias?.({
+    audio: { [key]: value },
+  });
+}
+
 /**
  * Empty text is "system default": nothing to save.
  */
@@ -60,6 +84,7 @@ function saveOrDelete(key: string, value: string): void {
   try {
     if (value) localStorage.setItem(key, value);
     else localStorage.removeItem(key);
+    mirrorGlobalAudio(key, value || null);
   } catch {
     /*
  * private mode: only valid for this session
@@ -69,10 +94,10 @@ function saveOrDelete(key: string, value: string): void {
 
 function save(key: string, value: unknown): void {
   try {
-    localStorage.setItem(
-      key,
-      typeof value === "string" ? value : JSON.stringify(value),
-    );
+    const serialized =
+      typeof value === "string" ? value : JSON.stringify(value);
+    localStorage.setItem(key, serialized);
+    mirrorGlobalAudio(key, serialized);
   } catch {
     /*
  * private mode: only valid for this session
@@ -146,6 +171,8 @@ interface AudioState {
   setExtraProtection: (active: boolean) => void;
   setMicrophoneId: (id: string) => void;
   setOutputId: (id: string) => void;
+  /** Reload the device-wide fields after another server changed them. */
+  hydrateAudio: () => void;
 }
 
 export const useAudio = create<AudioState>((set, get) => ({
@@ -263,5 +290,30 @@ export const useAudio = create<AudioState>((set, get) => ({
   setOutputId: (outputId) => {
     saveOrDelete(STORAGE.outputId, outputId);
     set({ outputId });
+  },
+  hydrateAudio: () => {
+    const microphonePreferences = {
+      ...readJson(STORAGE.microphone, { ...DEFAULTS.microphone }),
+      ...(AUDIO_EXPERIMENT.withoutAutoGain
+        ? { autoGainControl: false }
+        : {}),
+    };
+    set({
+      masterVolume: readNumber(STORAGE.masterVolume, 1),
+      microphoneGain: readNumber(STORAGE.microphoneGain, 1),
+      sensitivity: readSensitivity(),
+      microphonePreferences,
+      noiseSuppressionMode: suppressionMode(
+        readText(STORAGE.microphoneMode) || null,
+        microphonePreferences.noiseSuppression,
+      ),
+      soundNotices: localStorage.getItem(STORAGE.soundNotices) !== "0",
+      effectsVolume: readNumber(STORAGE.effectsVolume, 1),
+      receiveShake: localStorage.getItem(STORAGE.receiveShake) !== "0",
+      extraProtection:
+        localStorage.getItem(STORAGE.returnProtection) === "1",
+      microphoneId: readText(STORAGE.microphoneId),
+      outputId: readText(STORAGE.outputId),
+    });
   },
 }));

@@ -222,6 +222,17 @@ export function App() {
         useAudio.getState().setNotifications(prefs.notifications);
       if (typeof prefs.notificationSound === "boolean")
         useAudio.getState().setNotificationSound(prefs.notificationSound);
+      if (prefs.audio) {
+        for (const [key, value] of Object.entries(prefs.audio)) {
+          try {
+            if (value === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+          } catch {
+            /* storage unavailable: the global file remains the source */
+          }
+        }
+        useAudio.getState().hydrateAudio();
+      }
     };
     void bridge
       .lerPreferencias?.()

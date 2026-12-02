@@ -1405,6 +1405,21 @@ function broadcastGlobalShortcuts(bindings) {
 }
 
 const PREFERENCE_LANGUAGES = new Set(["pt", "en", "es"]);
+// Audio-panel choices whose values live in localStorage in the renderer. The
+// key names are the same STORAGE keys the client uses.
+const AUDIO_PREFERENCE_KEYS = new Set([
+  "vertice-ganho-microfone",
+  "vertice-sensibilidade",
+  "vertice-microfone",
+  "vertice-microfone-modo",
+  "vertice-dispositivo-microfone",
+  "vertice-dispositivo-saida",
+  "vertice-volume-geral",
+  "vertice-volume-dos-efeitos",
+  "vertice-avisos-sonoros",
+  "vertice-receive-shake",
+  "vertice-protecao-retorno",
+]);
 const preferencesFile = () => join(app.getPath("userData"), "preferences.json");
 
 function readGlobalPreferences() {
@@ -1417,6 +1432,14 @@ function readGlobalPreferences() {
       value.notifications = raw.notifications;
     if (typeof raw.notificationSound === "boolean")
       value.notificationSound = raw.notificationSound;
+    if (raw.audio && typeof raw.audio === "object") {
+      const audio = {};
+      for (const [key, entry] of Object.entries(raw.audio)) {
+        if (!AUDIO_PREFERENCE_KEYS.has(key)) continue;
+        if (typeof entry === "string" || entry === null) audio[key] = entry;
+      }
+      if (Object.keys(audio).length) value.audio = audio;
+    }
     return Object.keys(value).length ? value : null;
   } catch {
     /* first run or invalid file: the page migrates its local values */
@@ -1432,6 +1455,16 @@ function writeGlobalPreferences(change) {
     next.notifications = change.notifications;
   if (typeof change?.notificationSound === "boolean")
     next.notificationSound = change.notificationSound;
+  if (change?.audio && typeof change.audio === "object") {
+    const audio = { ...(next.audio ?? {}) };
+    for (const [key, entry] of Object.entries(change.audio)) {
+      if (!AUDIO_PREFERENCE_KEYS.has(key)) continue;
+      if (entry === null) delete audio[key];
+      else if (typeof entry === "string") audio[key] = entry;
+    }
+    if (Object.keys(audio).length) next.audio = audio;
+    else delete next.audio;
+  }
   const file = preferencesFile();
   const temporary = `${file}.tmp`;
   writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`);

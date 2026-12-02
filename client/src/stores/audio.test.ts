@@ -1,8 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE, DEFAULTS } from "@/config";
 import { useAudio } from "./audio";
 
 describe("audio store", () => {
+  afterEach(() => {
+    delete (window as { vertice?: unknown }).vertice;
+  });
+
   beforeEach(() => {
     useAudio.setState({ volumes: {}, masterVolume: 1, microphoneGain: 1 });
     localStorage.clear();
@@ -32,6 +36,46 @@ describe("audio store", () => {
   it("persists overall volume as readable number", () => {
     useAudio.getState().setMasterVolume(1.5);
     expect(localStorage.getItem(STORAGE.masterVolume)).toBe("1.5");
+  });
+
+  it("mirrors device-wide audio choices to the main process", () => {
+    const save = vi.fn(async () => ({}));
+    (window as { vertice?: unknown }).vertice = {
+      desktop: true,
+      salvarPreferencias: save,
+    };
+    useAudio.getState().setMasterVolume(0.9);
+    useAudio.getState().setMicrophoneGain(1.5);
+    useAudio.getState().setSoundNotices(false);
+    expect(save).toHaveBeenCalledWith({
+      audio: { [STORAGE.masterVolume]: "0.9" },
+    });
+    expect(save).toHaveBeenCalledWith({
+      audio: { [STORAGE.microphoneGain]: "1.5" },
+    });
+    expect(save).toHaveBeenCalledWith({
+      audio: { [STORAGE.soundNotices]: "0" },
+    });
+    delete (window as { vertice?: unknown }).vertice;
+  });
+
+  it("hydrates the device-wide audio choices without writing them back", () => {
+    const save = vi.fn(async () => ({}));
+    (window as { vertice?: unknown }).vertice = {
+      desktop: true,
+      salvarPreferencias: save,
+    };
+    localStorage.setItem(STORAGE.masterVolume, "0.8");
+    localStorage.setItem(STORAGE.microphoneGain, "1.4");
+    localStorage.setItem(STORAGE.soundNotices, "0");
+    localStorage.setItem(STORAGE.microphoneMode, "off");
+    useAudio.getState().hydrateAudio();
+    expect(useAudio.getState().masterVolume).toBe(0.8);
+    expect(useAudio.getState().microphoneGain).toBe(1.4);
+    expect(useAudio.getState().soundNotices).toBe(false);
+    expect(useAudio.getState().noiseSuppressionMode).toBe("off");
+    expect(save).not.toHaveBeenCalled();
+    delete (window as { vertice?: unknown }).vertice;
   });
 
   it("keeps the three-state noise mode and the browser constraint in sync", () => {

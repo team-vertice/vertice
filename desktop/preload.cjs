@@ -13,6 +13,20 @@ const PREFERENCE_STORAGE = {
   notifications: "vertice-notificacoes",
   notificationSound: "vertice-som-das-notificacoes",
 };
+// Audio-panel choices that follow the person across servers.
+const AUDIO_STORAGE = [
+  "vertice-ganho-microfone",
+  "vertice-sensibilidade",
+  "vertice-microfone",
+  "vertice-microfone-modo",
+  "vertice-dispositivo-microfone",
+  "vertice-dispositivo-saida",
+  "vertice-volume-geral",
+  "vertice-volume-dos-efeitos",
+  "vertice-avisos-sonoros",
+  "vertice-receive-shake",
+  "vertice-protecao-retorno",
+];
 let globalPreferences = null;
 try {
   globalPreferences = ipcRenderer.sendSync("vertice:preferencias-ler-sync") ?? null;
@@ -28,6 +42,16 @@ if (globalPreferences) {
         storageKey,
         typeof value === "boolean" ? (value ? "1" : "0") : String(value),
       );
+    } catch {
+      /* storage unavailable: the page keeps its own value */
+    }
+  }
+  for (const storageKey of AUDIO_STORAGE) {
+    const value = globalPreferences.audio?.[storageKey];
+    if (value === undefined) continue;
+    try {
+      if (value === null) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, value);
     } catch {
       /* storage unavailable: the page keeps its own value */
     }
@@ -48,6 +72,12 @@ if (globalPreferences) {
       local.notifications = rawNotifications !== "0";
     const rawSound = localStorage.getItem(PREFERENCE_STORAGE.notificationSound);
     if (rawSound !== null) local.notificationSound = rawSound !== "0";
+    const audio = {};
+    for (const storageKey of AUDIO_STORAGE) {
+      const value = localStorage.getItem(storageKey);
+      if (value !== null) audio[storageKey] = value;
+    }
+    if (Object.keys(audio).length) local.audio = audio;
   } catch {
     /* storage unavailable: nothing to migrate */
   }
