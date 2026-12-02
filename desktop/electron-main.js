@@ -108,6 +108,11 @@ let currentLanguage = desktopLanguage();
 const environmentLanguage = normalizeLanguage(process.env.VERTICE_IDIOMA);
 if (environmentLanguage) app.commandLine.appendSwitch("lang", environmentLanguage);
 
+// Chromium paints webContents white before the page's first frame. With a
+// transparent default background, the window's dark backgroundColor shows
+// through instead of a white flash while the shell/splash loads.
+app.commandLine.appendSwitch("default-background-color", "00000000");
+
 // Remote server: the app becomes only the client and starts no server at all.
 // Precedence: --server=... > VERTICE_SERVER > the user's config.json.
 function normalizeServer(raw) {
@@ -673,11 +678,19 @@ function ensureContentView(id, url) {
       /* keep the previous origin */
     }
     configureSession();
-    setViewMeta(id, { status: "online", error: "", failed: false });
-    if (id === selectedViewId()) {
-      contentView = view;
-      updateContentBounds();
-    }
+    const reveal = () => {
+      if (view.webContents.isDestroyed()) return;
+      setViewMeta(id, { status: "online", error: "", failed: false });
+      if (id === selectedViewId() && mainWindow && !mainWindow.isDestroyed()) {
+        contentView = view;
+        updateContentBounds();
+      }
+    };
+    // The child view paints white before its first frame. Keep the shell's
+    // branded overlay on top for a moment so the content view is revealed
+    // already showing the splash/login instead of a white rectangle.
+    if (id === selectedViewId()) setTimeout(reveal, 250);
+    else reveal();
   });
   view.webContents.on(
     "did-fail-load",
@@ -1918,10 +1931,7 @@ async function createWindow() {
     },
   });
 
-  mainWindow.once("ready-to-show", () => {
-    mainWindow.show();
-    if (isDev) mainWindow.webContents.openDevTools({ mode: "detach" });
-  });
+
   mainWindow.on("closed", () => {
     contentView = null;
     activeViewId = null;
@@ -1956,6 +1966,17 @@ async function createWindow() {
     const state = configState();
     const cached = state.themes[state.selected ?? "local"];
     if (cached) sendToShell("vertice:shell-theme", cached);
+    // Showing on ready-to-show mapped the window while it was still
+    // about:blank (a white frame). The shell is loaded here; a short pause
+    // lets its first frame reach the compositor before the map.
+    if (!mainWindow.isVisible()) {
+      setTimeout(() => {
+        if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isVisible())
+          return;
+        mainWindow.show();
+        if (isDev) mainWindow.webContents.openDevTools({ mode: "detach" });
+      }, 200);
+    }
   });
   mainWindow.webContents.on(
     "did-fail-load",

@@ -392,6 +392,21 @@
         display: none;
       }
 
+      .state-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .state-brand svg {
+        width: 34px;
+        height: 34px;
+        color: var(--shell-accent);
+      }
+
       .spinner {
         width: 26px;
         height: 26px;
@@ -620,6 +635,17 @@
 
         <main class="content" id="content">
           <div class="content-state" id="content-state">
+            <div class="state-brand" aria-hidden="true">
+              <svg viewBox="0 0 32 32">
+                <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.2" />
+                <g fill="currentColor" transform="rotate(-12 16 16)">
+                  <rect x="10.5" y="12" width="2.6" height="8" rx="1.3" />
+                  <rect x="14.7" y="9" width="2.6" height="14" rx="1.3" />
+                  <rect x="18.9" y="13" width="2.6" height="6" rx="1.3" />
+                </g>
+              </svg>
+              <strong>Vértice</strong>
+            </div>
             <div class="spinner" id="state-spinner"></div>
             <h1 class="state-title" id="state-title">Conectando…</h1>
             <p class="state-text" id="state-text"></p>
