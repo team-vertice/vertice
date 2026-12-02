@@ -129,6 +129,10 @@ export function App() {
     if (getDesktopBridge() || isAndroidNativeApp()) return "continued";
     return "pending";
   });
+  const handoffCode = new URLSearchParams(location.search).get("sala");
+  const handoffHref = handoffCode
+    ? desktopHandoffLink(location, handoffCode)
+    : "";
   const room = useCall((state) => state.room);
   const roomAskingPassword = useCall((state) => state.roomAskingPassword);
   const textRoom = useCall((state) => state.textRoom);
@@ -437,19 +441,6 @@ export function App() {
     else joinRoom(code);
   }, []);
 
-  const launchDesktopHandoff = useCallback(() => {
-    const code = new URLSearchParams(location.search).get("sala");
-    if (!code) return;
-    // The click is the user gesture browsers require for an external protocol.
-    const anchor = document.createElement("a");
-    anchor.href = desktopHandoffLink(location, code);
-    anchor.style.display = "none";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setHandoff("pending");
-  }, []);
-
   // Android native notification: the activity hands the room code to the web app.
   useEffect(() => {
     const onOpen = (event: Event) => {
@@ -476,9 +467,11 @@ export function App() {
     openRoom(code);
   }, [authenticated, openRoom]);
 
-  // While pending, a focus/visibility loss means the installed app opened.
+  // While the browser holds the invite, losing focus means the installed app
+  // took over. The automatic attempt also has a deadline; after the choice
+  // appears, the real link may open the app at any time.
   useEffect(() => {
-    if (handoff !== "pending") return;
+    if (handoff !== "pending" && handoff !== "choice") return;
     let settled = false;
     let timer: number | undefined;
     let blurTimer: number | undefined;
@@ -502,7 +495,9 @@ export function App() {
     };
     window.addEventListener("blur", onBlur);
     document.addEventListener("visibilitychange", onVisibility);
-    timer = window.setTimeout(() => finish(false), 1800);
+    if (handoff === "pending") {
+      timer = window.setTimeout(() => finish(false), 1800);
+    }
     return cleanup;
   }, [handoff]);
 
@@ -817,7 +812,7 @@ export function App() {
       )}
       {handoff === "choice" && (
         <HandoffPrompt
-          onOpen={launchDesktopHandoff}
+          href={handoffHref}
           onContinue={() => setHandoff("continued")}
         />
       )}

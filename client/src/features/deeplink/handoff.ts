@@ -9,6 +9,6 @@ export function desktopHandoffLink(
   source: Pick<Location, "protocol" | "host">,
   room: string,
 ): string {
-  const scheme = source.protocol === "http:" ? "http" : "https";
-  return `vertice://${scheme}::${source.host}/${encodeURIComponent(room.toUpperCase())}`;
+  const server = `${source.protocol}//${source.host}`;
+  return `vertice://join?server=${encodeURIComponent(server)}&sala=${encodeURIComponent(room.toUpperCase())}`;
 }

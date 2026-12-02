@@ -17,15 +17,23 @@ describe("HandoffNotice", () => {
     expect(onContinue).toHaveBeenCalledOnce();
   });
 
-  it("offers a user-gesture link when the browser blocks the automatic one", () => {
-    const onOpen = vi.fn();
+  it("offers a real user-gesture link when the browser blocks the automatic one", () => {
     const onContinue = vi.fn();
-    render(<HandoffPrompt onOpen={onOpen} onContinue={onContinue} />);
+    render(
+      <HandoffPrompt
+        href="vertice://join?server=https%3A%2F%2Fexample.com&sala=PATIO"
+        onContinue={onContinue}
+      />,
+    );
     expect(screen.getByTestId("handoff-prompt")).toHaveTextContent(
       /Prefere entrar pelo Vértice instalado/,
     );
-    fireEvent.click(screen.getByTestId("handoff-open"));
-    expect(onOpen).toHaveBeenCalledOnce();
+    const open = screen.getByTestId("handoff-open");
+    expect(open.tagName).toBe("A");
+    expect(open).toHaveAttribute(
+      "href",
+      "vertice://join?server=https%3A%2F%2Fexample.com&sala=PATIO",
+    );
     fireEvent.click(screen.getByTestId("handoff-prompt-continue"));
     expect(onContinue).toHaveBeenCalledOnce();
   });

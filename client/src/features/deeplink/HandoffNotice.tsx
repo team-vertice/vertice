@@ -2,16 +2,15 @@ import { useTranslation } from "react-i18next";
 import "./HandoffNotice.css";
 
 /**
- * Shown in the browser after a `vertice://` handoff is accepted. The page does
- * not know whether the app is installed; losing focus/visibility is the only
- * signal browsers expose, and this notice lets the person continue here if the
- * app did not actually open.
+ * Browser-only choice after the automatic `vertice://` attempt did not take
+ * focus. The app action is a real anchor: the click is the user gesture
+ * browsers require to launch an external protocol.
  */
 export function HandoffPrompt({
-  onOpen,
+  href,
   onContinue,
 }: {
-  onOpen: () => void;
+  href: string;
   onContinue: () => void;
 }) {
   const { t } = useTranslation();
@@ -29,14 +28,13 @@ export function HandoffPrompt({
         <h2 id="handoff-choice-title">{t("deepLink.promptText")}</h2>
         <p>{t("deepLink.handoffText")}</p>
         <div className="handoff-choice__actions">
-          <button
-            type="button"
+          <a
             className="handoff-card__continue"
+            href={href}
             data-testid="handoff-open"
-            onClick={onOpen}
           >
             {t("deepLink.openApp")}
-          </button>
+          </a>
           <button
             type="button"
             className="handoff-choice__browser"
@@ -51,6 +49,12 @@ export function HandoffPrompt({
   );
 }
 
+/**
+ * Shown in the browser after a `vertice://` handoff is accepted. The page does
+ * not know whether the app is installed; losing focus/visibility is the only
+ * signal browsers expose, and this notice lets the person continue here if the
+ * app did not actually open.
+ */
 export function HandoffNotice({ onContinue }: { onContinue: () => void }) {
   const { t } = useTranslation();
 
