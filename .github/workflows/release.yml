@@ -3,7 +3,7 @@ name: Publish release
 on:
   workflow_call:
     secrets:
-      RELEASES_TOKEN:
+      GH_TOKEN:
         required: true
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
       # token is a fine-grained PAT with Contents: read/write on that repo only.
       - name: Publish to the public release repository
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
           repo=team-vertice/vertice-releases
           if gh release view "$GITHUB_REF_NAME" --repo "$repo" >/dev/null 2>&1; then
