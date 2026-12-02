@@ -89,7 +89,7 @@ import { useStreaming } from "@/stores/streaming";
 import type { AppNotification } from "@/stores/notifications";
 import { useBodyClasses } from "./useBodyClasses";
 
-type HandoffState = "pending" | "opened" | "unavailable" | "continued";
+type HandoffState = "pending" | "opened" | "choice" | "continued";
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -498,7 +498,7 @@ export function App() {
       if (settled) return;
       settled = true;
       cleanup();
-      setHandoff(opened ? "opened" : "unavailable");
+      setHandoff(opened ? "opened" : "choice");
     };
     window.addEventListener("blur", onBlur);
     document.addEventListener("visibilitychange", onVisibility);
@@ -532,7 +532,7 @@ export function App() {
   // While the browser is handing off to the installed app, do not join here.
   useEffect(() => {
     if (!authenticated) return;
-    if (handoff === "pending" || handoff === "opened") return;
+    if (handoff !== "continued") return;
     const code = new URLSearchParams(location.search).get("sala");
     if (code) openRoom(code);
   }, [authenticated, handoff, openRoom]);
@@ -815,7 +815,7 @@ export function App() {
       {handoff === "opened" && (
         <HandoffNotice onContinue={() => setHandoff("continued")} />
       )}
-      {handoff === "unavailable" && (
+      {handoff === "choice" && (
         <HandoffPrompt
           onOpen={launchDesktopHandoff}
           onContinue={() => setHandoff("continued")}

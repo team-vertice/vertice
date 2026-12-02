@@ -17,24 +17,36 @@ export function HandoffPrompt({
   const { t } = useTranslation();
 
   return (
-    <div className="handoff-prompt" role="status" data-testid="handoff-prompt">
-      <span>{t("deepLink.promptText")}</span>
-      <button
-        type="button"
-        className="handoff-prompt__open"
-        data-testid="handoff-open"
-        onClick={onOpen}
-      >
-        {t("deepLink.openApp")}
-      </button>
-      <button
-        type="button"
-        className="handoff-prompt__continue"
-        data-testid="handoff-prompt-continue"
-        onClick={onContinue}
-      >
-        {t("deepLink.continueBrowser")}
-      </button>
+    <div
+      className="handoff-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="handoff-choice-title"
+      data-testid="handoff-prompt"
+    >
+      <section className="handoff-card">
+        <span className="eyebrow">{t("deepLink.handoffEyebrow")}</span>
+        <h2 id="handoff-choice-title">{t("deepLink.promptText")}</h2>
+        <p>{t("deepLink.handoffText")}</p>
+        <div className="handoff-choice__actions">
+          <button
+            type="button"
+            className="handoff-card__continue"
+            data-testid="handoff-open"
+            onClick={onOpen}
+          >
+            {t("deepLink.openApp")}
+          </button>
+          <button
+            type="button"
+            className="handoff-choice__browser"
+            data-testid="handoff-prompt-continue"
+            onClick={onContinue}
+          >
+            {t("deepLink.continueBrowser")}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }
