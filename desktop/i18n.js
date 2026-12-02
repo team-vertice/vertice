@@ -56,6 +56,8 @@ const TEXTS = {
       "{{origin}} fechou a conexão sem se identificar como servidor Vértice.",
     "setup.duplicate": "Esse servidor já está na lista.",
     "setup.serverNotFound": "Servidor não encontrado.",
+    "shell.editServer": "Editar",
+    "shell.removeServer": "Remover",
     "setup.versionMismatch":
       "{{origin}} está na versão {{version}} (protocolo {{protocol}}) e este aplicativo na {{appVersion}} (protocolo {{appProtocol}}). Atualize o lado mais antigo.",
     "shortcuts.invalid": "combinação inválida",
@@ -101,6 +103,8 @@ const TEXTS = {
       "{{origin}} closed the connection without identifying as a Vértice server.",
     "setup.duplicate": "That server is already in the list.",
     "setup.serverNotFound": "Server not found.",
+    "shell.editServer": "Edit",
+    "shell.removeServer": "Remove",
     "setup.versionMismatch":
       "{{origin}} is on version {{version}} (protocol {{protocol}}) and this app is on {{appVersion}} (protocol {{appProtocol}}). Update the older side.",
     "shortcuts.invalid": "invalid combination",
@@ -147,6 +151,8 @@ const TEXTS = {
       "{{origin}} cerró la conexión sin identificarse como servidor Vértice.",
     "setup.duplicate": "Ese servidor ya está en la lista.",
     "setup.serverNotFound": "Servidor no encontrado.",
+    "shell.editServer": "Editar",
+    "shell.removeServer": "Quitar",
     "setup.versionMismatch":
       "{{origin}} está en la versión {{version}} (protocolo {{protocol}}) y esta app en la {{appVersion}} (protocolo {{appProtocol}}). Actualiza el lado más antiguo.",
     "shortcuts.invalid": "combinación no válida",

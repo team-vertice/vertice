@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld("verticeShell", {
   language: argument("--vertice-language=", "pt"),
   servers: () => ipcRenderer.invoke("vertice:shell-servers"),
   addServer: (input) => ipcRenderer.invoke("vertice:shell-add-server", input),
+  serverMenu: (id, language, name) =>
+    ipcRenderer.invoke("vertice:shell-server-menu", id, language, name),
   updateServer: (id, input) =>
     ipcRenderer.invoke("vertice:shell-update-server", id, input),
   dialog: (open) => ipcRenderer.invoke("vertice:shell-dialog", Boolean(open)),

@@ -20,13 +20,11 @@ describe("persistent shell page", () => {
     assert.match(page, /id="add-dialog"/);
   });
 
-  it("opens an edit/remove menu on right-click", () => {
-    assert.match(page, /id="server-menu"/);
-    assert.match(page, /id="server-menu-edit"/);
-    assert.match(page, /id="server-menu-remove"/);
-    assert.match(page, /openServerMenu/);
-    assert.match(page, /closeServerMenu/);
+  it("asks the main process for the native edit/remove menu on right-click", () => {
     assert.match(page, /addEventListener\("contextmenu"/);
+    assert.match(page, /api\.serverMenu/);
+    assert.match(page, /openServerMenu/);
+    assert.doesNotMatch(page, /id="server-menu"/);
   });
 
   it("loads the name and image the server provides", () => {
@@ -39,6 +37,7 @@ describe("persistent shell page", () => {
   it("talks to the shell preload instead of the content bridge", () => {
     assert.match(page, /window\.verticeShell/);
     assert.match(page, /api\.addServer/);
+    assert.match(page, /api\.serverMenu/);
     assert.match(page, /api\.updateServer/);
     assert.match(page, /api\.selectServer/);
     assert.match(page, /api\.removeServer/);

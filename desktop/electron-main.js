@@ -977,6 +977,48 @@ async function updateServerFromShell(id, input = {}) {
   return { state: shellState(), server: updated };
 }
 
+function showServerMenu(id, language, rawName = "") {
+  if (!mainWindow || mainWindow.isDestroyed()) return { error: "no window" };
+  const state = configState();
+  const entry = state.servers.find(
+    (item) => item.id === id || item.url === id,
+  );
+  if (!entry)
+    return { error: translate("setup.serverNotFound", {}, currentLanguage) };
+  const lang = normalizeLanguage(language) ?? currentLanguage;
+  const name =
+    String(rawName ?? "").trim().slice(0, 80) || entry.name || entry.url;
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (action) => {
+      if (settled) return;
+      settled = true;
+      resolve({ action });
+    };
+    const menu = Menu.buildFromTemplate([
+      { label: name, enabled: false },
+      { type: "separator" },
+      {
+        label: translate("shell.editServer", {}, lang),
+        click: () => finish("edit"),
+      },
+      {
+        label: translate("shell.removeServer", {}, lang),
+        click: () => finish("remove"),
+      },
+    ]);
+    try {
+      menu.popup({
+        window: mainWindow,
+        callback: () => finish(null),
+      });
+    } catch (error) {
+      finish(null);
+      console.error(`[shell] server menu: ${error.message}`);
+    }
+  });
+}
+
 /**
  * Opens a vertice:// link. The normal flow (login, password, offline server)
  * still applies; this only picks the server and leaves the room request ready.
@@ -2138,6 +2180,9 @@ function registerShellBridge() {
 
   handle("vertice:shell-servers", () => shellState());
   handle("vertice:shell-add-server", (input) => addServerFromShell(input));
+  handle("vertice:shell-server-menu", (id, language, name) =>
+    showServerMenu(id, language, name),
+  );
   handle("vertice:shell-update-server", (id, input) =>
     updateServerFromShell(id, input),
   );
