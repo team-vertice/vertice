@@ -42,6 +42,7 @@ import { createThemeStorage } from "./themes/storage.js";
 import { createThemeRoutes } from "./themes/http.js";
 import { createDiskStorage } from "./chat/storage.js";
 import { createS3Storage } from "./chat/storage-s3.js";
+import { createServerIdentity } from "./identity.js";
 import { createPreviewFetcher } from "./chat/preview.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
@@ -296,6 +297,8 @@ const sessionList = new Map();
 // `/chat/` routes and room removed. Without chat (failed to start), voice continues.
 let chat = null;
 let avatarStorage = null;
+// Name and image this server presents before anyone signs in.
+let serverIdentity = null;
 // Persistent accounts and roles: they only exist in server mode (DATABASE_URL or
 // VERTICE_AUTH=servidor). In local mode the module is not even instantiated.
 let accounts = null;
@@ -3849,6 +3852,26 @@ const requestHandler = async (request, response) => {
     request.url,
     `http://${request.headers.host || "localhost"}`,
   );
+  // Public identity used by the desktop rail before any sign-in. The icon is
+  // served by the avatar route; this only points at it.
+  if (requestUrl.pathname === "/server-info" && request.method === "OPTIONS") {
+    response.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Cache-Control, Pragma",
+    });
+    return response.end();
+  }
+  if (requestUrl.pathname === "/server-info" && request.method === "GET") {
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+    });
+    return response.end(
+      JSON.stringify(serverIdentity?.get() ?? { name: "", icon: null }),
+    );
+  }
   if (httpPolicy(request.method, requestUrl.pathname).acesso === "inexistente")
     return response
       .writeHead(404, { "Content-Type": "application/json; charset=utf-8" })
@@ -4822,6 +4845,8 @@ async function startAdmin() {
     // server for clients and by the panel itself for the first-column preview.
     avatarStorage,
     avatarMaxMb: Number(process.env.VERTICE_AVATAR_MAX_MB ?? 0),
+    // Name and image shown in the desktop rail, editable in the Server tab.
+    identity: serverIdentity,
     rooms: () =>
       [...rooms.values()].map((room) => ({
         code: room.code,
@@ -4859,6 +4884,10 @@ export async function startVerticeServer({
   await startAccounts({
     dataDir: chatOptions?.dataDir,
     config: resolvedConfig,
+  });
+  serverIdentity = createServerIdentity({
+    folder: dataFolder(chatOptions?.dataDir),
+    avatarStorage,
   });
   themeRoutes = createThemeRoutes({
     themes: themeStore,

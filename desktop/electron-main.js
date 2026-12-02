@@ -911,6 +911,72 @@ async function addServerFromShell(input = {}) {
   return { state: shellState(), server: entry };
 }
 
+async function updateServerFromShell(id, input = {}) {
+  const state = configState();
+  const current = state.servers.find(
+    (entry) => entry.id === id || entry.url === id,
+  );
+  if (!current)
+    return { error: translate("setup.serverNotFound", {}, currentLanguage) };
+  const origin = normalizeServer(input.url || current.url);
+  if (!origin)
+    return { error: translate("setup.invalidAddress", {}, currentLanguage) };
+  if (
+    origin !== current.url &&
+    state.servers.some((entry) => entry.url === origin)
+  )
+    return { error: translate("setup.duplicate", {}, currentLanguage) };
+
+  const changedUrl = origin !== current.url;
+  if (changedUrl) {
+    const verification = await verifyServer(origin);
+    if (verification.error) return verification;
+  }
+
+  const name =
+    String(input.name ?? "")
+      .trim()
+      .slice(0, 40) || new URL(origin).hostname.replace(/^www\./i, "");
+  const updated = { ...current, id: origin, url: origin, name };
+  const servers = state.servers.map((entry) =>
+    entry === current ? updated : entry,
+  );
+  const wasSelected = state.selected === current.url;
+  const badges = { ...state.badges };
+  const themes = { ...state.themes };
+
+  // The id is the origin, so a new address is a new key for everything the
+  // shell caches per server. Move what can be moved and drop the old view; the
+  // selected server is loaded again below.
+  const moveKey = (record) => {
+    if (!record || !(current.id in record)) return;
+    record[origin] = record[current.id];
+    delete record[current.id];
+  };
+  if (changedUrl) {
+    moveKey(badges);
+    moveKey(themes);
+    if (badgeCache) moveKey(badgeCache);
+    if (themeCache) moveKey(themeCache);
+    if (pendingRoomLinks.has(current.id)) {
+      pendingRoomLinks.set(origin, pendingRoomLinks.get(current.id));
+      pendingRoomLinks.delete(current.id);
+    }
+    destroyContentView(current.id);
+  }
+
+  writeConfig({
+    servers,
+    badges,
+    themes,
+    ...(wasSelected ? { server: origin, selected: origin } : {}),
+  });
+  broadcastShellState();
+  if (wasSelected) await loadContentView();
+  log(`updated server: ${current.url} -> ${origin}`);
+  return { state: shellState(), server: updated };
+}
+
 /**
  * Opens a vertice:// link. The normal flow (login, password, offline server)
  * still applies; this only picks the server and leaves the room request ready.
@@ -2072,6 +2138,9 @@ function registerShellBridge() {
 
   handle("vertice:shell-servers", () => shellState());
   handle("vertice:shell-add-server", (input) => addServerFromShell(input));
+  handle("vertice:shell-update-server", (id, input) =>
+    updateServerFromShell(id, input),
+  );
   handle("vertice:shell-remove-server", (id) => removeServerFromShell(id));
   handle("vertice:shell-select-server", (id) => persistSelection(id));
   handle("vertice:shell-retry", () => {

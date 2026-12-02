@@ -10,12 +10,13 @@ import { BanError, createBans } from "./bans.js";
 import { AccountError } from "../accounts/service.js";
 import { PAGE } from "./page.js";
 import { instanceLanguage } from "../config/language.js";
+import { IdentityError } from "../identity.js";
 import { ThemeError } from "../themes/store.js";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 // Visible on every response, including 401: lets an operator check whether the
 // container was actually recreated after an update.
-const ADMIN_BUILD = "2026-12-01-server1";
+const ADMIN_BUILD = "2026-12-02-server2";
 const digest = (text) => createHash("sha256").update(String(text)).digest();
 const equal = (a, b) => timingSafeEqual(digest(a), digest(b));
 
@@ -64,6 +65,7 @@ export function createAdmin({
   accounts = null,
   avatarStorage = null,
   avatarMaxMb = 0,
+  identity = null,
   rooms = () => [],
   activeRooms = () => 0,
   version = "unknown",
@@ -175,7 +177,96 @@ export function createAdmin({
         iniciadoEm: startedAt,
         salasAtivas: Number(activeRooms()) || 0,
         atualizacao: { habilitada: updateEnabled },
+        identidade: identity?.get() ?? null,
       });
+    }
+    if (request.method === "GET" && pathname === "/api/server/identity") {
+      if (!identity)
+        return json(response, 503, {
+          erro: "Identidade do servidor indisponível.",
+          codigo: "identidade-indisponivel",
+        });
+      return json(response, 200, identity.get());
+    }
+    if (request.method === "PATCH" && pathname === "/api/server/identity") {
+      if (!identity)
+        return json(response, 503, {
+          erro: "Identidade do servidor indisponível.",
+          codigo: "identidade-indisponivel",
+        });
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (cause) {
+        if (!(cause instanceof BanError)) throw cause;
+        return json(response, 400, {
+          erro: cause.message,
+          codigo: cause.codigo,
+        });
+      }
+      if (typeof body.name !== "string")
+        return json(response, 400, {
+          erro: "Informe o nome do servidor.",
+          codigo: "nome-invalido",
+        });
+      const info = identity.setName(body.name);
+      log.info("admin", "server identity updated", {
+        name: info.name,
+      });
+      return json(response, 200, info);
+    }
+    if (
+      request.method === "POST" &&
+      pathname === "/api/server/identity/icon"
+    ) {
+      if (!identity)
+        return json(response, 503, {
+          erro: "Identidade do servidor indisponível.",
+          codigo: "identidade-indisponivel",
+        });
+      const mime = String(request.headers["content-type"] ?? "")
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+      try {
+        const info = await identity.saveIcon({
+          stream: request,
+          mime,
+          declaredSize: Number(request.headers["content-length"]) || undefined,
+          maxMb: Math.min(
+            5,
+            Number(avatarMaxMb) > 0 ? Number(avatarMaxMb) : 5,
+          ),
+        });
+        log.info("admin", "server icon updated", { icon: info.icon });
+        return json(response, 201, info);
+      } catch (error) {
+        const status =
+          error instanceof IdentityError
+            ? error.code === "tamanho"
+              ? 413
+              : error.code === "storage"
+                ? 503
+                : 400
+            : 500;
+        return json(response, status, {
+          erro: error.message,
+          codigo: error.code ?? "interno",
+        });
+      }
+    }
+    if (
+      request.method === "DELETE" &&
+      pathname === "/api/server/identity/icon"
+    ) {
+      if (!identity)
+        return json(response, 503, {
+          erro: "Identidade do servidor indisponível.",
+          codigo: "identidade-indisponivel",
+        });
+      const info = await identity.removeIcon();
+      log.info("admin", "server icon removed", {});
+      return json(response, 200, info);
     }
     if (request.method === "POST" && pathname === "/api/server/update") {
       if (!updateEnabled)

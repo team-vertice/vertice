@@ -20,9 +20,26 @@ describe("persistent shell page", () => {
     assert.match(page, /id="add-dialog"/);
   });
 
+  it("opens an edit/remove menu on right-click", () => {
+    assert.match(page, /id="server-menu"/);
+    assert.match(page, /id="server-menu-edit"/);
+    assert.match(page, /id="server-menu-remove"/);
+    assert.match(page, /openServerMenu/);
+    assert.match(page, /closeServerMenu/);
+    assert.match(page, /addEventListener\("contextmenu"/);
+  });
+
+  it("loads the name and image the server provides", () => {
+    assert.match(page, /\/server-info/);
+    assert.match(page, /visibleServerName/);
+    assert.match(page, /className = "server-icon"/);
+    assert.match(page, /new URL\(info\.icon, url\)/);
+  });
+
   it("talks to the shell preload instead of the content bridge", () => {
     assert.match(page, /window\.verticeShell/);
     assert.match(page, /api\.addServer/);
+    assert.match(page, /api\.updateServer/);
     assert.match(page, /api\.selectServer/);
     assert.match(page, /api\.removeServer/);
   });

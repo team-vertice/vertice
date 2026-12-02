@@ -19,6 +19,15 @@ describe("admin page", () => {
     assert.match(PAGE, /serverUpdate\.confirm/);
   });
 
+  it("configures the server name and image in the Server tab", () => {
+    assert.match(PAGE, /id="identity-name"/);
+    assert.match(PAGE, /id="identity-file"/);
+    assert.match(PAGE, /id="identity-save"/);
+    assert.match(PAGE, /id="identity-remove"/);
+    assert.match(PAGE, /\/api\/server\/identity/);
+    assert.match(PAGE, /function renderIdentity\(/);
+  });
+
   it("has a Users tab to edit names and reset passwords", () => {
     assert.match(PAGE, /id="tab-users"/);
     assert.match(PAGE, /id="users-list"/);

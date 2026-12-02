@@ -257,6 +257,13 @@
         color: var(--shell-on-accent);
       }
 
+      .server-icon img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
       .local-computer {
         width: 27px;
         height: 27px;
@@ -356,6 +363,65 @@
         stroke: currentColor;
         stroke-linecap: round;
         stroke-width: 1.6;
+      }
+
+      .server-menu {
+        position: fixed;
+        z-index: 40;
+        display: grid;
+        gap: 2px;
+        min-width: 172px;
+        max-width: min(260px, calc(100vw - 16px));
+        padding: 6px;
+        border: 1px solid var(--shell-line);
+        border-radius: 10px;
+        background: var(--shell-topbar);
+        color: var(--shell-ink);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      }
+
+      .server-menu[hidden] {
+        display: none;
+      }
+
+      .server-menu__name {
+        overflow: hidden;
+        padding: 5px 8px 7px;
+        border-bottom: 1px solid var(--shell-line);
+        margin-bottom: 3px;
+        color: var(--shell-muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-overflow: ellipsis;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .server-menu button {
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--shell-ink);
+        font-size: 13px;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .server-menu button[hidden] {
+        display: none;
+      }
+
+      .server-menu button:hover,
+      .server-menu button:focus-visible {
+        outline: none;
+        background: var(--shell-soft);
+      }
+
+      .server-menu button.is-danger {
+        color: var(--shell-danger);
       }
 
       .server-list {
@@ -671,6 +737,7 @@
           <span id="add-name-label">Nome (opcional)</span>
           <input id="add-name" type="text" autocomplete="off" placeholder="Meu servidor" maxlength="40" />
         </label>
+        <p class="dialog-text" id="add-hint" hidden></p>
         <p class="dialog-error" id="add-error" role="alert"></p>
         <div class="dialog-actions">
           <button class="action" id="add-cancel" type="button">Cancelar</button>
@@ -678,6 +745,12 @@
         </div>
       </form>
     </dialog>
+
+    <div class="server-menu" id="server-menu" role="menu" hidden>
+      <div class="server-menu__name" id="server-menu-name" role="presentation"></div>
+      <button type="button" role="menuitem" id="server-menu-edit">Editar</button>
+      <button type="button" role="menuitem" id="server-menu-remove" class="is-danger">Remover</button>
+    </div>
 
     <script>
       (() => {
@@ -691,6 +764,13 @@
             name: "Nome (opcional)",
             cancel: "Cancelar",
             addSubmit: "Adicionar",
+            edit: "Editar",
+            remove: "Remover",
+            editEyebrow: "Editar servidor",
+            editTitle: "Editar servidor",
+            editText: "Altere o nome ou o endereço. Vamos validar a conexão antes de salvar.",
+            editHint: "O nome e a imagem oficiais são definidos no painel admin do servidor. Aqui você pode ajustar o endereço e um rótulo local.",
+            saveSubmit: "Salvar",
             dialogEyebrow: "Novo servidor",
             dialogTitle: "Adicionar servidor",
             dialogText: "Informe o endereço de um servidor Vértice. Vamos validar a conexão antes de salvar.",
@@ -719,6 +799,13 @@
             name: "Name (optional)",
             cancel: "Cancel",
             addSubmit: "Add",
+            edit: "Edit",
+            remove: "Remove",
+            editEyebrow: "Edit server",
+            editTitle: "Edit server",
+            editText: "Change the name or address. We will validate the connection before saving.",
+            editHint: "The official name and image come from the server admin panel. Here you can adjust the address and a local label.",
+            saveSubmit: "Save",
             dialogEyebrow: "New server",
             dialogTitle: "Add server",
             dialogText: "Enter a Vértice server address. We will validate the connection before saving.",
@@ -747,6 +834,13 @@
             name: "Nombre (opcional)",
             cancel: "Cancelar",
             addSubmit: "Agregar",
+            edit: "Editar",
+            remove: "Quitar",
+            editEyebrow: "Editar servidor",
+            editTitle: "Editar servidor",
+            editText: "Cambia el nombre o la dirección. Validaremos la conexión antes de guardar.",
+            editHint: "El nombre y la imagen oficiales se definen en el panel admin del servidor. Aquí puedes ajustar la dirección y una etiqueta local.",
+            saveSubmit: "Guardar",
             dialogEyebrow: "Nuevo servidor",
             dialogTitle: "Agregar servidor",
             dialogText: "Indica la dirección de un servidor Vértice. Validaremos la conexión antes de guardar.",
@@ -779,6 +873,15 @@
         let state = { servers: [], selected: null, badges: {}, themes: {}, voices: {} };
         let content = { status: "loading", name: "", error: "" };
         let adding = false;
+        let editing = null;
+        let dialogOpen = false;
+        let menuOpen = false;
+        let menuServerId = "";
+        let contentHidden = false;
+        const identities = {};
+        const identityLoaded = new Set();
+        const identityInflight = new Set();
+        const identityRetryAt = new Map();
         let maximized = false;
 
         const DEFAULT_PALETTE = {
@@ -878,16 +981,125 @@
           element.hidden = !text;
         }
 
+        function identityOf(server) {
+          return identities[server?.url] ?? null;
+        }
+
+        function visibleServerName(server) {
+          return identityOf(server)?.name || serverName(server);
+        }
+
+        /**
+         * Name and image are provided by the server itself (admin → Servidor).
+         * An older or offline server just keeps the local name and the initials.
+         */
+        async function loadIdentity(server, force = false) {
+          const url = server?.url;
+          if (!url) return;
+          if (!force && identityLoaded.has(url)) return;
+          if (!force && (identityRetryAt.get(url) ?? 0) > Date.now()) return;
+          if (identityInflight.has(url)) return;
+          identityInflight.add(url);
+          try {
+            const response = await fetch(new URL("/server-info", url).href);
+            if (!response.ok) {
+              identityLoaded.add(url);
+              identityRetryAt.delete(url);
+              return;
+            }
+            const info = await response.json();
+            if (!info || typeof info !== "object") {
+              identityLoaded.add(url);
+              identityRetryAt.delete(url);
+              return;
+            }
+            const icon =
+              typeof info.icon === "string" && info.icon
+                ? new URL(info.icon, url).href
+                : "";
+            identities[url] = {
+              name: typeof info.name === "string" ? info.name.trim() : "",
+              icon,
+            };
+            identityLoaded.add(url);
+            identityRetryAt.delete(url);
+            if (state.servers.some((item) => item.url === url)) renderRail();
+          } catch {
+            /* offline or an older server: keep the local name/initials */
+            identityRetryAt.set(url, Date.now() + 30_000);
+          } finally {
+            identityInflight.delete(url);
+          }
+        }
+
+        function refreshIdentities(force = false) {
+          for (const server of state.servers) void loadIdentity(server, force);
+        }
+
+        function syncContentVisibility() {
+          const hidden = menuOpen || dialogOpen;
+          if (hidden === contentHidden) return;
+          contentHidden = hidden;
+          void api.dialog?.(hidden);
+        }
+
+        function openServerMenu(server, x, y) {
+          const menu = $("server-menu");
+          menuServerId = server.id;
+          $("server-menu-name").textContent = visibleServerName(server);
+          menu.hidden = false;
+          menuOpen = true;
+          const rect = menu.getBoundingClientRect();
+          const margin = 8;
+          const left = Math.max(
+            margin,
+            Math.min(x, window.innerWidth - rect.width - margin),
+          );
+          const top = Math.max(
+            margin,
+            Math.min(y, window.innerHeight - rect.height - margin),
+          );
+          menu.style.left = `${left}px`;
+          menu.style.top = `${top}px`;
+          syncContentVisibility();
+          const edit = $("server-menu-edit");
+          (edit.hidden ? $("server-menu-remove") : edit).focus();
+        }
+
+        function closeServerMenu({ restore = true } = {}) {
+          const menu = $("server-menu");
+          if (menu.hidden) return;
+          menu.hidden = true;
+          menuServerId = "";
+          menuOpen = false;
+          if (restore) syncContentVisibility();
+        }
+
         function serverButton(server) {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "server";
           button.dataset.id = server.id;
-          button.title = serverName(server);
+          const name = visibleServerName(server);
+          const identity = identityOf(server);
+          button.title = name;
+          button.setAttribute("aria-label", name);
+          button.setAttribute("aria-haspopup", "menu");
           if (state.selected === server.id) button.classList.add("is-selected");
           const icon = document.createElement("span");
           icon.className = "server-icon";
-          icon.textContent = initials(serverName(server));
+          if (identity?.icon) {
+            const image = document.createElement("img");
+            image.src = identity.icon;
+            image.alt = "";
+            image.addEventListener("error", () => {
+              image.remove();
+              icon.textContent = initials(name);
+            });
+            icon.append(image);
+          } else {
+            icon.textContent = initials(name);
+          }
           if (state.selected !== server.id) {
             icon.style.background = `hsl(${hue(server.id)} 34% 28%)`;
             icon.style.color = "#fff";
@@ -907,7 +1119,12 @@
           button.addEventListener("click", () => void selectServer(server.id));
           button.addEventListener("contextmenu", (event) => {
             event.preventDefault();
-            void removeServer(server);
+            const rect = button.getBoundingClientRect();
+            openServerMenu(
+              server,
+              event.clientX || rect.right,
+              event.clientY || rect.bottom,
+            );
           });
           return button;
         }
@@ -920,12 +1137,18 @@
           $("local-voice").hidden = !state.voices?.local;
           const list = $("server-list");
           list.replaceChildren(...state.servers.map(serverButton));
+          refreshIdentities();
+          if (menuOpen) {
+            const server = state.servers.find((item) => item.id === menuServerId);
+            if (!server) closeServerMenu();
+            else $("server-menu-name").textContent = visibleServerName(server);
+          }
         }
 
         function renderContent() {
           const overlay = $("content-state");
           const server = selectedServer();
-          const name = serverName(server);
+          const name = visibleServerName(server);
           $("room").textContent = content.room || "";
           if (content.status === "online") {
             overlay.hidden = true;
@@ -969,7 +1192,8 @@
         }
 
         async function removeServer(server) {
-          if (!window.confirm(t("removeConfirm", { name: serverName(server) }))) return;
+          if (!window.confirm(t("removeConfirm", { name: visibleServerName(server) })))
+            return;
           const response = await api.removeServer(server.id);
           if (response?.state) {
             state = response.state;
@@ -977,23 +1201,62 @@
           }
         }
 
+        function applyDialogLabels() {
+          const edit = Boolean(editing);
+          $("add-eyebrow").textContent = t(
+            edit ? "editEyebrow" : "dialogEyebrow",
+          );
+          $("add-title").textContent = t(edit ? "editTitle" : "dialogTitle");
+          $("add-text").textContent = t(edit ? "editText" : "dialogText");
+          $("add-hint").textContent = edit ? t("editHint") : "";
+          $("add-hint").hidden = !edit;
+          $("add-submit").textContent = t(edit ? "saveSubmit" : "addSubmit");
+        }
+
         function openAddDialog() {
+          editing = null;
           $("add-error").textContent = "";
           $("add-url").value = "";
           $("add-name").value = "";
           $("add-submit").disabled = false;
+          applyDialogLabels();
+          dialogOpen = true;
           // The native content view sits above the shell DOM. Hide it while
           // the modal is open, otherwise the dialog renders behind the server.
-          void api.dialog?.(true);
+          syncContentVisibility();
           try {
             $("add-dialog").showModal();
             $("add-url").focus();
           } catch {
-            void api.dialog?.(false);
+            dialogOpen = false;
+            syncContentVisibility();
           }
         }
 
-        async function submitAdd(event) {
+        function openEditDialog(server) {
+          if (!server || typeof api.updateServer !== "function") {
+            syncContentVisibility();
+            return;
+          }
+          editing = server;
+          $("add-error").textContent = "";
+          $("add-url").value = server.url;
+          $("add-name").value = server.name ?? "";
+          $("add-submit").disabled = false;
+          applyDialogLabels();
+          dialogOpen = true;
+          syncContentVisibility();
+          try {
+            $("add-dialog").showModal();
+            $("add-name").focus();
+            $("add-name").select();
+          } catch {
+            dialogOpen = false;
+            syncContentVisibility();
+          }
+        }
+
+        async function submitServerForm(event) {
           event.preventDefault();
           if (adding) return;
           const url = $("add-url").value.trim();
@@ -1002,11 +1265,14 @@
             $("add-error").textContent = t("invalid");
             return;
           }
+          const target = editing;
           adding = true;
           $("add-submit").disabled = true;
           $("add-error").textContent = t("checking");
           try {
-            const response = await api.addServer({ url, name });
+            const response = target
+              ? await api.updateServer(target.id, { url, name })
+              : await api.addServer({ url, name });
             if (response?.error) {
               $("add-error").textContent = response.error;
               return;
@@ -1042,16 +1308,16 @@
           $("add-server").title = t("add");
           $("add-server").setAttribute("aria-label", t("add"));
           $("add-cancel").textContent = t("cancel");
-          $("add-submit").textContent = t("addSubmit");
           $("retry").textContent = t("retry");
           $("open-local").textContent = t("openLocal");
           $("local-server").title = t("local");
           $("local-server").setAttribute("aria-label", t("local"));
-          $("add-eyebrow").textContent = t("dialogEyebrow");
-          $("add-title").textContent = t("dialogTitle");
-          $("add-text").textContent = t("dialogText");
           $("add-url-label").textContent = t("addressLabel");
           $("add-name-label").textContent = t("nameLabel");
+          $("server-menu-edit").textContent = t("edit");
+          $("server-menu-remove").textContent = t("remove");
+          $("server-menu-edit").hidden = typeof api.updateServer !== "function";
+          applyDialogLabels();
           updateMaximize(maximized);
         }
 
@@ -1067,8 +1333,39 @@
           $("close").addEventListener("click", () => api.close());
           $("add-server").addEventListener("click", openAddDialog);
           $("add-cancel").addEventListener("click", () => $("add-dialog").close());
-          $("add-dialog").addEventListener("close", () => void api.dialog?.(false));
-          $("add-form").addEventListener("submit", submitAdd);
+          $("add-dialog").addEventListener("close", () => {
+            editing = null;
+            dialogOpen = false;
+            syncContentVisibility();
+            applyDialogLabels();
+          });
+          $("add-form").addEventListener("submit", submitServerForm);
+          $("server-menu-edit").addEventListener("click", () => {
+            const server = state.servers.find(
+              (item) => item.id === menuServerId,
+            );
+            closeServerMenu({ restore: false });
+            openEditDialog(server);
+          });
+          $("server-menu-remove").addEventListener("click", () => {
+            const server = state.servers.find(
+              (item) => item.id === menuServerId,
+            );
+            closeServerMenu();
+            if (server) void removeServer(server);
+          });
+          document.addEventListener("pointerdown", (event) => {
+            if (!menuOpen) return;
+            if ($("server-menu").contains(event.target)) return;
+            closeServerMenu();
+          });
+          document.addEventListener("scroll", () => closeServerMenu(), true);
+          document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && menuOpen) closeServerMenu();
+          });
+          window.addEventListener("resize", () => closeServerMenu());
+          window.addEventListener("blur", () => closeServerMenu());
+          window.addEventListener("focus", () => refreshIdentities(true));
           $("local-server").addEventListener("click", () => void selectServer(null));
           $("retry").addEventListener("click", () => api.retry());
           $("open-local").addEventListener("click", () => void selectServer(null));

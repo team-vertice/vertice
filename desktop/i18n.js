@@ -54,6 +54,8 @@ const TEXTS = {
     "setup.genericDetail": "Não consegui falar com {{origin}}: {{detail}}",
     "setup.closed":
       "{{origin}} fechou a conexão sem se identificar como servidor Vértice.",
+    "setup.duplicate": "Esse servidor já está na lista.",
+    "setup.serverNotFound": "Servidor não encontrado.",
     "setup.versionMismatch":
       "{{origin}} está na versão {{version}} (protocolo {{protocol}}) e este aplicativo na {{appVersion}} (protocolo {{appProtocol}}). Atualize o lado mais antigo.",
     "shortcuts.invalid": "combinação inválida",
@@ -97,6 +99,8 @@ const TEXTS = {
     "setup.genericDetail": "I couldn't reach {{origin}}: {{detail}}",
     "setup.closed":
       "{{origin}} closed the connection without identifying as a Vértice server.",
+    "setup.duplicate": "That server is already in the list.",
+    "setup.serverNotFound": "Server not found.",
     "setup.versionMismatch":
       "{{origin}} is on version {{version}} (protocol {{protocol}}) and this app is on {{appVersion}} (protocol {{appProtocol}}). Update the older side.",
     "shortcuts.invalid": "invalid combination",
@@ -141,6 +145,8 @@ const TEXTS = {
     "setup.genericDetail": "No pude hablar con {{origin}}: {{detail}}",
     "setup.closed":
       "{{origin}} cerró la conexión sin identificarse como servidor Vértice.",
+    "setup.duplicate": "Ese servidor ya está en la lista.",
+    "setup.serverNotFound": "Servidor no encontrado.",
     "setup.versionMismatch":
       "{{origin}} está en la versión {{version}} (protocolo {{protocol}}) y esta app en la {{appVersion}} (protocolo {{appProtocol}}). Actualiza el lado más antiguo.",
     "shortcuts.invalid": "combinación no válida",
