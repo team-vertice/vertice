@@ -74,7 +74,7 @@ describe("local Nuuvia VPN store", () => {
     expect(store.parseLocalVpnAddress("A1B2C3D4E5F60708.nuuvia.vpn")).toEqual({
       roomName: "a1b2c3d4e5f60708.nuuvia.vpn",
       tag: "a1b2c3d4e5f60708",
-      port: 8080,
+      port: 8081,
     });
     expect(
       store.parseLocalVpnAddress("a1b2c3d4e5f60708-41237.nuuvia.vpn"),
@@ -94,7 +94,7 @@ describe("local Nuuvia VPN store", () => {
   it("hosts with capacity 32, create=true and no password by default", async () => {
     (window as unknown as { vertice: { servidor: ReturnType<typeof vi.fn> } }).vertice.servidor =
       vi.fn(async () => ({
-        emUso: "http://localhost:8080",
+        emUso: "http://localhost:8081",
         configurado: null,
         embutido: true,
       }));

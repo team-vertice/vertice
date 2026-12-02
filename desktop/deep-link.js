@@ -4,7 +4,7 @@
 //   vertice://join?server=https%3A%2F%2Fnomedoservidor.com&sala=CODIGO
 // Short form:
 //   vertice://nomedoservidor.com/CODIGO
-//   vertice://nomedoservidor.com:8080/CODIGO?http=1
+//   vertice://nomedoservidor.com:8081/CODIGO?http=1
 // Tolerant forms:
 //   vertice://http/nomedoservidor.com/CODIGO
 //   vertice://http::nomedoservidor.com/CODIGO

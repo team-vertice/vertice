@@ -1423,7 +1423,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
       } catch {
         /* keep the cache */
       }
-      // The embedded server picks a new port when 8080 is busy. The address
+      // The embedded server picks a new port when 8081 is busy. The address
       // changes, but it is the same local host and the theme ids are stable.
       // Keep the previous themes until the new payload arrives instead of
       // falling back to the default theme in the meantime.

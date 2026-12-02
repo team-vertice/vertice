@@ -57,7 +57,7 @@ pnpm install
 pnpm dev          # app desktop com servidor embutido, em modo desenvolvimento
 ```
 
-Só o servidor, para usar pelo navegador em http://localhost:8080:
+Só o servidor, para usar pelo navegador em http://localhost:8081:
 
 ```bash
 pnpm start
@@ -75,12 +75,12 @@ permissões por sala, chat e efeitos no MinIO. Ele **não é lido sozinho** por
 `pnpm start` — os scripts `*:deploy` passam `--env-file=.env`:
 
 ```bash
-pnpm deploy:local   # build do cliente + servidor lendo o .env (http://localhost:8080)
+pnpm deploy:local   # build do cliente + servidor lendo o .env (http://localhost:8081)
 pnpm start:deploy   # só o servidor, lendo o .env
 pnpm dev:deploy     # idem, com --watch (reinicia ao salvar)
 ```
 
-Abra **http://localhost:8080** — o servidor publica a mesma build que iria para
+Abra **http://localhost:8081** — o servidor publica a mesma build que iria para
 produção. Variáveis do terminal vencem o arquivo (`PORT=9000 pnpm start:deploy`),
 e o app desktop (`pnpm dev`) força modo local, então não serve para este teste.
 O painel administrativo sobe na porta separada (`VERTICE_ADMIN_PORT`) com a
@@ -100,7 +100,7 @@ bucket é o `vertice-test`; nenhum dado de produção é tocado.
 | `pnpm start` | Só o servidor, sem watch. |
 | `pnpm desktop` | App desktop sem DevTools, como o usuário final vê. |
 | `pnpm start:deploy` / `pnpm dev:deploy` | Servidor lendo o `.env` (modo publicado), com e sem watch. |
-| `pnpm deploy:local` | Build do cliente + `start:deploy`, para abrir em localhost:8080. |
+| `pnpm deploy:local` | Build do cliente + `start:deploy`, para abrir em localhost:8081. |
 | `pnpm smoke` | Sobe o app de verdade, confere servidor e janela, e encerra. |
 | `pnpm shot` | Captura a interface em 1280x820 e 900x620 (`--share` abre o seletor). |
 | `pnpm check` | Tipos do cliente e sintaxe dos arquivos JS. |
@@ -221,7 +221,7 @@ uma requisição não prova nada (qualquer site responde); falar o protocolo, si
 Endereço de site, endereço morto e servidor de versão incompatível são recusados
 ali mesmo, com o motivo escrito, e a tela continua aberta para corrigir.
 
-O endereço pode ser digitado sem `http://` — `192.168.0.10:8080` ou
+O endereço pode ser digitado sem `http://` — `192.168.0.10:8081` ou
 `servidor.local` bastam, e o app assume `http` quando o esquema falta. Se o
 servidor configurado deixar de responder, a tela de configuração volta sozinha
 explicando o motivo, em vez de deixar o aplicativo sem saída.
@@ -410,7 +410,7 @@ O servidor precisa apenas de `server/` e `client/` — nada do Electron vai junt
 ### Com Docker
 
 ```bash
-docker compose up -d --build     # constrói pelo Dockerfile e publica na porta 8080
+docker compose up -d --build     # constrói pelo Dockerfile e publica na porta 8081
 ```
 
 ### Atualizar o servidor pelo painel
@@ -442,7 +442,7 @@ Copie as duas pastas para a máquina e instale só as dependências do servidor:
 scp -r server client usuario@seu-host:/opt/vertice/
 ssh usuario@seu-host
 cd /opt/vertice/server && npm install --omit=dev
-PORT=8080 node server.js
+PORT=8081 node server.js
 ```
 
 Para manter no ar, um serviço systemd resolve:
@@ -455,7 +455,7 @@ After=network.target
 [Service]
 WorkingDirectory=/opt/vertice
 ExecStart=/usr/bin/node server/server.js
-Environment=PORT=8080
+Environment=PORT=8081
 Restart=always
 User=vertice
 
@@ -472,7 +472,7 @@ precisa repassar WebSocket; no Nginx:
 
 ```nginx
 location / {
-    proxy_pass http://127.0.0.1:8080;
+    proxy_pass http://127.0.0.1:8081;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
@@ -497,7 +497,7 @@ principais:
 
 | Variável | Para quê |
 | --- | --- |
-| `PORT` | Porta HTTP (padrão 8080). |
+| `PORT` | Porta HTTP (padrão 8081). |
 | `HTTPS_KEY` / `HTTPS_CERT` | Servir HTTPS direto, sem proxy. |
 | `VERTICE_CLIENT_DIR` | Pasta do cliente, se não estiver ao lado do servidor. |
 | `ICE_SERVERS_JSON` | Lista de servidores ICE entregue ao navegador (vence as três abaixo). |
@@ -619,7 +619,7 @@ caminho no fim é ignorado, e barra sobrando não atrapalha.
 ```
 https://vertice.exemplo.com          # atrás de proxy com TLS
 https://vertice.exemplo.com:8443     # porta própria
-http://192.168.31.10:8080            # servidor na sua rede local
+http://192.168.31.10:8081            # servidor na sua rede local
 ```
 
 Não precisa configurar nada de WebSocket: o app deriva `ws://`/`wss://` da
@@ -660,7 +660,7 @@ sinalização caindo — veja o `proxy_read_timeout` na seção de HTTPS.
 4. No outro, informe o código em `código da sala`.
 5. Autorize o microfone nos dois clientes e teste o compartilhamento de tela.
 
-Na mesma rede, o servidor pode ser acessado pelo IP da máquina que executa o Node, por exemplo `http://192.168.0.10:8080`. Para microfone e tela em outros dispositivos, prefira HTTPS.
+Na mesma rede, o servidor pode ser acessado pelo IP da máquina que executa o Node, por exemplo `http://192.168.0.10:8081`. Para microfone e tela em outros dispositivos, prefira HTTPS.
 
 Mensagens como `Binding request timed out` do STUN não são um crash do Electron. Elas significam que aquela interface de rede não conseguiu consultar o servidor STUN. Em uma mesma LAN, candidatos locais ainda podem funcionar; entre redes diferentes, configure TURN.
 
@@ -858,7 +858,7 @@ na hora para quem está conectado.
 **Login com Google** usa ID token (Google Identity Services): só exige
 `GOOGLE_CLIENT_ID`, sem client secret. O script do Google é carregado apenas
 quando a pessoa abre a aba Conta; sem rede ele avisa e a senha continua valendo.
-Autorize a origem do app (`https://seu-host` e `http://localhost:8080`) no Google
+Autorize a origem do app (`https://seu-host` e `http://localhost:8081`) no Google
 Cloud Console.
 
 **Convidado** recebe um JWT sem conta e sem cargos (`VERTICE_CONVIDADOS=0`

@@ -138,8 +138,8 @@ function resolveIfReady() {
 
 /**
  * `fingerprint[-port].nuuvia.vpn`. The port is omitted when it is the classic
- * 8080; otherwise it comes from the host's embedded server port (Steam often
- * owns 8080, so the local server falls back to a free port).
+ * 8081; otherwise it comes from the host's embedded server port (Steam often
+ * owns 8081, so the local server falls back to a free port).
  */
 export function parseLocalVpnAddress(value: string): LocalVpnAddress | null {
   const text = String(value ?? "").trim().toLowerCase();
@@ -147,7 +147,7 @@ export function parseLocalVpnAddress(value: string): LocalVpnAddress | null {
   if (!match) return null;
   const tag = match[1];
   if (!tag) return null;
-  const port = match[2] ? Number(match[2]) : 8080;
+  const port = match[2] ? Number(match[2]) : 8081;
   if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
   return { roomName: text, tag, port };
 }
@@ -440,7 +440,7 @@ export const useLocalVpn = create<LocalVpnState>((set, get) => ({
     if (!Number.isInteger(port) || port < 1 || port > 65535)
       throw new Error(i18n.t("vpn.local.errors.localOnly"));
     const roomName = `${status.fingerprint}${
-      port === 8080 ? "" : `-${port}`
+      port === 8081 ? "" : `-${port}`
     }.nuuvia.vpn`;
     set({ roomName, error: null });
     return { roomName, port };

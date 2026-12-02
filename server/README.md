@@ -55,7 +55,7 @@ has the links. The same documents are versioned in `bots/openapi.json` and
 ## Running
 
 ```bash
-node server.js                        # port 8080, client in ../client/dist
+node server.js                        # port 8081, client in ../client/dist
 PORT=9000 node server.js              # another port
 node --env-file=../.env server.js     # like `pnpm start:deploy`
 ```

@@ -89,7 +89,7 @@ const systemAudio = createSystemAudioCapture({
   onSpawn: (pid) => sessionJob.track(pid),
 });
 
-const requestedPort = Number(process.env.PORT || 8080);
+const requestedPort = Number(process.env.PORT || 8081);
 
 // The persistent shell owns the top bar and the server rail. The server client
 // lives in a WebContentsView placed in the remaining rectangle.
@@ -120,7 +120,7 @@ function normalizeServer(raw) {
   const text = String(raw ?? "").trim();
   if (!text) return null;
   // A machine address on the local network is usually typed without a scheme
-  // ("192.168.0.10:8080", "servidor.local"). Requiring http:// by hand only creates
+  // ("192.168.0.10:8081", "servidor.local"). Requiring http:// by hand only creates
   // friction; when in doubt, assume http, which is what a local-network server
   // serves.
   const comEsquema = /^[a-z][a-z0-9+.-]*:\/\//i.test(text)

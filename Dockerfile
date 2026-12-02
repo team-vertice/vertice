@@ -23,6 +23,6 @@ COPY --from=build /app/client/dist ./client/dist
 ENV VERTICE_CHAT_DADOS=/app/dados
 RUN mkdir -p /app/dados && chown node:node /app/dados
 VOLUME /app/dados
-EXPOSE 8080
+EXPOSE 8081
 USER node
 CMD ["node", "server/server.js"]

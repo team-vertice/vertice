@@ -256,7 +256,7 @@ export async function getIceServers() {
 const root = process.env.VERTICE_CLIENT_DIR
   ? join(resolve(process.env.VERTICE_CLIENT_DIR), sep)
   : fileURLToPath(new URL("../client/dist/", import.meta.url));
-const defaultPort = Number(process.env.PORT || 8080);
+const defaultPort = Number(process.env.PORT || 8081);
 const users = new Map();
 const rooms = new Map();
 const sockets = new Map();

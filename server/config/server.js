@@ -1,4 +1,4 @@
-export const defaultPort = Number(process.env.PORT || 8080);
+export const defaultPort = Number(process.env.PORT || 8081);
 
 export const clientRoot = process.env.VERTICE_CLIENT_DIR
   ? new URL(

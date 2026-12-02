@@ -18,7 +18,7 @@ function Title() {
 
 function portFromAddress(name: string | null) {
   const found = /-(\d{1,5})\.nuuvia\.vpn$/i.exec(name ?? "");
-  return found ? Number(found[1]) : 8080;
+  return found ? Number(found[1]) : 8081;
 }
 
 function randomPassword() {
