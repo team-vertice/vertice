@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/Notice";
 import { STORAGE } from "@/config";
+import { desktopHandoffLink } from "@/features/deeplink/handoff";
+import { HandoffNotice } from "@/features/deeplink/HandoffNotice";
 import { IncompatibilityNotice } from "@/features/auth/IncompatibilityNotice";
 import { LoginModal } from "@/features/auth/LoginModal";
 import { ConnectionLostNotice } from "@/features/connection/ConnectionLostNotice";
@@ -32,6 +34,7 @@ import {
   getDesktopBridge,
   type GlobalPreferences,
 } from "@/lib/desktop/bridge";
+import { isAndroidNativeApp } from "@/lib/native/background";
 import { connectEffects } from "@/lib/effects/client";
 import { connectIdentity } from "@/lib/identity/client";
 import { connectRoomPermissions } from "@/lib/rooms/client";
@@ -83,6 +86,8 @@ import { useStreaming } from "@/stores/streaming";
 import type { AppNotification } from "@/stores/notifications";
 import { useBodyClasses } from "./useBodyClasses";
 
+type HandoffState = "pending" | "opened" | "unavailable";
+
 export function App() {
   const { t, i18n } = useTranslation();
   const [notice, setNotice] = useState<string | null>(null);
@@ -113,6 +118,13 @@ export function App() {
   const [volumeTarget, setVolumeTarget] = useState<VolumeTarget | null>(null);
   // A vertice:// link may arrive before the server session is ready.
   const pendingRoom = useRef<string | null>(null);
+  // In the browser, ?sala= tries the installed app once. A focus/visibility
+  // loss is the only success signal browsers expose; otherwise we stay here.
+  const [handoff, setHandoff] = useState<HandoffState>(() => {
+    if (!new URLSearchParams(location.search).get("sala")) return "unavailable";
+    if (getDesktopBridge() || isAndroidNativeApp()) return "unavailable";
+    return "pending";
+  });
   const room = useCall((state) => state.room);
   const roomAskingPassword = useCall((state) => state.roomAskingPassword);
   const textRoom = useCall((state) => state.textRoom);
@@ -447,12 +459,58 @@ export function App() {
     openRoom(code);
   }, [authenticated, openRoom]);
 
+  // Browser + ?sala=: try the installed app once. If the page keeps focus,
+  // there is no handler (or the browser blocked it) and the normal flow stays.
+  useEffect(() => {
+    if (handoff !== "pending") return;
+    const code = new URLSearchParams(location.search).get("sala");
+    if (!code) {
+      setHandoff("unavailable");
+      return;
+    }
+    let settled = false;
+    let frame: HTMLIFrameElement | null = null;
+    let timer: number | undefined;
+    let blurTimer: number | undefined;
+    const onBlur = () => {
+      blurTimer = window.setTimeout(() => finish(true), 30);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") finish(true);
+    };
+    const cleanup = () => {
+      if (timer) window.clearTimeout(timer);
+      if (blurTimer) window.clearTimeout(blurTimer);
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVisibility);
+      frame?.remove();
+      frame = null;
+    };
+    const finish = (opened: boolean) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      setHandoff(opened ? "opened" : "unavailable");
+    };
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("visibilitychange", onVisibility);
+    frame = document.createElement("iframe");
+    frame.style.display = "none";
+    frame.setAttribute("aria-hidden", "true");
+    frame.src = desktopHandoffLink(location, code);
+    document.body.appendChild(frame);
+    timer = window.setTimeout(() => finish(false), 1800);
+    return cleanup;
+  }, [handoff]);
+
   // An invitation link goes directly into the room once the session is accepted.
+  // While the browser is handing off to the installed app, do not join here.
   useEffect(() => {
     if (!authenticated) return;
+    if (handoff === "pending" || handoff === "opened") return;
     const code = new URLSearchParams(location.search).get("sala");
     if (code) openRoom(code);
-  }, [authenticated, openRoom]);
+  }, [authenticated, handoff, openRoom]);
 
   const openVolume = useCallback((peerId: string, name: string, anchor: DOMRect) => {
     void LazyVolumePanel.preload();
@@ -729,6 +787,9 @@ export function App() {
       <AndroidUpdate />
       <IncompatibilityNotice />
       <ConnectionLostNotice />
+      {handoff === "opened" && (
+        <HandoffNotice onContinue={() => setHandoff("unavailable")} />
+      )}
       {themesOpen && (
         <LazyLoad variant="modal" skeleton="theme">
           <LazyThemeStore open onClose={() => setThemesOpen(false)} />

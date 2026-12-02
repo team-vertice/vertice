@@ -4,6 +4,13 @@
     "save": "Save",
     "close": "Close"
   },
+  "deepLink": {
+    "handoffEyebrow": "Vértice app",
+    "handoffTitle": "Open in Vértice",
+    "handoffText": "Continue in the Vértice app installed on your machine to join the room.",
+    "handoffHint": "If it did not open, continue here.",
+    "continueBrowser": "Continue in the browser"
+  },
   "lazy": {
     "loading": "Loading…",
     "error": "Could not load this part of Vértice.",

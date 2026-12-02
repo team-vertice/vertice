@@ -4,6 +4,13 @@
     "save": "Salvar",
     "close": "Fechar"
   },
+  "deepLink": {
+    "handoffEyebrow": "Vértice instalado",
+    "handoffTitle": "Abra no Vértice",
+    "handoffText": "Siga para o Vértice instalado em sua máquina para entrar na sala.",
+    "handoffHint": "Se ele não abriu, continue por aqui.",
+    "continueBrowser": "Continuar no navegador"
+  },
   "lazy": {
     "loading": "Carregando…",
     "error": "Não consegui carregar esta parte do Vértice.",
