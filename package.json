@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "2.13.2",
+  "version": "2.13.3",
   "minimumVersion": "2.10.0",
   "private": true,
   "description": "P2P voice rooms for Linux and Windows",
@@ -14,7 +14,7 @@
   "desktopName": "vertice.desktop",
   "scripts": {
     "dev": "node scripts/launch.mjs",
-    "dev:client": "VITE_SERVIDOR=http://localhost:8080 vite --config client/vite.config.ts",
+    "dev:client": "VITE_SERVIDOR=http://localhost:8081 vite --config client/vite.config.ts",
     "dev:server": "node --watch server/server.js",
     "start": "node server/server.js",
     "start:deploy": "node --env-file=.env server/server.js",
