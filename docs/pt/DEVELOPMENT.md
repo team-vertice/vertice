@@ -340,22 +340,6 @@ solto no rodapé por semanas.
 `.floating-panel` é `position: fixed` sem coordenadas na folha: quem posiciona é
 `hooks/useFloatingPanel.ts`. Renderizar um sem ele o deixa fora da tela.
 
-### A árvore modular em `server/` é parcialmente código morto
-
-`server/app/`, `server/features/`, `server/infrastructure/`, `server/shared/` e
-`server/index.js` são sobra de um refactor revertido. **Nada importa esses
-arquivos** (só o `index.js` importa os outros, e ninguém importa o `index.js`):
-o servidor que roda é `server/server.js`. Eles não têm aperto de mão nem salas
-com senha, ficam de fora do pacote de hospedagem (`scripts/build-server.mjs`) e
-o `server/README.md` já avisa que são legado. Já houve uma implementação escrita
-ali que nunca executou.
-
-O que **está vivo** fora do `server.js` segue o padrão de módulo com porta:
-`server/chat/`, `server/effects/`, `server/admin/`, `server/accounts/` e
-`server/rooms/`, mais `server/config/accounts.js` (resolução do modo
-local/servidor). Ao mexer em autenticação, cargos ou JWT, o caminho é
-`server/accounts/` — não `features/`.
-
 ### São dois `package.json`, e os dois são versionados
 
 O da raiz (scripts, devDependencies, versão do app) e o de `server/` (só o que a

@@ -3,10 +3,9 @@
 
 /**
  * Handshaking. This number must match that of the server; it rises when a
- * change breaks the conversation between both ends. Client and server load
- * their own copy — that's precisely why they check each other.
+ * change breaks the conversation between both ends.
  */
-export const PROTOCOL = 2;
+export { PROTOCOL } from "@shared/version.js";
 
 /** Injected at build time from package.json. */
 export const VERSION = __VERSAO__;

@@ -43,10 +43,11 @@ import { createThemeRoutes } from "./themes/http.js";
 import { createDiskStorage } from "./chat/storage.js";
 import { createS3Storage } from "./chat/storage-s3.js";
 import { createServerIdentity } from "./identity.js";
+import { AVATAR_EXT, AVATAR_MIME } from "../shared/avatars.js";
 import { createPreviewFetcher } from "./chat/preview.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
-import { versionAtLeast } from "../shared/version.js";
+import { PROTOCOL, versionAtLeast } from "../shared/version.js";
 
 // Containers often get IPv6 records from DNS without a working IPv6 route.
 // Node's fetch then fails before trying IPv4; this makes IPv4 come first.
@@ -910,10 +911,8 @@ function removeRoom(room) {
 }
 
 // Handshake. The protocol number goes up when a change breaks the conversation
-// between the two ends; the version is only for human reading. Client and server
-// carry the same number, each in its own package — that is exactly why
-// it must be checked instead of assumed.
-const PROTOCOL = 2;
+// between the two ends; the version is only for human reading. Both come from
+// shared/version.js, so client, server and desktop check the same number.
 // In the repository the version is in the root package.json; in the hosting
 // package only the server's own exists, next to this file. Reading only one
 // of the two made the server crash at startup in production.
@@ -3551,19 +3550,6 @@ function isHostMachine(request) {
   return Boolean(address) && hostMachineAddresses.has(address);
 }
 
-const AVATAR_EXT = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/gif": "gif",
-  "image/webp": "webp",
-};
-const AVATAR_MIME = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-};
 const AVATAR_CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",

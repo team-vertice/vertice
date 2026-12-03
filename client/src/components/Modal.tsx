@@ -1,6 +1,7 @@
 import "./Modal.css";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 
 interface Props {
   title: string;
@@ -43,15 +44,9 @@ export function Modal({
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     box.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      previous?.focus?.();
-    };
-  }, [open, onClose]);
+    return () => previous?.focus?.();
+  }, [open]);
+  useEscapeKey(open, onClose);
 
   if (!open) return null;
 

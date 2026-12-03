@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { safeStyles } from "@/lib/button-styles";
 import { triggerBotButton } from "@/lib/runtime";
 import { sanitizeSvg } from "@/lib/svg";
@@ -281,12 +282,8 @@ function TextButtonPopover({
 
   useEffect(() => {
     first.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, []);
+  useEscapeKey(true, onClose);
 
   let firstButton = true;
 

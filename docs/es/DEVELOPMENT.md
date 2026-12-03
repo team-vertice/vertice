@@ -346,22 +346,6 @@ flotante como texto suelto en el pie durante semanas.
 posiciona es `hooks/useFloatingPanel.ts`. Renderizar uno sin él lo deja fuera
 de la pantalla.
 
-### El árbol modular de `server/` es en parte código muerto
-
-`server/app/`, `server/features/`, `server/infrastructure/`, `server/shared/` y
-`server/index.js` son restos de un refactor revertido. **Nada importa esos
-archivos** (solo `index.js` importa a los demás, y nadie importa `index.js`): el
-servidor que corre es `server/server.js`. No tienen handshake ni salas con
-contraseña, quedan fuera del paquete de alojamiento
-(`scripts/build-server.mjs`) y `server/README.md` ya avisa de que son legado. Ya
-hubo una implementación escrita ahí que nunca se ejecutó.
-
-Lo que **está vivo** fuera de `server.js` sigue el patrón de módulo con puerto:
-`server/chat/`, `server/effects/`, `server/admin/`, `server/accounts/` y
-`server/rooms/`, más `server/config/accounts.js` (resolución del modo
-local/servidor). Al tocar autenticación, roles o JWT, el camino es
-`server/accounts/` — no `features/`.
-
 ### Hay dos `package.json`, y los dos están versionados
 
 El de la raíz (scripts, devDependencies, versión de la app) y el de `server/`

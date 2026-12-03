@@ -105,11 +105,3 @@ tar xzf vertice-server-<version>.tar.gz
 cd server && npm install --omit=dev && node server.js
 ```
 
-## The `app/` + `features/` + `infrastructure/` + `shared/` tree is legacy
-
-Those directories (and the `index.js` here) are leftovers from a reverted
-refactor and **are not loaded by anything**: `node server.js`, the desktop app
-and the tests use `server/server.js`. They have no handshake, password rooms,
-chat or accounts, and are deliberately left out of the hosting package. Do not
-add anything there — new code belongs in the matching module (`chat/`,
-`accounts/`, `rooms/`, …) or in `server.js` itself.

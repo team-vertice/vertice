@@ -343,22 +343,6 @@ became loose text in the footer for weeks.
 `hooks/useFloatingPanel.ts` positions it. Rendering one without it leaves the
 panel off screen.
 
-### The modular tree in `server/` is partially dead code
-
-`server/app/`, `server/features/`, `server/infrastructure/`, `server/shared/` and
-`server/index.js` are leftovers from a reverted refactor. **Nothing imports those
-files** (only `index.js` imports the others, and nobody imports `index.js`): the
-server that runs is `server/server.js`. They have no handshake and no
-password-protected rooms, they are left out of the hosting package
-(`scripts/build-server.mjs`), and `server/README.md` already warns that they are
-legacy. There was once an implementation written there that never ran.
-
-What **is alive** outside `server.js` follows the module-with-port pattern:
-`server/chat/`, `server/effects/`, `server/admin/`, `server/accounts/` and
-`server/rooms/`, plus `server/config/accounts.js` (local/server mode resolution).
-When touching authentication, roles or JWT, the path is `server/accounts/` — not
-`features/`.
-
 ### There are two `package.json` files, and both are versioned
 
 The root one (scripts, devDependencies, app version) and the one in `server/`

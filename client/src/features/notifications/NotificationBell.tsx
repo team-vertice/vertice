@@ -1,8 +1,9 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import {
   unreadCount,
   useNotifications,
@@ -93,13 +94,7 @@ function NotificationPanel({
     items.length,
   );
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  useEscapeKey(true, onClose);
 
   const time = (when: number) =>
     new Intl.DateTimeFormat(i18n.language, {

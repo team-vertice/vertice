@@ -46,6 +46,7 @@ import {
   unavailableState,
   UPDATE_EVENT,
 } from "./updater.js";
+import { PROTOCOL } from "../shared/version.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 
@@ -98,7 +99,6 @@ const SHELL_RAIL = 76;
 
 // Same number as the server and the web client: the handshake only makes sense if
 // all three ends of the project carry the same notion of compatibility.
-const PROTOCOL = 2;
 const VERSION = JSON.parse(
   readFileSync(join(currentDir, "..", "package.json"), "utf8"),
 ).version;

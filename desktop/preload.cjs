@@ -2,6 +2,12 @@
 // `sandbox: true` the preload cannot be ESM.
 const { contextBridge, ipcRenderer } = require("electron");
 
+const subscribe = (channel, listener) => {
+  const handler = (_event, payload) => listener(payload);
+  ipcRenderer.on(channel, handler);
+  return () => ipcRenderer.removeListener(channel, handler);
+};
+
 const appVersion = process.argv
   .find((argument) => argument.startsWith("--vertice-version="))
   ?.slice("--vertice-version=".length);
@@ -93,11 +99,7 @@ contextBridge.exposeInMainWorld("vertice", {
   listAudioOutputs: () => ipcRenderer.invoke("vertice:audio-outputs"),
   prepareCapture: (options) => ipcRenderer.invoke("vertice:prepare-capture", options),
   releaseCapture: () => ipcRenderer.invoke("vertice:release-capture"),
-  onProcessLoopbackFrame: (listener) => {
-    const repassar = (_evento, pcm) => listener(pcm);
-    ipcRenderer.on("vertice:process-loopback-frame", repassar);
-    return () => ipcRenderer.removeListener("vertice:process-loopback-frame", repassar);
-  },
+  onProcessLoopbackFrame: (listener) => subscribe("vertice:process-loopback-frame", listener),
   servidor: () => ipcRenderer.invoke("vertice:servidor"),
   // Saves the address and restarts the app to take effect immediately.
   definirServidor: (address) =>
@@ -144,11 +146,7 @@ contextBridge.exposeInMainWorld("vertice", {
       ipcRenderer.invoke("vertice:vpn-firewall", profile),
     listApps: () => ipcRenderer.invoke("vertice:vpn-apps"),
     disconnect: (room) => ipcRenderer.invoke("vertice:vpn-disconnect", room),
-    onStatus: (listener) => {
-      const repassar = (_evento, evento) => listener(evento);
-      ipcRenderer.on("vertice:vpn-event", repassar);
-      return () => ipcRenderer.removeListener("vertice:vpn-event", repassar);
-    },
+    onStatus: (listener) => subscribe("vertice:vpn-event", listener),
   },
   // Auto-update from <server>/updates. The main process decides whether this
   // installation supports it (AppImage/NSIS; not development).
@@ -156,11 +154,7 @@ contextBridge.exposeInMainWorld("vertice", {
     status: () => ipcRenderer.invoke("vertice:atualizacao-status"),
     verificar: () => ipcRenderer.invoke("vertice:atualizacao-verificar"),
     instalar: () => ipcRenderer.invoke("vertice:atualizacao-instalar"),
-    aoMudar: (listener) => {
-      const repassar = (_evento, estado) => listener(estado);
-      ipcRenderer.on("vertice:atualizacao", repassar);
-      return () => ipcRenderer.removeListener("vertice:atualizacao", repassar);
-    },
+    aoMudar: (listener) => subscribe("vertice:atualizacao", listener),
   },
   // Keeps the call alive when the window goes to the tray.
   definirSegundoPlano: (ativo) =>
@@ -172,41 +166,21 @@ contextBridge.exposeInMainWorld("vertice", {
       mapa,
       persistir: opcoes?.persistir === true,
     }),
-  aoAtalhosMudarem: (listener) => {
-    const repassar = (_evento, mapa) => listener(mapa);
-    ipcRenderer.on("vertice:atalhos-globais", repassar);
-    return () =>
-      ipcRenderer.removeListener("vertice:atalhos-globais", repassar);
-  },
+  aoAtalhosMudarem: (listener) =>
+    subscribe("vertice:atalhos-globais", listener),
   // Device-wide language and notification choices.
   preferenciasGlobais: globalPreferences,
   lerPreferencias: () => ipcRenderer.invoke("vertice:preferencias-ler"),
   salvarPreferencias: (change) =>
     ipcRenderer.invoke("vertice:preferencias-salvar", change),
-  aoPreferenciasMudarem: (listener) => {
-    const repassar = (_evento, prefs) => listener(prefs);
-    ipcRenderer.on("vertice:preferencias-globais", repassar);
-    return () =>
-      ipcRenderer.removeListener("vertice:preferencias-globais", repassar);
-  },
-  aoAtalho: (listener) => {
-    const repassar = (_evento, acao) => listener(acao);
-    ipcRenderer.on("vertice:atalho", repassar);
-    return () => ipcRenderer.removeListener("vertice:atalho", repassar);
-  },
+  aoPreferenciasMudarem: (listener) =>
+    subscribe("vertice:preferencias-globais", listener),
+  aoAtalho: (listener) => subscribe("vertice:atalho", listener),
   // Steam-style notification, and clicking it (opens the room).
   notificar: (notice) => ipcRenderer.invoke("vertice:notificar", notice),
-  aoClicarNaNotificacao: (listener) => {
-    const repassar = (_evento, codigo) => listener(codigo);
-    ipcRenderer.on("vertice:abrir-sala", repassar);
-    return () => ipcRenderer.removeListener("vertice:abrir-sala", repassar);
-  },
+  aoClicarNaNotificacao: (listener) => subscribe("vertice:abrir-sala", listener),
   // vertice:// link: enter the room on the selected server.
-  aoEntrarSala: (listener) => {
-    const repassar = (_evento, codigo) => listener(codigo);
-    ipcRenderer.on("vertice:entrar-sala", repassar);
-    return () => ipcRenderer.removeListener("vertice:entrar-sala", repassar);
-  },
+  aoEntrarSala: (listener) => subscribe("vertice:entrar-sala", listener),
   // The persistent shell owns the title bar and the rail. The client reports
   // the resolved palette, the room and the unread count so the chrome follows
   // the active server without a second connection.

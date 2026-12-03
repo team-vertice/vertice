@@ -13,30 +13,16 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import {
+  AUDIO_MIME,
+  IMAGE_MIME,
+  MAX_GIF_BYTES,
+  MAX_IMAGE_BYTES,
+  MAX_SOUND_BYTES,
+} from "../shared/theme.js";
 
 const VERSION = 1;
 const MIGRATION_VERSION = 1;
-
-const IMAGE_MIME = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/avif",
-  "image/gif",
-]);
-const AUDIO_MIME = new Set([
-  "audio/mpeg",
-  "audio/mp3",
-  "audio/ogg",
-  "audio/wav",
-  "audio/x-wav",
-  "audio/webm",
-  "audio/mp4",
-]);
-
-const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
-const MAX_GIF_BYTES = 30 * 1024 * 1024;
-const MAX_SOUND_BYTES = 2 * 1024 * 1024;
 
 const ASSET_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const MAX_SCOPE_LENGTH = 512;

@@ -3,6 +3,7 @@ import "@/components/Panel.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { openMicrophone } from "@/lib/audio/microphoneRecording";
 import { startRecording, type Recording } from "@/lib/chat/recorder";
 import {
@@ -367,13 +368,9 @@ export function EffectsPanel({ anchor, onClose }: Props) {
   );
 
   useEffect(() => {
-    if (!open) return setCreating(false);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+    if (!open) setCreating(false);
+  }, [open]);
+  useEscapeKey(open, onClose);
 
   if (!open) return null;
 

@@ -4,20 +4,7 @@
 import { BotError } from "../bots/service.js";
 import { DOCS_PAGE, asyncapi, openapi } from "../bots/specification/index.js";
 import { FileTooLarge } from "../chat/storage.js";
-
-const AVATAR_EXT = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/gif": "gif",
-  "image/webp": "webp",
-};
-const AVATAR_MIME = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-};
+import { AVATAR_EXT, AVATAR_MIME } from "../../shared/avatars.js";
 
 const STATUS = {
   validacao: 400,
