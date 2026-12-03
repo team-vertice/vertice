@@ -217,7 +217,7 @@ export type RoomExceptions = Partial<Record<RoomPermission, PermissionValue>>;
  */
 export type RoomPermissions = Record<string, RoomExceptions>;
 
-export const TARGET_ALL = "@all";
+export { TARGET_ALL } from "@shared/roles";
 
 export const roleTarget = (id: string) => `cargo:${id}`;
 export const accountTarget = (id: string) => `conta:${id}`;

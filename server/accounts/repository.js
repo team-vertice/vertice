@@ -5,10 +5,7 @@
 // The schema is in English; the functions and objects that the service consumes continue with
 // the protocol names (Portuguese) to not break old clients. A Translation only happens at the
 // edge of the database.
-const withoutUndefined = (object) =>
-  Object.fromEntries(
-    Object.entries(object).filter(([, value]) => value !== undefined),
-  );
+import { withoutUndefined } from "../repository-utils.js";
 
 const accountOf = (row) =>
   row && {

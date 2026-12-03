@@ -6,16 +6,11 @@
 // dragged anywhere.
 import { STORAGE } from "@/config";
 import { i18n } from "@/i18n";
+import { MAX_NAME, NO_GROUP } from "@shared/rooms";
 import type { RoomGroup, RoomLayout } from "@/types/signaling";
 
 export type { RoomGroup, RoomLayout };
-
-/**
- * Implicit group of rooms that are not in any group.
- */
-export const NO_GROUP = "sem-grupo";
-
-const MAX_NAME = 30;
+export { NO_GROUP };
 
 export function groupId(): string {
   return `g-${Math.random().toString(36).slice(2, 9)}`;

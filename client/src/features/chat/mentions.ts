@@ -2,6 +2,7 @@
 // filter who can be called. Pure functions — the component only draws, and the
 // test does not need DOM.
 import type { ChannelPerson } from "@/types/signaling";
+import { escapeRegExp } from "@/lib/regex";
 
 export interface MentionInProgress {
   /**
@@ -118,8 +119,6 @@ export interface HighlightedPart {
   mention: null | "other" | "mine";
 }
 
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /**
  * Separates the text into the mentions that exist (`@handle`) and the rest, for the drawing
  * to paint just them. `@` is only valid at the beginning or after a space — `email@ana.com`
@@ -138,7 +137,7 @@ export function highlightMentions(
     return [{ text, mention: null }];
 
   const pattern = new RegExp(
-    `(^|[^\\w@])@(${valid.map(escape).join("|")})(?![\\w.-])`,
+    `(^|[^\\w@])@(${valid.map(escapeRegExp).join("|")})(?![\\w.-])`,
     "gi",
   );
   const me = String(myHandle ?? "").toLowerCase();

@@ -21,6 +21,7 @@ import {
   newToken,
   usernameOf,
 } from "./contract.js";
+import { NOOP_LOG } from "../logger.js";
 
 export class BotError extends Error {
   constructor(message, code = "validacao") {
@@ -70,7 +71,7 @@ export function createBotService({
   accountUsername = async () => false,
   resolveRoom = () => null,
   now = Date.now,
-  events = { info() {}, warning() {} },
+  events = NOOP_LOG,
   ids = () => globalThis.crypto.randomUUID(),
   sessionSeconds = LIMITS.sessaoSegundos,
 }) {

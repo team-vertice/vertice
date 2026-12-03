@@ -2,6 +2,9 @@
 // a bot becomes a profile and how a token is generated/saved. No database and no HTTP —
 // that's what rule tests exercise.
 import { createHash, randomBytes } from "node:crypto";
+import { MAX_DISPLAY_NAME, USERNAME_PATTERN } from "../../shared/identity.js";
+
+export { MAX_DISPLAY_NAME };
 
 /**
  * Contract and gateway version (SDK checks both on discovery).
@@ -31,7 +34,6 @@ export const MAX_STYLES = 240;
  */
 export const WILDCARD = "*";
 export const MAX_NAME = 40;
-export const MAX_DISPLAY_NAME = 20;
 export const MAX_USERNAME = 20;
 
 /**
@@ -46,7 +48,6 @@ export const LIMITS = {
 // The same format the server uses for room code: 3 to 8 capital letters,
 // numbers, hyphen or underscore.
 const CODE = /^[A-Z0-9_-]{3,8}$/;
-const USERNAME_PATTERN = /^[a-z0-9_.-]{3,20}$/;
 
 /**
  * Standard room code, or `null` if it doesn't work.

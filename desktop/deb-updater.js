@@ -10,9 +10,7 @@ import { createHash } from "node:crypto";
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { officialUpdateUrl, OFFICIAL_UPDATE_URL } from "./update-source.js";
-
-const DEFAULT_INTERVAL = 4 * 60 * 60 * 1000;
-const INITIAL_WAIT = 2500;
+import { DEFAULT_INTERVAL, INITIAL_WAIT } from "./update-constants.js";
 
 export function compareVersions(a, b) {
   const parts = (value) =>

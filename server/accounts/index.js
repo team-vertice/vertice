@@ -15,6 +15,7 @@
 import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
+import { NOOP_LOG } from "../logger.js";
 
 import { openDatabase } from "../chat/database.js";
 import { can as canPermission, profilePosition } from "./roles.js";
@@ -110,7 +111,7 @@ export async function createAccounts({
   usernameChangeDays = 30,
   initialOwner = null,
   now = Date.now,
-  log = { info() {}, warning() {}, error() {} },
+  log = NOOP_LOG,
 } = {}) {
   const resolvedSecret = await resolveSecret({
     secret,

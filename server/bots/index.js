@@ -6,6 +6,7 @@
 // discovery), `accountUsername` (so the bot login doesn't collide with people) and
 // `iceServers` (the same ICE as customers, for the bot's voice).
 import { join } from "node:path";
+import { NOOP_LOG } from "../logger.js";
 
 import { openDatabase } from "../chat/database.js";
 import { createJwt } from "../accounts/jwt.js";
@@ -44,7 +45,7 @@ export async function createBots({
   resolveRoom = () => null,
   rooms = () => [],
   iceServers = async () => [],
-  log = { info() {}, warning() {}, error() {} },
+  log = NOOP_LOG,
   now = Date.now,
 } = {}) {
   const db = await openDatabase({

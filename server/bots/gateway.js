@@ -7,6 +7,7 @@
 // same as anyone else.
 import { normalizeAction, toEnglish } from "./contract-english.js";
 import { randomUUID } from "node:crypto";
+import { NOOP_LOG } from "../logger.js";
 
 import { WebSocketServer } from "ws";
 
@@ -90,7 +91,7 @@ export function createGateway({
   canAccess = () => true,
   rooms = () => [],
   iceServers = async () => [],
-  log = { info() {}, warning() {}, error() {} },
+  log = NOOP_LOG,
   now = Date.now,
 }) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 512 * 1024 });

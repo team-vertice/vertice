@@ -2,6 +2,8 @@
 // when it expires) live in the service. You receive a Kysely and don't know which database it is.
 //
 // The schema is in English; the service and protocol continue to speak Portuguese.
+import { withoutUndefined } from "../repository-utils.js";
+
 const TYPE_TO_DB = {
   texto: "text",
   arquivo: "file",
@@ -12,11 +14,6 @@ const DB_TYPE = {
   file: "arquivo",
   voice: "voz",
 };
-
-const withoutUndefined = (object) =>
-  Object.fromEntries(
-    Object.entries(object).filter(([, value]) => value !== undefined),
-  );
 
 const messageFrom = (row) =>
   row && {

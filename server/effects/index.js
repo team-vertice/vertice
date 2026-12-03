@@ -13,6 +13,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
+import { createResponder } from "../http-json.js";
 import { pipeline } from "node:stream/promises";
 import { openDatabase } from "../chat/database.js";
 import { englishSchemaMigration } from "./migration-english.js";
@@ -24,7 +25,7 @@ const MAX_ICON = 16;
 const MAX_IMAGE = 32 * 1024;
 const TOUCH_WAIT_MS = 1000;
 const MIME = /^audio\/[a-z0-9][a-z0-9.+-]*$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+import { UUID } from "../../shared/uuid.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -99,10 +100,7 @@ function validIcon(raw) {
   return clean(value, MAX_ICON);
 }
 
-function respond(response, status, body) {
-  response.writeHead(status, { ...CORS, "Content-Type": "application/json; charset=utf-8" });
-  response.end(JSON.stringify(body));
-}
+const respond = createResponder(CORS);
 
 /** Reads the whole body, rejecting anyone over the limit without buffering the excess. */
 function readBody(request, limit) {

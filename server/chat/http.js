@@ -2,8 +2,9 @@
 // would block the signaling of everyone behind them and force the server holding everything in
 // memory.
 import { FileTooLarge } from "./storage.js";
+import { UUID } from "../../shared/uuid.js";
+import { createResponder } from "../http-json.js";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MIME = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
 
 // Only what the browser shows without executing anything goes "inline". SVG is left out on
@@ -19,10 +20,7 @@ const CORS = {
     "Authorization, Content-Type, Range, X-Vertice-Nome, X-Vertice-Tipo, X-Vertice-Id-Local",
 };
 
-function respond(response, status, body) {
-  response.writeHead(status, { ...CORS, "Content-Type": "application/json; charset=utf-8" });
-  response.end(JSON.stringify(body));
-}
+const respond = createResponder(CORS);
 
 // When the system does not say the type (happens with.mp3,.m4a,.ogg…), the extension says.
 // Without this, the file would become a download instead of playing in the chat.

@@ -1,8 +1,8 @@
-interface MicIconProps {
+interface PhoneIconProps {
   isMuted: boolean;
 }
 
-export function PhoneIcon({ isMuted }: MicIconProps) {
+export function PhoneIcon({ isMuted }: PhoneIconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path className="glyph" d="M4 14v-2a8 8 0 0 1 16 0v2" />

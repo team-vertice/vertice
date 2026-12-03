@@ -2,6 +2,8 @@
 // receives repository, JWT, password hash, and a clock. The transport adapter
 // (index.js) is what converts this into messages.
 import { randomBytes, randomUUID, createHash } from "node:crypto";
+import { USERNAME_PATTERN } from "../../shared/identity.js";
+import { NOOP_LOG } from "../logger.js";
 import {
   MEMBER_ROLE,
   PERMISSION_KEYS,
@@ -22,7 +24,6 @@ import {
   nextUsernameChange,
 } from "./identity.js";
 
-const USERNAME_PATTERN = /^[a-z0-9_.-]{3,20}$/;
 const CHALLENGE_VALIDITY_MS = 5 * 60 * 1000;
 const MAX_CHALLENGES = 10_000;
 const MAX_PASSWORD = 200;
@@ -69,7 +70,7 @@ export function createAccountService({
   google = null,
   config,
   now = Date.now,
-  events = { info() {}, warning() {}, error() {} },
+  events = NOOP_LOG,
   ids = randomUUID,
 }) {
   const allowByIp = createBucket({ capacity: 30, now });

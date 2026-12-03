@@ -30,6 +30,12 @@ execFileSync(
     // client build. The Dockerfile is also left out: it builds the client from
     // source, which does not exist in this package.
     "server/server.js",
+    // Root modules imported by server.js or by the feature modules.
+    "server/byte-range.js",
+    "server/identity.js",
+    "server/http-json.js",
+    "server/logger.js",
+    "server/repository-utils.js",
     "server/package.json",
     // Live modules imported by server.js (chat, effects, admin, bots,
     // accounts, config and rooms). Missing one makes the package fail on
