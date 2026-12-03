@@ -20,6 +20,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_SOUND_BYTES,
 } from "../shared/theme.js";
+import { createSerial } from "../shared/serial.js";
 
 const VERSION = 1;
 const MIGRATION_VERSION = 1;
@@ -149,13 +150,7 @@ export function createThemeLibrary({ folder, now = Date.now } = {}) {
   const assetsFile = join(folder, "assets.json");
   const migrationFile = join(folder, "migration.json");
 
-  let queue = Promise.resolve();
-  const serial = (task) => {
-    const result = queue.then(task, task);
-    queue = result.catch(() => {});
-    return result;
-  };
-
+  const serial = createSerial();
   function readAssets() {
     const parsed = readJson(assetsFile, null);
     const assets = parsed?.assets;

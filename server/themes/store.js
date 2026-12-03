@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { FileTooLarge, createDiskStorage } from "../chat/storage.js";
+import { createSerial } from "../../shared/serial.js";
 import {
   AUDIO_MIME,
   IMAGE_MIME,
@@ -141,12 +142,7 @@ export function createThemeStore({
   }
   if (!storage || !catalog) throw new Error("createThemeStore needs folder, or storage and catalog.");
 
-  let queue = Promise.resolve();
-  const serial = (task) => {
-    const result = queue.then(task, task);
-    queue = result.catch(() => {});
-    return result;
-  };
+  const serial = createSerial();
 
   async function read() {
     return (await catalog.list()) ?? { themes: [], packs: [] };

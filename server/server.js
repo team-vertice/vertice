@@ -1993,9 +1993,6 @@ async function roomPeople(room) {
 
   // Online people first: the list is for seeing who you can talk to.
   // Invisible is still connected, but appears in the offline group.
-  const visibleOnline = (person) =>
-    person.online && wireStatus(person.status) !== "invisible";
-  const visibleName = (person) => person.exibicao ?? person.usuario;
   return people
     .sort(
       (a, b) =>
@@ -2095,9 +2092,6 @@ async function serverPeople() {
     });
   }
 
-  const visibleOnline = (person) =>
-    person.online && wireStatus(person.status) !== "invisible";
-  const visibleName = (person) => person.exibicao ?? person.usuario;
   return people
     .sort(
       (a, b) =>
@@ -2106,6 +2100,10 @@ async function serverPeople() {
     )
     .map(publicPerson);
 }
+
+const visibleOnline = (person) =>
+  person.online && wireStatus(person.status) !== "invisible";
+const visibleName = (person) => person.exibicao ?? person.usuario;
 
 /** Domain person → the canonical English person the client sees. */
 function publicPerson(person) {
