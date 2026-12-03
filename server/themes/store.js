@@ -175,11 +175,6 @@ export function createThemeStore({
     return data.themes.find((item) => item.id === id) ?? null;
   }
 
-  async function findPack(id) {
-    const data = await read();
-    return data.packs.find((item) => item.id === id) ?? null;
-  }
-
   function themePayload(input) {
     const theme = input.theme ?? input;
     return {

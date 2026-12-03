@@ -11,10 +11,6 @@ export function setActiveSoundPack(
   overrides = nextOverrides;
 }
 
-export function activeSoundPack(): SoundPack | null {
-  return activePack;
-}
-
 export function sourceForSlot(slot: SoundSlot): SoundSource | null {
   return overrides[slot] ?? activePack?.slots[slot] ?? null;
 }

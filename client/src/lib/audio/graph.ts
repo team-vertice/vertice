@@ -277,8 +277,6 @@ export function voiceLevelOf(peerId: string): number {
 export const hasStreamChannel = (peerId: string): boolean =>
   outputs.has(key(peerId, "stream"));
 
-export const activeChannels = (): string[] => [...outputs.keys()];
-
 export function releasePlayback(): void {
   if (context?.state === "suspended") void context.resume().catch(() => {});
   for (const output of outputs.values())

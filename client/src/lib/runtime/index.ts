@@ -231,7 +231,6 @@ const cameraActions = createCameraActions({
 
 export const toggleCamera = (): Promise<void> =>
   cameraActions.toggleCamera();
-export const stopCamera = (): Promise<void> => cameraActions.stopCamera();
 export const listCameras = (): Promise<void> =>
   cameraActions.listDevices();
 export const selectCamera = (id: string): Promise<void> =>

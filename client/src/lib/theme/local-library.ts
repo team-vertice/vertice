@@ -14,7 +14,6 @@ import * as browserAssets from "./storage";
 
 export const DEVICE_LIBRARY_KEY = `${STORAGE.themes}:local`;
 export const DEVICE_PREFERENCES_PREFIX = `${STORAGE.themes}:local:prefs:`;
-export const DEVICE_ACCOUNT_PREFIX = `${STORAGE.themes}:local:account:`;
 export const DEVICE_MIGRATION_KEY = `${STORAGE.themes}:local:migrated`;
 export const DEVICE_MIGRATION_VERSION = 1;
 
@@ -237,11 +236,6 @@ export function getDeviceThemeLibrary(): DeviceThemeLibrary {
   const bridge = getDesktopBridge()?.themes?.local;
   cached = bridge ? new DesktopThemeLibrary(bridge) : new BrowserThemeLibrary();
   return cached;
-}
-
-/** Test hook: forget the selected adapter after stubbing globals. */
-export function resetDeviceThemeLibrary(): void {
-  cached = null;
 }
 
 // Compatibility wrappers used by previews, sound notices and theme packages.

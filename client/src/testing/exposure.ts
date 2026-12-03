@@ -28,10 +28,6 @@ let ganhoDoTom: GainNode | null = null;
  */
 let osciladorDoSistema: OscillatorNode | null = null;
 
-export function testeSolicitado(): boolean {
-  return new URLSearchParams(location.search).has("teste");
-}
-
 export function expor(): void {
   const alvo = window as unknown as Record<string, unknown>;
 

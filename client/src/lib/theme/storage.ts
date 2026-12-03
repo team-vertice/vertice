@@ -1,8 +1,5 @@
 import { STORAGE } from "@/config";
-import {
-  DEFAULT_THEME_ID,
-  BUILTIN_SOUND_PACK,
-} from "./presets";
+import { DEFAULT_THEME_ID } from "./presets";
 import type {
   PersistedThemeState,
   ServerThemeCache,
@@ -220,17 +217,6 @@ export function loadThemeState(key: string = STORAGE.themes): PersistedThemeStat
   }
 }
 
-export function saveThemeState(
-  state: PersistedThemeState,
-  key: string = STORAGE.themes,
-): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(state));
-  } catch {
-    /* private mode: the session keeps working without persistence */
-  }
-}
-
 export async function saveThemeAsset(
   blob: Blob,
   options: { name?: string; mime?: string } = {},
@@ -335,9 +321,4 @@ export async function pruneThemeAssets(keep: Set<string>): Promise<void> {
   await Promise.all(
     ids.filter((id) => !keep.has(id)).map((id) => deleteThemeAsset(id)),
   );
-}
-
-/** Built-in pack is always available, even before the store loads. */
-export function defaultSoundPack(): SoundPack {
-  return BUILTIN_SOUND_PACK;
 }

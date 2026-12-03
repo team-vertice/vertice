@@ -39,13 +39,6 @@ function oldKeys(): string[] {
   return keys;
 }
 
-export function ownerFromLegacyKey(key: string): string | null {
-  const base = themeStorageKey(null);
-  if (key === base) return null;
-  const prefix = `${base}:user:`;
-  return key.startsWith(prefix) ? key.slice(prefix.length) : null;
-}
-
 function stripAccountMetadata(theme: Theme): Theme {
   const { sync: _sync, ...local } = theme;
   return local;

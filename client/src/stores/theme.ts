@@ -25,7 +25,6 @@ import {
 import {
   ACCOUNT_ASSET_PREFIX,
   DEVICE_PREFERENCES_PREFIX,
-  deleteThemeAsset,
   getDeviceThemeLibrary,
   readThemeAsset,
   saveAccountThemeAsset,
@@ -1521,18 +1520,4 @@ export const useTheme = create<ThemeStore>((set, get) => {
 });
 
 /** Resolve a media background to a usable URL (blob for local assets). */
-export async function backgroundUrl(
-  background: ThemeBackground,
-): Promise<string | null> {
-  if (background.kind === "media") {
-    if (background.assetId) {
-      const { themeAssetUrl } = await import("@/lib/theme/local-library");
-      const local = await themeAssetUrl(background.assetId);
-      if (local) return local;
-    }
-    if (background.url) return absoluteThemeUrl(background.url);
-  }
-  return null;
-}
-
-export { readThemeAsset, deleteThemeAsset };
+export { readThemeAsset };

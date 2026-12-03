@@ -200,11 +200,6 @@ export interface DeviceThemeAssetBytes {
   size: number;
 }
 
-export interface DeviceThemePreferencesBridge {
-  load(scope: string): Promise<unknown | null>;
-  save(scope: string, value: unknown): Promise<void>;
-}
-
 export interface DeviceThemeLibraryBridge {
   load(): Promise<DeviceThemeLibrary>;
   save(library: DeviceThemeLibrary): Promise<DeviceThemeLibrary>;
