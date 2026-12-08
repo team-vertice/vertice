@@ -60,6 +60,7 @@ import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { unreadCount, useNotifications } from "@/stores/notifications";
 import { useLocalVpn } from "@/stores/localVpn";
+import { useVpn } from "@/stores/vpn";
 import { useTheme } from "@/stores/theme";
 import { ForcedThemeBanner } from "@/features/theme/ForcedThemeBanner";
 import type { VolumeTarget } from "@/features/audio/VolumePanel";
@@ -244,6 +245,14 @@ export function App() {
         useAudio.getState().setNotifications(prefs.notifications);
       if (typeof prefs.notificationSound === "boolean")
         useAudio.getState().setNotificationSound(prefs.notificationSound);
+      if (typeof prefs.vpnFirewall === "string" && prefs.vpnFirewall.trim()) {
+        try {
+          localStorage.setItem(STORAGE.vpnFirewall, prefs.vpnFirewall);
+        } catch {
+          /* storage unavailable: the shared file remains the source */
+        }
+        useVpn.setState({ firewall: prefs.vpnFirewall });
+      }
       if (prefs.audio) {
         for (const [key, value] of Object.entries(prefs.audio)) {
           try {

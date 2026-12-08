@@ -13,6 +13,7 @@ import {
   updateAccountTheme,
   uploadAccountAsset,
 } from "@/lib/theme/account";
+import { fetchOfficialCatalog } from "@/lib/theme/official";
 import { clearSoundCache } from "@/lib/audio/notices";
 import { setActiveSoundPack } from "@/lib/audio/sound-packs";
 import {
@@ -103,6 +104,12 @@ interface ThemeStore {
   accountThemes: Theme[];
   serverThemes: Theme[];
   serverPacks: SoundPack[];
+  /** Read-only catalog from the build provider. */
+  officialThemes: Theme[];
+  officialPacks: SoundPack[];
+  officialRevision: number;
+  officialBusy: boolean;
+  officialError: string | null;
   serverUrl: string | null;
   serverCache: Record<string, ServerThemeCache>;
   activeId: string;
@@ -142,6 +149,8 @@ interface ThemeStore {
   deleteSoundPack: (id: string) => Promise<void>;
   selectSoundPack: (id: string | null) => void;
   loadServerThemes: (serverUrl?: string | null) => Promise<void>;
+  loadOfficialThemes: (force?: boolean) => Promise<void>;
+  duplicateOfficialPack: (id: string) => Promise<SoundPack | null>;
   leaveServer: () => void;
   dismissForced: () => void;
   allThemes: () => Theme[];
@@ -199,6 +208,9 @@ async function saveDevice(state: ThemeStore): Promise<void> {
     version: 1,
     themes: state.themes,
     packs: state.packs,
+    officialThemes: state.officialThemes,
+    officialPacks: state.officialPacks,
+    officialRevision: state.officialRevision,
   });
 }
 
@@ -576,6 +588,7 @@ function findThemeIn(state: ThemeStore, id: string): Theme | undefined {
     state.themes.find((theme) => theme.id === id) ??
     state.accountThemes.find((theme) => theme.id === id) ??
     state.serverThemes.find((theme) => theme.id === id) ??
+    state.officialThemes.find((theme) => theme.id === id) ??
     findBuiltinTheme(id)
   );
 }
@@ -585,6 +598,7 @@ function findPackIn(state: ThemeStore, id: string | null): SoundPack | undefined
   return (
     state.packs.find((pack) => pack.id === id) ??
     state.serverPacks.find((pack) => pack.id === id) ??
+    state.officialPacks.find((pack) => pack.id === id) ??
     (BUILTIN_SOUND_PACK.id === id ? BUILTIN_SOUND_PACK : undefined)
   );
 }
@@ -597,9 +611,11 @@ export const useTheme = create<ThemeStore>((set, get) => {
     scope: string,
     ownerId: string | null,
   ) => {
+    const officialThemes = library.officialThemes ?? [];
     const knownIds = new Set([
       ...library.themes.map((theme) => theme.id),
       ...accountThemes.map((theme) => theme.id),
+      ...officialThemes.map((theme) => theme.id),
       ...BUILTIN_THEMES.map((theme) => theme.id),
     ]);
     const cache = resolveServerCache();
@@ -624,6 +640,9 @@ export const useTheme = create<ThemeStore>((set, get) => {
       accountThemes,
       serverThemes,
       serverPacks,
+      officialThemes,
+      officialPacks: library.officialPacks ?? [],
+      officialRevision: Number(library.officialRevision) || 0,
       serverUrl: target,
       serverCache: cache,
       activeId,
@@ -803,6 +822,11 @@ export const useTheme = create<ThemeStore>((set, get) => {
     accountThemes: [],
     serverThemes: [],
     serverPacks: [],
+    officialThemes: [],
+    officialPacks: [],
+    officialRevision: 0,
+    officialBusy: false,
+    officialError: null,
     serverUrl: null,
     serverCache: {},
     activeId: DEFAULT_THEME_ID,
@@ -821,10 +845,16 @@ export const useTheme = create<ThemeStore>((set, get) => {
       ...get().themes,
       ...get().accountThemes,
       ...get().serverThemes,
+      ...get().officialThemes,
       ...BUILTIN_THEMES,
     ],
 
-    allPacks: () => [...get().packs, ...get().serverPacks, BUILTIN_SOUND_PACK],
+    allPacks: () => [
+      ...get().packs,
+      ...get().serverPacks,
+      ...get().officialPacks,
+      BUILTIN_SOUND_PACK,
+    ],
 
     syncAccount: async () => {
       const profile = useCall.getState().profile;
@@ -1499,6 +1529,37 @@ export const useTheme = create<ThemeStore>((set, get) => {
       } catch {
         // Offline: the cache for this address (if any) stays active.
       }
+    },
+
+    loadOfficialThemes: async (force = false) => {
+      if (get().officialBusy) return;
+      if (!force && get().officialThemes.length > 0) return;
+      set({ officialBusy: true, officialError: null });
+      try {
+        const catalog = await fetchOfficialCatalog();
+        set({
+          officialThemes: catalog.themes,
+          officialPacks: catalog.packs,
+          officialRevision: catalog.revision,
+          officialBusy: false,
+        });
+        await saveDevice(get());
+        if (findThemeIn(get(), get().activeId)) applySounds();
+      } catch (error) {
+        set({
+          officialBusy: false,
+          officialError: String((error as Error)?.message ?? error),
+        });
+      }
+    },
+
+    duplicateOfficialPack: async (id) => {
+      const source = get().officialPacks.find((pack) => pack.id === id);
+      if (!source) return null;
+      return get().saveSoundPack({
+        name: `${source.name} copy`,
+        slots: source.slots,
+      });
     },
 
     leaveServer: () => {

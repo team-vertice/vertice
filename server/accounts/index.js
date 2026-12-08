@@ -283,6 +283,7 @@ export async function createAccounts({
         : {}),
       roles: (profile.cargos ?? []).map(wireRole).filter(Boolean),
       permissions: profile.permissoes ?? [],
+      central: profile.central ?? null,
     };
 
   const wireRole = (role) =>
@@ -692,6 +693,25 @@ export async function createAccounts({
       const profile = await service.setAvatar(accountId, data);
       await resyncProfiles();
       // The avatar also appears in the roles member list; refresh it for managers.
+      await announceMembers();
+      return profile;
+    },
+    async linkIdentity(accountId, identity) {
+      const profile = await service.linkIdentity(accountId, identity);
+      await resyncProfiles();
+      await announceMembers();
+      return profile;
+    },
+    identitiesOf: (accountId) => service.identitiesOf(accountId),
+    centralLink: (provider, subject) => service.centralLink(provider, subject),
+    async loginCentral(socket, identity) {
+      const result = await service.assumeCentralAccount(identity);
+      applySession(socket, result);
+      return result.perfil;
+    },
+    async unlinkCentral(accountId) {
+      const profile = await service.unlinkCentral(accountId);
+      await resyncProfiles();
       await announceMembers();
       return profile;
     },

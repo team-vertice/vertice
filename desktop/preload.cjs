@@ -18,6 +18,7 @@ const PREFERENCE_STORAGE = {
   language: "vertice-idioma",
   notifications: "vertice-notificacoes",
   notificationSound: "vertice-som-das-notificacoes",
+  vpnFirewall: "vertice-vpn-firewall",
 };
 // Audio-panel choices that follow the person across servers.
 const AUDIO_STORAGE = [
@@ -62,6 +63,19 @@ if (globalPreferences) {
       /* storage unavailable: the page keeps its own value */
     }
   }
+  // Upgrade an older global preferences file: the VPN firewall used to live
+  // only in each origin's localStorage. Promote the first one that exists.
+  if (globalPreferences.vpnFirewall === undefined) {
+    try {
+      const localVpn = localStorage.getItem(PREFERENCE_STORAGE.vpnFirewall);
+      if (localVpn)
+        void ipcRenderer
+          .invoke("vertice:preferencias-salvar", { vpnFirewall: localVpn })
+          .catch(() => {});
+    } catch {
+      /* storage unavailable */
+    }
+  }
 } else {
   // First run of a device-wide build: promote this origin's choices (if any)
   // to the global file. The server views that never saved anything keep the
@@ -78,6 +92,10 @@ if (globalPreferences) {
       local.notifications = rawNotifications !== "0";
     const rawSound = localStorage.getItem(PREFERENCE_STORAGE.notificationSound);
     if (rawSound !== null) local.notificationSound = rawSound !== "0";
+    const rawVpnFirewall = localStorage.getItem(
+      PREFERENCE_STORAGE.vpnFirewall,
+    );
+    if (rawVpnFirewall !== null) local.vpnFirewall = rawVpnFirewall;
     const audio = {};
     for (const storageKey of AUDIO_STORAGE) {
       const value = localStorage.getItem(storageKey);

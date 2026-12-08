@@ -238,6 +238,21 @@ export function createRepository(db) {
         .executeTakeFirst()
         .then(identityOf),
 
+    identitiesOfAccount: (accountId) =>
+      db
+        .selectFrom("account_identities")
+        .selectAll()
+        .where("account_id", "=", String(accountId ?? ""))
+        .execute()
+        .then((rows) => rows.map(identityOf)),
+
+    deleteIdentity: (accountId, provider) =>
+      db
+        .deleteFrom("account_identities")
+        .where("account_id", "=", String(accountId ?? ""))
+        .where("provider", "=", String(provider ?? ""))
+        .execute(),
+
     insertIdentity: (identity) =>
       db
         .insertInto("account_identities")

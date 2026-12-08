@@ -561,12 +561,47 @@ function contentBounds() {
   if (!mainWindow || mainWindow.isDestroyed())
     return { x: 0, y: 0, width: 0, height: 0 };
   const [width, height] = mainWindow.getContentSize();
+  // The stage's fullscreen button uses the HTML Fullscreen API. A plain
+  // WebContentsView would only fill its own rectangle (the shell stays around
+  // it), so the active view takes the whole window while it is fullscreen.
+  if (contentView && htmlFullscreenView === contentView)
+    return { x: 0, y: 0, width, height };
   return {
     x: SHELL_RAIL,
     y: SHELL_TOP_BAR,
     width: Math.max(0, width - SHELL_RAIL),
     height: Math.max(0, height - SHELL_TOP_BAR),
   };
+}
+
+/**
+ * Makes HTML fullscreen (video/stage, YouTube, etc.) a native window
+ * fullscreen. `fillWindow` is used for the main server views so the content
+ * covers the shell chrome; child windows can just go fullscreen themselves.
+ */
+function bindHtmlFullscreen(
+  webContents,
+  window,
+  { isActive = () => true, fillWindow = false, view = null } = {},
+) {
+  const enter = () => {
+    if (!isActive()) return;
+    if (fillWindow) htmlFullscreenView = view;
+    if (window && !window.isDestroyed() && !window.isFullScreen())
+      window.setFullScreen(true);
+    if (fillWindow) updateContentBounds();
+  };
+  const leave = () => {
+    if (!isActive()) return;
+    if (fillWindow && htmlFullscreenView === view) {
+      htmlFullscreenView = null;
+      updateContentBounds();
+    }
+    if (window && !window.isDestroyed() && window.isFullScreen())
+      window.setFullScreen(false);
+  };
+  webContents.on("enter-html-full-screen", enter);
+  webContents.on("leave-html-full-screen", leave);
 }
 
 function showContentView(visible) {
@@ -593,6 +628,32 @@ function updateContentBounds() {
 }
 
 function contentWindowOpenHandler({ url, frameName }) {
+  // The official account window is a normal browser window on the provider's
+  // origin. It must not inherit the desktop preload: the third-party page
+  // never gets the app bridge. It only talks back to the opener through
+  // postMessage with the one-time code.
+  if (
+    frameName === "vertice-central-link" &&
+    (url === "" || url === "about:blank" || /^https?:\/\//.test(url))
+  )
+    return {
+      action: "allow",
+      overrideBrowserWindowOptions: {
+        title: "Vértice — conta oficial",
+        width: 480,
+        height: 720,
+        minWidth: 360,
+        minHeight: 480,
+        backgroundColor: "#101312",
+        autoHideMenuBar: true,
+        webPreferences: {
+          preload: join(currentDir, "link-preload.cjs"),
+          contextIsolation: true,
+          nodeIntegration: false,
+          sandbox: true,
+        },
+      },
+    };
   if (frameName === "vertice-chat" && (url === "" || url === "about:blank"))
     return {
       action: "allow",
@@ -646,6 +707,11 @@ function ensureContentView(id, url) {
   });
   contentViews.set(id, view);
   contentIds.set(view.webContents.id, id);
+  bindHtmlFullscreen(view.webContents, mainWindow, {
+    isActive: () => contentView === view,
+    fillWindow: true,
+    view,
+  });
   contentMeta.set(id, {
     status: "loading",
     error: "",
@@ -748,12 +814,37 @@ function ensureContentView(id, url) {
     contentViews.delete(id);
     contentMeta.delete(id);
     if (contentView === view) contentView = null;
+    if (htmlFullscreenView === view) {
+      htmlFullscreenView = null;
+      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen())
+        mainWindow.setFullScreen(false);
+      scheduleContentBounds();
+    }
     if (captureOwner === id) captureOwner = null;
     broadcastShellState();
   });
-  view.webContents.on("did-create-window", (appWindow) => {
+  view.webContents.on("did-create-window", (appWindow, details) => {
     contentWindows.add(appWindow);
     appWindow.on("closed", () => contentWindows.delete(appWindow));
+    bindHtmlFullscreen(appWindow.webContents, appWindow);
+    if (details?.frameName === "vertice-central-link") {
+      // The app window has no address bar: keep the official origin in the
+      // native title and do not let the page replace it with a friendly name.
+      appWindow.on("page-title-updated", (event) => event.preventDefault());
+      const updateTitle = () => {
+        try {
+          const origin = new URL(appWindow.webContents.getURL()).origin;
+          if (origin && origin !== "null")
+            appWindow.setTitle(`Vértice — ${origin}`);
+          appWindow.show();
+          appWindow.focus();
+        } catch {
+          /* about:blank or a destroyed window */
+        }
+      };
+      appWindow.webContents.on("did-navigate", updateTitle);
+      appWindow.webContents.on("did-navigate-in-page", updateTitle);
+    }
   });
   configureSession();
   return view;
@@ -766,6 +857,12 @@ function destroyContentView(id) {
   contentIds.delete(view.webContents.id);
   contentMeta.delete(id);
   if (contentView === view) contentView = null;
+  if (htmlFullscreenView === view) {
+    htmlFullscreenView = null;
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen())
+      mainWindow.setFullScreen(false);
+    scheduleContentBounds();
+  }
   if (captureOwner === id) captureOwner = null;
   try {
     mainWindow?.contentView.removeChildView(view);
@@ -1148,6 +1245,9 @@ let appOrigin = "";
 let contentOrigin = "";
 let mainWindow = null;
 let contentView = null;
+// Content view currently in HTML fullscreen. In that state it covers the
+// shell's rail/top bar instead of being limited to the content rectangle.
+let htmlFullscreenView = null;
 let contentStatus = { status: "loading", error: "" };
 const contentViews = new Map();
 const contentMeta = new Map();
@@ -1214,17 +1314,31 @@ app.on("open-url", (event, url) => {
 // Chromium only grants microphone and screen capture in a secure context. A
 // home server at http://network-ip is not considered secure, and without this the
 // app would open with audio simply nonexistent, with no explanation.
+//
+// The list has to include every saved server, not only the selected one: the
+// rail can switch to another HTTP server after startup, and a Chromium
+// command-line switch cannot be changed later.
+const insecureOrigins = (() => {
+  const origins = new Set();
+  const add = (value) => {
+    const origin = normalizeServer(value);
+    if (!origin || origin.startsWith("https://")) return;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(origin)) return;
+    origins.add(origin);
+  };
+  add(configuredServer());
+  for (const server of configState().servers) add(server.url);
+  return [...origins];
+})();
 const insecureServer = (() => {
-  const configured = configuredServer();
-  if (!configured || configured.startsWith("https://")) return null;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(configured)) return null;
-  return configured;
+  const selected = configuredServer();
+  return selected && insecureOrigins.includes(selected) ? selected : null;
 })();
 
-if (insecureServer) {
+if (insecureOrigins.length) {
   app.commandLine.appendSwitch(
     "unsafely-treat-insecure-origin-as-secure",
-    insecureServer,
+    insecureOrigins.join(","),
   );
 }
 
@@ -1616,6 +1730,8 @@ function readGlobalPreferences() {
       value.notifications = raw.notifications;
     if (typeof raw.notificationSound === "boolean")
       value.notificationSound = raw.notificationSound;
+    if (typeof raw.vpnFirewall === "string" && raw.vpnFirewall.trim())
+      value.vpnFirewall = raw.vpnFirewall.trim().slice(0, 4096);
     if (raw.audio && typeof raw.audio === "object") {
       const audio = {};
       for (const [key, entry] of Object.entries(raw.audio)) {
@@ -1639,6 +1755,8 @@ function writeGlobalPreferences(change) {
     next.notifications = change.notifications;
   if (typeof change?.notificationSound === "boolean")
     next.notificationSound = change.notificationSound;
+  if (typeof change?.vpnFirewall === "string" && change.vpnFirewall.trim())
+    next.vpnFirewall = change.vpnFirewall.trim().slice(0, 4096);
   if (change?.audio && typeof change.audio === "object") {
     const audio = { ...(next.audio ?? {}) };
     for (const [key, entry] of Object.entries(change.audio)) {
@@ -2202,7 +2320,11 @@ function registerShellBridge() {
   );
   handle("vertice:shell-window", (action) => {
     if (!mainWindow || mainWindow.isDestroyed()) return { error: "no window" };
-    if (action === "minimize") mainWindow.minimize();
+    if (action === "reload") {
+      if (contentView && !contentView.webContents.isDestroyed())
+        contentView.webContents.reloadIgnoringCache();
+      else mainWindow.webContents.reloadIgnoringCache();
+    } else if (action === "minimize") mainWindow.minimize();
     else if (action === "maximize") {
       if (mainWindow.isMaximized()) mainWindow.unmaximize();
       else mainWindow.maximize();
@@ -2311,6 +2433,19 @@ async function createWindow() {
     "leave-full-screen",
   ])
     mainWindow.on(event, scheduleContentBounds);
+  // Leaving native fullscreen (F11/OS) must also drop the HTML fullscreen
+  // state, otherwise the content view would keep covering the shell.
+  mainWindow.on("leave-full-screen", () => {
+    if (!htmlFullscreenView) return;
+    const view = htmlFullscreenView;
+    htmlFullscreenView = null;
+    scheduleContentBounds();
+    void view.webContents
+      .executeJavaScript(
+        "document.fullscreenElement && document.exitFullscreen().catch(() => {})",
+      )
+      .catch(() => undefined);
+  });
 
   mainWindow.webContents.on("did-finish-load", () => {
     shellReady = true;
@@ -2407,9 +2542,58 @@ async function createWindow() {
 // Hooks used by the test scripts (`pnpm shot`, `pnpm test:audio`).
 // Never active in the packaged app: running arbitrary JS from the environment only
 // makes sense on the developer's machine.
+async function runPopupTestScript(scriptPath) {
+  const source = await readFile(scriptPath, "utf8");
+  const deadline = Date.now() + 30000;
+  let popup = null;
+  while (Date.now() < deadline) {
+    popup = BrowserWindow.getAllWindows().find(
+      (window) =>
+        window !== mainWindow &&
+        !window.isDestroyed() &&
+        window.webContents &&
+        window.webContents.getURL() !== "" &&
+        window.webContents.getURL() !== "about:blank",
+    );
+    if (popup) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (!popup) throw new Error("central popup did not open");
+  log(`test popup: ${popup.webContents.getURL()}`);
+  const loadedUntil = Date.now() + 15000;
+  while (Date.now() < loadedUntil && popup.webContents.isLoading())
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  log(`test popup title: ${popup.getTitle()}`);
+  log("test popup: running script");
+  const bridge = await popup.webContents
+    .executeJavaScript("typeof window.vertice", true)
+    .catch(() => "error");
+  log(`test popup bridge: ${bridge}`);
+  // The popup may close itself right after posting the code; waiting for the
+  // executeJavaScript result across that teardown can hang. The content script
+  // is the actual assertion gate, so this script runs in the background.
+  void popup.webContents
+    .executeJavaScript(source, true)
+    .then((result) => console.log(`POPUP ${JSON.stringify(result)}`))
+    .catch((error) =>
+      console.error(`POPUP ${JSON.stringify({ error: error.message })}`),
+    );
+  return null;
+}
+
 async function runDevHooks() {
   if (app.isPackaged) return;
   const scriptPath = process.env.VERTICE_TEST_SCRIPT;
+  const popupScriptPath = process.env.VERTICE_TEST_POPUP_SCRIPT;
+  // The popup script starts before the content script: the content script is
+  // the one that opens the window, and its promise only resolves after the
+  // popup finishes the official flow.
+  const popupPromise = popupScriptPath
+    ? runPopupTestScript(popupScriptPath).catch((error) => {
+        console.error(`POPUP ${JSON.stringify({ error: error.message })}`);
+        return null;
+      })
+    : null;
   if (scriptPath) {
     // The test surface is published by a React effect; the script must not run
     // before `ui`/`state` exist.
@@ -2437,6 +2621,7 @@ async function runDevHooks() {
       return;
     }
   }
+  if (popupPromise) await popupPromise;
   const shotDir = process.env.VERTICE_SHOT;
   if (shotDir) {
     for (const size of (process.env.VERTICE_SHOT_SIZES || "1280x820,900x620")

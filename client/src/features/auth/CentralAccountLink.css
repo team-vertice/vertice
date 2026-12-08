@@ -1,0 +1,53 @@
+.central-link {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+}
+
+.central-link__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.central-link__head strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.central-link__form {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.central-link__form label {
+  font-size: 12px;
+  color: var(--muted, #8e938e);
+}
+
+.central-link__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.central-link__error {
+  margin: 0;
+  color: var(--danger, #ef806b);
+  font-size: 13px;
+}
+
+.central-link__ok {
+  margin: 8px 0 0;
+  color: var(--online, #22c55e);
+  font-size: 13px;
+}
+
+.central-link__busy {
+  margin: 8px 0 0;
+  color: var(--muted, #8e938e);
+  font-size: 12px;
+}

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { UserAvatar } from "@/components/UserAvatar";
+import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { RoleBadge } from "@/features/roles/RoleBadge";
 import {
   assignRole,
@@ -124,6 +125,8 @@ export function UserCard() {
   }, [openProfile]);
 
   const profile = useCall((state) => state.profile);
+  const participants = useCall((state) => state.participants);
+  const speaking = useSpeaking();
   const systemRoles = useRoles((state) => state.roles);
   const members = useRoles((state) => state.members);
   const myMaxRole = useRoles((state) => state.myMaxRole);
@@ -169,6 +172,20 @@ export function UserCard() {
 
   if (!openProfile) return null;
 
+  const selfName = profile?.displayName ?? profile?.userName ?? "";
+  const isSelf =
+    Boolean(profile?.id && openProfile.accountId === profile.id) ||
+    (!openProfile.accountId && openProfile.name === selfName);
+  const participant = participants.find(
+    (person) =>
+      (openProfile.accountId && person.accountId === openProfile.accountId) ||
+      (openProfile.userName && person.userName === openProfile.userName) ||
+      person.name === openProfile.name,
+  );
+  const profileSpeaking = isSelf
+    ? speaking.has(SELF)
+    : Boolean(participant && speaking.has(participant.id));
+
   const MARGIN = 12;
   // 1/3 narrower than the original 280px card.
   const width = Math.min(187, viewport.width - MARGIN * 2);
@@ -201,7 +218,7 @@ export function UserCard() {
         name={openProfile.name}
         avatar={openProfile.avatar}
         avatarMime={openProfile.avatarMime}
-        loop
+        speaking={profileSpeaking}
         className="user-card__avatar"
       />
       <strong className="user-card__name">

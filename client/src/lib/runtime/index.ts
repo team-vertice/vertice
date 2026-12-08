@@ -577,6 +577,12 @@ function handleMessage(message: ServerMessage): void {
       // The JWT may have won during the fall; the place is already guaranteed, so
       // renewing now only updates the token for routes HTTP.
       if (call.mode === "server") renewNow();
+      // A resumed seat may come from an app that had just opened: the new
+      // renderer has no capture yet even though the person is unmuted. Mirror
+      // `room-joined` and reopen the microphone before announcing presence.
+      announcePresence();
+      updateStreams();
+      void acoesDeAudio.applyMicrophoneInRoom();
       sendStatus();
       notify(i18n.t("runtime.connectionRestored"));
       return;
@@ -934,6 +940,22 @@ export function signIn(
   // The password remains only until the response; then the person who reconnects is the refresher.
   signaling.credentials = { type: kind, username, password };
   signaling.send({ type: kind, username, password });
+}
+
+/** Login with the official account: the server creates/assumes the local link. */
+export function signInWithCentral(token: string, handle?: string): void {
+  forgetName();
+  rememberSession = true;
+  signaling.credentials = null;
+  signaling.send({
+    type: "login:central",
+    token,
+    ...(handle ? { handle } : {}),
+  });
+}
+
+export function unlinkCentralAccount(): void {
+  signaling.send({ type: "account:central:unlink" });
 }
 
 /**

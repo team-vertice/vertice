@@ -43,7 +43,14 @@ const isPack = (value: unknown): value is SoundPack => {
 };
 
 export function emptyDeviceLibrary(): DeviceThemeLibraryState {
-  return { version: 1, themes: [], packs: [] };
+  return {
+    version: 1,
+    themes: [],
+    packs: [],
+    officialThemes: [],
+    officialPacks: [],
+    officialRevision: 0,
+  };
 }
 
 function normalizeLibrary(raw: unknown): DeviceThemeLibraryState {
@@ -53,6 +60,13 @@ function normalizeLibrary(raw: unknown): DeviceThemeLibraryState {
     version: 1,
     themes: Array.isArray(value.themes) ? value.themes.filter(isTheme) : [],
     packs: Array.isArray(value.packs) ? value.packs.filter(isPack) : [],
+    officialThemes: Array.isArray(value.officialThemes)
+      ? value.officialThemes.filter(isTheme)
+      : [],
+    officialPacks: Array.isArray(value.officialPacks)
+      ? value.officialPacks.filter(isPack)
+      : [],
+    officialRevision: Number(value.officialRevision) || 0,
   };
 }
 

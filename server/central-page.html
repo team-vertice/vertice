@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Vértice — conta oficial</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0d100f;
+        --panel: #171a19;
+        --panel-soft: #1d2220;
+        --line: rgba(255, 255, 255, 0.1);
+        --ink: #e9e9e2;
+        --muted: #939a95;
+        --accent: #c7f277;
+        --accent-ink: #101312;
+        --danger: #ef806b;
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 22px;
+        background:
+          radial-gradient(600px 320px at 15% 0%, rgba(199, 242, 119, 0.09), transparent 70%),
+          var(--bg);
+        color: var(--ink);
+        font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
+        font-size: 14px;
+      }
+      .card {
+        width: min(430px, 100%);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--panel);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+        padding: 26px 24px 22px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 7px 0 10px;
+        font-size: 25px;
+        letter-spacing: -0.04em;
+      }
+      p { margin: 0 0 12px; line-height: 1.55; }
+      .muted, .note { color: var(--muted); font-size: 12px; }
+      .note { margin-top: -2px; }
+      ul {
+        margin: 0 0 14px;
+        padding-left: 19px;
+        color: var(--muted);
+        line-height: 1.65;
+        font-size: 13px;
+      }
+      strong { color: var(--ink); }
+      label {
+        display: block;
+        margin: 11px 0 5px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      input {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--panel-soft);
+        color: var(--ink);
+        font: inherit;
+        outline: none;
+      }
+      input:focus { border-color: rgba(199, 242, 119, 0.55); }
+      button {
+        border: 0;
+        border-radius: 9px;
+        padding: 11px 15px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:disabled { cursor: not-allowed; opacity: 0.55; }
+      .primary {
+        width: 100%;
+        margin-top: 14px;
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .secondary {
+        width: 100%;
+        margin-top: 8px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+      }
+      .link {
+        display: block;
+        width: 100%;
+        margin-top: 10px;
+        padding: 4px;
+        background: transparent;
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .actions { display: flex; gap: 8px; margin-top: 16px; }
+      .actions button { flex: 1; margin-top: 0; }
+      .error {
+        margin: 10px 0 0;
+        color: var(--danger);
+        font-size: 12px;
+        min-height: 1em;
+      }
+      .account {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        margin: 12px 0 14px;
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: var(--panel-soft);
+      }
+      .account__avatar {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        overflow: hidden;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 700;
+      }
+      .account__avatar img { width: 100%; height: 100%; object-fit: cover; }
+      .account__name { display: block; }
+      .account__handle { display: block; color: var(--muted); font-size: 11px; }
+      .spinner {
+        width: 24px;
+        height: 24px;
+        margin: 16px auto;
+        border: 2px solid rgba(255, 255, 255, 0.14);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      [hidden] { display: none !important; }
+      .done { text-align: center; padding: 10px 0 2px; }
+      .done .check {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        margin: 0 auto 12px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 22px;
+        font-weight: 800;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <span class="eyebrow" id="eyebrow">Conta oficial</span>
+      <h1 id="title">Vincular ao Vértice</h1>
+      <p class="note" id="official-origin"></p>
+
+      <section id="blocked" hidden>
+        <p class="error" id="blocked-text"></p>
+      </section>
+
+      <section id="step-consent">
+        <p id="consent-intro"></p>
+        <ul id="scopes"></ul>
+        <p class="note" id="password-note"></p>
+        <button class="primary" id="continue">Continuar</button>
+      </section>
+
+      <section id="step-login" hidden>
+        <p class="muted" id="login-intro"></p>
+        <label for="username" id="username-label">Usuário da conta oficial</label>
+        <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" />
+        <label for="password" id="password-label">Senha</label>
+        <input id="password" type="password" autocomplete="current-password" />
+        <div id="confirm-field" hidden>
+          <label for="confirm" id="confirm-label">Confirme a senha</label>
+          <input id="confirm" type="password" autocomplete="new-password" />
+        </div>
+        <p class="error" id="login-error" role="alert"></p>
+        <div class="actions">
+          <button class="secondary" id="back" type="button">Voltar</button>
+          <button class="primary" id="submit" type="button">Entrar</button>
+        </div>
+        <button class="link" id="toggle-create" type="button"></button>
+      </section>
+
+      <section id="step-confirm" hidden>
+        <p id="confirm-intro"></p>
+        <div class="account">
+          <span class="account__avatar" id="account-avatar"></span>
+          <span>
+            <strong class="account__name" id="account-name"></strong>
+            <span class="account__handle" id="account-handle"></span>
+          </span>
+        </div>
+        <p class="note" id="share-note"></p>
+        <p class="error" id="confirm-error" role="alert"></p>
+        <div class="actions">
+          <button class="secondary" id="cancel" type="button">Cancelar</button>
+          <button class="primary" id="authorize" type="button">Vincular</button>
+        </div>
+        <button class="link" id="switch-account" type="button"></button>
+      </section>
+
+      <section id="step-done" class="done" hidden>
+        <span class="check" aria-hidden="true">✓</span>
+        <p id="done-text"></p>
+        <p class="note" id="done-note"></p>
+      </section>
+
+      <section id="step-waiting" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="muted" id="waiting-text"></p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const params = new URLSearchParams(location.search);
+        const config = {
+          target: params.get("target") || "",
+          origin: params.get("origin") || "",
+          name: params.get("name") || "",
+          state: params.get("state") || "",
+          challenge: params.get("challenge") || "",
+          lang: params.get("lang") || "pt",
+        };
+
+        const messages = {
+          pt: {
+            eyebrow: "Conta oficial",
+            officialServer: "Servidor oficial:",
+            title: "Vincular ao Vértice",
+            consent:
+              "Esta janela é do servidor oficial. Sua senha é digitada apenas aqui e não é compartilhada com {{server}}.",
+            scopes: [
+              "Seu nome de exibição e foto do perfil.",
+              "Um identificador da sua conta oficial para reconhecer o vínculo.",
+              "O @ que você escolher no servidor de destino.",
+            ],
+            passwordNote:
+              "O servidor de destino recebe apenas uma confirmação assinada do vínculo. Ele nunca vê sua senha nem sua sessão oficial.",
+            continue: "Continuar",
+            loginIntro:
+              "Entre na sua conta oficial. Se ainda não tiver uma, crie agora.",
+            username: "Usuário da conta oficial",
+            password: "Senha",
+            confirm: "Confirme a senha",
+            signIn: "Entrar",
+            create: "Criar conta oficial",
+            have: "Já tenho conta oficial",
+            back: "Voltar",
+            confirmIntro: "Confirme o vínculo com {{server}}.",
+            share:
+              "Ao vincular, {{server}} recebe seu nome, foto e identificador oficial. Sua conta local e seus cargos continuam como estão.",
+            cancel: "Cancelar",
+            authorize: "Vincular",
+            switchAccount: "Trocar de conta",
+            done: "Tudo certo. Voltando ao aplicativo…",
+            doneNote: "Você já pode fechar esta janela.",
+            waiting: "Autorizando…",
+            noOpener:
+              "Abra esta janela pelo aplicativo Vértice. Ela precisa conversar com o servidor de destino para concluir o vínculo.",
+            invalid:
+              "Este pedido de vínculo está incompleto. Volte ao aplicativo e tente de novo.",
+            passwordMismatch: "As senhas não são iguais.",
+            passwordShort: "A senha precisa ter pelo menos 8 caracteres.",
+            usernameRequired: "Informe o usuário da conta oficial.",
+            generic: "Não consegui concluir. Tente de novo.",
+            network: "Não consegui falar com o servidor oficial.",
+            targetFallback: "este servidor",
+          },
+          en: {
+            eyebrow: "Official account",
+            officialServer: "Official server:",
+            title: "Link to Vértice",
+            consent:
+              "This window belongs to the official server. Your password is typed only here and is never shared with {{server}}.",
+            scopes: [
+              "Your display name and profile picture.",
+              "An identifier for your official account so the link can be recognized.",
+              "The @ you choose on the destination server.",
+            ],
+            passwordNote:
+              "The destination server receives only a signed confirmation of the link. It never sees your password or your official session.",
+            continue: "Continue",
+            loginIntro:
+              "Sign in to your official account. If you do not have one yet, create it now.",
+            username: "Official account username",
+            password: "Password",
+            confirm: "Confirm password",
+            signIn: "Sign in",
+            create: "Create official account",
+            have: "I already have an official account",
+            back: "Back",
+            confirmIntro: "Confirm the link with {{server}}.",
+            share:
+              "When you link, {{server}} receives your name, picture and official identifier. Your local account and roles stay as they are.",
+            cancel: "Cancel",
+            authorize: "Link",
+            switchAccount: "Use another account",
+            done: "All set. Returning to the app…",
+            doneNote: "You can close this window now.",
+            waiting: "Authorizing…",
+            noOpener:
+              "Open this window from the Vértice app. It needs to talk to the destination server to finish the link.",
+            invalid:
+              "This link request is incomplete. Return to the app and try again.",
+            passwordMismatch: "The passwords do not match.",
+            passwordShort: "The password needs at least 8 characters.",
+            usernameRequired: "Enter the official account username.",
+            generic: "Could not finish. Try again.",
+            network: "Could not reach the official server.",
+            targetFallback: "this server",
+          },
+          es: {
+            eyebrow: "Cuenta oficial",
+            officialServer: "Servidor oficial:",
+            title: "Vincular a Vértice",
+            consent:
+              "Esta ventana es del servidor oficial. Tu contraseña se escribe solo aquí y nunca se comparte con {{server}}.",
+            scopes: [
+              "Tu nombre visible y foto de perfil.",
+              "Un identificador de tu cuenta oficial para reconocer el vínculo.",
+              "El @ que elijas en el servidor de destino.",
+            ],
+            passwordNote:
+              "El servidor de destino recibe solo una confirmación firmada del vínculo. Nunca ve tu contraseña ni tu sesión oficial.",
+            continue: "Continuar",
+            loginIntro:
+              "Entra en tu cuenta oficial. Si aún no tienes una, créala ahora.",
+            username: "Usuario de la cuenta oficial",
+            password: "Contraseña",
+            confirm: "Confirma la contraseña",
+            signIn: "Entrar",
+            create: "Crear cuenta oficial",
+            have: "Ya tengo cuenta oficial",
+            back: "Volver",
+            confirmIntro: "Confirma el vínculo con {{server}}.",
+            share:
+              "Al vincular, {{server}} recibe tu nombre, foto e identificador oficial. Tu cuenta local y tus cargos se mantienen.",
+            cancel: "Cancelar",
+            authorize: "Vincular",
+            switchAccount: "Cambiar de cuenta",
+            done: "Todo listo. Volviendo a la aplicación…",
+            doneNote: "Ya puedes cerrar esta ventana.",
+            waiting: "Autorizando…",
+            noOpener:
+              "Abre esta ventana desde la aplicación Vértice. Necesita hablar con el servidor de destino para completar el vínculo.",
+            invalid:
+              "Esta solicitud de vínculo está incompleta. Vuelve a la aplicación e inténtalo de nuevo.",
+            passwordMismatch: "Las contraseñas no coinciden.",
+            passwordShort: "La contraseña necesita al menos 8 caracteres.",
+            usernameRequired: "Escribe el usuario de la cuenta oficial.",
+            generic: "No pude completar. Inténtalo de nuevo.",
+            network: "No pude hablar con el servidor oficial.",
+            targetFallback: "este servidor",
+          },
+        };
+
+        const t = messages[config.lang] || messages.pt;
+        const $ = (id) => document.getElementById(id);
+        // Show the real destination origin next to the name: the name is
+        // supplied by the community and must not be the only clue.
+        const serverLabel = config.origin
+          ? config.name
+            ? config.name + " (" + config.origin + ")"
+            : config.origin
+          : t.targetFallback;
+        const fill = (value) => String(value ?? "").replace("{{server}}", serverLabel);
+        document.documentElement.lang = config.lang === "en" ? "en" : config.lang === "es" ? "es" : "pt-BR";
+
+        $("eyebrow").textContent = t.eyebrow;
+        $("title").textContent = t.title;
+        $("official-origin").textContent = t.officialServer + " " + location.origin;
+        $("consent-intro").textContent = fill(t.consent);
+        $("scopes").replaceChildren(
+          ...t.scopes.map((item) => {
+            const li = document.createElement("li");
+            li.textContent = item;
+            return li;
+          }),
+        );
+        $("password-note").textContent = t.passwordNote;
+        $("continue").textContent = t.continue;
+        $("login-intro").textContent = t.loginIntro;
+        $("username-label").textContent = t.username;
+        $("password-label").textContent = t.password;
+        $("confirm-label").textContent = t.confirm;
+        $("submit").textContent = t.signIn;
+        $("toggle-create").textContent = t.create;
+        $("back").textContent = t.back;
+        $("confirm-intro").textContent = fill(t.confirmIntro);
+        $("share-note").textContent = fill(t.share);
+        $("cancel").textContent = t.cancel;
+        $("authorize").textContent = t.authorize;
+        $("switch-account").textContent = t.switchAccount;
+        $("done-text").textContent = t.done;
+        $("done-note").textContent = t.doneNote;
+        $("waiting-text").textContent = t.waiting;
+
+        const validTarget = /^srv_[0-9A-Z]{10}$/.test(config.target);
+        const validChallenge = /^[A-Za-z0-9_-]{43}$/.test(config.challenge);
+        const validOrigin = (() => {
+          try {
+            const url = new URL(config.origin);
+            return (url.protocol === "http:" || url.protocol === "https:") && url.origin === config.origin;
+          } catch {
+            return false;
+          }
+        })();
+
+        let access = null;
+        let profile = null;
+        let creating = false;
+        let busy = false;
+
+        const show = (step) => {
+          for (const id of ["blocked", "step-consent", "step-login", "step-confirm", "step-done", "step-waiting"])
+            $(id).hidden = id !== step;
+        };
+        const error = (id, message) => {
+          $(id).textContent = message || "";
+        };
+        const setBusy = (value) => {
+          busy = value;
+          for (const id of ["continue", "submit", "authorize", "back", "cancel", "toggle-create", "switch-account"])
+            $(id).disabled = value;
+        };
+
+        if (!window.opener) {
+          $("blocked-text").textContent = t.noOpener;
+          show("blocked");
+          return;
+        }
+        if (!validTarget || !validChallenge || !validOrigin || !config.state) {
+          $("blocked-text").textContent = t.invalid;
+          show("blocked");
+          return;
+        }
+
+        show("step-waiting");
+        void restoreSession().then((restored) => {
+          if (!restored) show("step-consent");
+        });
+
+        $("continue").addEventListener("click", () => {
+          show("step-login");
+          $("username").focus();
+        });
+        $("back").addEventListener("click", () => {
+          error("login-error", "");
+          show("step-consent");
+        });
+        $("cancel").addEventListener("click", () => window.close());
+        $("switch-account").addEventListener("click", () => {
+          clearSession();
+          creating = false;
+          $("confirm-field").hidden = true;
+          $("submit").textContent = t.signIn;
+          $("toggle-create").textContent = t.create;
+          $("username").value = "";
+          $("password").value = "";
+          $("confirm").value = "";
+          error("login-error", "");
+          show("step-login");
+          $("username").focus();
+        });
+
+        $("toggle-create").addEventListener("click", () => {
+          creating = !creating;
+          $("confirm-field").hidden = !creating;
+          $("submit").textContent = creating ? t.create : t.signIn;
+          $("toggle-create").textContent = creating ? t.have : t.create;
+          error("login-error", "");
+        });
+
+        async function readJson(response) {
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(body.error || body.erro || t.generic);
+          return body;
+        }
+
+        const SESSION_KEY = "vertice-central-window-session";
+
+        function saveSession(session) {
+          refreshToken = session.refresh || refreshToken;
+          if (!refreshToken) return;
+          try {
+            localStorage.setItem(
+              SESSION_KEY,
+              JSON.stringify({
+                refresh: refreshToken,
+                expiresAt:
+                  session.refreshExpiresAt ||
+                  Date.now() + 30 * 24 * 60 * 60 * 1000,
+              }),
+            );
+          } catch {
+            /* storage unavailable: the session still works for this window */
+          }
+        }
+
+        function clearSession() {
+          refreshToken = null;
+          access = null;
+          profile = null;
+          try {
+            localStorage.removeItem(SESSION_KEY);
+          } catch {
+            /* storage unavailable */
+          }
+        }
+
+        function showConfirm() {
+          const name = profile.displayName || profile.userName || "?";
+          $("account-name").textContent = name;
+          $("account-handle").textContent = "@" + (profile.userName || "?");
+          const avatar = $("account-avatar");
+          avatar.replaceChildren();
+          if (profile.avatar) {
+            const image = document.createElement("img");
+            image.alt = "";
+            image.src = profile.avatar;
+            avatar.append(image);
+          } else {
+            avatar.textContent = String(name).slice(0, 2).toUpperCase();
+          }
+          show("step-confirm");
+        }
+
+        async function restoreSession() {
+          let stored = null;
+          try {
+            stored = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+          } catch {
+            stored = null;
+          }
+          if (
+            !stored?.refresh ||
+            Number(stored.expiresAt) <= Date.now()
+          ) {
+            clearSession();
+            return false;
+          }
+          refreshToken = stored.refresh;
+          try {
+            const session = await readJson(
+              await fetch("/api/central/refresh", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ refresh: refreshToken }),
+              }),
+            );
+            access = session.access;
+            profile = session.profile || {};
+            saveSession(session);
+            showConfirm();
+            return true;
+          } catch {
+            clearSession();
+            return false;
+          }
+        }
+
+        async function submitLogin() {
+          if (busy) return;
+          const username = $("username").value.trim();
+          const password = $("password").value;
+          error("login-error", "");
+          if (!username) return error("login-error", t.usernameRequired);
+          if (password.length < 8) return error("login-error", t.passwordShort);
+          if (creating && password !== $("confirm").value)
+            return error("login-error", t.passwordMismatch);
+          setBusy(true);
+          show("step-waiting");
+          try {
+            const session = await readJson(
+              await fetch(creating ? "/api/central/register" : "/api/central/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usuario: username, senha: password }),
+              }),
+            );
+            access = session.access;
+            profile = session.profile || {};
+            saveSession(session);
+            $("password").value = "";
+            $("confirm").value = "";
+            showConfirm();
+          } catch (cause) {
+            error("login-error", cause.message || t.network);
+            show("step-login");
+          } finally {
+            setBusy(false);
+          }
+        }
+
+        $("submit").addEventListener("click", submitLogin);
+        $("password").addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            if (!creating) submitLogin();
+          }
+        });
+        $("confirm").addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            submitLogin();
+          }
+        });
+
+        $("authorize").addEventListener("click", async () => {
+          if (busy || !access) return;
+          setBusy(true);
+          error("confirm-error", "");
+          show("step-waiting");
+          try {
+            const result = await readJson(
+              await fetch("/api/central/authorize", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + access,
+                },
+                body: JSON.stringify({
+                  target: config.target,
+                  origin: config.origin,
+                  name: config.name,
+                  state: config.state,
+                  challenge: config.challenge,
+                }),
+              }),
+            );
+            access = null;
+            window.opener.postMessage(
+              { type: "vertice-central-link", code: result.code, state: config.state },
+              new URL(config.origin).origin,
+            );
+            show("step-done");
+            setTimeout(() => window.close(), 1400);
+          } catch (cause) {
+            error("confirm-error", cause.message || t.generic);
+            show("step-confirm");
+            setBusy(false);
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

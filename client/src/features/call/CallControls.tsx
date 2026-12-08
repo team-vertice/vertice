@@ -52,6 +52,23 @@ export function CallControls({
   const canUseCamera = (summary ?? room)?.canCamera !== false;
   const canShareScreen = (summary ?? room)?.canShareScreen !== false;
   const canUseEffects = (summary ?? room)?.canUseEffects !== false;
+  const micUnavailable = !canSpeak || serverMuted;
+  const micLabel = !canSpeak
+    ? t("call.controls.roomMuted")
+    : serverMuted
+      ? t("call.controls.serverMuted")
+      : muted
+        ? t("call.controls.unmuteMic")
+        : t("call.controls.muteMic");
+  const micStatus = !canSpeak
+    ? t("call.controls.roomMuted")
+    : serverMuted
+      ? t("call.controls.serverMuted")
+      : deafened
+        ? t("call.controls.allMuted")
+        : muted
+          ? t("call.controls.micOff")
+          : t("call.controls.micOn");
   const sharing = useStreaming((state) => state.sharing);
   const camera = useCamera((state) => state.enabled);
   // Android browsers have no getDisplayMedia; the native app uses
@@ -76,11 +93,7 @@ export function CallControls({
         <div>
           <strong data-testid="status">{t(situations[connection])}</strong>
           <span data-testid="status-detail">
-            {deafened
-              ? t("call.controls.allMuted")
-              : muted
-                ? t("call.controls.micOff")
-                : t("call.controls.micOn")}
+            {micStatus}
           </span>
         </div>
       </div>
@@ -106,28 +119,16 @@ export function CallControls({
         <div className="control-actions">
         <div className="control-group">
           <button
-            className={`control-button round ${muted ? "is-off" : ""}`}
-            title={
-              serverMuted
-                ? t("call.controls.serverMuted")
-                : muted
-                  ? t("call.controls.unmuteMic")
-                  : t("call.controls.muteMic")
-            }
-            aria-label={
-              serverMuted
-                ? t("call.controls.serverMuted")
-                : muted
-                  ? t("call.controls.unmuteMic")
-                  : t("call.controls.muteMic")
-            }
-            aria-pressed={muted}
-            disabled={!canSpeak || serverMuted}
+            className={`control-button round ${muted || micUnavailable ? "is-off" : ""}`}
+            title={micLabel}
+            aria-label={micLabel}
+            aria-pressed={muted || micUnavailable}
+            disabled={micUnavailable}
             data-testid="microphone-button"
             onClick={() => void toggleMicrophone()}
           >
             <span className="control-icon">
-              <MicIcon isMuted={muted} />
+              <MicIcon isMuted={muted || micUnavailable} />
             </span>
           </button>
 

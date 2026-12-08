@@ -81,6 +81,9 @@ Most-used variables (the full commented list is in `../.env.example`):
 | `VERTICE_PING_MS`, `VERTICE_RETOMADA_MS` | heartbeat and seat-resume time |
 | `VERTICE_ADMIN_PORT`, `VERTICE_ADMIN_SENHA`, `VERTICE_LOG_DIAS` | admin panel |
 | `VERTICE_VPN_SECRET`, `VERTICE_VPN_RELAY`, `VERTICE_VPN_UDP`, `VERTICE_VPN_SUBNET` | virtual LAN: server key, relay URL, relay UDP endpoint and mesh /16 |
+| `VERTICE_NOME`, `VERTICE_OFICIAL` | name shown in the signed host identity; `1` marks this as the build's official server |
+| `VERTICE_CENTRAL_ISSUERS` | comma-separated origins allowed to issue central account links (loopback is allowed in development) |
+| `VERTICE_CENTRAL_URL`, `VERTICE_OFICIAL_TEMAS_URL` | runtime URLs served to the client at `/config.js` (override the build-time Vite values) |
 
 ## Tests
 

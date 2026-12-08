@@ -196,6 +196,33 @@ describe("DentroModal on the published server", () => {
     expect(screen.getByTestId("new-username-input")).not.toBeDisabled();
   });
 
+  it("a centrally linked account changes login without the local password", async () => {
+    useCall.setState({
+      profile: {
+        ...profile,
+        hasPassword: true,
+        central: {
+          provider: "vertice:srv_TEST",
+          subject: "central-marina",
+          displayName: "Marina",
+          username: "marina",
+        },
+        usernameChange: { days: 30, nextChangeAt: null, daysLeft: 0 },
+      },
+    });
+    render(<LoginModal open onClose={() => {}} />);
+
+    expect(screen.queryByTestId("change-password-input")).toBeNull();
+    expect(screen.getByTestId("central-password-not-needed")).toBeInTheDocument();
+
+    const login = screen.getByTestId("new-username-input");
+    await userEvent.clear(login);
+    await userEvent.type(login, "marina-nova");
+    await userEvent.click(screen.getByTestId("save-username"));
+
+    expect(identity.changeUsername).toHaveBeenCalledWith("marina-nova", "");
+  });
+
   it("the identity error appears in the account tab", () => {
     useIdentity.setState({ error: "Já existe alguém com esse nome de exibição." });
     render(<LoginModal open onClose={() => {}} />);

@@ -198,6 +198,21 @@ describe("username change", () => {
     assert.equal(await accountsModule.socketByAccess(access), ana);
   });
 
+  it("a centrally linked account changes the login without the local password", async () => {
+    const gabi = await registerAccount("gabi", "10.0.1.4");
+    const profile = last(gabi, "auth").profile;
+    await accountsModule.linkIdentity(profile.id, {
+      provider: "vertice:srv_TEST",
+      subject: "central-gabi",
+    });
+
+    await send(gabi, { type: "account:username", username: "gabi-nova" });
+    const updated = last(gabi, "account:profile").profile;
+    assert.equal(updated.userName, "gabi-nova");
+    assert.equal(updated.central.subject, "central-gabi");
+    assert.equal(updated.hasPassword, true, "a senha local continua existindo");
+  });
+
   it("respects the configured interval and records the change date", async () => {
     const dora = await registerAccount("dora", "10.0.1.2");
     await send(dora, {

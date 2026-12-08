@@ -86,6 +86,8 @@ async function serveAsset(response, opener, request, { privateCache = false } = 
 export function createThemeRoutes({
   themes = null,
   accountThemes = null,
+  official = null,
+  officialServer = false,
   accounts = null,
   log = null,
 } = {}) {
@@ -97,9 +99,19 @@ export function createThemeRoutes({
     return socket?.conta?.id ?? null;
   }
 
-  async function publicList(response) {
-    if (!themes) return json(response, 200, { version: 1, themes: [], packs: [], forced: null });
-    return json(response, 200, await themes.publicList());
+  /**
+   * Catalog shown in the server tab. On the provider's own server this is the
+   * same catalog external clients receive as official: a published server
+   * catalog wins; the build baseline is the fallback while nothing was
+   * published yet.
+   */
+  async function serverCatalog() {
+    const published = themes
+      ? await themes.publicList()
+      : { version: 1, revision: 0, themes: [], packs: [], forced: null };
+    if (!officialServer || !official) return published;
+    if (published.themes.length || published.packs.length) return published;
+    return { ...official.catalog(), forced: published.forced ?? null };
   }
 
   return async function handle(request, response, url) {
@@ -110,8 +122,29 @@ export function createThemeRoutes({
       return true;
     }
     if (path === "/api/themes" && request.method === "GET") {
-      await publicList(response);
-      return true;
+      return json(response, 200, await serverCatalog());
+    }
+
+    if (path === "/api/themes/official" && request.method === "GET") {
+      // On the provider's own server there is only one catalog: the server
+      // catalog. Clients on other servers fetch this same list as the official
+      // catalog, so nobody has to keep two separate selections in sync.
+      if (officialServer) return json(response, 200, await serverCatalog());
+      return json(
+        response,
+        200,
+        official
+          ? official.catalog()
+          : { version: 1, revision: 0, themes: [], packs: [] },
+      );
+    }
+
+    if (
+      /^\/api\/(?:themes|sound-packs)\/official\/[^/]+\/asset\/[^/]+$/.test(
+        path,
+      )
+    ) {
+      return response.writeHead(404, CORS).end();
     }
 
     const publicAsset = /^\/themes\/([^/]+)\/([^/]+)$/.exec(path);

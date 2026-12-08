@@ -10,6 +10,9 @@ import {
 import { useTheme } from "@/stores/theme";
 import { useCall } from "@/stores/call";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { centralUrl } from "@/lib/accounts/central";
+import { isOfficialServer } from "@/lib/server-identity";
+import { serverHttpAddress } from "@/lib/signaling/client";
 import {
   SOUND_SLOTS,
   type SoundPack,
@@ -20,9 +23,16 @@ import { SoundPackEditor } from "./SoundPackEditor";
 import { ThemePreview } from "./ThemePreview";
 import "./theme.css";
 
-type Tab = "mine" | "account" | "server" | "packs" | "presets";
+type Tab = "mine" | "official" | "account" | "server" | "packs" | "presets";
 
 type Notice = { kind: "busy" | "ok" | "error"; text: string };
+
+function uniqueById<T extends { id: string }>(...lists: T[][]): T[] {
+  const byId = new Map<string, T>();
+  for (const list of lists)
+    for (const item of list) if (!byId.has(item.id)) byId.set(item.id, item);
+  return [...byId.values()];
+}
 
 function originLabel(origin: Theme["origin"], t: (key: string) => string): string {
   switch (origin) {
@@ -30,6 +40,8 @@ function originLabel(origin: Theme["origin"], t: (key: string) => string): strin
       return t("theme.store.originBuiltin");
     case "account":
       return t("theme.store.originAccount");
+    case "official":
+      return t("theme.store.originOfficial");
     case "server-event":
       return t("theme.store.originServer");
     case "local-host":
@@ -272,6 +284,7 @@ function PackCard({
   busy,
   onUse,
   onEdit,
+  onDuplicate,
   onDelete,
 }: {
   pack: SoundPack;
@@ -279,6 +292,7 @@ function PackCard({
   busy?: boolean;
   onUse: () => void;
   onEdit?: () => void;
+  onDuplicate?: () => void;
   onDelete?: () => void;
 }) {
   const { t } = useTranslation();
@@ -296,7 +310,9 @@ function PackCard({
                   ? t("theme.store.originServer")
                   : pack.origin === "account"
                     ? t("theme.store.originAccount")
-                    : t("theme.store.originDevice")}
+                    : pack.origin === "official"
+                      ? t("theme.store.originOfficial")
+                      : t("theme.store.originDevice")}
             </span>
             {selected && (
               <span className="theme-badge is-on">{t("theme.store.currentPack")}</span>
@@ -320,6 +336,16 @@ function PackCard({
               onClick={onEdit}
             >
               {t("theme.store.edit")}
+            </button>
+          )}
+          {onDuplicate && (
+            <button
+              type="button"
+              className="theme-button"
+              disabled={busy}
+              onClick={onDuplicate}
+            >
+              {t("theme.store.duplicate")}
             </button>
           )}
           {onDelete && (
@@ -369,6 +395,10 @@ export function ThemeStore({
   const accountLinks = useTheme((state) => state.accountLinks);
   const localPacks = useTheme((state) => state.packs);
   const serverPacks = useTheme((state) => state.serverPacks);
+  const officialThemes = useTheme((state) => state.officialThemes);
+  const officialPacks = useTheme((state) => state.officialPacks);
+  const officialBusy = useTheme((state) => state.officialBusy);
+  const officialError = useTheme((state) => state.officialError);
   const activeId = useTheme((state) => state.activeId);
   const selectedPackId = useTheme((state) => state.selectedPackId);
   const forced = useTheme((state) => state.forced);
@@ -380,6 +410,10 @@ export function ThemeStore({
   const dismissForced = useTheme((state) => state.dismissForced);
   const syncAccount = useTheme((state) => state.syncAccount);
   const loadServerThemes = useTheme((state) => state.loadServerThemes);
+  const loadOfficialThemes = useTheme((state) => state.loadOfficialThemes);
+  const duplicateOfficialPack = useTheme(
+    (state) => state.duplicateOfficialPack,
+  );
   const uploadTheme = useTheme((state) => state.uploadTheme);
   const moveThemeToAccount = useTheme((state) => state.moveThemeToAccount);
   const copyAccountThemeToDevice = useTheme(
@@ -398,11 +432,18 @@ export function ThemeStore({
   const modo = useCall((state) => state.mode);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [runningAction, setRunningAction] = useState<string | null>(null);
+  const [officialServer, setOfficialServer] = useState(false);
   const canPublish = modo === "local" && Boolean(getDesktopBridge()?.themes);
 
   const allPacks = useMemo(
-    () => [...localPacks, ...serverPacks, BUILTIN_SOUND_PACK],
-    [localPacks, serverPacks],
+    () =>
+      uniqueById(
+        localPacks,
+        serverPacks,
+        ...(officialServer ? [] : [officialPacks]),
+        [BUILTIN_SOUND_PACK],
+      ),
+    [localPacks, serverPacks, officialPacks, officialServer],
   );
 
   useEffect(() => {
@@ -412,7 +453,35 @@ export function ThemeStore({
       return;
     }
     void loadServerThemes();
-  }, [open, loadServerThemes]);
+    void loadOfficialThemes(true);
+    if (modo === "local") {
+      setOfficialServer(false);
+      return;
+    }
+    // The build knows its provider. Matching the configured origin avoids a
+    // flash of the official tab on the provider's own server even before the
+    // signed identity arrives (and works while that server is being upgraded).
+    const configured = centralUrl();
+    if (configured) {
+      try {
+        if (
+          new URL(configured).origin === new URL(serverHttpAddress()).origin
+        ) {
+          setOfficialServer(true);
+          return;
+        }
+      } catch {
+        /* fall through to the signed identity */
+      }
+    }
+    let cancelled = false;
+    void isOfficialServer().then((official) => {
+      if (!cancelled) setOfficialServer(official);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, loadServerThemes, loadOfficialThemes, modo]);
 
   useEffect(() => {
     if (!open) return;
@@ -430,10 +499,22 @@ export function ThemeStore({
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  const showOfficial =
+    !officialServer &&
+    (officialThemes.length > 0 || officialPacks.length > 0 || officialBusy);
+
+  useEffect(() => {
+    if (tab === "official" && !showOfficial) setTab("mine");
+  }, [tab, showOfficial]);
+
   if (!open) return null;
 
+  const serverThemesForTab = serverThemes;
   const tabs: { id: Tab; label: string }[] = [
     { id: "mine", label: t("theme.tabs.mine") },
+    ...(showOfficial
+      ? [{ id: "official" as const, label: t("theme.tabs.official") }]
+      : []),
     ...(accountId
       ? [{ id: "account" as const, label: t("theme.tabs.account") }]
       : []),
@@ -740,6 +821,34 @@ export function ThemeStore({
             </>
           )}
 
+          {tab === "official" && (
+            <>
+              <p className="theme-hint">{t("theme.store.officialHint")}</p>
+              {officialBusy ? (
+                <p className="theme-empty">{t("theme.store.officialLoading")}</p>
+              ) : officialThemes.length === 0 ? (
+                <p className="theme-empty">
+                  {officialError
+                    ? t("theme.store.officialError")
+                    : t("theme.store.emptyOfficial")}
+                </p>
+              ) : (
+                <div className="theme-grid">
+                  {officialThemes.map((theme) => (
+                    <ThemeCard
+                      key={theme.id}
+                      theme={theme}
+                      active={activeId === theme.id}
+                      busy={runningAction !== null}
+                      onApply={() => applyTheme(theme.id)}
+                      onDuplicate={() => duplicate(theme)}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
           {tab === "account" && (
             <>
               <div className="theme-store__toolbar">
@@ -823,11 +932,11 @@ export function ThemeStore({
 
           {tab === "server" && (
             <>
-              {serverThemes.length === 0 ? (
+              {serverThemesForTab.length === 0 ? (
                 <p className="theme-empty">{t("theme.store.emptyServer")}</p>
               ) : (
                 <div className="theme-grid">
-                  {serverThemes.map((theme) => (
+                  {serverThemesForTab.map((theme) => (
                     <ThemeCard
                       key={theme.id}
                       theme={theme}
@@ -869,6 +978,20 @@ export function ThemeStore({
                         busy={runningAction !== null}
                         onUse={() => selectSoundPack(pack.id)}
                         onEdit={editable ? () => setEditingPack(pack) : undefined}
+                        onDuplicate={
+                          pack.origin === "official"
+                            ? () => {
+                                void runAction(
+                                  `duplicate-pack:${pack.id}`,
+                                  () => duplicateOfficialPack(pack.id),
+                                  {
+                                    busy: t("theme.store.duplicating"),
+                                    done: t("theme.store.duplicated"),
+                                  },
+                                );
+                              }
+                            : undefined
+                        }
                         onDelete={
                           pack.origin === "device"
                             ? () => confirmDeletePack(pack)

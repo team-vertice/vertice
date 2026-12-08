@@ -1,0 +1,152 @@
+{
+  "revision": 1,
+  "themes": [
+    {
+      "id": "official-aurora",
+      "name": "Aurora Oficial",
+      "origin": "official",
+      "revision": 1,
+      "background": {
+        "kind": "gradient",
+        "from": "#102a35",
+        "to": "#0b1018",
+        "angle": 135
+      },
+      "overlay": 8,
+      "blur": 0,
+      "fit": "cover",
+      "position": "center",
+      "palette": {
+        "accent": "#7dd3fc",
+        "canvas": "#0b1018",
+        "panel": "#121a26",
+        "panelSoft": "#182334",
+        "ink": "#e8edf7",
+        "inkLight": "#0b1018",
+        "muted": "#93a0b5",
+        "danger": "#ef806b",
+        "warning": "#f0c674",
+        "online": "#4ade80",
+        "away": "#f6c177",
+        "busy": "#ff8a8a",
+        "offline": "#6f7d95",
+        "avatarA": "#7dd3fc",
+        "avatarB": "#ff8a8a",
+        "avatarC": "#f6c177",
+        "avatarD": "#a78bfa",
+        "bot": "#93c5fd",
+        "mention": "#7dd3fc",
+        "link": "#93c5fd",
+        "commandPrefix": "#7dd3fc",
+        "commandName": "#f6c177",
+        "attachment": "#7dd3fc",
+        "preview": "#93c5fd"
+      },
+      "soundPackId": "official-standard"
+    },
+    {
+      "id": "official-esmeralda",
+      "name": "Esmeralda Oficial",
+      "origin": "official",
+      "revision": 1,
+      "background": {
+        "kind": "gradient",
+        "from": "#04140f",
+        "to": "#101312",
+        "angle": 145
+      },
+      "overlay": 0,
+      "blur": 0,
+      "fit": "cover",
+      "position": "center",
+      "palette": {
+        "accent": "#00f5a0",
+        "canvas": "#06100d",
+        "panel": "#0d1a15",
+        "panelSoft": "#11231c",
+        "ink": "#e7f6ef",
+        "inkLight": "#06100d",
+        "muted": "#8da89c",
+        "danger": "#ef806b",
+        "warning": "#f0c674",
+        "online": "#2ee6a6",
+        "away": "#ffd166",
+        "busy": "#ff7a7a",
+        "offline": "#6f8a80",
+        "avatarA": "#00f5a0",
+        "avatarB": "#ff7a7a",
+        "avatarC": "#ffd166",
+        "avatarD": "#8dd7ff",
+        "bot": "#65e0ff",
+        "mention": "#00f5a0",
+        "link": "#59ffc4",
+        "commandPrefix": "#00f5a0",
+        "commandName": "#ffd166",
+        "attachment": "#00f5a0",
+        "preview": "#59ffc4"
+      },
+      "soundPackId": "official-standard"
+    },
+    {
+      "id": "official-papel",
+      "name": "Papel Oficial",
+      "origin": "official",
+      "revision": 1,
+      "background": {
+        "kind": "solid",
+        "color": "#f4f1e8"
+      },
+      "overlay": 0,
+      "blur": 0,
+      "fit": "cover",
+      "position": "center",
+      "palette": {
+        "accent": "#b45309",
+        "canvas": "#f4f1e8",
+        "panel": "#fffdf7",
+        "panelSoft": "#ebe6d8",
+        "ink": "#292524",
+        "inkLight": "#fffdf7",
+        "muted": "#78716c",
+        "danger": "#b91c1c",
+        "warning": "#a16207",
+        "online": "#15803d",
+        "away": "#a16207",
+        "busy": "#b91c1c",
+        "offline": "#78716c",
+        "avatarA": "#b45309",
+        "avatarB": "#b91c1c",
+        "avatarC": "#a16207",
+        "avatarD": "#1d4ed8",
+        "bot": "#1d4ed8",
+        "mention": "#b45309",
+        "link": "#1d4ed8",
+        "commandPrefix": "#b45309",
+        "commandName": "#a16207",
+        "attachment": "#b45309",
+        "preview": "#1d4ed8"
+      },
+      "soundPackId": "official-standard"
+    }
+  ],
+  "packs": [
+    {
+      "id": "official-standard",
+      "name": "Sons oficiais",
+      "origin": "official",
+      "revision": 1,
+      "slots": {
+        "join": { "kind": "builtin", "file": "connect.wav" },
+        "move": { "kind": "builtin", "file": "move.mp3" },
+        "leave": { "kind": "builtin", "file": "disconnect.wav" },
+        "micOn": { "kind": "builtin", "file": "unmute.mp3" },
+        "micOff": { "kind": "builtin", "file": "mute.mp3" },
+        "deafenOn": { "kind": "builtin", "file": "daefen.mp3" },
+        "deafenOff": { "kind": "builtin", "file": "undaefen.mp3" },
+        "screen": { "kind": "builtin", "file": "share-screen.mp3" },
+        "shake": { "kind": "builtin", "file": "shaking.mp3" },
+        "notification": { "kind": "builtin", "file": "notification.mp3" }
+      }
+    }
+  ]
+}

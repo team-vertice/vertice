@@ -33,6 +33,12 @@ execFileSync(
     // Root modules imported by server.js or by the feature modules.
     "server/byte-range.js",
     "server/identity.js",
+    "server/host-identity.js",
+    "server/central-links.js",
+    "server/central-authorize.js",
+    "server/central-flow.js",
+    "server/central-page.js",
+    "server/central-page.html",
     "server/http-json.js",
     "server/logger.js",
     "server/repository-utils.js",

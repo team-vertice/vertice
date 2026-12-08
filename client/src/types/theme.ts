@@ -25,6 +25,7 @@ export type ThemeOrigin =
   | "server-event"
   | "local-host"
   | "account"
+  | "official"
   | "device";
 
 export type ThemeSyncState =
@@ -124,7 +125,9 @@ export interface Theme {
 export interface SoundPack {
   id: string;
   name: string;
-  origin: "builtin" | "server" | "account" | "device";
+  origin: "builtin" | "server" | "account" | "official" | "device";
+  /** Catalog revision for official packs; ignored by local packs. */
+  revision?: number;
   slots: Partial<Record<SoundSlot, SoundSource>>;
   sync?: ThemeSync;
 }
@@ -172,6 +175,10 @@ export interface DeviceThemeLibraryState {
   version: 1;
   themes: Theme[];
   packs: SoundPack[];
+  /** Read-only cache of the build provider's catalog. */
+  officialThemes?: Theme[];
+  officialPacks?: SoundPack[];
+  officialRevision?: number;
 }
 
 export interface AccountThemeCache {

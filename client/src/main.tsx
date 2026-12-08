@@ -27,6 +27,15 @@ window.addEventListener("unhandledrejection", (evento) => {
 
 const testing = new URLSearchParams(location.search).has("teste");
 
+// The previous central-link flow stored the official refresh token on the
+// community origin. The new flow never does; remove the legacy value so it
+// does not linger after an upgrade.
+try {
+  localStorage.removeItem("vertice-central-session");
+} catch {
+  /* storage unavailable */
+}
+
 // The harness reads the DOM, so the surface is published only after React's first
 // commit. Publishing at module load raced the first render and made UI scripts
 // click elements that did not exist yet.

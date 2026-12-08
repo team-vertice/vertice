@@ -74,6 +74,7 @@ export const MESSAGES = {
   renew: { acesso: "publico" },
   "google:challenge": { acesso: "publico" },
   "login:google": { acesso: "publico" },
+  "login:central": { acesso: "publico" },
   resume: { acesso: "publico" },
   logout: { acesso: "autenticado" },
 
@@ -82,6 +83,7 @@ export const MESSAGES = {
   "account:display": { acesso: "autenticado" },
   "account:username": { acesso: "autenticado" },
   "account:language": { acesso: "autenticado" },
+  "account:central:unlink": { acesso: "autenticado" },
 
   // Rooms and media.
   "create-room": { acesso: "autenticado" },

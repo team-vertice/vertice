@@ -134,6 +134,10 @@ export function createAccountService({
       .map(publicRole)
       .filter(Boolean)
       .sort((a, b) => b.posicao - a.posicao);
+    const identities = await repository.identitiesOfAccount(account.id);
+    const central = identities.find((identity) =>
+      identity.provedor.startsWith("vertice:"),
+    );
     const rawValues = roles.flatMap((role) => role.permissoes);
     const permissions = account.dono_em
       ? [...PERMISSION_KEYS]
@@ -156,6 +160,14 @@ export function createAccountService({
       tv: Number(account.tv) || 0,
       avatar: account.avatar ?? null,
       avatarMime: account.avatar_mime ?? null,
+      central: central
+        ? {
+            provider: central.provedor,
+            subject: central.sujeito,
+            displayName: central.nome ?? null,
+            username: central.nome ?? null,
+          }
+        : null,
     };
   }
 
@@ -662,9 +674,11 @@ export function createAccountService({
   }
 
   /**
-   * Change login within the deadline (`VERTICE_TROCAR_USUARIO_DIAS`). Ask for password
-   * current: a socket left open is not enough to take over someone's account.
-   * Google-only account does not have a password to check.
+   * Change login within the deadline (`VERTICE_TROCAR_USUARIO_DIAS`). Ask for
+   * the current password: a socket left open is not enough to take over
+   * someone's account. Google-only accounts have no password to check, and a
+   * centrally linked account authenticates through the provider — its local
+   * password (if any) is not the identity on this server.
    */
   async function changeUsername(
     accountId,
@@ -691,12 +705,18 @@ export function createAccountService({
       throw new AccountError("Esse já é o seu nome de usuário.");
 
     if (account.hash && account.sal) {
-      if (!rawPassword)
+      const centralLinked = (
+        await repository.identitiesOfAccount(account.id)
+      ).some((identity) => identity.provedor.startsWith("vertice:"));
+      if (!centralLinked && !rawPassword)
         throw new AccountError(
           "Informe sua senha para trocar o nome de usuário.",
           "credencial",
         );
-      if (!(await password.verifyHash(rawPassword, account.sal, account.hash)))
+      if (
+        !centralLinked &&
+        !(await password.verifyHash(rawPassword, account.sal, account.hash))
+      )
         throw new AccountError("Senha incorreta.", "credencial");
     }
 
@@ -723,6 +743,165 @@ export function createAccountService({
       usuarioAnterior: previous,
       perfil: await currentProfile(account.id),
     };
+  }
+
+  /**
+   * Links an external identity (currently the official central account) to a
+   * local account. The pair provider+subject is unique: a central identity can
+   * point to only one local account, and a local account can have only one
+   * link per provider.
+   */
+  async function linkIdentity(
+    accountId,
+    { provider, subject, email = null, nome = null },
+  ) {
+    const account = await repository.byId(String(accountId ?? ""));
+    if (!account) throw new AccountError("Conta não encontrada.", "credencial");
+    const cleanProvider = String(provider ?? "").trim().slice(0, 120);
+    const cleanSubject = String(subject ?? "").trim().slice(0, 200);
+    if (!cleanProvider || !cleanSubject)
+      throw new AccountError("Vínculo inválido.", "validacao");
+    const existing = await repository.identity(cleanProvider, cleanSubject);
+    if (existing && existing.conta_id !== account.id)
+      throw new AccountError(
+        "Esta conta oficial já está vinculada a outro usuário neste servidor.",
+        "conflito",
+      );
+    const own = await repository.identitiesOfAccount(account.id);
+    if (
+      own.some(
+        (identity) =>
+          identity.provedor === cleanProvider &&
+          identity.sujeito !== cleanSubject,
+      )
+    )
+      throw new AccountError(
+        "Este usuário já está vinculado a outra conta oficial.",
+        "conflito",
+      );
+    if (!existing)
+      await repository.insertIdentity({
+        provedor: cleanProvider,
+        sujeito: cleanSubject,
+        conta_id: account.id,
+        email: email ? String(email).slice(0, 320) : null,
+        nome: nome ? String(nome).slice(0, 80) : null,
+        criada_em: now(),
+      });
+    invalidateProfiles();
+    return currentProfile(account.id);
+  }
+
+  async function identitiesOf(accountId) {
+    return repository.identitiesOfAccount(accountId);
+  }
+
+  /**
+   * Finds the local account linked to a central identity, if any. Used by the
+   * "Logar com Vértice" flow to decide whether it can assume an existing
+   * account or needs a new local @.
+   */
+  async function centralLink(provider, subject) {
+    const cleanProvider = String(provider ?? "").trim().slice(0, 120);
+    const cleanSubject = String(subject ?? "").trim().slice(0, 200);
+    if (!cleanProvider || !cleanSubject) return null;
+    const identity = await repository.identity(cleanProvider, cleanSubject);
+    if (!identity) return null;
+    const profile = await profileByAccountId(identity.conta_id);
+    if (!profile) return null;
+    return {
+      accountId: identity.conta_id,
+      handle: profile.usuario,
+      displayName: profile.exibicao,
+      profile,
+    };
+  }
+
+  /**
+   * Creates or assumes the local account for a central identity. This is the
+   * login path: an existing link is reused as-is; a new one gets the @ chosen
+   * by the person. The central account never supplies the local password.
+   */
+  async function assumeCentralAccount({
+    provider,
+    subject,
+    handle,
+    username,
+    displayName,
+    avatar = null,
+    ip,
+  }) {
+    const cleanProvider = String(provider ?? "").trim().slice(0, 120);
+    const cleanSubject = String(subject ?? "").trim().slice(0, 200);
+    if (!cleanProvider || !cleanSubject)
+      throw new AccountError("Vínculo inválido.", "validacao");
+    const identity = await repository.identity(cleanProvider, cleanSubject);
+    let account = identity ? await repository.byId(identity.conta_id) : null;
+    if (account?.desativada_em)
+      throw new AccountError("Esta conta está desativada.", "credencial");
+
+    if (!account) {
+      const localHandle = validateUsername(handle || username || displayName || "");
+      if (await repository.byUsername(localHandle))
+        throw new AccountError(
+          "Esse @ já está em uso neste servidor. Escolha outro.",
+          "conflito",
+        );
+      let nickname = cleanDisplayName(displayName || localHandle);
+      if (!nickname) nickname = localHandle;
+      let nicknameKey = displayNameKey(nickname);
+      if (await repository.byDisplayName(nicknameKey)) {
+        nickname = cleanDisplayName(localHandle) || localHandle;
+        nicknameKey = displayNameKey(nickname);
+        if (await repository.byDisplayName(nicknameKey))
+          throw new AccountError(
+            "Esse nome já está em uso neste servidor. Escolha outro @.",
+            "conflito",
+          );
+      }
+      account = {
+        id: ids(),
+        usuario: localHandle,
+        sal: null,
+        hash: null,
+        email: null,
+        criada_em: now(),
+        dono_em: null,
+        desativada_em: null,
+        tv: 0,
+        exibicao: nickname,
+        exibicao_chave: nicknameKey,
+        usuario_trocado_em: null,
+        idioma: null,
+        avatar: avatar ? String(avatar).slice(0, 500) : null,
+        avatar_mime: null,
+      };
+      await repository.insertAccount(account);
+      await repository.linkRole(account.id, MEMBER_ROLE, now());
+      await ensureOwner(account);
+      await repository.insertIdentity({
+        provedor: cleanProvider,
+        sujeito: cleanSubject,
+        conta_id: account.id,
+        email: null,
+        nome: nickname,
+        criada_em: now(),
+      });
+      invalidateProfiles();
+    }
+
+    const profile = storeProfile(await buildProfile(account));
+    return openSession(account, profile, { papel: "conta", ip });
+  }
+
+  async function unlinkCentral(accountId) {
+    const own = await repository.identitiesOfAccount(accountId);
+    for (const identity of own) {
+      if (identity.provedor.startsWith("vertice:"))
+        await repository.deleteIdentity(accountId, identity.provedor);
+    }
+    invalidateProfiles();
+    return currentProfile(accountId);
   }
 
   /**
@@ -1199,6 +1378,11 @@ export function createAccountService({
     changeUsername: changeUsername,
     setLanguage: setLanguage,
     setAvatar: setAvatar,
+    linkIdentity,
+    identitiesOf,
+    centralLink,
+    assumeCentralAccount,
+    unlinkCentral,
     currentProfile: currentProfile,
     profileByAccountId: profileByAccountId,
     adminAccount: adminAccount,

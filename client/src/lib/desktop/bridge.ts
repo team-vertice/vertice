@@ -23,6 +23,8 @@ export interface GlobalPreferences {
   language?: "pt" | "en" | "es";
   notifications?: boolean;
   notificationSound?: boolean;
+  /** Global VPN firewall profile, shared by every server view. */
+  vpnFirewall?: string;
   /** Raw localStorage values for the device-wide audio-panel choices. */
   audio?: Record<string, string | null>;
 }

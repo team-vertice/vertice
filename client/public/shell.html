@@ -628,6 +628,18 @@
         <div class="window-controls">
           <button
             class="window-button"
+            id="reload"
+            type="button"
+            title="Recarregar"
+            aria-label="Recarregar"
+          >
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M9.4 4.4A4 4 0 1 0 10 7.5" />
+              <path d="M9.8 1.8v3.2H6.6" />
+            </svg>
+          </button>
+          <button
+            class="window-button"
             id="minimize"
             type="button"
             title="Minimizar"
@@ -820,6 +832,7 @@
             offlineText: "Não consegui abrir {{name}}.",
             retry: "Tentar novamente",
             openLocal: "Abrir Local",
+            reload: "Recarregar",
             minimize: "Minimizar",
             maximize: "Maximizar",
             restore: "Restaurar",
@@ -856,6 +869,7 @@
             offlineText: "Could not open {{name}}.",
             retry: "Try again",
             openLocal: "Open Local",
+            reload: "Reload",
             minimize: "Minimize",
             maximize: "Maximize",
             restore: "Restore",
@@ -892,6 +906,7 @@
             offlineText: "No pude abrir {{name}}.",
             retry: "Intentar de nuevo",
             openLocal: "Abrir Local",
+            reload: "Recargar",
             minimize: "Minimizar",
             maximize: "Maximizar",
             restore: "Restaurar",
@@ -1362,6 +1377,8 @@
         }
 
         function applyLabels() {
+          $("reload").title = t("reload");
+          $("reload").setAttribute("aria-label", t("reload"));
           $("minimize").title = t("minimize");
           $("minimize").setAttribute("aria-label", t("minimize"));
           $("close").title = t("close");
@@ -1386,6 +1403,7 @@
           }
           applyLabels();
 
+          $("reload").addEventListener("click", () => api.reload());
           $("minimize").addEventListener("click", () => api.minimize());
           $("maximize").addEventListener("click", () => api.maximize());
           $("close").addEventListener("click", () => api.close());

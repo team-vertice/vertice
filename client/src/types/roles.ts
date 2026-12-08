@@ -68,6 +68,13 @@ export interface Profile {
   usernameChange?: UsernameChange;
   roles: Role[];
   permissions: Permission[];
+  /** Official account linked to this local identity, when any. */
+  central?: {
+    provider: string;
+    subject: string;
+    displayName?: string | null;
+    username?: string | null;
+  } | null;
 }
 
 /**

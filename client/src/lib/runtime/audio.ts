@@ -149,7 +149,9 @@ export function createAudioActions(dependencies: {
    */
   async function applyMicrophoneInRoom(): Promise<void> {
     if (useCall.getState().serverMuted) return;
-    if (useAudio.getState().muted || !useCall.getState().room) return;
+    const room = useCall.getState().room;
+    if (room && room.canSpeak === false) return;
+    if (useAudio.getState().muted || !room) return;
     if (!(await startCapture())) {
       useAudio.getState().setMuted(true);
       dependencies.notify(i18n.t("runtime.micPermission"));
