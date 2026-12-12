@@ -223,6 +223,17 @@ const acoesDeAudio = createAudioActions({
   updateTracks: () => peers.updateTracks(),
 });
 
+// Unplug/replug can end the capture without any error. Reopen it when an
+// input returns, restoring an automatic mute but respecting a manual one.
+if (
+  typeof navigator !== "undefined" &&
+  navigator.mediaDevices?.addEventListener
+) {
+  navigator.mediaDevices.addEventListener("devicechange", () => {
+    void acoesDeAudio.recoverMicrophoneAfterDeviceChange();
+  });
+}
+
 const cameraActions = createCameraActions({
   notify: (message) => notify(message),
   announcePresence: announcePresence,

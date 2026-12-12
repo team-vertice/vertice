@@ -1156,6 +1156,8 @@
     "cameraNotFound": "No se encontró ninguna cámara en este dispositivo.",
     "cameraBusy": "No pude abrir la cámara: puede estar en uso por otra aplicación.",
     "micOpenFailed": "No pude abrir ese micrófono.",
+    "micDisconnected": "Micrófono desconectado. Vuelve a conectarlo para hablar de nuevo.",
+    "micReconnected": "Micrófono reconectado.",
     "outputUnavailable": "Esa salida de sonido no está disponible; usando la predeterminada del sistema.",
     "noiseSuppressionFallback": "RNNoise no está disponible para este audio; usando la cancelación del navegador.",
     "memberMoved": "{{nome}} fue movido a {{sala}}.",
