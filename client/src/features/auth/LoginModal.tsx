@@ -126,6 +126,7 @@ export function LoginModal({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [registering, setRegistering] = useState(false);
   const [remember, setRemember] = useState(true);
   const [localError, setLocalError] = useState<string | null>(null);
   const [localAccountsOpen, setLocalAccountsOpen] = useState(false);
@@ -136,6 +137,7 @@ export function LoginModal({
     if (!open) {
       setLocalAccountsOpen(false);
       setCentralLoginOpen(false);
+      setRegistering(false);
     }
   }, [open]);
 
@@ -223,7 +225,7 @@ export function LoginModal({
     if (authenticated && profile?.id) return;
     if (currentTab === "guest") enterGuest(event);
     else if (currentTab === "account" && !(server && authenticated))
-      withAccount("login");
+      withAccount(registering ? "register" : "login");
   };
 
   const withAccount = (type: "login" | "register") => {
@@ -690,7 +692,7 @@ export function LoginModal({
                 id="passwordInput"
                 type="password"
                 minLength={minimumPasswordLength}
-                autoComplete="current-password"
+                autoComplete={registering ? "new-password" : "current-password"}
                 placeholder={t("auth.login.passwordPlaceholder", {
                   min: minimumPasswordLength,
                 })}
@@ -698,21 +700,21 @@ export function LoginModal({
                 data-testid="password-input"
                 onChange={(event) => setPassword(event.target.value)}
               />
-              {/*
-               * Always, in both modes: "Create account" checks both passwords —
-               *                 in local mode the field was missing and the account was never created.
-               */}
-              <label htmlFor="passwordConfirm">
-                {t("auth.login.confirmPassword")}
-              </label>
-              <input
-                id="passwordConfirm"
-                type="password"
-                autoComplete="new-password"
-                value={confirmation}
-                data-testid="password-confirmation-input"
-                onChange={(event) => setConfirmation(event.target.value)}
-              />
+              {registering && (
+                <>
+                  <label htmlFor="passwordConfirm">
+                    {t("auth.login.confirmPassword")}
+                  </label>
+                  <input
+                    id="passwordConfirm"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmation}
+                    data-testid="password-confirmation-input"
+                    onChange={(event) => setConfirmation(event.target.value)}
+                  />
+                </>
+              )}
               {server && (
                 <>
                   <label className="panel-check">
@@ -728,23 +730,32 @@ export function LoginModal({
               )}
               <div className="auth-actions">
                 <button
-                  className="secondary-button"
-                  type="button"
-                  data-testid="register-button"
-                  onClick={() => withAccount("register")}
-                >
-                  {t("auth.login.createAccount")}
-                </button>
-                <button
                   className="primary-button"
                   type="button"
-                  data-testid="login-button"
-                  onClick={() => withAccount("login")}
+                  data-testid={registering ? "register-button" : "login-button"}
+                  onClick={() =>
+                    withAccount(registering ? "register" : "login")
+                  }
                 >
-                  {t("auth.login.signIn")}
+                  {registering
+                    ? t("auth.login.createAccount")
+                    : t("auth.login.signIn")}
                 </button>
               </div>
-              {centralVisible && (
+              <button
+                type="button"
+                className="link-button auth-switch"
+                data-testid="toggle-register"
+                onClick={() => {
+                  setRegistering((value) => !value);
+                  setLocalError(null);
+                }}
+              >
+                {registering
+                  ? t("auth.login.haveAccount")
+                  : t("auth.login.createAccount")}
+              </button>
+              {!registering && centralVisible && (
                 <>
                   <div className="auth-divider" aria-hidden="true">
                     <span>{t("auth.central.or")}</span>
@@ -759,7 +770,7 @@ export function LoginModal({
                   </button>
                 </>
               )}
-              {server && google && googleClientId && (
+              {!registering && server && google && googleClientId && (
                 <GoogleButton clientId={googleClientId} remember={remember} />
               )}
 

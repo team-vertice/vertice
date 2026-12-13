@@ -21,6 +21,7 @@ test("starts a provider window with target, state and PKCE challenge", () => {
   assert.equal(url.searchParams.get("state"), started.state);
   assert.equal(url.searchParams.get("challenge").length, 43);
   assert.equal(url.searchParams.get("lang"), "pt");
+  assert.equal(url.searchParams.get("mode"), "link");
   assert.equal(flow.size(), 1);
 });
 
@@ -33,8 +34,10 @@ test("take is single-use and keeps the verifier on the community server", () => 
     serverOrigin: "https://community.example",
     lang: "en",
   });
+  assert.equal(new URL(started.url).searchParams.get("mode"), "login");
   const pending = flow.take(started.state);
   assert.equal(pending.accountId, null);
+  assert.equal(pending.mode, "login");
   assert.equal(pending.lang, "en");
   assert.equal(pending.verifier.length, 43);
   assert.equal(flow.size(), 0);

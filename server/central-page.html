@@ -249,6 +249,7 @@
           state: params.get("state") || "",
           challenge: params.get("challenge") || "",
           lang: params.get("lang") || "pt",
+          mode: params.get("mode") === "link" ? "link" : "login",
         };
 
         const messages = {
@@ -256,6 +257,7 @@
             eyebrow: "Conta oficial",
             officialServer: "Servidor oficial:",
             title: "Vincular ao Vértice",
+            enterTitle: "Entrar com Vértice",
             consent:
               "Esta janela é do servidor oficial. Sua senha é digitada apenas aqui e não é compartilhada com {{server}}.",
             scopes: [
@@ -276,8 +278,11 @@
             have: "Já tenho conta oficial",
             back: "Voltar",
             confirmIntro: "Confirme o vínculo com {{server}}.",
+            enterConfirmIntro: "Confirme a entrada em {{server}}.",
             share:
               "Ao vincular, {{server}} recebe seu nome, foto e identificador oficial. Sua conta local e seus cargos continuam como estão.",
+            enterShare:
+              "Ao entrar, {{server}} recebe seu nome, foto e identificador oficial. Sua conta local e seus cargos continuam como estão.",
             cancel: "Cancelar",
             authorize: "Vincular",
             switchAccount: "Trocar de conta",
@@ -299,6 +304,7 @@
             eyebrow: "Official account",
             officialServer: "Official server:",
             title: "Link to Vértice",
+            enterTitle: "Sign in to Vértice",
             consent:
               "This window belongs to the official server. Your password is typed only here and is never shared with {{server}}.",
             scopes: [
@@ -319,8 +325,11 @@
             have: "I already have an official account",
             back: "Back",
             confirmIntro: "Confirm the link with {{server}}.",
+            enterConfirmIntro: "Confirm sign-in to {{server}}.",
             share:
               "When you link, {{server}} receives your name, picture and official identifier. Your local account and roles stay as they are.",
+            enterShare:
+              "When you sign in, {{server}} receives your name, picture and official identifier. Your local account and roles stay as they are.",
             cancel: "Cancel",
             authorize: "Link",
             switchAccount: "Use another account",
@@ -342,6 +351,7 @@
             eyebrow: "Cuenta oficial",
             officialServer: "Servidor oficial:",
             title: "Vincular a Vértice",
+            enterTitle: "Entrar en Vértice",
             consent:
               "Esta ventana es del servidor oficial. Tu contraseña se escribe solo aquí y nunca se comparte con {{server}}.",
             scopes: [
@@ -362,8 +372,11 @@
             have: "Ya tengo cuenta oficial",
             back: "Volver",
             confirmIntro: "Confirma el vínculo con {{server}}.",
+            enterConfirmIntro: "Confirma la entrada en {{server}}.",
             share:
               "Al vincular, {{server}} recibe tu nombre, foto e identificador oficial. Tu cuenta local y tus cargos se mantienen.",
+            enterShare:
+              "Al entrar, {{server}} recibe tu nombre, foto e identificador oficial. Tu cuenta local y tus cargos se mantienen.",
             cancel: "Cancelar",
             authorize: "Vincular",
             switchAccount: "Cambiar de cuenta",
@@ -384,6 +397,7 @@
         };
 
         const t = messages[config.lang] || messages.pt;
+        const isLogin = config.mode === "login";
         const $ = (id) => document.getElementById(id);
         // Show the real destination origin next to the name: the name is
         // supplied by the community and must not be the only clue.
@@ -396,7 +410,7 @@
         document.documentElement.lang = config.lang === "en" ? "en" : config.lang === "es" ? "es" : "pt-BR";
 
         $("eyebrow").textContent = t.eyebrow;
-        $("title").textContent = t.title;
+        $("title").textContent = isLogin ? t.enterTitle : t.title;
         $("official-origin").textContent = t.officialServer + " " + location.origin;
         $("consent-intro").textContent = fill(t.consent);
         $("scopes").replaceChildren(
@@ -415,10 +429,12 @@
         $("submit").textContent = t.signIn;
         $("toggle-create").textContent = t.create;
         $("back").textContent = t.back;
-        $("confirm-intro").textContent = fill(t.confirmIntro);
-        $("share-note").textContent = fill(t.share);
+        $("confirm-intro").textContent = fill(
+          isLogin ? t.enterConfirmIntro : t.confirmIntro,
+        );
+        $("share-note").textContent = fill(isLogin ? t.enterShare : t.share);
         $("cancel").textContent = t.cancel;
-        $("authorize").textContent = t.authorize;
+        $("authorize").textContent = isLogin ? t.signIn : t.authorize;
         $("switch-account").textContent = t.switchAccount;
         $("done-text").textContent = t.done;
         $("done-note").textContent = t.doneNote;
@@ -507,6 +523,11 @@
         }
 
         const SESSION_KEY = "vertice-central-window-session";
+        // Regular client session on this same official origin (client/src/config:
+        // STORAGE.session). It lets the link window recognize an account that is
+        // already signed in on the official server, without asking for the
+        // password again. The endpoint validates it without rotating it.
+        const APP_SESSION_KEY = "vertice-sessao";
 
         function saveSession(session) {
           refreshToken = session.refresh || refreshToken;
@@ -554,6 +575,41 @@
           show("step-confirm");
         }
 
+        async function restoreAppSession() {
+          let stored = null;
+          // Electron can run this inline script a few milliseconds before the
+          // window's localStorage is populated from the shared session. Poll
+          // briefly instead of assuming the person is signed out.
+          for (let attempt = 0; attempt < 20; attempt += 1) {
+            try {
+              stored = JSON.parse(
+                localStorage.getItem(APP_SESSION_KEY) || "null",
+              );
+            } catch {
+              stored = null;
+            }
+            if (stored?.refresh && Number(stored.expiraEm) > Date.now())
+              break;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+          }
+          if (!stored?.refresh || Number(stored.expiraEm) <= Date.now())
+            return false;
+          try {
+            const response = await fetch("/api/central/session", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ refresh: stored.refresh }),
+            });
+            const session = await readJson(response);
+            access = session.access;
+            profile = session.profile || {};
+            showConfirm();
+            return true;
+          } catch {
+            return false;
+          }
+        }
+
         async function restoreSession() {
           let stored = null;
           try {
@@ -566,7 +622,7 @@
             Number(stored.expiresAt) <= Date.now()
           ) {
             clearSession();
-            return false;
+            return restoreAppSession();
           }
           refreshToken = stored.refresh;
           try {
@@ -584,7 +640,7 @@
             return true;
           } catch {
             clearSession();
-            return false;
+            return restoreAppSession();
           }
         }
 

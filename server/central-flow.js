@@ -32,8 +32,10 @@ export function createCentralFlow({
     serverOrigin,
     serverName = null,
     lang = "pt",
+    mode = accountId ? "link" : "login",
   }) {
     cleanup();
+    const cleanMode = mode === "link" ? "link" : "login";
     const state = base64url(randomBytes(24));
     const verifier = base64url(randomBytes(32));
     const challenge = base64url(
@@ -47,6 +49,7 @@ export function createCentralFlow({
     url.searchParams.set("state", state);
     url.searchParams.set("challenge", challenge);
     url.searchParams.set("lang", lang);
+    url.searchParams.set("mode", cleanMode);
     pending.set(state, {
       state,
       verifier,
@@ -56,6 +59,7 @@ export function createCentralFlow({
       serverOrigin,
       serverName,
       lang,
+      mode: cleanMode,
       expiresAt,
     });
     return { state, url: url.href, expiresAt };

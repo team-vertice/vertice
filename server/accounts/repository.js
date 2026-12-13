@@ -246,11 +246,27 @@ export function createRepository(db) {
         .execute()
         .then((rows) => rows.map(identityOf)),
 
+    identitiesBySubject: (subject) =>
+      db
+        .selectFrom("account_identities")
+        .selectAll()
+        .where("subject", "=", String(subject ?? ""))
+        .orderBy("created_at", "desc")
+        .execute()
+        .then((rows) => rows.map(identityOf)),
+
     deleteIdentity: (accountId, provider) =>
       db
         .deleteFrom("account_identities")
         .where("account_id", "=", String(accountId ?? ""))
         .where("provider", "=", String(provider ?? ""))
+        .execute(),
+
+    deleteIdentityPair: (provider, subject) =>
+      db
+        .deleteFrom("account_identities")
+        .where("provider", "=", String(provider ?? ""))
+        .where("subject", "=", String(subject ?? ""))
         .execute(),
 
     insertIdentity: (identity) =>

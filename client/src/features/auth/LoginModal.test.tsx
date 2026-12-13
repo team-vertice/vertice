@@ -246,6 +246,28 @@ describe("LoginModal", () => {
     expect(identity.uploadAvatar).toHaveBeenCalledWith(file);
   });
 
+  it("shows login first and reveals registration only when asked", async () => {
+    render(<LoginModal />);
+    await userEvent.click(screen.getByText("Conta"));
+
+    expect(screen.getByTestId("login-button")).toBeInTheDocument();
+    expect(screen.queryByTestId("register-button")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("password-confirmation-input"),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId("toggle-register"));
+
+    expect(screen.getByTestId("register-button")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("password-confirmation-input"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("login-button")).not.toBeInTheDocument();
+    expect(screen.getByTestId("toggle-register")).toHaveTextContent(
+      "Já tenho conta",
+    );
+  });
+
   it("refuse short password before disturbing the server", async () => {
     render(<LoginModal />);
     await userEvent.click(screen.getByText("Conta"));
@@ -260,6 +282,7 @@ describe("LoginModal", () => {
     await userEvent.click(screen.getByText("Conta"));
     await userEvent.type(screen.getByTestId("username-input"), "ana");
     await userEvent.type(screen.getByTestId("password-input"), "senha-boa-123");
+    await userEvent.click(screen.getByTestId("toggle-register"));
     await userEvent.type(screen.getByTestId("password-confirmation-input"), "senha-boa-123");
     await userEvent.click(screen.getByTestId("register-button"));
     expect(runtime.signIn).toHaveBeenCalledWith(
@@ -275,6 +298,7 @@ describe("LoginModal", () => {
     await userEvent.click(screen.getByText("Conta"));
     await userEvent.type(screen.getByTestId("username-input"), "ana");
     await userEvent.type(screen.getByTestId("password-input"), "senha-boa-123");
+    await userEvent.click(screen.getByTestId("toggle-register"));
     await userEvent.type(screen.getByTestId("password-confirmation-input"), "outra-senha-1");
     await userEvent.click(screen.getByTestId("register-button"));
     expect(screen.getByTestId("local-error")).toHaveTextContent(/não conferem/i);

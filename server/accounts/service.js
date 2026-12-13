@@ -463,27 +463,36 @@ export function createAccountService({
   }
 
   // ---- renewal and resumption ------------------------------------------------
-  async function renew({ refresh, ip }) {
+  /**
+   * Reads a refresh token and returns its live session/account. With
+   * `reuse: true` a token that was already rotated is treated as a copied
+   * credential and the whole session is revoked. The read-only variant is used
+   * by the official window to borrow the session already open in the app
+   * without consuming its refresh token.
+   */
+  async function sessionForRefresh(refresh, { reuse = false, ip } = {}) {
     if (!refresh)
       throw new AccountError("Sessão expirada. Entre de novo.", "credencial");
     const hash = summary(refresh);
     const session = await repository.sessionByRefresh(hash);
 
     if (!session) {
-      // Refresh that has already been rotated returning: copied token signal.
-      const used = await repository.sessionByPrevious(hash);
-      if (used?.conta_id) {
-        await repository.revokeSession(used.sid, now());
-        const account = await repository.byId(used.conta_id);
-        if (account) {
-          await repository.setTokenVersion(account.id, Number(account.tv) + 1);
-          invalidateProfiles();
+      if (reuse) {
+        // Refresh that has already been rotated returning: copied token signal.
+        const used = await repository.sessionByPrevious(hash);
+        if (used?.conta_id) {
+          await repository.revokeSession(used.sid, now());
+          const account = await repository.byId(used.conta_id);
+          if (account) {
+            await repository.setTokenVersion(account.id, Number(account.tv) + 1);
+            invalidateProfiles();
+          }
+          events.warning("conta", "refresh reused; session revoked", {
+            conta: used.conta_id,
+            ip,
+          });
+          throw new AccountError("Sessão expirada. Entre de novo.", "reuso");
         }
-        events.warning("conta", "refresh reused; session revoked", {
-          conta: used.conta_id,
-          ip,
-        });
-        throw new AccountError("Sessão expirada. Entre de novo.", "reuso");
       }
       throw new AccountError("Sessão expirada. Entre de novo.", "credencial");
     }
@@ -502,10 +511,31 @@ export function createAccountService({
       account.desativada_em ||
       Number(account.tv) !== Number(session.tv)
     ) {
-      await repository.revokeSession(session.sid, now());
+      if (reuse) await repository.revokeSession(session.sid, now());
       throw new AccountError("Sessão encerrada. Entre de novo.", "credencial");
     }
+    return { session, account };
+  }
 
+  async function issueAccess(session, account, profile) {
+    const ttlMs = config.accessMinutes * 60_000;
+    const access = await jwt.signAccess({
+      accountId: account.id,
+      sid: session.sid,
+      role: "conta",
+      username: profile.usuario,
+      owner: profile.owner,
+      tv: Number(account.tv),
+      ttlMs,
+    });
+    return { access, expiresAt: now() + ttlMs };
+  }
+
+  async function renew({ refresh, ip }) {
+    const { session, account } = await sessionForRefresh(refresh, {
+      reuse: true,
+      ip,
+    });
     const newRefresh = randomBytes(32).toString("base64url");
     const expiresAt = now() + config.refreshDays * 86_400_000;
     await repository.rotateSession(session.sid, {
@@ -518,22 +548,38 @@ export function createAccountService({
     });
 
     const profile = storeProfile(await buildProfile(account));
-    const ttlMs = config.accessMinutes * 60_000;
-    const access = await jwt.signAccess({
-      accountId: account.id,
-      sid: session.sid,
-      role: "conta",
-      username: profile.usuario,
-      owner: profile.owner,
-      tv: Number(account.tv),
-      ttlMs,
-    });
+    const { access, expiresAt: accessExpiresAt } = await issueAccess(
+      session,
+      account,
+      profile,
+    );
     return {
       sid: session.sid,
       acesso: access,
-      expiraEm: now() + ttlMs,
+      expiraEm: accessExpiresAt,
       refresh: newRefresh,
       refreshExpiraEm: expiresAt,
+      perfil: profile,
+    };
+  }
+
+  /**
+   * Issues an access token for an existing refresh without rotating it. The
+   * official link window uses this to recognize an account already signed in
+   * on the same origin; the normal client keeps its refresh valid.
+   */
+  async function peek({ refresh }) {
+    const { session, account } = await sessionForRefresh(refresh);
+    const profile = storeProfile(await buildProfile(account));
+    const { access, expiresAt } = await issueAccess(
+      session,
+      account,
+      profile,
+    );
+    return {
+      sid: session.sid,
+      acesso: access,
+      expiraEm: expiresAt,
       perfil: profile,
     };
   }
@@ -746,10 +792,56 @@ export function createAccountService({
   }
 
   /**
+   * Finds the local account for a central identity. The provider embeds the
+   * official server id, which changes when that installation is rebuilt; the
+   * subject (official account id) does not. If the exact pair is gone, accept
+   * another Vértice provider with the same subject. Rows whose account was
+   * deleted are removed so they cannot keep blocking a new link.
+   */
+  async function centralIdentity(provider, subject) {
+    const cleanProvider = String(provider ?? "").trim().slice(0, 120);
+    const cleanSubject = String(subject ?? "").trim().slice(0, 200);
+    if (!cleanProvider || !cleanSubject) return null;
+    const exact = await repository.identity(cleanProvider, cleanSubject);
+    if (exact) {
+      const account = await repository.byId(exact.conta_id);
+      if (account) return { identity: exact, account };
+      await repository.deleteIdentity(exact.conta_id, exact.provedor);
+    }
+    if (!cleanProvider.startsWith("vertice:")) return null;
+    const candidates = await repository.identitiesBySubject(cleanSubject);
+    for (const identity of candidates) {
+      if (!identity.provedor.startsWith("vertice:")) continue;
+      const account = await repository.byId(identity.conta_id);
+      if (!account) {
+        await repository.deleteIdentity(identity.conta_id, identity.provedor);
+        continue;
+      }
+      return { identity, account };
+    }
+    return null;
+  }
+
+  /** Keeps the stored provider in sync with the official server we just saw. */
+  async function adoptCentralProvider(found, provider, subject) {
+    if (!found || found.identity.provedor === provider) return;
+    await repository.deleteIdentityPair(found.identity.provedor, subject);
+    await repository.insertIdentity({
+      provedor: provider,
+      sujeito: subject,
+      conta_id: found.account.id,
+      email: found.identity.email ?? null,
+      nome: found.identity.nome ?? null,
+      criada_em: found.identity.criada_em ?? now(),
+    });
+    invalidateProfiles();
+  }
+
+  /**
    * Links an external identity (currently the official central account) to a
    * local account. The pair provider+subject is unique: a central identity can
    * point to only one local account, and a local account can have only one
-   * link per provider.
+   * official link.
    */
   async function linkIdentity(
     accountId,
@@ -761,33 +853,39 @@ export function createAccountService({
     const cleanSubject = String(subject ?? "").trim().slice(0, 200);
     if (!cleanProvider || !cleanSubject)
       throw new AccountError("Vínculo inválido.", "validacao");
-    const existing = await repository.identity(cleanProvider, cleanSubject);
-    if (existing && existing.conta_id !== account.id)
-      throw new AccountError(
-        "Esta conta oficial já está vinculada a outro usuário neste servidor.",
-        "conflito",
-      );
+    const found = await centralIdentity(cleanProvider, cleanSubject);
+    if (found) {
+      if (found.account.id !== account.id)
+        throw new AccountError(
+          "Esta conta oficial já está vinculada a outro usuário neste servidor.",
+          "conflito",
+        );
+      await adoptCentralProvider(found, cleanProvider, cleanSubject);
+      return currentProfile(account.id);
+    }
     const own = await repository.identitiesOfAccount(account.id);
+    const sameProvider = (identity) =>
+      identity.provedor === cleanProvider ||
+      (cleanProvider.startsWith("vertice:") &&
+        identity.provedor.startsWith("vertice:"));
     if (
       own.some(
         (identity) =>
-          identity.provedor === cleanProvider &&
-          identity.sujeito !== cleanSubject,
+          identity.sujeito !== cleanSubject && sameProvider(identity),
       )
     )
       throw new AccountError(
         "Este usuário já está vinculado a outra conta oficial.",
         "conflito",
       );
-    if (!existing)
-      await repository.insertIdentity({
-        provedor: cleanProvider,
-        sujeito: cleanSubject,
-        conta_id: account.id,
-        email: email ? String(email).slice(0, 320) : null,
-        nome: nome ? String(nome).slice(0, 80) : null,
-        criada_em: now(),
-      });
+    await repository.insertIdentity({
+      provedor: cleanProvider,
+      sujeito: cleanSubject,
+      conta_id: account.id,
+      email: email ? String(email).slice(0, 320) : null,
+      nome: nome ? String(nome).slice(0, 80) : null,
+      criada_em: now(),
+    });
     invalidateProfiles();
     return currentProfile(account.id);
   }
@@ -805,12 +903,12 @@ export function createAccountService({
     const cleanProvider = String(provider ?? "").trim().slice(0, 120);
     const cleanSubject = String(subject ?? "").trim().slice(0, 200);
     if (!cleanProvider || !cleanSubject) return null;
-    const identity = await repository.identity(cleanProvider, cleanSubject);
-    if (!identity) return null;
-    const profile = await profileByAccountId(identity.conta_id);
+    const found = await centralIdentity(cleanProvider, cleanSubject);
+    if (!found) return null;
+    const profile = await profileByAccountId(found.account.id);
     if (!profile) return null;
     return {
-      accountId: identity.conta_id,
+      accountId: found.account.id,
       handle: profile.usuario,
       displayName: profile.exibicao,
       profile,
@@ -835,8 +933,8 @@ export function createAccountService({
     const cleanSubject = String(subject ?? "").trim().slice(0, 200);
     if (!cleanProvider || !cleanSubject)
       throw new AccountError("Vínculo inválido.", "validacao");
-    const identity = await repository.identity(cleanProvider, cleanSubject);
-    let account = identity ? await repository.byId(identity.conta_id) : null;
+    const found = await centralIdentity(cleanProvider, cleanSubject);
+    let account = found?.account ?? null;
     if (account?.desativada_em)
       throw new AccountError("Esta conta está desativada.", "credencial");
 
@@ -888,6 +986,8 @@ export function createAccountService({
         criada_em: now(),
       });
       invalidateProfiles();
+    } else {
+      await adoptCentralProvider(found, cleanProvider, cleanSubject);
     }
 
     const profile = storeProfile(await buildProfile(account));
@@ -1371,6 +1471,7 @@ export function createAccountService({
     loginAsGuest: loginAsGuest,
     createChallenge: createChallenge,
     renew: renew,
+    peek: peek,
     authenticate: authenticate,
     logout: logout,
     logoutEverywhere: logoutEverywhere,

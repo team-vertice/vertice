@@ -36,6 +36,17 @@ describe("UpdateReadyBanner", () => {
     expect(bridge.atualizacao.instalar).toHaveBeenCalledOnce();
   });
 
+  it("can be dismissed for the session without installing", async () => {
+    const bridge = mountBridge({ estado: "pronta", versao: "2.4.0" });
+    (window as unknown as Record<string, unknown>).vertice = bridge;
+    render(<UpdateReadyBanner />);
+
+    await userEvent.click(await screen.findByTestId("update-ready-close"));
+
+    expect(screen.queryByTestId("update-ready")).not.toBeInTheDocument();
+    expect(bridge.atualizacao.instalar).not.toHaveBeenCalled();
+  });
+
   it("stays hidden while there is nothing to install", async () => {
     (window as unknown as Record<string, unknown>).vertice = mountBridge({
       estado: "baixando",

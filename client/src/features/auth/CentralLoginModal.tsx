@@ -29,6 +29,7 @@ export function CentralLoginModal({
 }) {
   const { t, i18n } = useTranslation();
   const authenticated = useCall((state) => state.authenticated);
+  const profile = useCall((state) => state.profile);
   const authError = useCall((state) => state.authenticationError);
   const [step, setStep] = useState<Step>("intro");
   const [busy, setBusy] = useState(false);
@@ -65,8 +66,10 @@ export function CentralLoginModal({
   );
 
   useEffect(() => {
-    if (open && authenticated) onClose();
-  }, [open, authenticated, onClose]);
+    // A guest session is authenticated too, but it is exactly the state that
+    // still needs the official login. Only a real account closes the modal.
+    if (open && authenticated && profile?.id) onClose();
+  }, [open, authenticated, profile?.id, onClose]);
 
   useEffect(() => {
     if (!open || step !== "loading" || !authError) return;
@@ -181,13 +184,8 @@ export function CentralLoginModal({
         {step === "intro" && (
           <div className="central-login__body">
             <p className="central-login__intro">
-              {t("auth.central.windowIntro", { server: location.host })}
+              {t("auth.central.windowHint")}
             </p>
-            <ul className="central-login__scopes">
-              <li>{t("auth.central.windowScopeOfficial")}</li>
-              <li>{t("auth.central.windowScopePassword")}</li>
-              <li>{t("auth.central.windowScopeCode")}</li>
-            </ul>
             {error && (
               <p className="central-login__error" role="alert">
                 {error}

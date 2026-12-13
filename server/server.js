@@ -4315,8 +4315,30 @@ async function centralStart(request, response) {
     serverOrigin,
     serverName: serverIdentity?.get?.().name ?? hostIdentity.name,
     lang,
+    mode,
   });
   return centralJson(response, 200, started);
+}
+
+/**
+ * Local-mode lookup for an official identity. The official server id may
+ * change when that installation is rebuilt; the subject still identifies the
+ * account, so a Vértice link survives the change.
+ */
+function localCentralUser(provider, subject) {
+  if (!provider || !subject) return null;
+  const candidates = [...users.values()].filter(
+    (user) => user.central?.subject === subject,
+  );
+  return (
+    candidates.find((user) => user.central?.provider === provider) ??
+    (String(provider).startsWith("vertice:")
+      ? candidates.find((user) =>
+          String(user.central?.provider ?? "").startsWith("vertice:"),
+        )
+      : null) ??
+    null
+  );
 }
 
 /**
@@ -4446,11 +4468,7 @@ async function centralComplete(request, response) {
       token,
     });
   }
-  const local = [...users.values()].find(
-    (user) =>
-      user.central?.provider === provider &&
-      user.central?.subject === payload.sub,
-  );
+  const local = localCentralUser(provider, payload.sub);
   return centralJson(response, 200, {
     linked: Boolean(local),
     handle: local?.username ?? null,
@@ -4458,6 +4476,40 @@ async function centralComplete(request, response) {
     suggestedHandle: payload.username,
     token,
   });
+}
+
+/**
+ * Recognizes the regular session this browser already has on the official
+ * origin, without rotating its refresh token. The central link window uses it
+ * to skip the password form when the person is already signed in.
+ */
+async function centralSession(request, response) {
+  if (!accounts)
+    return centralJson(response, 503, {
+      error: "Central accounts are not enabled on this server.",
+    });
+  const origin = String(request.headers.origin ?? "");
+  const ownOrigin = publicServerUrl(request);
+  if (origin && ownOrigin && origin !== ownOrigin)
+    return centralJson(response, 403, { error: "Origin not allowed." });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  try {
+    const result = await accounts.service.peek({ refresh: body.refresh });
+    return centralJson(response, 200, {
+      access: result.acesso,
+      expiresAt: result.expiraEm,
+      profile: wireProfile(result.perfil),
+    });
+  } catch (cause) {
+    return centralJson(response, 401, {
+      error: cause?.message ?? "The official session expired.",
+    });
+  }
 }
 
 async function centralRefresh(request, response) {
@@ -4515,11 +4567,7 @@ async function centralStatus(request, response) {
       suggestedHandle: payload.username,
     });
   }
-  const local = [...users.values()].find(
-    (user) =>
-      user.central?.provider === provider &&
-      user.central?.subject === payload.sub,
-  );
+  const local = localCentralUser(provider, payload.sub);
   return centralJson(response, 200, {
     linked: Boolean(local),
     handle: local?.username ?? null,
@@ -4612,11 +4660,11 @@ async function handleCentralLogin(socket, message) {
       return;
     }
 
-    let user = [...users.values()].find(
-      (item) =>
-        item.central?.provider === provider &&
-        item.central?.subject === payload.sub,
-    );
+    let user = localCentralUser(provider, payload.sub);
+    if (user && user.central?.provider !== provider) {
+      user.central.provider = provider;
+      await saveLocalUsers();
+    }
     if (!user) {
       if (!handle) {
         send(socket, {
@@ -4779,6 +4827,11 @@ const requestHandler = async (request, response) => {
       request.method === "POST"
     )
       return centralRefresh(request, response);
+    if (
+      requestUrl.pathname === "/api/central/session" &&
+      request.method === "POST"
+    )
+      return centralSession(request, response);
     if (
       requestUrl.pathname === "/api/central/authorize" &&
       request.method === "POST"

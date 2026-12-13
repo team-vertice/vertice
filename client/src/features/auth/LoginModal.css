@@ -287,6 +287,11 @@
 .central-login-button {
   width: 100%;
 }
+.modal .auth-switch {
+  display: block;
+  width: fit-content;
+  margin: 4px auto 0;
+}
 
 /* Account administration dialog. */
 .local-accounts-modal.modal {

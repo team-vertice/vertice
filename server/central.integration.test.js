@@ -58,7 +58,12 @@ describe("central account identity", () => {
     const page = await fetch(`${server.url}/central?target=srv_ABCDEFGHIJ`);
     assert.equal(page.status, 200);
     assert.match(page.headers.get("content-type"), /text\/html/);
-    assert.match(await page.text(), /vertice-central-link/);
+    const html = await page.text();
+    assert.match(html, /vertice-central-link/);
+    // The window recognizes the regular session already open on this origin.
+    assert.match(html, /APP_SESSION_KEY/);
+    assert.match(html, /restoreAppSession/);
+    assert.match(html, /enterTitle/);
   });
 
   it("registers a central account, issues a link token and records the link", async () => {
@@ -127,6 +132,56 @@ describe("central account identity", () => {
     assert.equal(list.response.status, 200);
     assert.equal(list.body.links.length, 1);
     assert.equal(list.body.links[0].handle, "central-user");
+  });
+
+  it("recognizes the regular session without rotating its refresh", async () => {
+    const login = await request("/api/central/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        usuario: "central-user",
+        senha: "senha-central-123",
+      }),
+    });
+    assert.equal(login.response.status, 200);
+    assert.ok(login.body.refresh);
+
+    const blocked = await request("/api/central/session", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://evil.example",
+      },
+      body: JSON.stringify({ refresh: login.body.refresh }),
+    });
+    assert.equal(blocked.response.status, 403);
+
+    const first = await request("/api/central/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: login.body.refresh }),
+    });
+    assert.equal(first.response.status, 200);
+    assert.ok(first.body.access);
+    assert.equal(first.body.profile.userName, "central-user");
+
+    // A second read with the same refresh proves that the first one did not
+    // consume it; the regular client keeps working.
+    const second = await request("/api/central/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: login.body.refresh }),
+    });
+    assert.equal(second.response.status, 200);
+    assert.ok(second.body.access);
+
+    const renewed = await request("/api/central/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: login.body.refresh }),
+    });
+    assert.equal(renewed.response.status, 200);
+    assert.notEqual(renewed.body.refresh, login.body.refresh);
   });
 
   it("issues a one-time code and exchanges it for a signed link token", async () => {

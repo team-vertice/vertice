@@ -20,6 +20,8 @@ describe("forced theme banner", () => {
     });
     render(<ForcedThemeBanner />);
     expect(screen.getByTestId("forced-theme")).toBeInTheDocument();
+    expect(screen.getByText("Tema de evento")).toBeInTheDocument();
+    expect(screen.getByText("Manter meu tema")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("forced-theme-close"));
     expect(screen.queryByTestId("forced-theme")).not.toBeInTheDocument();
     expect(useTheme.getState().forced?.themeId).toBe("event");
