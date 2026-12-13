@@ -35,13 +35,8 @@
   width: 34px;
   height: 34px;
 }
-
-.server-setup .brand-mark span {
-  height: 12px;
-}
-
-.server-setup .brand-mark span:nth-child(2) {
-  height: 18px;
+html[data-season="santa"] .server-setup .brand-mark {
+  margin-right: 8px;
 }
 
 .server-setup h1 {
@@ -126,10 +121,9 @@
   letter-spacing: -0.02em;
 }
 
-.boot-splash__brand svg {
+.boot-splash__brand .brand-mark {
   width: 34px;
   height: 34px;
-  color: var(--lime);
 }
 
 /* Same spinner as the static splash, for when this one is visible alone. */

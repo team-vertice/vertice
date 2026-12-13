@@ -1,6 +1,7 @@
 import "./ServerSetup.css";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { BrandMark } from "@/components/BrandMark";
 import {
   normalizeServerUrl,
   saveServer,
@@ -50,11 +51,7 @@ export function ServerSetup({ onConnect }: { onConnect?: () => void }) {
     <main className="server-setup" data-testid="server-setup">
       <section className="server-setup__card">
         <div className="server-setup__brand">
-          <span className="brand-mark" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
+          <BrandMark />
           <strong className="brand-name">Vértice</strong>
         </div>
         <span className="eyebrow">{t("serverSetup.eyebrow")}</span>

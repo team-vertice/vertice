@@ -7,6 +7,7 @@ import "@/styles/scrollbars.css";
 import { ready } from "@/i18n";
 import { Boot } from "@/app/Boot";
 import { ErrorBoundary } from "@/app/ErrorBoundary";
+import { refreshBrandSeason } from "@/stores/theme";
 import { expor } from "@/testing/exposure";
 
 // Errors that escape React still need to reach logs/pagina.log (the main
@@ -66,4 +67,6 @@ void ready()
     window.setTimeout(() => {
       document.getElementById("boot-splash")?.remove();
     }, 10000);
+    // A tab left open across Dec 1/Jan 1 must switch the native icons too.
+    window.setInterval(() => refreshBrandSeason(), 60_000);
   });

@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "2.14.1",
+  "version": "2.14.2",
   "minimumVersion": "2.10.0",
   "private": true,
   "description": "P2P voice rooms for Linux and Windows",
@@ -21,7 +21,7 @@
     "dev:deploy": "node --env-file=.env --watch server/server.js",
     "deploy:local": "npm run build:client && npm run start:deploy",
     "desktop": "node scripts/launch.mjs --no-dev",
-    "check": "tsc --noEmit -p client/tsconfig.json && node --check server/server.js && node --check server/byte-range.js && node --check server/host-identity.js && node --check server/central-links.js && node --check server/central-authorize.js && node --check server/central-flow.js && node --check server/central-page.js && node --check server/themes/official.js && node --check server/admin/page.js && node --check desktop/electron-main.js && node --check desktop/theme-library.js && node --check desktop/updater.js && node --check desktop/deb-updater.js && node --check desktop/update-source.js && node --check desktop/system-audio.js && node --check desktop/preload.cjs && node --check desktop/shell-preload.cjs && node --check desktop/link-preload.cjs && node --check scripts/launch.mjs && node --check scripts/smoke.mjs",
+    "check": "tsc --noEmit -p client/tsconfig.json && node --check server/server.js && node --check server/byte-range.js && node --check server/host-identity.js && node --check server/central-links.js && node --check server/central-authorize.js && node --check server/central-flow.js && node --check server/central-page.js && node --check server/themes/official.js && node --check server/admin/page.js && node --check desktop/electron-main.js && node --check desktop/theme-library.js && node --check desktop/updater.js && node --check desktop/deb-updater.js && node --check desktop/update-source.js && node --check desktop/system-audio.js && node --check desktop/preload.cjs && node --check desktop/shell-preload.cjs && node --check desktop/link-preload.cjs && node --check scripts/launch.mjs && node --check scripts/smoke.mjs && node --check scripts/generate-icons.mjs",
     "smoke": "node scripts/smoke.mjs",
     "test": "npm run test:unit && npm run test:desktop && npm run test:server && npm run test:admin && npm run test:e2e",
     "test:unit": "vitest run --config client/vite.config.ts",

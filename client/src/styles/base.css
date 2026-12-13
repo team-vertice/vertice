@@ -144,30 +144,57 @@ button {
   min-width: 0;
 }
 .brand-mark {
+  position: relative;
+  display: block;
   flex: 0 0 auto;
   width: 27px;
   height: 27px;
-  border: 2px solid var(--lime);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  transform: rotate(-12deg);
+  overflow: visible;
 }
-.brand-mark span {
+.brand-mark-base {
   display: block;
-  width: 3px;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--lime);
+  width: 100%;
+  height: 100%;
 }
-.brand-mark span:nth-child(2) {
-  height: 15px;
+.brand-mark-base > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-/* .brand-mark span:nth-child(3) {
-  height: 7px;
-} */
+.brand-mark-hat {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.brand-lockup .brand-mark.has-season {
+  margin-right: 6px;
+}
+.titlebar-mark.has-season {
+  margin-right: 2px;
+}
+.brand-mark .bm-canvas {
+  fill: var(--brand-canvas);
+  stroke: var(--brand-canvas);
+}
+.brand-mark .bm-accent {
+  fill: var(--brand-accent);
+}
+.brand-mark .bm-stop {
+  stop-color: var(--brand-accent);
+}
+.brand-mark .bm-ring {
+  stroke: var(--brand-accent);
+}
+.brand-mark .bm-light {
+  stop-color: var(--brand-light, #e8ffb7);
+}
+.brand-mark .bm-mid {
+  stop-color: var(--brand-mid, #9bcf4a);
+}
+.brand-mark .bm-dark {
+  stop-color: var(--brand-dark, #5f8a2e);
+}
 .brand-title {
   display: flex;
   flex-direction: row;

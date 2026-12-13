@@ -204,6 +204,7 @@ contextBridge.exposeInMainWorld("vertice", {
   // the active server without a second connection.
   shell: {
     theme: (palette) => ipcRenderer.send("vertice:content-theme", palette),
+    brand: (icons) => ipcRenderer.send("vertice:content-brand", icons),
     badge: (count) => ipcRenderer.send("vertice:content-badge", count),
     room: (name) => ipcRenderer.send("vertice:content-room", name),
     voice: (active) =>

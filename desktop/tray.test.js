@@ -14,7 +14,7 @@ describe("tray", () => {
       on(event, f) { if (event === "click") onClick = f; }
     }
     const Menu = { buildFromTemplate: (items) => items };
-    const nativeImage = { createFromBitmap: (bitmap, options) => ({ bitmap, options }) };
+    const nativeImage = { createFromBuffer: (buffer) => ({ buffer }) };
     const tray = createTray({
       Tray, Menu, nativeImage,
       language: "en",
@@ -38,10 +38,11 @@ describe("tray", () => {
     assert.deepEqual(calls.at(-1), ["show"]);
   });
 
-  it("uses the drawn icon and the tooltip with the app name", () => {
+  it("uses the generated icon and the tooltip with the app name", () => {
     const { calls } = setup();
     const [, image] = calls.find(([c]) => c === "tray");
-    assert.equal(image.options.width, image.options.height);
+    assert.ok(Buffer.isBuffer(image.buffer), "tray.png is read as bytes");
+    assert.equal(image.buffer.subarray(1, 4).toString(), "PNG");
     assert.ok(calls.some(([c, t]) => c === "tooltip" && t === "Vértice"));
   });
 });

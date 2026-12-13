@@ -70,6 +70,8 @@ export interface ShellPalette {
 
 export interface ShellBridge {
   theme(palette: ShellPalette): void;
+  /** Themed PNG data URLs for the native tray and window icon. */
+  brand?(icons: { tray: string; window: string }): void;
   badge(count: number): void;
   room(name: string): void;
   voice?(active: boolean): void;

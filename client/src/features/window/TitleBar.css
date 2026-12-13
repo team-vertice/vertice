@@ -39,10 +39,6 @@ body.with-titlebar {
 .titlebar-mark {
   flex: 0 0 auto;
   zoom: 0.6;
-  border-color: var(--lime-text);
-}
-.titlebar-mark span {
-  background: var(--lime-text);
 }
 .titlebar-app {
   color: var(--ink-panel);

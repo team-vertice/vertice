@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { BrandMark } from "@/components/BrandMark";
 import { Icon } from "@/components/Icon";
 import { PingMeter } from "@/features/call/PingMeter";
 import { VpnRoomButton } from "@/features/vpn/VpnRoomButton";
@@ -86,11 +87,7 @@ export function TopBar({
           data-testid="open-menu"
           onClick={onToggleMenu}
         >
-          <span className="brand-mark" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
+          <BrandMark />
         </button>
         <div className="room-symbol" aria-hidden="true">
           {isText ? "✎" : (peeked?.icon ?? "⌁")}

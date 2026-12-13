@@ -31,12 +31,12 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
+import { activeSeason } from "../shared/seasons.js";
 import { createThemeLibrary } from "./theme-library.js";
 import { createPassiveListener, isValidGlobalShortcut } from "./shortcuts.js";
 import { deepLinkFromArgv, parseVerticeLink } from "./deep-link.js";
 import { createTray } from "./tray.js";
 import { desktopLanguage, normalizeLanguage, translate } from "./i18n.js";
-import { drawIcon } from "./icon.js";
 import { MAX_STACK, stackPosition } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
 import { createVpnAgent } from "./vpn/agent.js";
@@ -507,6 +507,7 @@ function shellState() {
     themes: themeCache ?? state.themes,
     voices,
     content: contentStatus,
+    season: activeSeason(),
   };
 }
 
@@ -555,6 +556,7 @@ function syncActiveContent() {
   contentStatus = { ...metaFor(id) };
   sendToShell("vertice:shell-content", contentStatus);
   broadcastShellState();
+  applyBrand(id);
 }
 
 function contentBounds() {
@@ -1176,6 +1178,11 @@ function removeServerFromShell(id) {
   delete themes[id];
   if (badgeCache) delete badgeCache[id];
   if (themeCache) delete themeCache[id];
+  brandCache.delete(id);
+  const removed = state.servers.find(
+    (entry) => entry.id === id || entry.url === id,
+  );
+  if (removed) brandCache.delete(removed.url);
   writeConfig({
     servers,
     badges,
@@ -1231,6 +1238,17 @@ function saveThemeCache(palette, id = configuredServer() ?? "local") {
   scheduleShellCacheWrite();
 }
 
+/** Swaps the native tray/taskbar images to the selected view's theme. */
+function applyBrand(id = selectedViewId()) {
+  const brand = brandCache.get(id);
+  if (!brand) return;
+  if (tray && brand.tray && !brand.tray.isEmpty()) tray.setImage(brand.tray);
+  if (mainWindow && !mainWindow.isDestroyed() && brand.window && !brand.window.isEmpty()) {
+    windowIcon = brand.window;
+    mainWindow.setIcon(brand.window);
+  }
+}
+
 const secure = Boolean(process.env.HTTPS_KEY && process.env.HTTPS_CERT);
 const isDev =
   !app.isPackaged ||
@@ -1262,6 +1280,9 @@ let shellReady = false;
 let shellCacheTimer = null;
 let badgeCache = null;
 let themeCache = null;
+// Themed native images per server view. Kept in memory only: nativeImage is
+// not serializable to the config file, and the renderer resends it on load.
+const brandCache = new Map();
 // The configured server did not answer the startup handshake. Instead of
 // leaving a blank window while Chromium times out, the setup screen opens
 // with the reason and the way out (retry, another address, this machine).
@@ -1277,14 +1298,13 @@ let quitting = false;
 let backgroundBlocker = null;
 const FRAMELESS = process.platform !== "darwin";
 
-// Window icon (taskbar, alt-tab). The packages' one comes from
-// build/icon.png, generated from the same drawing.
+// Window icon (taskbar, alt-tab). The packages' one comes from build/icon.png;
+// both are generated from client/public/brand.svg by `npm run icons`.
 let windowIcon;
 const getWindowIcon = () =>
-  (windowIcon ??= nativeImage.createFromBitmap(drawIcon(256, { background: true }), {
-    width: 256,
-    height: 256,
-  }));
+  (windowIcon ??= nativeImage.createFromBuffer(
+    readFileSync(join(currentDir, "window-icon.png")),
+  ));
 // Source chosen in the app selector, read by the getDisplayMedia handler.
 let pendingCapture = null;
 // Sources from the last selector listing: avoids a second (slow) scan
@@ -2341,6 +2361,29 @@ function registerShellBridge() {
     if (!id) return;
     saveThemeCache(palette, id);
   });
+  ipcMain.on("vertice:content-brand", (event, icons) => {
+    const id = contentId(event);
+    if (!id || !icons || typeof icons !== "object") return;
+    const decode = (value) => {
+      if (
+        typeof value !== "string" ||
+        !value.startsWith("data:image/png;base64,") ||
+        value.length > 2_000_000
+      )
+        return null;
+      try {
+        const image = nativeImage.createFromDataURL(value);
+        return image.isEmpty() ? null : image;
+      } catch {
+        return null;
+      }
+    };
+    const trayImage = decode(icons.tray);
+    const windowImage = decode(icons.window);
+    if (!trayImage && !windowImage) return;
+    brandCache.set(id, { tray: trayImage, window: windowImage });
+    if (id === selectedViewId()) applyBrand(id);
+  });
   ipcMain.on("vertice:content-badge", (event, count) => {
     const id = contentId(event);
     if (!id) return;
@@ -2795,6 +2838,7 @@ function mountTray() {
         app.quit();
       },
     });
+    applyBrand();
   } catch (failure) {
     tray = null;
     log(`tray unavailable (${failure.message}); closing the window quits the app`);
@@ -2825,6 +2869,15 @@ app.whenReady().then(async () => {
     // loading) already has somewhere to go, instead of quitting the app.
     mountTray();
     await createWindow();
+    // Keep the shell's seasonal decoration correct if the app stays open when
+    // the calendar enters or leaves December.
+    let lastSeason = activeSeason()?.id ?? null;
+    setInterval(() => {
+      const next = activeSeason()?.id ?? null;
+      if (next === lastSeason) return;
+      lastSeason = next;
+      broadcastShellState();
+    }, 60_000).unref?.();
     // After the window: the status dialog and the "restart to update" chip
     // need somewhere to receive events.
     void startUpdater();

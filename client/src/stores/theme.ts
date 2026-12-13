@@ -2,7 +2,13 @@ import { create } from "zustand";
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { signalingChannel } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
+import { activeSeason } from "@shared/seasons.js";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import {
+  brandIconDataUrls,
+  type BrandIconDataUrls,
+} from "@/lib/brand/icons";
+import { brandStops } from "@/lib/brand/mark";
 import { exportThemePackage, readThemePackage } from "@/lib/theme/package";
 import { absoluteThemeUrl } from "@/lib/theme/url";
 import {
@@ -497,6 +503,59 @@ export function resolvePalette(
   };
 }
 
+let publishedBrandKey = "";
+
+/** Favicons are document links, so they follow the same palette as the app. */
+function applyFavicon(icons: BrandIconDataUrls): void {
+  if (typeof document === "undefined") return;
+  for (const link of document.querySelectorAll<HTMLLinkElement>("link[rel]")) {
+    const rel = link.rel.toLowerCase();
+    if (rel === "icon" && link.type === "image/svg+xml")
+      link.href = icons.faviconSvg;
+    else if (rel === "icon") link.href = icons.favicon;
+    else if (rel === "shortcut icon") {
+      link.href = icons.favicon;
+      link.type = "image/png";
+    } else if (rel === "apple-touch-icon") link.href = icons.appleTouch;
+  }
+}
+
+/**
+ * The tray and the taskbar are native, so they cannot read CSS variables.
+ * The renderer rasterizes the themed mark and hands the PNGs to the main
+ * process whenever the resolved palette changes. The browser favicon is
+ * updated in the same pass.
+ */
+function publishBrandIcons(accent: string, canvas: string): void {
+  if (typeof document === "undefined" || typeof Image === "undefined") return;
+  if (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent))
+    return;
+  const key = `${accent}|${canvas}|${activeSeason()?.id ?? ""}`;
+  if (key === publishedBrandKey) return;
+  publishedBrandKey = key;
+  void brandIconDataUrls({ accent, canvas })
+    .then((icons) => {
+      applyFavicon(icons);
+      const shell = getDesktopBridge()?.shell;
+      if (shell?.brand)
+        shell.brand({ tray: icons.tray, window: icons.window });
+    })
+    .catch(() => {
+      publishedBrandKey = "";
+    });
+}
+
+/**
+ * Re-applies the active theme when the calendar crosses into or out of a
+ * seasonal window (for example December 1 and January 1). Called by a timer in
+ * main.tsx; the BrandMark has its own timer for the in-app overlay.
+ */
+export function refreshBrandSeason(): void {
+  const state = useTheme.getState();
+  const theme = findThemeIn(state, state.activeId);
+  if (theme) applyPalette(theme);
+}
+
 function applyPalette(theme: Theme | undefined): void {
   if (typeof document === "undefined") return;
   const palette = resolvePalette(theme?.palette);
@@ -524,6 +583,10 @@ function applyPalette(theme: Theme | undefined): void {
   root.setProperty("--lime", accent);
   root.setProperty("--lime-text", accentText);
   root.setProperty("--lime-dark", darken(accent, 0.25));
+  const brand = brandStops(accent);
+  root.setProperty("--brand-light", brand.light);
+  root.setProperty("--brand-mid", brand.mid);
+  root.setProperty("--brand-dark", brand.dark);
   // Hover must follow the accent and always move away from the text color, so
   // the same rule works on dark and light themes.
   root.setProperty(
@@ -581,6 +644,7 @@ function applyPalette(theme: Theme | undefined): void {
     muted,
     danger,
   });
+  publishBrandIcons(accent, canvas);
 }
 
 function findThemeIn(state: ThemeStore, id: string): Theme | undefined {

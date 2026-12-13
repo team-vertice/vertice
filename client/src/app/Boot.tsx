@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { App } from "@/app/App";
+import { BrandMark } from "@/components/BrandMark";
 import { ServerSetup } from "@/features/setup/ServerSetup";
 import { isAndroidNativeApp } from "@/lib/native/background";
 import { savedServer } from "@/lib/server-url";
@@ -51,21 +52,7 @@ export function Boot() {
     return (
       <div className="boot-splash" role="status" aria-label="Carregando…">
         <div className="boot-splash__brand">
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <circle
-              cx="16"
-              cy="16"
-              r="13"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-            />
-            <g fill="currentColor" transform="rotate(-12 16 16)">
-              <rect x="10.5" y="12" width="2.6" height="8" rx="1.3" />
-              <rect x="14.7" y="9" width="2.6" height="14" rx="1.3" />
-              <rect x="18.9" y="13" width="2.6" height="6" rx="1.3" />
-            </g>
-          </svg>
+          <BrandMark />
           <span>Vértice</span>
         </div>
         <span className="boot-splash__spinner" aria-hidden="true" />
