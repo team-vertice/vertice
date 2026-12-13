@@ -6,12 +6,11 @@
  * `prefixo`; the migration has to work on both.
  */
 async function hasColumn(db, table, column) {
-  try {
-    await db.selectFrom(table).select(column).limit(0).execute();
-    return true;
-  } catch {
-    return false;
-  }
+  // Do not probe with SELECT: on Postgres a missing column aborts the
+  // migration transaction, and the next statement fails with 25P02.
+  const tables = await db.introspection.getTables();
+  const found = tables.find((item) => item.name === table);
+  return Boolean(found?.columns?.some((item) => item.name === column));
 }
 
 export const englishSchemaMigration = {
