@@ -1,0 +1,31 @@
+# Novidades desta versão em linguagem simples.
+# Este arquivo é anexado à release como asset `info-release.yml` e é o texto
+# exibido no modal "O que há de novo". O texto técnico da release no GitHub
+# pode continuar separado.
+#
+# Regras:
+# - `version` precisa ser igual à versão do package.json (sem o "v").
+# - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
+# - Uma frase por linha, começando com "- ".
+version: 2.15.0
+
+pt:
+  - Tela inicial sob medida: o Dono e administradores agora adicionam textos, imagens, GIFs, vídeos e tópicos direto na tela inicial.
+  - Tópicos na ordem que você quiser: adicione no topo, entre tópicos ou no fim, e mova com as setas.
+  - Vários servidores VPN: adicione endereços .nuuvia.vpn na lista de servidores, com senha opcional, e conecte com um clique.
+  - Mais formatos de imagem e vídeo: PNG, JPG, WebP, AVIF, GIF, BMP, MP4, WebM, MOV, MKV e AVI.
+  - O ícone de jornal no topo reabre estas novidades quando você quiser.
+
+en:
+  - Home screen your way: the Owner and administrators can now add text, images, GIFs, videos and topics directly on the home screen.
+  - Topics in any order: add at the top, between topics or at the bottom, and move them with the arrows.
+  - Multiple VPN servers: add .nuuvia.vpn addresses to the server list, with an optional password, and connect in one click.
+  - More image and video formats: PNG, JPG, WebP, AVIF, GIF, BMP, MP4, WebM, MOV, MKV and AVI.
+  - The newspaper icon in the top bar reopens these notes whenever you want.
+
+es:
+  - Pantalla inicial a tu manera: el Dueño y los administradores ahora añaden textos, imágenes, GIFs, vídeos y temas directamente en la pantalla inicial.
+  - Temas en el orden que quieras: añade al principio, entre temas o al final, y muévelos con las flechas.
+  - Varios servidores VPN: añade direcciones .nuuvia.vpn a la lista de servidores, con contraseña opcional, y conéctate con un clic.
+  - Más formatos de imagen y vídeo: PNG, JPG, WebP, AVIF, GIF, BMP, MP4, WebM, MOV, MKV y AVI.
+  - El icono de periódico en la barra superior vuelve a abrir estas novedades cuando quieras.
