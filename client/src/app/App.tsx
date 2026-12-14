@@ -21,7 +21,6 @@ import { useOnlineInChannel } from "@/features/chat/PeopleList";
 import { TopBar } from "@/features/call/Top";
 import { Sidebar } from "@/features/rooms/Sidebar";
 import { HomeScreen } from "@/features/home/HomeScreen";
-import { WhatsNewModal } from "@/features/whats-new/WhatsNewModal";
 import { canEditHomeScreen } from "@/lib/home/permissions";
 import { AppNotice } from "@/features/downloads/AppNotice";
 import { ModerationMenu } from "@/features/moderation/ModerationMenu";
@@ -85,6 +84,7 @@ import {
   LazyThemeStore,
   LazyVoiceStage,
   LazyVolumePanel,
+  LazyWhatsNewModal,
   preloadAccountSettings,
   preloadChat,
   preloadMedia,
@@ -825,7 +825,9 @@ export function App() {
 
       <ModerationMenu />
       <UserCard />
-      <WhatsNewModal />
+      <LazyLoad variant="modal" skeleton="none">
+        <LazyWhatsNewModal />
+      </LazyLoad>
       <Notice message={notice} onExpire={() => setNotice(null)} />
       <ReconnectingBanner />
       <UpdateReadyBanner />
