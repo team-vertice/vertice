@@ -70,7 +70,7 @@ services:
       VERTICE_TEMAS_CONTAS_S3_PREFIXO: ${VERTICE_TEMAS_CONTAS_S3_PREFIXO:-contas/}
       # Admin panel effect audio, in the same bucket (only with the endpoint above).
       VERTICE_EFEITOS_S3_PREFIXO: ${VERTICE_EFEITOS_S3_PREFIXO:-efeitos/}
-      # Home screen media (admin panel -> Tela inicial). Reuses the chat
+      # Home screen media (in-place home editor). Reuses the chat
       # MinIO endpoint/bucket unless overridden.
       VERTICE_INICIO_S3_ENDPOINT: ${VERTICE_INICIO_S3_ENDPOINT:-}
       VERTICE_INICIO_S3_BUCKET: ${VERTICE_INICIO_S3_BUCKET:-}

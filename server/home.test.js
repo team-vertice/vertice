@@ -107,7 +107,7 @@ describe("server home store", () => {
   });
 
   it("rejects a save based on an old revision", async () => {
-    const current = await store.getForAdmin();
+    const current = await store.publicContent();
     await store.save({ hero: { title: "Mais novo" } });
     await assert.rejects(
       () => store.save({ revision: current.revision, hero: { title: "Antigo" } }),

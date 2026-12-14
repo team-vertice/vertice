@@ -5895,8 +5895,6 @@ async function startAdmin() {
     activeRooms: () =>
       [...rooms.values()].filter((room) => room.members.size > 0).length,
     themes: themeStore,
-    home: homeStore,
-    onHomeChange: () => broadcastToClients({ type: "home:changed" }, "home"),
     bans,
     accounts,
     // The Bots tab only appears when the module is open; rooms feed the form.

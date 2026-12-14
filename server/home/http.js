@@ -1,6 +1,6 @@
 // HTTP surface for the home screen: public reading plus the in-place editor
-// used by administrators on the main screen. The admin panel keeps its own
-// Basic-auth routes; this path authenticates with the account JWT.
+// used by administrators on the main screen. Editing authenticates with the
+// account JWT (or the local owner rule on the server machine).
 import { parseByteRange } from "../byte-range.js";
 import { can } from "../accounts/roles.js";
 

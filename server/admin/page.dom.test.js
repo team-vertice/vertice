@@ -29,8 +29,6 @@ test("the admin page script initialises and switches every tab", async () => {
               atualizacao: { habilitada: false },
             };
           if (path.includes("/api/themes")) return { themes: [], packs: [] };
-          if (path.includes("/api/home"))
-            return { hero: {}, topics: [] };
           if (path.includes("/api/usuarios")) return { usuarios: [] };
           if (path.includes("/api/bots")) return { bots: [], salas: [] };
           if (path.includes("/api/banidos")) return { banidos: [] };
@@ -57,7 +55,6 @@ test("the admin page script initialises and switches every tab", async () => {
     ["tab-users", "users-tab"],
     ["tab-bots", "bots-tab"],
     ["tab-themes", "themes-tab"],
-    ["tab-home", "home-tab"],
     ["tab-network", "network-tab"],
     ["tab-server", "server-tab"],
   ];

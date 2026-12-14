@@ -1,6 +1,7 @@
-// Server-side home screen content. The admin panel edits a hero block and a
-// list of topics; images, GIFs and videos live in the same media storage used
-// by chat/themes. The catalog is a small JSON file, like the theme catalog.
+// Server-side home screen content. The in-place home editor edits a hero
+// block and a list of topics; images, GIFs and videos live in the same media
+// storage used by chat/themes. The catalog is a small JSON file, like the
+// theme catalog.
 import { randomUUID } from "node:crypto";
 import {
   mkdirSync,
@@ -219,17 +220,6 @@ export function createHomeStore({
   }
 
   return {
-    /** Content as the admin panel edits it (media carries id/kind/mime). */
-    async getForAdmin() {
-      const data = await read();
-      return {
-        version: 1,
-        revision: data.revision,
-        hero: data.hero,
-        topics: data.topics,
-      };
-    },
-
     /** Public content: media is resolved to immutable asset URLs. */
     async publicContent() {
       return publicContent(await read());

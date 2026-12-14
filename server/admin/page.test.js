@@ -37,18 +37,6 @@ describe("admin page", () => {
     assert.match(PAGE, /\/api\/usuarios/);
   });
 
-  it("edits the home screen hero, topics and media", () => {
-    assert.match(PAGE, /id="tab-home"/);
-    assert.match(PAGE, /id="home-tab"/);
-    assert.match(PAGE, /id="home-title"/);
-    assert.match(PAGE, /id="home-topics"/);
-    assert.match(PAGE, /id="home-add-topic"/);
-    assert.match(PAGE, /id="home-hero-file"/);
-    assert.match(PAGE, /\/api\/home\/asset/);
-    assert.match(PAGE, /function renderHome\(\)/);
-    assert.match(PAGE, /home\.topic/);
-  });
-
   it("updates the theme preview while colors or wallpaper change", () => {
     assert.match(PAGE, /id="te-preview-bg"/);
     assert.match(PAGE, /id="te-preview-light"/);

@@ -524,8 +524,7 @@ language. The media is stored in MinIO under the `inicio/` prefix (reusing the
 chat bucket by default) or in `dados/home` when S3 is not configured. Saving
 persists the changes. The Owner and administrators have access automatically;
 grant **Manage home screen** to other roles in the role editor to let them edit
-too. The admin panel
-also keeps a **Tela inicial** tab as a fallback when no account is available.
+too.
 
 ### Without Docker
 
