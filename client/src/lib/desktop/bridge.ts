@@ -25,6 +25,8 @@ export interface GlobalPreferences {
   notificationSound?: boolean;
   /** Global VPN firewall profile, shared by every server view. */
   vpnFirewall?: string;
+  /** Release version whose "What's new" was dismissed on this device. */
+  whatsNewSeen?: string;
   /** Raw localStorage values for the device-wide audio-panel choices. */
   audio?: Record<string, string | null>;
 }
@@ -322,6 +324,8 @@ export interface PonteDoDesktop {
   aoClicarNaNotificacao?(ouvinte: (codigoDaSala: string) => void): () => void;
   /** A vertice:// link asked to enter a room on the active server. */
   aoEntrarSala?(ouvinte: (codigoDaSala: string) => void): () => void;
+  /** The newspaper button in the shell asked to reopen the release notes. */
+  aoAbrirNovidades?(ouvinte: () => void): () => void;
   /**
  * Virtual LAN agent (Nuuvia). Absent in the browser and in builds without the
  * component installed.

@@ -511,6 +511,22 @@ the `config.json` volume in the `updater` service. Keep
 `VERTICE_IMAGE_TAG=latest` to follow new builds; pin a version for a
 reproducible deployment.
 
+### Editing the home screen
+
+Owners and administrators edit the home screen **in place**: open the home
+screen and click **Editar tela inicial**. The hero (eyebrow, title, description)
+and the topic cards accept images, GIFs and videos (PNG/JPG/WebP/AVIF/GIF/BMP,
+MP4/WebM/OGG/MOV/MKV/AVI/MPEG; 30 MB for images/GIFs, 100 MB for videos); choose a topic icon,
+description and an optional link. Use the insert buttons between cards to add a
+topic at the top, between two topics, or at the bottom, and the arrows to move a
+topic. Leave a field empty to keep the translated default for the instance
+language. The media is stored in MinIO under the `inicio/` prefix (reusing the
+chat bucket by default) or in `dados/home` when S3 is not configured. Saving
+persists the changes. The Owner and administrators have access automatically;
+grant **Manage home screen** to other roles in the role editor to let them edit
+too. The admin panel
+also keeps a **Tela inicial** tab as a fallback when no account is available.
+
 ### Without Docker
 
 Copy the two folders to the machine and install only the server dependencies:
@@ -588,6 +604,7 @@ The complete commented list is in [`.env.example`](.env.example). The main ones:
 | `VERTICE_SENHA_MINIMA`, `VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`, `VERTICE_TROCAR_USUARIO_DIAS` | Sign-in and session lifetimes.                                                                   |
 | `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*`                                          | Retention, limit and where messages and attachments live.                                        |
 | `VERTICE_CHAT_PREVIAS`                                                                                                         | `0` disables link previews in chat.                                                              |
+| `VERTICE_INICIO_S3_*`                                                                                                          | Home-screen media storage (falls back to the chat bucket; disk when S3 is off).                   |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS`                                                                                      | Heartbeat and seat-resume timing (defaults: 25 s and 20 s).                                      |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA`                                                                                   | Admin panel (separate port, Basic auth). The **Bots** tab creates bots and shows the token once. |
 | `VERTICE_LOG_DIAS`                                                                                                              | How many days of admin-panel history are kept.                                                   |

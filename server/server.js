@@ -39,6 +39,9 @@ import { createBans, normalizeTag } from "./admin/bans.js";
 import { createThemeStore } from "./themes/store.js";
 import { createAccountThemes } from "./themes/accounts.js";
 import { createThemeStorage } from "./themes/storage.js";
+import { createHomeStore } from "./home/store.js";
+import { createHomeStorage } from "./home/storage.js";
+import { createHomeRoutes } from "./home/http.js";
 import { createThemeRoutes } from "./themes/http.js";
 import { createOfficialThemes } from "./themes/official.js";
 import { createDiskStorage } from "./chat/storage.js";
@@ -271,8 +274,8 @@ const defaultPort = Number(process.env.PORT || 8081);
 const users = new Map();
 const rooms = new Map();
 const sockets = new Map();
-// Set once the WebSocket server exists. Theme changes use it to tell clients
-// that the admin saved a new palette; clients without the feature are skipped.
+// Set once the WebSocket server exists. Theme and home changes use it to tell
+// clients that the admin saved something; clients without the feature are skipped.
 let broadcastToClients = () => {};
 
 const defaultRooms = [
@@ -634,6 +637,8 @@ let log = createLog();
 let themeStore = null;
 let accountThemes = null;
 let themeRoutes = null;
+let homeStore = null;
+let homeRoutes = null;
 let bans = createBans();
 let panelPersistence = null;
 let logPruning = null;
@@ -641,6 +646,15 @@ let consoleCaptured = false;
 
 const dataFolder = (data) =>
   process.env.VERTICE_CHAT_DADOS || data || join(process.cwd(), "dados");
+
+function createHomeStoreFor(folder) {
+  return createHomeStore({
+    folder: join(folder, "home"),
+    storage: createHomeStorage({
+      diskFolder: join(folder, "home", "assets"),
+    }),
+  });
+}
 
 async function startLog(data) {
   const folder = dataFolder(data);
@@ -673,6 +687,7 @@ async function startLog(data) {
         diskFolder: join(folder, "themes", "assets"),
       }),
     });
+    homeStore = createHomeStoreFor(folder);
   } catch (cause) {
     // Without a database, the panel still works: history in memory.
     log.error(
@@ -689,6 +704,7 @@ async function startLog(data) {
         diskFolder: join(folder, "themes", "assets"),
       }),
     });
+    homeStore = createHomeStoreFor(folder);
   }
 }
 
@@ -4941,6 +4957,7 @@ const requestHandler = async (request, response) => {
     if (match && request.method === "DELETE")
       return removeLocalAccount(request, response, match[1]);
   }
+  if (homeRoutes && (await homeRoutes(request, response, requestUrl))) return;
   if (themeRoutes && (await themeRoutes(request, response, requestUrl))) return;
   const requestPath = requestUrl.pathname;
   // Runtime config: the client reads the instance's default language without a rebuild.
@@ -5878,6 +5895,8 @@ async function startAdmin() {
     activeRooms: () =>
       [...rooms.values()].filter((room) => room.members.size > 0).length,
     themes: themeStore,
+    home: homeStore,
+    onHomeChange: () => broadcastToClients({ type: "home:changed" }, "home"),
     bans,
     accounts,
     // The Bots tab only appears when the module is open; rooms feed the form.
@@ -5952,6 +5971,13 @@ export async function startVerticeServer({
     accounts,
     log,
   });
+  homeRoutes = createHomeRoutes({
+    home: homeStore,
+    accounts,
+    // Local/desktop mode has no accounts: the host machine is the owner.
+    allowLocal: resolvedConfig.mode === "local" ? isHostMachine : null,
+    onChange: () => broadcastToClients({ type: "home:changed" }, "home"),
+  });
   if (resolvedConfig.mode === "local")
     log.info("contas", "local mode: in-memory accounts; roles disabled");
   // Before chat: chat orphan cleanup uses the room list.
@@ -5960,9 +5986,9 @@ export async function startVerticeServer({
   await startBots(chatOptions);
   await startEffects(chatOptions);
   const { server, websocket, protocol, heartbeat } = createVerticeServer();
-  broadcastToClients = (message) => {
+  broadcastToClients = (message, feature = "themes") => {
     for (const client of websocket.clients) {
-      if (client.features?.includes("themes")) send(client, message);
+      if (client.features?.includes(feature)) send(client, message);
     }
   };
   const admin = await startAdmin();

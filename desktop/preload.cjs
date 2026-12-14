@@ -19,6 +19,7 @@ const PREFERENCE_STORAGE = {
   notifications: "vertice-notificacoes",
   notificationSound: "vertice-som-das-notificacoes",
   vpnFirewall: "vertice-vpn-firewall",
+  whatsNewSeen: "vertice-novidades-vistas",
 };
 // Audio-panel choices that follow the person across servers.
 const AUDIO_STORAGE = [
@@ -199,6 +200,8 @@ contextBridge.exposeInMainWorld("vertice", {
   aoClicarNaNotificacao: (listener) => subscribe("vertice:abrir-sala", listener),
   // vertice:// link: enter the room on the selected server.
   aoEntrarSala: (listener) => subscribe("vertice:entrar-sala", listener),
+  // Newspaper button in the persistent shell: open the release notes.
+  aoAbrirNovidades: (listener) => subscribe("vertice:abrir-novidades", listener),
   // The persistent shell owns the title bar and the rail. The client reports
   // the resolved palette, the room and the unread count so the chrome follows
   // the active server without a second connection.

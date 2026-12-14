@@ -20,6 +20,9 @@ import { ChatButton } from "@/features/chat/ChatButton";
 import { useOnlineInChannel } from "@/features/chat/PeopleList";
 import { TopBar } from "@/features/call/Top";
 import { Sidebar } from "@/features/rooms/Sidebar";
+import { HomeScreen } from "@/features/home/HomeScreen";
+import { WhatsNewModal } from "@/features/whats-new/WhatsNewModal";
+import { canEditHomeScreen } from "@/lib/home/permissions";
 import { AppNotice } from "@/features/downloads/AppNotice";
 import { ModerationMenu } from "@/features/moderation/ModerationMenu";
 import { UserCard } from "@/features/profile/UserCard";
@@ -59,6 +62,7 @@ import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { unreadCount, useNotifications } from "@/stores/notifications";
+import { connectHome, useHome } from "@/stores/home";
 import { useLocalVpn } from "@/stores/localVpn";
 import { useVpn } from "@/stores/vpn";
 import { useTheme } from "@/stores/theme";
@@ -118,6 +122,8 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   // The welcome screen is the default start, even when a saved session resumes a voice room.
   const [home, setHome] = useState(true);
+  // In-place home editor: true while an administrator is editing the screen.
+  const [homeEditing, setHomeEditing] = useState(false);
   const [peopleOnHome, setPeopleOnHome] = useState(false);
   const [volumeTarget, setVolumeTarget] = useState<VolumeTarget | null>(null);
   // A vertice:// link may arrive before the server session is ready.
@@ -134,6 +140,7 @@ export function App() {
   const handoffHref = handoffCode
     ? desktopHandoffLink(location, handoffCode)
     : "";
+  const mode = useCall((state) => state.mode);
   const room = useCall((state) => state.room);
   const roomAskingPassword = useCall((state) => state.roomAskingPassword);
   const textRoom = useCall((state) => state.textRoom);
@@ -144,6 +151,9 @@ export function App() {
   // login modal behind it would only invite an attempt that cannot work.
   const offline = useCall((state) => state.connection === "offline");
   const chatDetached = useChat((state) => state.detached);
+  const homeContent = useHome((state) => state.content);
+  const customTopics = Boolean(homeContent?.topics.length);
+  const canEditHome = canEditHomeScreen(profile, { local: mode === "local" });
   const chatOpen = useChat((state) => state.open);
   const selectorOpen = useStreaming((state) => state.selectorOpen);
   const stageDetached = useStreaming((state) => state.stageDetached);
@@ -363,6 +373,9 @@ export function App() {
     if (!authenticated && useTheme.getState().serverUrl)
       useTheme.getState().leaveServer();
   }, [authenticated]);
+
+  // Public home content: loaded once and refreshed when the admin saves it.
+  useEffect(() => connectHome(), []);
 
   // The chat chats via the same channel, but alone: ​​the runtime doesn't know about it.
   useEffect(
@@ -744,11 +757,11 @@ export function App() {
                   <RoomPreview room={peekedRoom} />
                 ) : (
                   <>
-                    <div className="welcome-block">
-                      <span className="eyebrow">{t("app.welcomeEyebrow")}</span>
-                      <h2>{t("app.welcomeTitle")}</h2>
-                      <p>{t("app.welcomeDescription")}</p>
-                    </div>
+                    <HomeScreen
+                      content={homeContent}
+                      canEdit={canEditHome && home}
+                      onEditingChange={setHomeEditing}
+                    />
 
                     {!home && room ? (
                       stageDetached ? (
@@ -776,7 +789,7 @@ export function App() {
                           <LazyVoiceStage onOpenVolume={openVolume} />
                         </LazyLoad>
                       )
-                    ) : (
+                    ) : homeEditing || customTopics ? null : (
                       <section className="room-notes" data-testid="no-room">
                         <div className="note-icon">◌</div>
                         <div>
@@ -786,13 +799,15 @@ export function App() {
                       </section>
                     )}
 
-                    <section className="room-notes">
-                      <div className="note-icon">◌</div>
-                      <div>
-                        <strong>{t("app.listenTitle")}</strong>
-                        <p>{t("app.listenDescription")}</p>
-                      </div>
-                    </section>
+                    {homeEditing || customTopics ? null : (
+                      <section className="room-notes">
+                        <div className="note-icon">◌</div>
+                        <div>
+                          <strong>{t("app.listenTitle")}</strong>
+                          <p>{t("app.listenDescription")}</p>
+                        </div>
+                      </section>
+                    )}
                   </>
                 )}
               </section>
@@ -810,6 +825,7 @@ export function App() {
 
       <ModerationMenu />
       <UserCard />
+      <WhatsNewModal />
       <Notice message={notice} onExpire={() => setNotice(null)} />
       <ReconnectingBanner />
       <UpdateReadyBanner />

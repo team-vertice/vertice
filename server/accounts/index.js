@@ -728,6 +728,19 @@ export async function createAccounts({
     mainRoleOf: (accountId) => service.mainRoleOf(accountId),
     rolesOf: (accountId) => service.rolesOf(accountId),
     socketByAccess,
+    /**
+     * Fresh profile for an HTTP bearer token. Unlike the session socket, this
+     * reflects owner/role changes made after the login.
+     */
+    async profileByAccess(token) {
+      const socket = await socketByAccess(token);
+      if (!socket?.conta?.id) return null;
+      try {
+        return await service.currentProfile(socket.conta.id);
+      } catch {
+        return socket.conta;
+      }
+    },
     close: async () => {
       clearInterval(cleanupTimer);
       await db.destroy();

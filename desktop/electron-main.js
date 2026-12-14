@@ -40,6 +40,7 @@ import { desktopLanguage, normalizeLanguage, translate } from "./i18n.js";
 import { MAX_STACK, stackPosition } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
 import { createVpnAgent } from "./vpn/agent.js";
+import { isVpnId, parseVpnAddress, vpnId } from "./vpn-address.js";
 import { createSessionJob } from "./session-job.js";
 import {
   createUpdater,
@@ -143,6 +144,9 @@ function configuredServer() {
   const raw =
     fromCommandLine || process.env.VERTICE_SERVER || configState().selected;
   if (!raw) return null;
+  if (isVpnId(raw)) return raw;
+  const vpn = parseVpnAddress(raw);
+  if (vpn) return vpnId(vpn.address);
   const origin = normalizeServer(raw);
   if (!origin)
     console.error(`[vertice] invalid server address: ${raw}`);
@@ -213,6 +217,19 @@ function serverEntry(rawUrl, rawName = "") {
 function cleanServers(value) {
   const servers = [];
   for (const item of Array.isArray(value) ? value : []) {
+    const vpn =
+      item?.kind === "vpn" || parseVpnAddress(item?.vpnAddress ?? item?.url);
+    if (vpn) {
+      const entry = vpnEntry(
+        item?.vpnAddress ?? item?.url,
+        item?.name,
+        item?.vpnPassword ?? item?.password,
+      );
+      if (!entry || servers.some((server) => server.id === entry.id)) continue;
+      entry.addedAt = Number(item?.addedAt) || Date.now();
+      servers.push(entry);
+      continue;
+    }
     const origin = normalizeServer(item?.url ?? item);
     if (!origin || servers.some((server) => server.url === origin)) continue;
     servers.push({
@@ -232,13 +249,22 @@ function cleanServers(value) {
  */
 function configState() {
   const raw = readConfig() ?? {};
-  const selected =
-    typeof raw.selected === "string"
-      ? normalizeServer(raw.selected)
-      : normalizeServer(raw.server);
+  const selectedRaw =
+    typeof raw.selected === "string" ? raw.selected : raw.server;
+  const selectedVpn = parseVpnAddress(selectedRaw);
+  const selected = selectedVpn
+    ? vpnId(selectedVpn.address)
+    : isVpnId(selectedRaw)
+      ? selectedRaw
+      : normalizeServer(selectedRaw);
   let servers = cleanServers(raw.servers);
-  if (selected && !servers.some((entry) => entry.url === selected)) {
-    const entry = serverEntry(selected);
+  if (
+    selected &&
+    !servers.some((entry) => entry.id === selected || entry.url === selected)
+  ) {
+    const entry = isVpnId(selected)
+      ? vpnEntry(selected.slice(4))
+      : serverEntry(selected);
     if (entry) servers = [entry, ...servers];
   }
   return {
@@ -463,10 +489,13 @@ function selectedEntry() {
   const state = configState();
   const selected = configuredServer();
   if (!selected) return null;
-  return (
-    state.servers.find((entry) => entry.url === selected) ??
-    serverEntry(selected)
+  const found = state.servers.find(
+    (entry) => entry.id === selected || entry.url === selected,
   );
+  if (found) return found;
+  return isVpnId(selected)
+    ? vpnEntry(selected.slice(4))
+    : serverEntry(selected);
 }
 
 function selectedViewId() {
@@ -494,10 +523,23 @@ function shellState() {
   const state = configState();
   const selected = configuredServer();
   let servers = state.servers;
-  if (selected && !servers.some((entry) => entry.url === selected)) {
-    const entry = serverEntry(selected);
+  if (
+    selected &&
+    !servers.some((entry) => entry.id === selected || entry.url === selected)
+  ) {
+    const entry = isVpnId(selected)
+      ? vpnEntry(selected.slice(4))
+      : serverEntry(selected);
     if (entry) servers = [entry, ...servers];
   }
+  servers = servers.map((entry) => {
+    if (entry.kind !== "vpn") return entry;
+    const url = metaFor(entry.id).url || "";
+    return {
+      ...entry,
+      resolvedUrl: /^https?:/i.test(url) ? url : "",
+    };
+  });
   const voices = {};
   for (const [id, meta] of contentMeta) if (meta.voice) voices[id] = true;
   return {
@@ -878,15 +920,128 @@ function destroyContentView(id) {
   }
 }
 
+// Active VPN room opened from the server rail. Each VPN entry gets its own
+// room code; only one rail VPN is connected at a time.
+let shellVpn = null;
+let shellVpnStop = Promise.resolve();
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function stopShellVpn() {
+  const current = shellVpn;
+  shellVpn = null;
+  if (!current) {
+    await shellVpnStop;
+    return;
+  }
+  shellVpnStop = shellVpnStop.then(async () => {
+    try {
+      await ensureVpnAgent().disconnect(current.roomCode);
+    } catch {
+      /* already stopped */
+    }
+  });
+  await shellVpnStop;
+}
+
+async function shellVpnRoom(roomCode) {
+  const status = await ensureVpnAgent().status().catch(() => null);
+  return {
+    room: status?.rooms?.find((item) => item.room === roomCode) ?? null,
+    error: status?.error ?? "",
+  };
+}
+
+/**
+ * Joins the local VPN room and waits for the host's virtual IP. The host
+ * server is probed through the mesh before the content view opens it, so a
+ * wrong address/password becomes a clear offline state instead of a blank page.
+ */
+async function resolveShellVpnServer(entry) {
+  const parsed = parseVpnAddress(entry.vpnAddress ?? entry.url);
+  if (!parsed) throw new Error("Invalid VPN address.");
+  const roomCode = `vpn:${parsed.address}`;
+  if (shellVpn?.id === entry.id && shellVpn.url) {
+    const { room } = await shellVpnRoom(roomCode);
+    if (room && room.phase !== "error" && room.phase !== "stopped") {
+      const check = await verifyServer(shellVpn.url, 4000);
+      if (!check.error) return shellVpn.url;
+    }
+    await stopShellVpn();
+  }
+  await stopShellVpn();
+  await ensureVpnAgent().connect({
+    roomCode,
+    networkId: parsed.address,
+    secret: entry.vpnPassword ?? "",
+    capacity: 32,
+    create: false,
+  });
+  shellVpn = { id: entry.id, roomCode, url: null };
+  const deadline = Date.now() + 60_000;
+  let lastError = "";
+  while (Date.now() < deadline) {
+    const { room, error } = await shellVpnRoom(roomCode);
+    if (room?.phase === "error" || error)
+      throw new Error(room?.error || error || "VPN connection failed.");
+    const peer = room?.peers?.find(
+      (item) => item.tag === parsed.tag && item.ip,
+    );
+    if (peer?.ip) {
+      const url = `http://${peer.ip}:${parsed.port}`;
+      const check = await verifyServer(url, 4000);
+      if (!check.error) {
+        shellVpn.url = url;
+        return url;
+      }
+      lastError = check.error || "unreachable";
+    }
+    await sleep(600);
+  }
+  throw new Error(lastError || "VPN connection timed out.");
+}
+
 async function loadContentView({ reload = false } = {}) {
   if (!mainWindow) return;
   const id = selectedViewId();
   const entry = selectedEntry();
-  if (entry) {
-    appUrl = entry.url;
+  if (entry?.kind === "vpn") {
+    // The rail opened a VPN room: join it, find the host through the mesh and
+    // load the host's own Vértice server (a distinct origin, so its local
+    // storage/themes/badges stay isolated from other servers).
+    setViewMeta(id, {
+      status: "loading",
+      error: "",
+      room: "",
+      url: entry.url,
+      name: entry.name,
+      failed: false,
+    });
+    sendToShell("vertice:shell-content", metaFor(id));
+    try {
+      appUrl = await resolveShellVpnServer(entry);
+    } catch (error) {
+      setViewMeta(id, {
+        status: "offline",
+        error: String(error?.message ?? error),
+        name: entry.name,
+        url: "",
+        failed: true,
+      });
+      syncActiveContent();
+      return;
+    }
+    setViewMeta(id, { url: appUrl, resolvedUrl: appUrl, name: entry.name });
   } else {
-    if (!server) await startEmbeddedServer();
-    appUrl = server?.url ?? "";
+    if (entry) {
+      appUrl = entry.url;
+    } else {
+      if (!server) await startEmbeddedServer();
+      appUrl = server?.url ?? "";
+    }
+    await stopShellVpn();
   }
   if (!appUrl) {
     setViewMeta(id, {
@@ -973,19 +1128,51 @@ function persistSelection(id) {
       (item) => item.id === id || item.url === id,
     );
     if (!entry) return { error: "Server not found." };
-    selected = entry.url;
+    selected = entry.kind === "vpn" ? entry.id : entry.url;
   }
   writeConfig({
-    server: selected,
+    // The legacy `server` field only knows HTTP origins.
+    server: selected && !isVpnId(selected) ? selected : null,
     selected,
     servers: state.servers,
   });
+  if (!selected || !isVpnId(selected)) void stopShellVpn();
   broadcastShellState();
   void loadContentView();
   return { state: shellState() };
 }
 
 async function addServerFromShell(input = {}) {
+  const vpn = parseVpnAddress(input.url);
+  if (vpn) {
+    const state = configState();
+    let entry = state.servers.find((item) => item.id === vpnId(vpn.address));
+    if (!entry) {
+      entry = vpnEntry(vpn.address, input.name, input.vpnPassword);
+      if (!entry)
+        return { error: translate("setup.invalidAddress", {}, currentLanguage) };
+      state.servers.push(entry);
+    } else {
+      if (String(input.name ?? "").trim())
+        entry.name = String(input.name).trim().slice(0, 40);
+      if (input.vpnPassword !== undefined)
+        entry.vpnPassword = String(input.vpnPassword ?? "").slice(0, 128);
+    }
+    writeConfig({
+      servers: state.servers,
+      // The legacy field only stores HTTP origins.
+      server: null,
+      selected: entry.id,
+    });
+    broadcastShellState();
+    // Joining and probing the mesh can take a while; the rail/content state
+    // already shows "connecting", so the add dialog does not need to block.
+    void loadContentView();
+    return { state: shellState(), server: entry };
+  }
+
+  if (/nuuvia\.vpn/i.test(String(input.url ?? "")))
+    return { error: translate("setup.vpnInvalid", {}, currentLanguage) };
   const origin = normalizeServer(input.url);
   if (!origin)
     return { error: translate("setup.invalidAddress", {}, currentLanguage) };
@@ -1017,6 +1204,67 @@ async function updateServerFromShell(id, input = {}) {
   );
   if (!current)
     return { error: translate("setup.serverNotFound", {}, currentLanguage) };
+
+  const nextVpn = parseVpnAddress(input.url || current.url);
+  if (current.kind === "vpn" || nextVpn) {
+    if (current.kind !== "vpn" || !nextVpn)
+      return { error: translate("setup.kindChange", {}, currentLanguage) };
+    const addressChanged = nextVpn.address !== current.vpnAddress;
+    const passwordChanged =
+      input.vpnPassword !== undefined &&
+      String(input.vpnPassword ?? "") !== current.vpnPassword;
+    const updated = {
+      ...current,
+      id: vpnId(nextVpn.address),
+      url: nextVpn.address,
+      vpnAddress: nextVpn.address,
+      vpnPassword:
+        input.vpnPassword !== undefined
+          ? String(input.vpnPassword ?? "").slice(0, 128)
+          : current.vpnPassword,
+      name:
+        String(input.name ?? "").trim().slice(0, 40) || nextVpn.address,
+    };
+    const servers = state.servers.map((entry) =>
+      entry === current ? updated : entry,
+    );
+    const wasSelected =
+      state.selected === current.id || state.selected === current.url;
+    const badges = { ...state.badges };
+    const themes = { ...state.themes };
+    if (addressChanged) {
+      const moveKey = (record) => {
+        if (!record || !(current.id in record)) return;
+        record[updated.id] = record[current.id];
+        delete record[current.id];
+      };
+      moveKey(badges);
+      moveKey(themes);
+      if (badgeCache) moveKey(badgeCache);
+      if (themeCache) moveKey(themeCache);
+      if (pendingRoomLinks.has(current.id)) {
+        pendingRoomLinks.set(updated.id, pendingRoomLinks.get(current.id));
+        pendingRoomLinks.delete(current.id);
+      }
+      destroyContentView(current.id);
+      brandCache.delete(current.id);
+    }
+    if ((addressChanged || passwordChanged) && shellVpn?.id === current.id)
+      await stopShellVpn();
+    writeConfig({
+      servers,
+      badges,
+      themes,
+      ...(wasSelected ? { server: null, selected: updated.id } : {}),
+    });
+    broadcastShellState();
+    if (wasSelected) await loadContentView();
+    log(`updated VPN: ${current.url} -> ${updated.url}`);
+    return { state: shellState(), server: updated };
+  }
+
+  if (/nuuvia\.vpn/i.test(String(input.url ?? "")))
+    return { error: translate("setup.kindChange", {}, currentLanguage) };
   const origin = normalizeServer(input.url || current.url);
   if (!origin)
     return { error: translate("setup.invalidAddress", {}, currentLanguage) };
@@ -1183,6 +1431,8 @@ function removeServerFromShell(id) {
     (entry) => entry.id === id || entry.url === id,
   );
   if (removed) brandCache.delete(removed.url);
+  if (removingSelected && removed?.kind === "vpn") void stopShellVpn();
+  if (shellVpn?.id === id) void stopShellVpn();
   writeConfig({
     servers,
     badges,
@@ -1752,6 +2002,8 @@ function readGlobalPreferences() {
       value.notificationSound = raw.notificationSound;
     if (typeof raw.vpnFirewall === "string" && raw.vpnFirewall.trim())
       value.vpnFirewall = raw.vpnFirewall.trim().slice(0, 4096);
+    if (typeof raw.whatsNewSeen === "string" && raw.whatsNewSeen.trim())
+      value.whatsNewSeen = raw.whatsNewSeen.trim().slice(0, 40);
     if (raw.audio && typeof raw.audio === "object") {
       const audio = {};
       for (const [key, entry] of Object.entries(raw.audio)) {
@@ -1777,6 +2029,8 @@ function writeGlobalPreferences(change) {
     next.notificationSound = change.notificationSound;
   if (typeof change?.vpnFirewall === "string" && change.vpnFirewall.trim())
     next.vpnFirewall = change.vpnFirewall.trim().slice(0, 4096);
+  if (typeof change?.whatsNewSeen === "string" && change.whatsNewSeen.trim())
+    next.whatsNewSeen = change.whatsNewSeen.trim().slice(0, 40);
   if (change?.audio && typeof change.audio === "object") {
     const audio = { ...(next.audio ?? {}) };
     for (const [key, entry] of Object.entries(change.audio)) {
@@ -2328,6 +2582,16 @@ function registerShellBridge() {
   handle("vertice:shell-select-server", (id) => persistSelection(id));
   handle("vertice:shell-retry", () => {
     void loadContentView({ reload: true });
+    return { ok: true };
+  });
+  handle("vertice:shell-whats-new", () => {
+    if (!contentView || contentView.webContents.isDestroyed())
+      return { ok: false };
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+    contentView.webContents.send("vertice:abrir-novidades");
     return { ok: true };
   });
   handle("vertice:shell-dialog", (open) => {

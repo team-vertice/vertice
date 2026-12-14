@@ -29,6 +29,12 @@ export const HTTP_ROUTES = [
     padrao: /^\/api\/bots\/webhook\/[A-Za-z0-9_-]{20,}$/,
     acesso: "publico",
   },
+  // Home screen content is public: it is shown before login, like the server
+  // name and the room list entry screen. Editing requires an account JWT; the
+  // handler also checks the administrator permission.
+  { metodo: "GET", padrao: /^\/api\/home$/, acesso: "publico" },
+  { metodo: "PUT", padrao: /^\/api\/home$/, acesso: "jwt" },
+  { metodo: "POST", padrao: /^\/api\/home\/asset$/, acesso: "jwt" },
   { metodo: "POST", padrao: /^\/chat\/arquivos$/, acesso: "jwt" },
   { metodo: "GET", padrao: /^\/chat\/arquivos\/[^/]+$/, acesso: "assinatura" },
   { metodo: "POST", padrao: /^\/efeitos$/, acesso: "jwt" },
@@ -44,10 +50,13 @@ export const HTTP_ROUTES = [
 export function httpPolicy(method, pathname) {
   const themeRoute =
     pathname === "/api/themes" || pathname.startsWith("/api/themes/");
+  const homeRoute =
+    pathname === "/api/home" || pathname === "/api/home/asset";
   if (
     pathname === "/api" ||
     (pathname.startsWith("/api/") &&
       !themeRoute &&
+      !homeRoute &&
       !pathname.startsWith("/api/bots/"))
   )
     return { acesso: "inexistente" };

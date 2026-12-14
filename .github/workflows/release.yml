@@ -5,6 +5,8 @@ on:
     secrets:
       GH_TOKEN:
         required: true
+      AI_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -12,9 +14,12 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history/tags: the release notes generator diffs the previous tag.
+          fetch-depth: 0
       - name: Verify tag matches package version
         run: |
           version=$(node -p "require('./package.json').version")
@@ -22,6 +27,15 @@ jobs:
             echo "Release tag $GITHUB_REF_NAME does not match package version v$version."
             exit 1
           fi
+      - name: Install OpenCode CLI
+        run: npm install --global @opencode/cli
+      - name: Generate human-friendly release info
+        env:
+          OPENCODE_API_KEY: ${{ secrets.AI_TOKEN }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL }}
+        run: bash scripts/generate-release-info.sh "$GITHUB_REF_NAME"
+      - name: Verify human-friendly release info
+        run: node scripts/check-release-info.mjs "$GITHUB_REF_NAME"
       - uses: actions/download-artifact@v8
         with:
           name: linux-packages
@@ -39,14 +53,14 @@ jobs:
         run: |
           repo=team-vertice/vertice-releases
           if gh release view "$GITHUB_REF_NAME" --repo "$repo" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" release/linux/* release/windows/* \
+            gh release upload "$GITHUB_REF_NAME" release/linux/* release/windows/* info-release.yml \
               --repo "$repo" --clobber
             gh release edit "$GITHUB_REF_NAME" --repo "$repo" \
               --title "$GITHUB_REF_NAME" \
               --notes "Vértice $GITHUB_REF_NAME" \
               --latest
           else
-            gh release create "$GITHUB_REF_NAME" release/linux/* release/windows/* \
+            gh release create "$GITHUB_REF_NAME" release/linux/* release/windows/* info-release.yml \
               --repo "$repo" \
               --title "$GITHUB_REF_NAME" \
               --notes "Vértice $GITHUB_REF_NAME" \

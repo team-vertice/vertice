@@ -1,0 +1,30 @@
+// Local VPN room addresses: `fingerprint[-port].nuuvia.vpn`. Kept in a small
+// module so the shell/main process and the tests share the same parser.
+export const VPN_ADDRESS =
+  /^([0-9a-f]{16})(?:-(\d{1,5}))?\.nuuvia\.vpn$/i;
+
+export function parseVpnAddress(raw) {
+  const text = String(raw ?? "")
+    .trim()
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+    .replace(/^vpn:/i, "")
+    .split(/[/?#]/)[0]
+    .toLowerCase();
+  const match = VPN_ADDRESS.exec(text);
+  if (!match) return null;
+  const port = match[2] ? Number(match[2]) : 8081;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  return { address: text, tag: match[1], port };
+}
+
+export function vpnId(address) {
+  return `vpn:${address}`;
+}
+
+export function isVpnId(value) {
+  return (
+    typeof value === "string" &&
+    value.startsWith("vpn:") &&
+    Boolean(parseVpnAddress(value.slice(4)))
+  );
+}

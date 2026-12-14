@@ -35,9 +35,11 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: read
-    # The token lives as an environment secret named GH_TOKEN. The job must
-    # reference the environment for the secret to be available.
+    # GH_TOKEN publishes to the release repo; AI_TOKEN lets OpenCode write the
+    # human-friendly info-release.yml from the commits. The job must reference
+    # the environment for environment secrets to be available.
     environment: vertice
     uses: ./.github/workflows/release.yml
     secrets:
       GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      AI_TOKEN: ${{ secrets.AI_TOKEN }}

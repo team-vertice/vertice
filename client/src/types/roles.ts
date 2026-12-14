@@ -14,7 +14,8 @@ export type Permission =
   | "moderar_chat"
   | "gerenciar_efeitos"
   | "adicionar_efeitos"
-  | "gerenciar_salas";
+  | "gerenciar_salas"
+  | "gerenciar_tela_inicial";
 
 export interface Role {
   id: string;
@@ -184,6 +185,13 @@ export const PERMISSION_CATALOG: {
     description: "Change access and chat permissions for any room.",
     labelKey: "roles.permissionsCatalog.gerenciar_salas.label",
     descriptionKey: "roles.permissionsCatalog.gerenciar_salas.description",
+  },
+  {
+    key: "gerenciar_tela_inicial",
+    label: "Manage home screen",
+    description: "Edit the hero, topics and media on the home screen.",
+    labelKey: "roles.permissionsCatalog.gerenciar_tela_inicial.label",
+    descriptionKey: "roles.permissionsCatalog.gerenciar_tela_inicial.description",
   },
 ];
 

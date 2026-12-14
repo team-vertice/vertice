@@ -152,4 +152,5 @@ export const STORAGE = {
   localVpn: "vertice-vpn-local",
   themes: "vertice-themes",
   serverThemes: "vertice-server-themes",
+  whatsNewSeen: "vertice-novidades-vistas",
 } as const;

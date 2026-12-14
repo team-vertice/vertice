@@ -242,6 +242,7 @@ export type WebRTCSignal =
 export type ServerMessage =
   | { type: "session"; id: string; token?: string }
   | { type: "themes:changed" }
+  | { type: "home:changed" }
   | { type: "ice-config"; servers: RTCIceServer[] }
   | {
       type: "vertice";

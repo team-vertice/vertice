@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld("verticeShell", {
   removeServer: (id) => ipcRenderer.invoke("vertice:shell-remove-server", id),
   selectServer: (id) => ipcRenderer.invoke("vertice:shell-select-server", id),
   retry: () => ipcRenderer.invoke("vertice:shell-retry"),
+  whatsNew: () => ipcRenderer.invoke("vertice:shell-whats-new"),
   reload: () => ipcRenderer.invoke("vertice:shell-window", "reload"),
   minimize: () => ipcRenderer.invoke("vertice:shell-window", "minimize"),
   maximize: () => ipcRenderer.invoke("vertice:shell-window", "maximize"),

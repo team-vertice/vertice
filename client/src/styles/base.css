@@ -662,6 +662,328 @@ h1 {
   color: var(--muted);
   font-size: 14px;
 }
+.home-hero__media {
+  display: block;
+  width: 100%;
+  max-height: min(420px, 48vh);
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #000;
+  object-fit: cover;
+}
+.home-topic {
+  margin-top: 14px;
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
+}
+.home-topic__media {
+  display: block;
+  width: 100%;
+  max-height: min(380px, 44vh);
+  margin-bottom: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #000;
+  object-fit: cover;
+}
+.home-topic__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.home-topic__icon {
+  color: var(--lime-text);
+  font-size: 24px;
+  line-height: 1;
+}
+.home-topic__heading strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.home-topic__body p {
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+.home-topic__link {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--lime-text);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.home-topic__link:hover {
+  border-color: var(--lime-text);
+}
+.home-admin-bar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 8px 0;
+  background: color-mix(in srgb, var(--canvas) 86%, transparent);
+  backdrop-filter: blur(10px);
+}
+.home-admin-bar__label {
+  margin-right: auto;
+  color: var(--lime-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.home-admin-bar__actions {
+  display: flex;
+  gap: 8px;
+}
+.home-admin-bar button {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-admin-bar button:hover {
+  border-color: var(--lime-text);
+}
+.home-admin-bar button.is-primary {
+  color: #101312;
+  background: var(--lime);
+  border-color: var(--lime);
+}
+.home-admin-bar button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.home-admin-edit {
+  margin-left: auto;
+  color: var(--lime-text) !important;
+}
+.home-admin-notice {
+  margin: 0 0 10px;
+  color: var(--lime-text);
+  font-size: 11px;
+}
+.home-admin-notice.is-error {
+  color: var(--erro);
+}
+.welcome-block.is-editing,
+.home-topic.is-editing {
+  border-color: color-mix(in srgb, var(--lime-text) 38%, var(--line));
+}
+.home-edit-eyebrow,
+.home-edit-title,
+.home-edit-description,
+.home-edit-icon,
+.home-edit-topic-title,
+.home-edit-topic-description {
+  width: 100%;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.home-edit-eyebrow {
+  color: var(--lime-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.home-edit-title {
+  margin-top: 10px;
+  color: var(--ink);
+  font:
+    600 clamp(28px, 3.4vw, 44px)/1.05 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -2.7px;
+}
+.home-edit-description {
+  min-height: 44px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 14px;
+  resize: vertical;
+}
+.home-edit-eyebrow:hover,
+.home-edit-eyebrow:focus,
+.home-edit-title:hover,
+.home-edit-title:focus,
+.home-edit-description:hover,
+.home-edit-description:focus,
+.home-edit-icon:hover,
+.home-edit-icon:focus,
+.home-edit-topic-title:hover,
+.home-edit-topic-title:focus,
+.home-edit-topic-description:hover,
+.home-edit-topic-description:focus {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
+}
+.home-edit-icon {
+  flex: none;
+  width: 42px;
+  color: var(--lime-text);
+  font-size: 24px;
+  line-height: 1;
+  text-align: center;
+}
+.home-edit-topic-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.home-edit-topic-description {
+  min-height: 34px;
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 11px;
+  resize: vertical;
+}
+.home-edit-link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.home-edit-link-row input {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  font: inherit;
+  font-size: 11px;
+  outline: none;
+}
+.home-edit-link-row input:focus {
+  border-color: var(--lime-text);
+}
+.home-media-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.home-media-button,
+.home-media-remove {
+  display: inline-block;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--lime-text);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-media-button {
+  position: relative;
+}
+.home-media-button input {
+  display: none;
+}
+.home-media-button:hover,
+.home-media-remove:hover {
+  border-color: var(--lime-text);
+}
+.home-media-button.is-disabled {
+  opacity: 0.55;
+  cursor: default;
+  pointer-events: none;
+}
+.home-media-remove {
+  color: var(--muted);
+}
+.home-topic__edit-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.home-topic__edit-actions button {
+  width: 30px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.home-topic__edit-actions button:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--lime-text);
+}
+.home-topic__edit-actions button.is-danger:hover:not(:disabled) {
+  color: var(--erro);
+  border-color: var(--erro);
+}
+.home-topic__edit-actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.home-insert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+.home-insert__line {
+  flex: 1;
+  border-top: 1px dashed color-mix(in srgb, var(--line) 70%, transparent);
+}
+.home-insert__button {
+  padding: 4px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.home-insert__button:hover {
+  color: var(--lime-text);
+  border-color: var(--lime-text);
+}
+@media (max-width: 640px) {
+  .home-edit-title {
+    letter-spacing: -1.4px;
+  }
+  .home-edit-link-row {
+    grid-template-columns: 1fr;
+  }
+  .home-admin-bar__label {
+    font-size: 9px;
+  }
+}
 .voice-stage {
   margin-top: clamp(20px, 3vw, 40px);
 }
@@ -1843,7 +2165,8 @@ button:disabled {
  * belongs to the empty state, like in Discord.
  */
 body.in-room .welcome-block,
-body.in-room .room-notes {
+body.in-room .room-notes,
+body.in-room .home-topic {
   display: none;
 }
 /* The detached-stage notice replaces the stage inside the room. */
@@ -1852,11 +2175,14 @@ body.in-room .palco-destacado {
 }
 /* On the welcome screen the normal initial notes stay visible even if the
    voice call is still connected (body.in-room). */
-body.in-room .content-scroll.is-inicio .welcome-block {
+body.in-room .content-scroll.is-home .welcome-block {
   display: block;
 }
-body.in-room .content-scroll.is-inicio .room-notes {
+body.in-room .content-scroll.is-home .room-notes {
   display: flex;
+}
+body.in-room .content-scroll.is-home .home-topic {
+  display: block;
 }
 body.in-room .voice-stage {
   position: relative;
@@ -2601,7 +2927,8 @@ body.has-stream.view-stream .remote-media-card {
   }
   body.has-stream .participant-grid,
   body.has-stream .welcome-block,
-  body.has-stream .room-notes {
+  body.has-stream .room-notes,
+  body.has-stream .home-topic {
     display: none;
   }
   body.has-stream .remote-media-grid {
@@ -3977,7 +4304,7 @@ body.view-stream .voice-stage.has-featured .participant-grid {
  * The grid fills the available stage area. The column/row count is computed in
  * VoiceStage to keep tiles close to 16:10, then both dimensions stretch.
  */
-body.in-room .content-scroll:not(.is-inicio) {
+body.in-room .content-scroll:not(.is-home) {
   width: 100%;
   max-width: none;
   padding-right: clamp(12px, 2vw, 24px);
@@ -4181,4 +4508,11 @@ body.view-grid .voice-stage.has-grid-fill .participant-volume-info {
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The home screen grows with admin-authored topics and media: it must scroll
+   even while the stage layout classes are active. */
+body .app-shell .content-scroll.is-home {
+  overflow-y: auto;
+  overflow-x: hidden;
 }

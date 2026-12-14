@@ -70,6 +70,13 @@ services:
       VERTICE_TEMAS_CONTAS_S3_PREFIXO: ${VERTICE_TEMAS_CONTAS_S3_PREFIXO:-contas/}
       # Admin panel effect audio, in the same bucket (only with the endpoint above).
       VERTICE_EFEITOS_S3_PREFIXO: ${VERTICE_EFEITOS_S3_PREFIXO:-efeitos/}
+      # Home screen media (admin panel -> Tela inicial). Reuses the chat
+      # MinIO endpoint/bucket unless overridden.
+      VERTICE_INICIO_S3_ENDPOINT: ${VERTICE_INICIO_S3_ENDPOINT:-}
+      VERTICE_INICIO_S3_BUCKET: ${VERTICE_INICIO_S3_BUCKET:-}
+      VERTICE_INICIO_S3_USUARIO: ${VERTICE_INICIO_S3_USUARIO:-}
+      VERTICE_INICIO_S3_SENHA: ${VERTICE_INICIO_S3_SENHA:-}
+      VERTICE_INICIO_S3_PREFIXO: ${VERTICE_INICIO_S3_PREFIXO:-inicio/}
       # Admin panel (live logs, themes, users, bots and bans). It only starts
       # with a port AND password. Set the password in .env, never here.
       VERTICE_ADMIN_PORT: ${VERTICE_ADMIN_PORT:-}

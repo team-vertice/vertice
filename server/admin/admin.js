@@ -5,6 +5,7 @@
 // preflight (against CSRF with the password already saved in the browser).
 import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
+import { parseByteRange } from "../byte-range.js";
 import { createBotRoutes } from "./bots.js";
 import { BanError, createBans } from "./bans.js";
 import { AccountError } from "../accounts/service.js";
@@ -16,7 +17,7 @@ import { ThemeError } from "../themes/store.js";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 // Visible on every response, including 401: lets an operator check whether the
 // container was actually recreated after an update.
-const ADMIN_BUILD = "2026-12-02-server2";
+const ADMIN_BUILD = "2026-12-14-server3";
 const digest = (text) => createHash("sha256").update(String(text)).digest();
 const equal = (a, b) => timingSafeEqual(digest(a), digest(b));
 
@@ -60,6 +61,8 @@ async function readJson(request, limit = 32 * 1024) {
 export function createAdmin({
   log,
   themes = null,
+  home = null,
+  onHomeChange = null,
   bans = createBans(),
   bots = null,
   accounts = null,
@@ -86,6 +89,13 @@ export function createAdmin({
   const themeChanged = () => {
     try {
       onThemeChange?.();
+    } catch {
+      // A notification failure must not fail the admin save.
+    }
+  };
+  const homeChanged = () => {
+    try {
+      onHomeChange?.();
     } catch {
       // A notification failure must not fail the admin save.
     }
@@ -422,6 +432,74 @@ export function createAdmin({
         "Content-Type": opened.mime,
         "Content-Length": opened.size,
         "Cache-Control": "no-store",
+      });
+      opened.stream.pipe(response);
+      return;
+    }
+
+    if (home && pathname === "/api/home" && request.method === "GET")
+      return json(response, 200, await home.getForAdmin());
+    if (home && pathname === "/api/home" && request.method === "PUT") {
+      try {
+        const input = await readJson(request, 128 * 1024);
+        const content = await home.save(input);
+        homeChanged();
+        log.info("admin", "home screen saved", {
+          ip: ipOf(request),
+          topics: content.topics.length,
+          hero: Boolean(content.hero.title || content.hero.media),
+        });
+        return json(response, 200, content);
+      } catch (error) {
+        return json(response, error?.code === "conflict" ? 409 : 400, {
+          erro: error.message,
+          codigo: error.code ?? "invalid",
+        });
+      }
+    }
+    if (home && pathname === "/api/home/asset" && request.method === "POST") {
+      try {
+        const saved = await home.saveAsset({
+          stream: request,
+          mime: request.headers["content-type"],
+          name: url.searchParams.get("name") ?? undefined,
+          declaredSize: Number(request.headers["content-length"]) || undefined,
+        });
+        return json(response, 201, { asset: saved });
+      } catch (error) {
+        const status = error?.code === "too-large" ? 413 : 400;
+        return json(response, status, {
+          erro: error.message,
+          codigo: error.code ?? "invalid",
+        });
+      }
+    }
+    const homeAsset = /^\/api\/home\/assets\/([0-9a-f-]{36})$/.exec(pathname);
+    if (home && homeAsset && request.method === "GET") {
+      const full = await home.openAsset(homeAsset[1]);
+      if (!full) return json(response, 404, { erro: "Not found." });
+      const range = request.headers.range
+        ? parseByteRange(request.headers.range, full.size)
+        : null;
+      let opened = full;
+      if (range) {
+        full.stream?.destroy?.();
+        const partial = await home.openAsset(homeAsset[1], range);
+        if (!partial)
+          return json(response, 416, { erro: "Range not satisfiable." });
+        opened = partial;
+      }
+      const start = range?.start ?? 0;
+      const end = range?.end ?? opened.size - 1;
+      response.writeHead(range ? 206 : 200, {
+        "Content-Type": opened.mime || "application/octet-stream",
+        "Content-Length": end - start + 1,
+        "Accept-Ranges": "bytes",
+        ...(range
+          ? { "Content-Range": `bytes ${start}-${end}/${opened.size}` }
+          : {}),
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
       });
       opened.stream.pipe(response);
       return;

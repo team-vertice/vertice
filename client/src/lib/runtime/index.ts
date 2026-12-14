@@ -425,6 +425,10 @@ function handleMessage(message: ServerMessage): void {
       // module). The app listens for this event and reloads the public themes.
       window.dispatchEvent(new Event("vertice:themes-changed"));
       return;
+    case "home:changed":
+      // Same reason: the home store is loaded by the App, not by the runtime.
+      window.dispatchEvent(new Event("vertice:home-changed"));
+      return;
     case "authenticated":
       applyProfileLanguage(message.profile);
       call.setSession(

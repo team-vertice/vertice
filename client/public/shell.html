@@ -568,6 +568,10 @@
         font-size: 11px;
       }
 
+      #add-vpn-password-field[hidden] {
+        display: none;
+      }
+
       .field input {
         width: 100%;
         height: 38px;
@@ -729,6 +733,19 @@
         <span class="topbar-room" id="room"></span>
         <span class="topbar-spacer"></span>
         <div class="window-controls">
+          <button
+            class="window-button"
+            id="whats-new"
+            type="button"
+            title="Novidades"
+            aria-label="Novidades"
+          >
+            <svg viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M2.2 3h7.4v8H2.2z" />
+              <path d="M9.6 5.2h2.2V11H2.2" />
+              <path d="M4 5.4h4M4 7.2h4M4 9h2.4" />
+            </svg>
+          </button>
           <button
             class="window-button"
             id="reload"
@@ -961,6 +978,17 @@
             maxlength="40"
           />
         </label>
+        <label class="field" for="add-vpn-password" id="add-vpn-password-field" hidden>
+          <span id="add-vpn-password-label">Senha da VPN (opcional)</span>
+          <input
+            id="add-vpn-password"
+            type="password"
+            autocomplete="off"
+            placeholder="opcional"
+            maxlength="128"
+          />
+        </label>
+        <p class="dialog-text" id="add-vpn-hint" hidden></p>
         <p class="dialog-text" id="add-hint" hidden></p>
         <p class="dialog-error" id="add-error" role="alert"></p>
         <div class="dialog-actions">
@@ -994,9 +1022,14 @@
             dialogEyebrow: "Novo servidor",
             dialogTitle: "Adicionar servidor",
             dialogText:
-              "Informe o endereço de um servidor Vértice. Vamos validar a conexão antes de salvar.",
-            addressLabel: "Endereço",
+              "Informe o endereço de um servidor Vértice ou um link VPN (.nuuvia.vpn). Vamos validar a conexão antes de salvar.",
+            addressLabel: "Endereço ou link VPN",
             nameLabel: "Nome (opcional)",
+            vpnPasswordLabel: "Senha da VPN (opcional)",
+            vpnPasswordPlaceholder: "opcional",
+            vpnHint:
+              "Link VPN detectado. A senha é opcional; sem senha, qualquer pessoa com o endereço entra.",
+            vpnChecking: "Conectando à VPN…",
             checking: "Validando servidor…",
             invalid: "Endereço inválido.",
             duplicate: "Esse servidor já está na lista.",
@@ -1009,6 +1042,7 @@
             retry: "Tentar novamente",
             openLocal: "Abrir Local",
             reload: "Recarregar",
+            news: "Novidades",
             minimize: "Minimizar",
             maximize: "Maximizar",
             restore: "Restaurar",
@@ -1031,9 +1065,14 @@
             dialogEyebrow: "New server",
             dialogTitle: "Add server",
             dialogText:
-              "Enter a Vértice server address. We will validate the connection before saving.",
-            addressLabel: "Address",
+              "Enter a Vértice server address or a VPN link (.nuuvia.vpn). We will validate the connection before saving.",
+            addressLabel: "Address or VPN link",
             nameLabel: "Name (optional)",
+            vpnPasswordLabel: "VPN password (optional)",
+            vpnPasswordPlaceholder: "optional",
+            vpnHint:
+              "VPN link detected. The password is optional; without it, anyone with the address can join.",
+            vpnChecking: "Connecting to the VPN…",
             checking: "Checking server…",
             invalid: "Invalid address.",
             duplicate: "That server is already in the list.",
@@ -1046,6 +1085,7 @@
             retry: "Try again",
             openLocal: "Open Local",
             reload: "Reload",
+            news: "What's new",
             minimize: "Minimize",
             maximize: "Maximize",
             restore: "Restore",
@@ -1068,9 +1108,14 @@
             dialogEyebrow: "Nuevo servidor",
             dialogTitle: "Agregar servidor",
             dialogText:
-              "Indica la dirección de un servidor Vértice. Validaremos la conexión antes de guardar.",
-            addressLabel: "Dirección",
+              "Indica la dirección de un servidor Vértice o un enlace VPN (.nuuvia.vpn). Validaremos la conexión antes de guardar.",
+            addressLabel: "Dirección o enlace VPN",
             nameLabel: "Nombre (opcional)",
+            vpnPasswordLabel: "Contraseña de la VPN (opcional)",
+            vpnPasswordPlaceholder: "opcional",
+            vpnHint:
+              "Enlace VPN detectado. La contraseña es opcional; sin ella, cualquiera con la dirección puede entrar.",
+            vpnChecking: "Conectando a la VPN…",
             checking: "Validando servidor…",
             invalid: "Dirección inválida.",
             duplicate: "Ese servidor ya está en la lista.",
@@ -1083,6 +1128,7 @@
             retry: "Intentar de nuevo",
             openLocal: "Abrir Local",
             reload: "Recargar",
+            news: "Novedades",
             minimize: "Minimizar",
             maximize: "Maximizar",
             restore: "Restaurar",
@@ -1109,6 +1155,24 @@
         let adding = false;
         let editing = null;
         let dialogOpen = false;
+        const VPN_ADDRESS =
+          /^(?:vpn:\/\/)?([0-9a-f]{16}(?:-\d{1,5})?\.nuuvia\.vpn)$/i;
+        const normalizeVpnInput = (value) =>
+          String(value ?? "")
+            .trim()
+            .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+            .replace(/^vpn:/i, "")
+            .split(/[/?#]/)[0]
+            .toLowerCase();
+        const isVpnAddress = (value) =>
+          VPN_ADDRESS.test(normalizeVpnInput(value));
+        function updateAddMode() {
+          const vpn = isVpnAddress($("add-url").value);
+          $("add-vpn-password-field").hidden = !vpn;
+          $("add-vpn-hint").hidden = !vpn;
+          $("add-vpn-hint").textContent = vpn ? t("vpnHint") : "";
+          $("add-vpn-password").placeholder = t("vpnPasswordPlaceholder");
+        }
         let contentHidden = false;
         const identities = {};
         const identityLoaded = new Set();
@@ -1261,8 +1325,14 @@
           element.hidden = !text;
         }
 
+        function identityUrlOf(server) {
+          return server?.kind === "vpn"
+            ? server.resolvedUrl || ""
+            : server?.url || "";
+        }
+
         function identityOf(server) {
-          return identities[server?.url] ?? null;
+          return identities[identityUrlOf(server)] ?? null;
         }
 
         function visibleServerName(server) {
@@ -1274,7 +1344,7 @@
          * An older or offline server just keeps the local name and the initials.
          */
         async function loadIdentity(server, force = false) {
-          const url = server?.url;
+          const url = identityUrlOf(server);
           if (!url) return;
           if (!force && identityLoaded.has(url)) return;
           if (!force && (identityRetryAt.get(url) ?? 0) > Date.now()) return;
@@ -1501,6 +1571,8 @@
           $("add-hint").textContent = edit ? t("editHint") : "";
           $("add-hint").hidden = !edit;
           $("add-submit").textContent = t(edit ? "saveSubmit" : "addSubmit");
+          $("add-vpn-password-label").textContent = t("vpnPasswordLabel");
+          updateAddMode();
         }
 
         function openAddDialog() {
@@ -1508,6 +1580,7 @@
           $("add-error").textContent = "";
           $("add-url").value = "";
           $("add-name").value = "";
+          $("add-vpn-password").value = "";
           $("add-submit").disabled = false;
           applyDialogLabels();
           dialogOpen = true;
@@ -1527,8 +1600,12 @@
           if (!server || typeof api.updateServer !== "function") return;
           editing = server;
           $("add-error").textContent = "";
-          $("add-url").value = server.url;
+          const vpn = server.kind === "vpn" || isVpnAddress(server.url);
+          $("add-url").value = vpn
+            ? server.vpnAddress ?? server.url
+            : server.url;
           $("add-name").value = server.name ?? "";
+          $("add-vpn-password").value = vpn ? server.vpnPassword ?? "" : "";
           $("add-submit").disabled = false;
           applyDialogLabels();
           dialogOpen = true;
@@ -1553,13 +1630,16 @@
             return;
           }
           const target = editing;
+          const vpnPassword = $("add-vpn-password").value;
           adding = true;
           $("add-submit").disabled = true;
-          $("add-error").textContent = t("checking");
+          $("add-error").textContent = isVpnAddress(url)
+            ? t("vpnChecking")
+            : t("checking");
           try {
             const response = target
-              ? await api.updateServer(target.id, { url, name })
-              : await api.addServer({ url, name });
+              ? await api.updateServer(target.id, { url, name, vpnPassword })
+              : await api.addServer({ url, name, vpnPassword });
             if (response?.error) {
               $("add-error").textContent = response.error;
               return;
@@ -1596,6 +1676,8 @@
           $("close").setAttribute("aria-label", t("close"));
           $("add-server").title = t("add");
           $("add-server").setAttribute("aria-label", t("add"));
+          $("whats-new").title = t("news");
+          $("whats-new").setAttribute("aria-label", t("news"));
           $("add-cancel").textContent = t("cancel");
           $("retry").textContent = t("retry");
           $("open-local").textContent = t("openLocal");
@@ -1619,6 +1701,10 @@
           $("maximize").addEventListener("click", () => api.maximize());
           $("close").addEventListener("click", () => api.close());
           $("add-server").addEventListener("click", openAddDialog);
+          $("whats-new").addEventListener("click", () => {
+            void api.whatsNew?.();
+          });
+          $("add-url").addEventListener("input", updateAddMode);
           $("add-cancel").addEventListener("click", () =>
             $("add-dialog").close(),
           );
