@@ -37,6 +37,23 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.15.1",
+    items: {
+      pt: [
+        "O botão de novidades agora também aparece na versão web, ao lado das notificações, para você reabrir o que mudou quando quiser.",
+        "A edição da tela inicial fica concentrada na própria tela inicial, deixando o painel administrativo mais limpo e sem um editor duplicado.",
+      ],
+      en: [
+        "The What's new button now also appears in the web version, next to notifications, so you can reopen the release notes whenever you want.",
+        "Home screen editing stays right on the home screen itself, keeping the admin panel cleaner with no duplicate editor.",
+      ],
+      es: [
+        "El botón de novedades ahora también aparece en la versión web, junto a las notificaciones, para volver a abrir las notas cuando quieras.",
+        "La edición de la pantalla inicial sigue directamente en la propia pantalla inicial, con un panel administrativo más limpio y sin un editor duplicado.",
+      ],
+    },
+  },
+  {
     version: "2.15.0",
     items: {
       pt: [
