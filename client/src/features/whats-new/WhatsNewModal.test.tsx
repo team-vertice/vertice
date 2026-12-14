@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STORAGE, VERSION } from "@/config";
+import { openWhatsNew } from "./open";
 import { WhatsNewModal } from "./WhatsNewModal";
 
 function mockFetch(handler: (url: string) => unknown | string | undefined) {
@@ -54,6 +55,16 @@ describe("what's new modal", () => {
     mockFetch(() => []);
     localStorage.setItem(STORAGE.whatsNewSeen, "2.13.0");
     render(<WhatsNewModal />);
+    expect(await screen.findByTestId("whats-new-modal")).toBeInTheDocument();
+  });
+
+  it("opens manually from the web top bar", async () => {
+    mockFetch(() => []);
+    localStorage.setItem(STORAGE.whatsNewSeen, VERSION);
+    render(<WhatsNewModal />);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByTestId("whats-new-modal")).not.toBeInTheDocument();
+    act(() => openWhatsNew());
     expect(await screen.findByTestId("whats-new-modal")).toBeInTheDocument();
   });
 

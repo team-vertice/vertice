@@ -640,6 +640,7 @@
     "title": "Novedades",
     "version": "Versión {{versao}}",
     "noNotes": "No hay notas disponibles para esta versión.",
+    "open": "Novedades",
     "previous": "Versiones anteriores",
     "close": "Cerrar",
     "gotIt": "Entendido"

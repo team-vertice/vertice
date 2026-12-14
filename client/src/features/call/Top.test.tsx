@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { subscribeWhatsNewOpen } from "@/features/whats-new/open";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import type { Room, RoomSummary } from "@/types/signaling";
@@ -79,6 +80,17 @@ describe("room header", () => {
     expect(screen.getByTestId("room-title")).toHaveTextContent("Pátio");
     expect(screen.getByText("sala de voz ativa")).toBeInTheDocument();
     expect(screen.getByTestId("room-code")).toHaveTextContent("PATIO");
+  });
+
+  it("web: the newspaper button opens the release notes", () => {
+    const open = vi.fn();
+    const unsubscribe = subscribeWhatsNewOpen(open);
+    mount();
+    const button = screen.getByTestId("whats-new-open");
+    expect(button).toHaveAttribute("aria-label", "Novidades");
+    fireEvent.click(button);
+    expect(open).toHaveBeenCalledOnce();
+    unsubscribe();
   });
 
   it("mobile: the brand opens the rooms drawer and people is the action outside the call", () => {

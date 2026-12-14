@@ -4,7 +4,10 @@ import { Icon } from "@/components/Icon";
 import { PingMeter } from "@/features/call/PingMeter";
 import { VpnRoomButton } from "@/features/vpn/VpnRoomButton";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { NewspaperIcon } from "@/features/whats-new/NewspaperIcon";
+import { openWhatsNew } from "@/features/whats-new/open";
 import { closeChat } from "@/lib/chat/client";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import type { AppNotification } from "@/stores/notifications";
@@ -53,6 +56,7 @@ export function TopBar({
         ) ?? null)
       : null;
   const isText = Boolean(textRoom);
+  const desktopShell = Boolean(getDesktopBridge()?.shell);
   // The header talks about the room on the screen — not the call, which can be
   // another (then it appears as "in the voice in …").
   const shown = textRoom ?? peeked ?? room;
@@ -185,6 +189,18 @@ export function TopBar({
           </button>
         )}
 
+        {!desktopShell && (
+          <button
+            type="button"
+            className="whats-new-button"
+            aria-label={t("whatsNew.open")}
+            title={t("whatsNew.open")}
+            data-testid="whats-new-open"
+            onClick={openWhatsNew}
+          >
+            <NewspaperIcon />
+          </button>
+        )}
         <NotificationBell onOpen={onOpenNotification} />
       </div>
     </header>
