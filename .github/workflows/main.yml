@@ -36,9 +36,9 @@ jobs:
     permissions:
       contents: read
     # GH_TOKEN publishes to the release repo; AI_TOKEN lets OpenCode write the
-    # human-friendly info-release.yml from the commits. The job must reference
-    # the environment for environment secrets to be available.
-    environment: vertice
+    # human-friendly info-release.yml from the commits. The environment is set
+    # on the publish job inside release.yml (a reusable-workflow call job
+    # cannot use `environment`).
     uses: ./.github/workflows/release.yml
     secrets:
       GH_TOKEN: ${{ secrets.GH_TOKEN }}
