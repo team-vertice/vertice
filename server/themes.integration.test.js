@@ -47,6 +47,30 @@ describe("public theme routes", () => {
     assert.equal(body.forced, body.themes[0].id);
   });
 
+  it("publishes local-host themes with their assets for VPN clients", async () => {
+    const theme = await server.themes.createTheme({
+      name: "Sala local",
+      local: true,
+      theme: { background: { kind: "solid", color: "#102030" }, overlay: 10 },
+    });
+    const asset = await server.themes.saveThemeAsset(theme.id, {
+      kind: "background",
+      stream: Readable.from(Buffer.from("local-bytes")),
+      mime: "image/webp",
+      declaredSize: 11,
+    });
+    const response = await fetch(`${base}/api/themes`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    const found = body.themes.find((item) => item.id === theme.id);
+    assert.equal(found.origin, "local-host");
+    assert.equal(found.background.url, asset.url);
+    const image = await fetch(`${base}${found.background.url}`);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get("content-type"), "image/webp");
+    assert.equal(Buffer.from(await image.arrayBuffer()).toString(), "local-bytes");
+  });
+
   it("serves uploaded assets and rejects an unauthenticated account list", async () => {
     const theme = await server.themes.createTheme({ name: "Photo" });
     const asset = await server.themes.saveThemeAsset(theme.id, {

@@ -2373,6 +2373,7 @@ function registerBridge() {
           declaredSize: asset.bytes.byteLength,
         });
       }
+      server?.notifyThemeChange?.();
       return { ok: true, id: item.id };
     } catch (error) {
       return { error: String(error?.message ?? error) };
@@ -2383,6 +2384,7 @@ function registerBridge() {
     if (!fromAppWindow(event)) return { error: "unauthorized origin" };
     try {
       await server?.themes?.deleteTheme(id);
+      server?.notifyThemeChange?.();
       return { ok: true };
     } catch (error) {
       return { error: String(error?.message ?? error) };

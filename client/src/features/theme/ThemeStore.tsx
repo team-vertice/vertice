@@ -433,7 +433,28 @@ export function ThemeStore({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [runningAction, setRunningAction] = useState<string | null>(null);
   const [officialServer, setOfficialServer] = useState(false);
-  const canPublish = modo === "local" && Boolean(getDesktopBridge()?.themes);
+  const [canPublish, setCanPublish] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const bridge = getDesktopBridge();
+    if (!open || modo !== "local" || !bridge?.themes) {
+      setCanPublish(false);
+      return;
+    }
+    void bridge
+      .servidor()
+      .then((server) => {
+        if (!alive) return;
+        setCanPublish(Boolean(server?.embutido && !server?.configurado));
+      })
+      .catch(() => {
+        if (alive) setCanPublish(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open, modo]);
 
   const allPacks = useMemo(
     () =>
@@ -1025,6 +1046,7 @@ export function ThemeStore({
           <div className="theme-editor-backdrop">
             <ThemeEditor
               theme={editingTheme}
+              canPublish={canPublish}
               onClose={() => setEditingTheme(undefined)}
             />
           </div>

@@ -6011,6 +6011,7 @@ export async function startVerticeServer({
         painel: admin,
         themes: themeStore,
         accountThemes,
+        notifyThemeChange: () => broadcastToClients({ type: "themes:changed" }),
         port: activePort,
         url: `${protocol}://localhost:${activePort}`,
         close: () =>

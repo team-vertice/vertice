@@ -15,9 +15,11 @@ import { ThemePreview } from "./ThemePreview";
 
 export function ThemeEditor({
   theme,
+  canPublish = false,
   onClose,
 }: {
   theme?: Theme | null;
+  canPublish?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -479,15 +481,19 @@ export function ThemeEditor({
           </div>
         </fieldset>
 
-        <label className="theme-check">
-          <input
-            type="checkbox"
-            checked={published}
-            onChange={(event) => setPublished(event.target.checked)}
-          />
-          <span>{t("theme.editor.publish")}</span>
-        </label>
-        <p className="theme-hint">{t("theme.editor.publishHint")}</p>
+        {canPublish && (
+          <>
+            <label className="theme-check">
+              <input
+                type="checkbox"
+                checked={published}
+                onChange={(event) => setPublished(event.target.checked)}
+              />
+              <span>{t("theme.editor.publish")}</span>
+            </label>
+            <p className="theme-hint">{t("theme.editor.publishHint")}</p>
+          </>
+        )}
 
         {error && (
           <p className="theme-error" role="alert">

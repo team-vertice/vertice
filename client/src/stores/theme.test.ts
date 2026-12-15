@@ -81,6 +81,117 @@ describe("theme store", () => {
     expect(library.themes[0].name).toBe("Blue");
   });
 
+  it("publishes and unpublishes local themes on the host's embedded server", async () => {
+    const publish = vi.fn(async (_input: unknown) => ({
+      ok: true,
+      id: "host-theme-1",
+    }));
+    const unpublish = vi.fn(async (_id: string) => ({ ok: true }));
+    const servidor = vi.fn(async () => ({
+      emUso: "http://localhost:8081",
+      configurado: null,
+      embutido: true,
+    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 404,
+        json: async () => ({}),
+      })),
+    );
+    window.vertice = {
+      desktop: true,
+      platform: "linux",
+      themes: { publish, unpublish },
+      servidor,
+    } as never;
+    try {
+      const theme = await useTheme.getState().saveTheme({
+        ...baseDraft,
+        name: "Sala",
+        published: true,
+      });
+      expect(publish).toHaveBeenCalledTimes(1);
+      expect(publish.mock.calls[0]?.[0]).toMatchObject({
+        name: "Sala",
+        forced: false,
+      });
+      expect(theme).toMatchObject({
+        published: true,
+        publishedId: "host-theme-1",
+      });
+
+      useTheme.setState({
+        serverThemes: [
+          {
+            id: "host-theme-1",
+            name: "Sala",
+            origin: "local-host",
+            background: { kind: "solid", color: "#123456" },
+            overlay: 20,
+            blur: 2,
+            fit: "cover",
+            position: "center",
+            forced: true,
+          },
+        ],
+      });
+      await useTheme.getState().saveTheme({
+        ...baseDraft,
+        id: theme.id,
+        name: "Sala editada",
+        published: true,
+      });
+      expect(publish).toHaveBeenCalledTimes(2);
+      expect(publish.mock.calls[1]?.[0]).toMatchObject({
+        publishedId: "host-theme-1",
+        name: "Sala editada",
+        forced: true,
+      });
+
+      await useTheme.getState().saveTheme({
+        ...baseDraft,
+        id: theme.id,
+        name: "Sala editada",
+        published: false,
+      });
+      expect(unpublish).toHaveBeenCalledWith("host-theme-1");
+      expect(useTheme.getState().themes[0]?.publishedId).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+      delete window.vertice;
+    }
+  });
+
+  it("does not publish from a page served by another local-mode host", async () => {
+    const publish = vi.fn(async (_input: unknown) => ({
+      ok: true,
+      id: "other-host-theme",
+    }));
+    window.vertice = {
+      desktop: true,
+      platform: "linux",
+      themes: { publish, unpublish: vi.fn() },
+      servidor: vi.fn(async () => ({
+        emUso: "http://10.240.0.2:8081",
+        configurado: "vpn:479193c729f0f2f8.nuuvia.vpn",
+        embutido: false,
+      })),
+    } as never;
+    try {
+      const theme = await useTheme.getState().saveTheme({
+        ...baseDraft,
+        name: "Remoto",
+        published: true,
+      });
+      expect(publish).not.toHaveBeenCalled();
+      expect(theme.published).toBe(false);
+    } finally {
+      delete window.vertice;
+    }
+  });
+
   it("applies the theme palette to the whole app", async () => {
     const theme = await useTheme.getState().saveTheme({
       ...baseDraft,

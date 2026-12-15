@@ -209,6 +209,21 @@ function preferencesOf(state: ThemeStore): ThemePreferences {
   };
 }
 
+async function hostThemeBridge(): Promise<
+  NonNullable<ReturnType<typeof getDesktopBridge>>["themes"] | null
+> {
+  const bridge = getDesktopBridge();
+  if (!bridge?.themes) return null;
+  try {
+    const server =
+      typeof bridge.servidor === "function" ? await bridge.servidor() : null;
+    if (server && (!server.embutido || server.configurado)) return null;
+  } catch {
+    return null;
+  }
+  return bridge.themes;
+}
+
 async function saveDevice(state: ThemeStore): Promise<void> {
   await getDeviceThemeLibrary().saveLibrary({
     version: 1,
@@ -1211,8 +1226,9 @@ export const useTheme = create<ThemeStore>((set, get) => {
     },
 
     publishTheme: async (id, forced) => {
-      const bridge = getDesktopBridge()?.themes;
-      if (!bridge) throw new Error("Publishing is only available in the desktop app.");
+      const bridge = await hostThemeBridge();
+      if (!bridge)
+        throw new Error("Publishing is only available on the host's local server.");
       const theme = get().themes.find((item) => item.id === id);
       if (!theme) throw new Error("Theme not found.");
       const background =
@@ -1269,10 +1285,11 @@ export const useTheme = create<ThemeStore>((set, get) => {
       set({ themes });
       await saveDevice(get());
       await savePreferences(get());
+      await get().loadServerThemes();
     },
 
     unpublishTheme: async (id) => {
-      const bridge = getDesktopBridge()?.themes;
+      const bridge = await hostThemeBridge();
       const theme = get().themes.find((item) => item.id === id);
       if (!bridge || !theme?.publishedId) return;
       const result = await bridge.unpublish(theme.publishedId);
@@ -1285,6 +1302,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
       set({ themes });
       await saveDevice(get());
       await savePreferences(get());
+      await get().loadServerThemes();
     },
 
     exportTheme: async (id) => {
@@ -1374,6 +1392,10 @@ export const useTheme = create<ThemeStore>((set, get) => {
       const state = get();
       const id = draft.id ?? newId("theme");
       const existing = state.themes.find((theme) => theme.id === id);
+      const hostBridge = await hostThemeBridge();
+      const wantsPublished = hostBridge
+        ? Boolean(draft.published ?? existing?.published ?? false)
+        : Boolean(existing?.published);
       let backgroundAssetId: string | undefined;
       if (files.background) {
         backgroundAssetId = await saveThemeAsset(files.background, {
@@ -1406,7 +1428,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
         palette: draft.palette,
         soundPackId: draft.soundPackId,
         soundOverrides,
-        published: draft.published ?? existing?.published,
+        published: wantsPublished,
         publishedId: existing?.publishedId,
       };
       const themes = existing
@@ -1423,7 +1445,17 @@ export const useTheme = create<ThemeStore>((set, get) => {
       await saveDevice(get());
       await savePreferences(get());
       await pruneLocalAssets(get());
-      return theme;
+      if (hostBridge) {
+        if (wantsPublished) {
+          const published = get().serverThemes.find(
+            (item) => item.id === existing?.publishedId,
+          );
+          await get().publishTheme(id, Boolean(published?.forced));
+        } else if (existing?.publishedId) {
+          await get().unpublishTheme(id);
+        }
+      }
+      return get().themes.find((item) => item.id === id) ?? theme;
     },
 
     deleteTheme: async (id) => {
