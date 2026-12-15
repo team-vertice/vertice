@@ -40,7 +40,7 @@ import { desktopLanguage, normalizeLanguage, translate } from "./i18n.js";
 import { MAX_STACK, stackPosition } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
 import { createVpnAgent } from "./vpn/agent.js";
-import { isVpnId, parseVpnAddress, vpnId } from "./vpn-address.js";
+import { isVpnId, parseVpnAddress, vpnEntry, vpnId } from "./vpn-address.js";
 import { createSessionJob } from "./session-job.js";
 import {
   createUpdater,

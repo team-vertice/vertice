@@ -28,3 +28,23 @@ export function isVpnId(value) {
     Boolean(parseVpnAddress(value.slice(4)))
   );
 }
+
+/** Builds the server-rail entry stored for a `.nuuvia.vpn` address. */
+export function vpnEntry(
+  rawAddress,
+  rawName = "",
+  rawPassword = "",
+  now = Date.now,
+) {
+  const parsed = parseVpnAddress(rawAddress);
+  if (!parsed) return null;
+  return {
+    kind: "vpn",
+    id: vpnId(parsed.address),
+    url: parsed.address,
+    vpnAddress: parsed.address,
+    name: String(rawName ?? "").trim().slice(0, 40) || parsed.address,
+    vpnPassword: String(rawPassword ?? "").slice(0, 128),
+    addedAt: now(),
+  };
+}

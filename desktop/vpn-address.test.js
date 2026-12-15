@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isVpnId, parseVpnAddress, vpnId } from "./vpn-address.js";
+import {
+  isVpnId,
+  parseVpnAddress,
+  vpnEntry,
+  vpnId,
+} from "./vpn-address.js";
 
 describe("local VPN address", () => {
   it("parses the default and custom embedded server ports", () => {
@@ -35,5 +40,36 @@ describe("local VPN address", () => {
     assert.equal(id, "vpn:a1b2c3d4e5f60708.nuuvia.vpn");
     assert.equal(isVpnId(id), true);
     assert.equal(isVpnId("https://example.com"), false);
+  });
+
+  it("builds the server-rail entry for a VPN address", () => {
+    assert.deepEqual(
+      vpnEntry(
+        "vpn://A1B2C3D4E5F60708-41237.nuuvia.vpn",
+        "  Casa  ",
+        "segredo",
+        () => 1234,
+      ),
+      {
+        kind: "vpn",
+        id: "vpn:a1b2c3d4e5f60708-41237.nuuvia.vpn",
+        url: "a1b2c3d4e5f60708-41237.nuuvia.vpn",
+        vpnAddress: "a1b2c3d4e5f60708-41237.nuuvia.vpn",
+        name: "Casa",
+        vpnPassword: "segredo",
+        addedAt: 1234,
+      },
+    );
+    const defaultName = vpnEntry(
+      "479193c729f0f2f8.nuuvia.vpn",
+      "",
+      undefined,
+      () => 99,
+    );
+    assert.equal(defaultName.id, "vpn:479193c729f0f2f8.nuuvia.vpn");
+    assert.equal(defaultName.name, "479193c729f0f2f8.nuuvia.vpn");
+    assert.equal(defaultName.vpnPassword, "");
+    assert.equal(defaultName.addedAt, 99);
+    assert.equal(vpnEntry("https://example.com"), null);
   });
 });
