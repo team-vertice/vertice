@@ -68,6 +68,7 @@ services:
       VERTICE_TEMAS_S3_SENHA: ${VERTICE_TEMAS_S3_SENHA:-}
       VERTICE_TEMAS_EVENTOS_S3_PREFIXO: ${VERTICE_TEMAS_EVENTOS_S3_PREFIXO:-eventos/}
       VERTICE_TEMAS_CONTAS_S3_PREFIXO: ${VERTICE_TEMAS_CONTAS_S3_PREFIXO:-contas/}
+      VERTICE_AVATARES_S3_PREFIXO: ${VERTICE_AVATARES_S3_PREFIXO:-avatars/}
       # Admin panel effect audio, in the same bucket (only with the endpoint above).
       VERTICE_EFEITOS_S3_PREFIXO: ${VERTICE_EFEITOS_S3_PREFIXO:-efeitos/}
       # Home screen media (in-place home editor). Reuses the chat
@@ -119,7 +120,7 @@ services:
   # Postgres for chat, accounts, roles and the admin log. The data lives in a
   # named volume; the host port is for psql/administration only.
   db:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-vertice}
