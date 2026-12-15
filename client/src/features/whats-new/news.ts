@@ -37,6 +37,23 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.15.2",
+    items: {
+      pt: [
+        "Anexos do chat agora mantêm o nome original e o tipo correto ao baixar, seja áudio, imagem ou arquivo.",
+        "Segurança reforçada: todos os uploads passam por limpeza de metadados antes de serem salvos, removendo EXIF/GPS, tags de áudio e dados internos.",
+      ],
+      en: [
+        "Chat attachments now keep their original name and the correct type when downloaded, whether audio, image or file.",
+        "Stronger security: every upload is cleaned of metadata before being stored, removing EXIF/GPS, audio tags and internal data.",
+      ],
+      es: [
+        "Los adjuntos del chat ahora conservan el nombre original y el tipo correcto al descargarse, ya sean audio, imagen o archivo.",
+        "Seguridad reforzada: todas las subidas se limpian de metadatos antes de guardarse, eliminando EXIF/GPS, etiquetas de audio y datos internos.",
+      ],
+    },
+  },
+  {
     version: "2.15.1",
     items: {
       pt: [

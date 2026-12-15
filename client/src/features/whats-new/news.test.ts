@@ -42,9 +42,9 @@ describe("what's new release selection", () => {
   });
 
   it("picks the newest bundled release not ahead of the installed version", () => {
+    expect(releaseForVersion("2.15.2")?.version).toBe("2.15.2");
+    expect(releaseForVersion("2.15.3")?.version).toBe("2.15.2");
     expect(releaseForVersion("2.15.1")?.version).toBe("2.15.1");
-    expect(releaseForVersion("2.15.2")?.version).toBe("2.15.1");
-    expect(releaseForVersion("2.15.0")?.version).toBe("2.15.0");
     expect(releaseForVersion("2.14.3")).toBeNull();
   });
 
@@ -64,10 +64,10 @@ describe("what's new release selection", () => {
   });
 
   it("localizes the fallback items and falls back to Portuguese", () => {
-    const release = releaseForVersion("2.15.1");
+    const release = releaseForVersion("2.15.2");
     expect(release).not.toBeNull();
     if (!release) return;
-    expect(releaseItems(release, "en")[0]).toMatch(/web version/i);
+    expect(releaseItems(release, "en")[0]).toMatch(/original name/i);
     expect(releaseItems(release, "fr")).toEqual(release.items.pt);
   });
 
@@ -154,9 +154,9 @@ describe("what's new release selection", () => {
 
   it("falls back to the bundled notes when GitHub is unavailable", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
-    const data = await fetchWhatsNew("2.15.1", "pt");
-    expect(data.current?.version).toBe("2.15.1");
+    const data = await fetchWhatsNew("2.15.2", "pt");
+    expect(data.current?.version).toBe("2.15.2");
     expect(data.current?.sections[0]?.items.length).toBeGreaterThan(0);
-    expect(fallbackWhatsNew("2.15.1", "pt").current?.version).toBe("2.15.1");
+    expect(fallbackWhatsNew("2.15.2", "pt").current?.version).toBe("2.15.2");
   });
 });

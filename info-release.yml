@@ -7,16 +7,16 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.15.1
+version: 2.15.2
 
 pt:
-  - O botão de novidades agora também aparece na versão web, ao lado das notificações, para você reabrir o que mudou quando quiser.
-  - A edição da tela inicial fica concentrada na própria tela inicial, deixando o painel administrativo mais limpo e sem um editor duplicado.
+  - Anexos do chat agora mantêm o nome original e o tipo correto ao baixar, seja áudio, imagem ou arquivo.
+  - Segurança reforçada: todos os uploads passam por limpeza de metadados antes de serem salvos, removendo EXIF/GPS, tags de áudio e dados internos.
 
 en:
-  - The What's new button now also appears in the web version, next to notifications, so you can reopen the release notes whenever you want.
-  - Home screen editing stays right on the home screen itself, keeping the admin panel cleaner with no duplicate editor.
+  - Chat attachments now keep their original name and the correct type when downloaded, whether audio, image or file.
+  - Stronger security: every upload is cleaned of metadata before being stored, removing EXIF/GPS, audio tags and internal data.
 
 es:
-  - El botón de novedades ahora también aparece en la versión web, junto a las notificaciones, para volver a abrir las notas cuando quieras.
-  - La edición de la pantalla inicial sigue directamente en la propia pantalla inicial, con un panel administrativo más limpio y sin un editor duplicado.
+  - Los adjuntos del chat ahora conservan el nombre original y el tipo correcto al descargarse, ya sean audio, imagen o archivo.
+  - Seguridad reforzada: todas las subidas se limpian de metadatos antes de guardarse, eliminando EXIF/GPS, etiquetas de audio y datos internos.
