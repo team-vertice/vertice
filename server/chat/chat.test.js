@@ -607,7 +607,69 @@ describe("files", () => {
     assert.equal(downloaded.status, 200);
     assert.equal(await downloaded.text(), "sound");
     assert.equal(downloaded.headers.get("content-type"), "audio/ogg");
+    assert.equal(
+      downloaded.headers.get("content-disposition"),
+      "inline; filename*=UTF-8''note%201.ogg",
+    );
     assert.equal(downloaded.headers.get("x-content-type-options"), "nosniff");
+  });
+
+  it("keeps the original name and mime when audio, image or file is sent with the client headers", async () => {
+    const { chat, join: joinRoom } = await setup();
+    const ana = joinRoom("ana", "PATIO");
+    server = await startServer(chat);
+
+    const audio = await uploadFile(server, ana, "Reunião de dezembro.ogg", "audio/ogg", Buffer.from("sound"), "voz");
+    assert.equal(audio.status, 201);
+    const audioMessage = last(ana, "chat:message").message;
+    assert.equal(audioMessage.kind, "voice");
+    assert.equal(audioMessage.attachment.fileName, "Reunião de dezembro.ogg");
+    assert.equal(audioMessage.attachment.mime, "audio/ogg");
+    const audioResponse = await fetch(new URL(audioMessage.attachment.url, server.url));
+    assert.equal(audioResponse.headers.get("content-type"), "audio/ogg");
+    assert.equal(
+      audioResponse.headers.get("content-disposition"),
+      "inline; filename*=UTF-8''Reuni%C3%A3o%20de%20dezembro.ogg",
+    );
+
+    const image = await uploadFile(server, ana, "Foto da festa.png", "image/png", Buffer.from("png"));
+    assert.equal(image.status, 201);
+    const imageMessage = last(ana, "chat:message").message;
+    assert.equal(imageMessage.attachment.fileName, "Foto da festa.png");
+    assert.equal(imageMessage.attachment.mime, "image/png");
+    const imageResponse = await fetch(new URL(imageMessage.attachment.url, server.url));
+    assert.equal(imageResponse.headers.get("content-type"), "image/png");
+    assert.match(imageResponse.headers.get("content-disposition"), /^inline; filename\*=UTF-8''Foto%20da%20festa\.png$/);
+
+    const file = await uploadFile(server, ana, "notas finais.pdf", "", Buffer.from("pdf"));
+    assert.equal(file.status, 201);
+    const fileMessage = last(ana, "chat:message").message;
+    assert.equal(fileMessage.attachment.fileName, "notas finais.pdf");
+    assert.equal(fileMessage.attachment.mime, "application/pdf");
+    const fileResponse = await fetch(new URL(fileMessage.attachment.url, server.url));
+    assert.equal(
+      fileResponse.headers.get("content-disposition"),
+      "attachment; filename*=UTF-8''notas%20finais.pdf",
+    );
+  });
+
+  it("still accepts the legacy Portuguese upload headers", async () => {
+    const { chat, join: joinRoom } = await setup();
+    const ana = joinRoom("ana", "PATIO");
+    server = await startServer(chat);
+    const response = await uploadFile(
+      server,
+      ana,
+      "antigo.ogg",
+      "audio/ogg",
+      Buffer.from("old"),
+      "voz",
+      "legacy",
+    );
+    assert.equal(response.status, 201);
+    const message = last(ana, "chat:message").message;
+    assert.equal(message.kind, "voice");
+    assert.equal(message.attachment.fileName, "antigo.ogg");
   });
 
   it("audio that arrives without a type gets it from the extension and plays in the app", async () => {
@@ -711,15 +773,22 @@ function startServer(chat) {
   });
 }
 
-function uploadFile(server, socket, name, mime, body, kind = "arquivo") {
+function uploadFile(server, socket, name, mime, body, kind = "arquivo", style = "current") {
   return fetch(`${server.url}/chat/arquivos`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${socket.token}`,
       // Empty simulates the file the system delivers without a type.
       "Content-Type": mime || "application/octet-stream",
-      "X-Vertice-Nome": encodeURIComponent(name),
-      "X-Vertice-Tipo": kind,
+      ...(style === "legacy"
+        ? {
+            "X-Vertice-Nome": encodeURIComponent(name),
+            "X-Vertice-Tipo": kind,
+          }
+        : {
+            "X-Vertice-Name": encodeURIComponent(name),
+            "X-Vertice-Kind": kind,
+          }),
     },
     body: body,
   });

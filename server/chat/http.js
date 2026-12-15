@@ -17,7 +17,7 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
-    "Authorization, Content-Type, Range, X-Vertice-Nome, X-Vertice-Tipo, X-Vertice-Id-Local",
+    "Authorization, Content-Type, Range, X-Vertice-Name, X-Vertice-Kind, X-Vertice-Nome, X-Vertice-Tipo, X-Vertice-Id-Local",
 };
 
 const respond = createResponder(CORS);
@@ -112,13 +112,19 @@ export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) 
       return respond(response, 409, { erro: "Você saiu da sala." });
     }
     const declaredType = String(request.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
-    const name = safeName(request.headers["x-vertice-nome"]);
+    // The current client uses the English header names; keep accepting the old
+    // Portuguese names so older desktop builds keep working.
+    const rawName =
+      request.headers["x-vertice-name"] ?? request.headers["x-vertice-nome"];
+    const name = safeName(rawName);
+    const kind =
+      request.headers["x-vertice-kind"] ?? request.headers["x-vertice-tipo"];
     const message = await service.publishFile(socket, {
       fileId: saved.id,
       name,
       mime: fileType(declaredType, name),
       size: saved.size,
-      kind: request.headers["x-vertice-tipo"],
+      kind,
       localId: String(request.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
     });
     // Permission taken mid-upload: the file is not orphaned or leaked.
