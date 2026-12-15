@@ -7,16 +7,22 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.15.2
+version: 2.15.3
 
 pt:
-  - Anexos do chat agora mantêm o nome original e o tipo correto ao baixar, seja áudio, imagem ou arquivo.
-  - Segurança reforçada: todos os uploads passam por limpeza de metadados antes de serem salvos, removendo EXIF/GPS, tags de áudio e dados internos.
+  - Agora dá para adicionar servidores VPN .nuuvia.vpn à lista de servidores e abrir convites do aplicativo com um clique.
+  - No modo local com a VPN ativa, os convites de sala usam o endereço da VPN e já abrem a sala no aplicativo, com a senha quando houver.
+  - Temas locais publicados por quem hospeda o servidor local agora aparecem para quem entrar pela VPN na aba "Do servidor".
+  - A aba "Temas oficiais" agora mostra os temas publicados pelo servidor oficial.
 
 en:
-  - Chat attachments now keep their original name and the correct type when downloaded, whether audio, image or file.
-  - Stronger security: every upload is cleaned of metadata before being stored, removing EXIF/GPS, audio tags and internal data.
+  - You can now add .nuuvia.vpn VPN servers to the server list and open app invites with one click.
+  - In local mode with the VPN active, room invites use the VPN address and open the room directly in the app, including the password when set.
+  - Local themes published by whoever hosts the local server now appear for VPN guests under "From the server".
+  - The "Official themes" tab now shows the themes published by the official server.
 
 es:
-  - Los adjuntos del chat ahora conservan el nombre original y el tipo correcto al descargarse, ya sean audio, imagen o archivo.
-  - Seguridad reforzada: todas las subidas se limpian de metadatos antes de guardarse, eliminando EXIF/GPS, etiquetas de audio y datos internos.
+  - Ahora puedes añadir servidores VPN .nuuvia.vpn a la lista de servidores y abrir invitaciones de la aplicación con un clic.
+  - En el modo local con la VPN activa, las invitaciones de sala usan la dirección VPN y abren la sala directamente en la aplicación, con la contraseña si la hay.
+  - Los temas locales publicados por quien hospeda el servidor local ahora aparecen para quienes entran por VPN en la pestaña "Del servidor".
+  - La pestaña "Temas oficiales" ahora muestra los temas publicados por el servidor oficial.
