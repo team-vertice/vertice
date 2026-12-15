@@ -12,6 +12,7 @@ import {
 import { dirname, join } from "node:path";
 import { mkdir } from "node:fs/promises";
 import { FileTooLarge, createDiskStorage } from "../chat/storage.js";
+import { sanitizeUpload } from "../uploads/sanitize.js";
 import { createSerial } from "../../shared/serial.js";
 import {
   HOME_IMAGE_MIME,
@@ -265,7 +266,12 @@ export function createHomeStore({
         clean.kind === "video" ? MAX_HOME_VIDEO_BYTES : MAX_HOME_IMAGE_BYTES;
       let saved;
       try {
-        saved = await storage.save(stream, limit, declaredSize);
+        const cleaned = await sanitizeUpload(stream, {
+          mime: clean.mime,
+          name,
+          byteLimit: limit,
+        });
+        saved = await storage.save(cleaned.stream, limit, cleaned.size);
       } catch (cause) {
         if (cause instanceof FileTooLarge)
           throw new HomeError("too-large", "Arquivo maior que o limite.");

@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { FileTooLarge, createDiskStorage } from "../chat/storage.js";
+import { sanitizeUpload } from "../uploads/sanitize.js";
 import { createSerial } from "../../shared/serial.js";
 import {
   AUDIO_MIME,
@@ -258,9 +259,15 @@ export function createThemeStore({
       for (const [key, asset] of Object.entries(source.assets ?? {})) {
         try {
           const opened = await storage.open(asset.id);
+          const limit = Number(asset.size ?? opened.size) + 1;
+          const cleaned = await sanitizeUpload(opened.stream, {
+            mime: asset.mime,
+            byteLimit: limit,
+          });
           const saved = await storage.save(
-            opened.stream,
-            Number(asset.size ?? opened.size) + 1,
+            cleaned.stream,
+            limit,
+            cleaned.size,
           );
           assets[key] = {
             id: saved.id,
@@ -314,7 +321,11 @@ export function createThemeStore({
       }
       let saved;
       try {
-        saved = await storage.save(stream, limit, declaredSize);
+        const cleaned = await sanitizeUpload(stream, {
+          mime: cleanMime,
+          byteLimit: limit,
+        });
+        saved = await storage.save(cleaned.stream, limit, cleaned.size);
       } catch (cause) {
         if (cause instanceof FileTooLarge)
           throw new ThemeError("too-large", "File is too large.");
@@ -397,7 +408,11 @@ export function createThemeStore({
       if (!AUDIO_MIME.has(cleanMime)) throw invalid("Unsupported audio type.");
       let saved;
       try {
-        saved = await storage.save(stream, MAX_SOUND_BYTES, declaredSize);
+        const cleaned = await sanitizeUpload(stream, {
+          mime: cleanMime,
+          byteLimit: MAX_SOUND_BYTES,
+        });
+        saved = await storage.save(cleaned.stream, MAX_SOUND_BYTES, cleaned.size);
       } catch (cause) {
         if (cause instanceof FileTooLarge)
           throw new ThemeError("too-large", "File is too large.");

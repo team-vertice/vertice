@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { FileTooLarge, createDiskStorage } from "./storage.js";
 import { createS3Storage } from "./storage-s3.js";
 import { safeName, fileType } from "./http.js";
+import { sanitizeUpload } from "../uploads/sanitize.js";
 import { createSigner } from "./signature.js";
 import { openDatabase } from "./database.js";
 import { createFileRoutes } from "./http.js";
@@ -160,19 +161,26 @@ export async function createChat({
         return { erro: "Sala não encontrada.", status: 404 };
       if (!service.canAttachIn(socket, room))
         return { erro: "O bot não pode enviar arquivos nesta sala.", status: 403 };
+      const cleanName = safeName(name || "file");
+      const cleanMime = fileType(mime, cleanName);
+      const limit = maxMb * 1024 * 1024;
       let saved;
       try {
-        saved = await storage.save(stream, maxMb * 1024 * 1024);
+        const cleaned = await sanitizeUpload(stream, {
+          mime: cleanMime,
+          name: cleanName,
+          byteLimit: limit,
+        });
+        saved = await storage.save(cleaned.stream, limit, cleaned.size);
       } catch (cause) {
         if (cause instanceof FileTooLarge)
           return { erro: `Arquivo maior que ${maxMb} MB.`, status: 413 };
         throw cause;
       }
-      const cleanName = safeName(name || "file");
       const message = await service.publishFileTo(socket, room, {
         fileId: saved.id,
         name: cleanName,
-        mime: fileType(mime, cleanName),
+        mime: cleanMime,
         size: saved.size,
         kind: kind === "voz" ? "voz" : "arquivo",
       });

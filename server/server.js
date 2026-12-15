@@ -46,6 +46,7 @@ import { createThemeRoutes } from "./themes/http.js";
 import { createOfficialThemes } from "./themes/official.js";
 import { createDiskStorage } from "./chat/storage.js";
 import { createS3Storage } from "./chat/storage-s3.js";
+import { sanitizeUpload } from "./uploads/sanitize.js";
 import { createServerIdentity } from "./identity.js";
 import {
   createHostIdentity,
@@ -3666,11 +3667,8 @@ async function uploadAvatar(request, response) {
   const limitMb = Number(process.env.VERTICE_AVATAR_MAX_MB ?? 0);
   const limit = limitMb > 0 ? limitMb * 1024 * 1024 : Number.POSITIVE_INFINITY;
   try {
-    const saved = await avatarStorage.save(
-      request,
-      limit,
-      Number(request.headers["content-length"]),
-    );
+    const cleaned = await sanitizeUpload(request, { mime, byteLimit: limit });
+    const saved = await avatarStorage.save(cleaned.stream, limit, cleaned.size);
     const url = `/avatar/${saved.id}.${ext}`;
     const previous = avatarOf(socket);
     let profile;

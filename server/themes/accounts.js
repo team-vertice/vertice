@@ -3,6 +3,7 @@
 // `themes-user/` prefix configured by the server.
 import { randomUUID } from "node:crypto";
 import { FileTooLarge } from "../chat/storage.js";
+import { sanitizeUpload } from "../uploads/sanitize.js";
 import { ThemeError, SOUND_SLOTS } from "./store.js";
 import {
   AUDIO_MIME,
@@ -212,7 +213,11 @@ export function createAccountThemes({
         throw new ThemeError("quota", "Account theme storage is full.");
       let saved;
       try {
-        saved = await storage.save(stream, limit, declaredSize);
+        const cleaned = await sanitizeUpload(stream, {
+          mime: cleanMime,
+          byteLimit: limit,
+        });
+        saved = await storage.save(cleaned.stream, limit, cleaned.size);
       } catch (cause) {
         if (cause instanceof FileTooLarge)
           throw new ThemeError("too-large", "File is too large.");

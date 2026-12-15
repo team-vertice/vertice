@@ -54,6 +54,7 @@ execFileSync(
     "server/config",
     "server/rooms",
     "server/themes",
+    "server/uploads",
     "shared",
     "client/dist",
   ],

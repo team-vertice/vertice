@@ -4,6 +4,7 @@
 // fields; the panel is what can change them.
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { sanitizeUpload } from "./uploads/sanitize.js";
 
 const FILE = "identidade.json";
 const NAME_LIMIT = 48;
@@ -88,7 +89,11 @@ export function createServerIdentity({ folder, avatarStorage = null }) {
       const limit = Math.max(1, Number(maxMb) || 5) * 1024 * 1024;
       let saved;
       try {
-        saved = await avatarStorage.save(stream, limit, declaredSize);
+        const cleaned = await sanitizeUpload(stream, {
+          mime,
+          byteLimit: limit,
+        });
+        saved = await avatarStorage.save(cleaned.stream, limit, cleaned.size);
       } catch (error) {
         if (error?.constructor?.name === "FileTooLarge")
           throw new IdentityError(

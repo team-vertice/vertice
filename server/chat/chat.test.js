@@ -672,6 +672,26 @@ describe("files", () => {
     assert.equal(message.attachment.fileName, "antigo.ogg");
   });
 
+  it("strips embedded metadata from uploaded media before storing", async () => {
+    const { chat, join: joinRoom } = await setup();
+    const ana = joinRoom("ana", "PATIO");
+    server = await startServer(chat);
+    const exif = Buffer.from("Exif\0\0SEGREDO", "latin1");
+    const jpeg = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x0f]),
+      exif,
+      Buffer.from([0xff, 0xda, 0x00, 0x02, 0x11, 0xff, 0xd9]),
+    ]);
+    const response = await uploadFile(server, ana, "foto.jpg", "image/jpeg", jpeg);
+    assert.equal(response.status, 201);
+    const message = last(ana, "chat:message").message;
+    const downloaded = Buffer.from(
+      await (await fetch(new URL(message.attachment.url, server.url))).arrayBuffer(),
+    );
+    assert.equal(downloaded.includes(Buffer.from("SEGREDO")), false);
+    assert.ok(downloaded.length < jpeg.length);
+  });
+
   it("audio that arrives without a type gets it from the extension and plays in the app", async () => {
     const { chat, join: joinRoom } = await setup();
     const ana = joinRoom("ana", "PATIO");

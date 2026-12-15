@@ -4,6 +4,7 @@
 import { BotError } from "../bots/service.js";
 import { DOCS_PAGE, asyncapi, openapi } from "../bots/specification/index.js";
 import { FileTooLarge } from "../chat/storage.js";
+import { sanitizeUpload } from "../uploads/sanitize.js";
 import { AVATAR_EXT, AVATAR_MIME } from "../../shared/avatars.js";
 
 const STATUS = {
@@ -149,10 +150,14 @@ export function createBotRoutes({
           Number(avatarMaxMb) > 0
             ? Number(avatarMaxMb) * 1024 * 1024
             : Number.POSITIVE_INFINITY;
+        const cleaned = await sanitizeUpload(request, {
+          mime,
+          byteLimit: limit,
+        });
         const saved = await avatarStorage.save(
-          request,
+          cleaned.stream,
           limit,
-          Number(request.headers["content-length"]),
+          cleaned.size,
         );
         try {
           const avatarUrl = `/avatar/${saved.id}.${ext}`;

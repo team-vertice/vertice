@@ -4,6 +4,7 @@
 import { FileTooLarge } from "./storage.js";
 import { UUID } from "../../shared/uuid.js";
 import { createResponder } from "../http-json.js";
+import { sanitizeUpload } from "../uploads/sanitize.js";
 
 const MIME = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
 
@@ -94,13 +95,23 @@ export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) 
       return;
     }
 
+    const declaredType = String(request.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    // The current client uses the English header names; keep accepting the old
+    // Portuguese names so older desktop builds keep working.
+    const rawName =
+      request.headers["x-vertice-name"] ?? request.headers["x-vertice-nome"];
+    const name = safeName(rawName);
+    const mime = fileType(declaredType, name);
+    const kind =
+      request.headers["x-vertice-kind"] ?? request.headers["x-vertice-tipo"];
     let saved;
     try {
-      saved = await storage.save(
-        request,
-        maxBytes,
-        Number.isFinite(declared) && declared > 0 ? declared : undefined,
-      );
+      const cleaned = await sanitizeUpload(request, {
+        mime,
+        name,
+        byteLimit: maxBytes,
+      });
+      saved = await storage.save(cleaned.stream, maxBytes, cleaned.size);
     } catch (cause) {
       if (cause instanceof FileTooLarge)
         return respond(response, 413, { erro: "Arquivo grande demais." });
@@ -111,18 +122,10 @@ export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) 
       await storage.delete(saved.id);
       return respond(response, 409, { erro: "Você saiu da sala." });
     }
-    const declaredType = String(request.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
-    // The current client uses the English header names; keep accepting the old
-    // Portuguese names so older desktop builds keep working.
-    const rawName =
-      request.headers["x-vertice-name"] ?? request.headers["x-vertice-nome"];
-    const name = safeName(rawName);
-    const kind =
-      request.headers["x-vertice-kind"] ?? request.headers["x-vertice-tipo"];
     const message = await service.publishFile(socket, {
       fileId: saved.id,
       name,
-      mime: fileType(declaredType, name),
+      mime,
       size: saved.size,
       kind,
       localId: String(request.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,

@@ -101,7 +101,8 @@ WebSocket like a client.
 
 `pnpm build:server` creates `dist/vertice-server-<version>.tar.gz` with
 `server/server.js`, `server/package.json`, the live modules (`chat`, `effects`,
-`admin`, `bots`, `accounts`, `config`, `rooms`) and `client/dist`. On the target:
+`admin`, `bots`, `accounts`, `config`, `rooms`, `themes`, `uploads`) and
+`client/dist`. On the target:
 
 ```bash
 tar xzf vertice-server-<version>.tar.gz
