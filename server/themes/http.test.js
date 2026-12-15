@@ -88,6 +88,73 @@ test("published server themes win over the build catalog", async () => {
   assert.deepEqual(officialRoute.body, published);
 });
 
+test("official server returns absolute asset URLs for other origins", async () => {
+  const published = {
+    version: 1,
+    revision: 2,
+    themes: [
+      {
+        id: "published-theme",
+        name: "Published",
+        origin: "server-event",
+        revision: 1,
+        background: {
+          kind: "media",
+          url: "/themes/published-theme/bg",
+          mime: "image/gif",
+        },
+        overlay: 0,
+        blur: 0,
+        fit: "cover",
+        position: "center",
+        soundOverrides: {
+          join: { kind: "url", url: "/themes/published-theme/join" },
+        },
+        forced: true,
+      },
+    ],
+    packs: [
+      {
+        id: "published-pack",
+        name: "Pack",
+        origin: "server",
+        slots: { join: { kind: "url", url: "/themes/published-pack/join" } },
+      },
+    ],
+    forced: "published-theme",
+  };
+  const routes = createThemeRoutes({
+    themes: { publicList: async () => published },
+    official: createOfficialThemes(),
+    officialServer: true,
+  });
+  const response = fakeResponse();
+  const url = new URL("http://localhost/api/themes/official");
+  await routes(
+    {
+      method: "GET",
+      headers: { host: "oficial.test", "x-forwarded-proto": "https" },
+      url,
+    },
+    response,
+    url,
+  );
+  assert.equal(response.status, 200);
+  const body = JSON.parse(response.body);
+  assert.equal(
+    body.themes[0].background.url,
+    "https://oficial.test/themes/published-theme/bg",
+  );
+  assert.equal(
+    body.themes[0].soundOverrides.join.url,
+    "https://oficial.test/themes/published-theme/join",
+  );
+  assert.equal(
+    body.packs[0].slots.join.url,
+    "https://oficial.test/themes/published-pack/join",
+  );
+});
+
 test("external servers receive the build catalog as official", async () => {
   const routes = createThemeRoutes({
     themes: emptyStore(),
