@@ -139,8 +139,11 @@ services:
   # MinIO images are no longer anonymously available on the usual registries;
   # elestio/minio is a verified republication of the official image.
   minio:
-    image: elestio/minio:${MINIO_IMAGE_TAG:-latest}
+    # Bitnami Legacy publishes the upstream MinIO binary for amd64 and arm64.
+    image: bitnamilegacy/minio:${MINIO_IMAGE_TAG:-latest}
     restart: unless-stopped
+    user: "0:0"
+    entrypoint: ["/opt/bitnami/minio/bin/minio"]
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vertice}
@@ -160,17 +163,18 @@ services:
   # Creates the buckets before the server starts. The server can create them
   # on demand too, but this makes the first upload deterministic.
   minio-init:
-    image: elestio/minio:${MINIO_IMAGE_TAG:-latest}
+    image: bitnamilegacy/minio-client:${MINIO_CLIENT_TAG:-latest}
     restart: "no"
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >
-        until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"; do
+        MC=/opt/bitnami/minio-client/bin/mc;
+        until "$$MC" alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"; do
           echo "waiting for MinIO...";
           sleep 2;
         done;
-        mc mb --ignore-existing "local/$$VERTICE_CHAT_S3_BUCKET";
-        mc mb --ignore-existing "local/$$VERTICE_TEMAS_S3_BUCKET";
+        "$$MC" mb --ignore-existing "local/$$VERTICE_CHAT_S3_BUCKET";
+        "$$MC" mb --ignore-existing "local/$$VERTICE_TEMAS_S3_BUCKET";
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vertice}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-vertice-minio-password}
