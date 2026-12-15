@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BrandMark } from "@/components/BrandMark";
 import { Icon } from "@/components/Icon";
 import { PingMeter } from "@/features/call/PingMeter";
+import { roomInviteLink } from "@/features/deeplink/handoff";
 import { VpnRoomButton } from "@/features/vpn/VpnRoomButton";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { NewspaperIcon } from "@/features/whats-new/NewspaperIcon";
@@ -10,6 +12,7 @@ import { closeChat } from "@/lib/chat/client";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
+import { useLocalVpn } from "@/stores/localVpn";
 import type { AppNotification } from "@/stores/notifications";
 
 interface Props {
@@ -45,6 +48,42 @@ export function TopBar({
   const chatOpen = useChat((state) => state.open);
   const chatDetached = useChat((state) => state.detached);
   const unread = useChat((state) => state.unread);
+  const localVpnMode = useLocalVpn((state) => state.mode);
+  const localVpnPhase = useLocalVpn((state) => state.phase);
+  const localVpnRoom = useLocalVpn((state) => state.roomName);
+  const localVpnPassword = useLocalVpn((state) => state.password);
+  const [shellVpnRoom, setShellVpnRoom] = useState<string | null>(null);
+
+  useEffect(() => {
+    const desktop = getDesktopBridge();
+    if (!desktop?.servidor) {
+      setShellVpnRoom(null);
+      return;
+    }
+    let alive = true;
+    void desktop
+      .servidor()
+      .then((info) => {
+        if (!alive) return;
+        const match = /^vpn:([0-9a-f]{16}(?:-\d{1,5})?\.nuuvia\.vpn)$/i.exec(
+          String(info?.configurado ?? ""),
+        );
+        setShellVpnRoom(match ? match[1]!.toLowerCase() : null);
+      })
+      .catch(() => {
+        if (alive) setShellVpnRoom(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const localVpnActive =
+    localVpnMode !== "off" &&
+    localVpnPhase === "connected" &&
+    Boolean(localVpnRoom);
+  const inviteVpnRoom = localVpnActive ? localVpnRoom : shellVpnRoom;
+  const inviteVpnPassword = localVpnActive ? localVpnPassword : "";
   // Same rule as the floating ball: people outside the call (or in the text
   // room), chat while inside a voice room.
   const showPeople = home || !room || textRoom !== null;
@@ -141,7 +180,10 @@ export function TopBar({
                 onClick={() =>
                   room &&
                   void copy(
-                    `${location.origin}/?sala=${room.code}`,
+                    roomInviteLink(location, room.code, {
+                      vpnRoom: inviteVpnRoom,
+                      vpnPassword: inviteVpnPassword,
+                    }),
                     t("call.top.inviteCopied"),
                   )
                 }

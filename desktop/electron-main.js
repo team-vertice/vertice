@@ -1390,17 +1390,17 @@ async function handleDeepLink(link) {
   if (vpn) {
     const id = vpnId(vpn.address);
     if (link.room) pendingRoomLinks.set(id, link.room);
-    const state = configState();
-    if (state.servers.some((entry) => entry.id === id)) {
-      persistSelection(id);
-    } else {
-      const added = await addServerFromShell({ url: vpn.address });
-      if (added.error) {
-        pendingRoomLinks.delete(id);
-        console.error(`[vertice] deep link server: ${added.error}`);
-        dialog.showErrorBox("Vértice", added.error);
-        return;
-      }
+    const added = await addServerFromShell({
+      url: vpn.address,
+      ...(typeof link.vpnPassword === "string"
+        ? { vpnPassword: link.vpnPassword }
+        : {}),
+    });
+    if (added.error) {
+      pendingRoomLinks.delete(id);
+      console.error(`[vertice] deep link server: ${added.error}`);
+      dialog.showErrorBox("Vértice", added.error);
+      return;
     }
     showWindow();
     deliverPendingRoom(id);

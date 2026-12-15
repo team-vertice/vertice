@@ -70,6 +70,16 @@ describe("vertice links", () => {
       parseVerticeLink("vertice://479193c729f0f2f8.nuuvia.vpn/SALA"),
       { server: "https://479193c729f0f2f8.nuuvia.vpn", room: "SALA" },
     );
+    assert.deepEqual(
+      parseVerticeLink(
+        "vertice://479193c729f0f2f8.nuuvia.vpn/SALA?senha=segredo",
+      ),
+      {
+        server: "https://479193c729f0f2f8.nuuvia.vpn",
+        room: "SALA",
+        vpnPassword: "segredo",
+      },
+    );
   });
 
   it("rejects links that are not http(s) vertice links", () => {

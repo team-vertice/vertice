@@ -96,12 +96,19 @@ export function parseVerticeLink(raw) {
   }
   if (url.username || url.password) return null;
 
-  if (url.hostname === "join") return fromQuery(url);
-  if (url.hostname === "http" || url.hostname === "https") {
-    const viaQuery = fromQuery(url);
-    return viaQuery ?? fromSchemeHost(url);
-  }
-  return fromQuery(url) ?? fromShortHost(url);
+  let link;
+  if (url.hostname === "join") link = fromQuery(url);
+  else if (url.hostname === "http" || url.hostname === "https")
+    link = fromQuery(url) ?? fromSchemeHost(url);
+  else link = fromQuery(url) ?? fromShortHost(url);
+  if (!link) return null;
+
+  const rawPassword =
+    url.searchParams.get("senha") ??
+    url.searchParams.get("password") ??
+    url.searchParams.get("vpnPassword");
+  const vpnPassword = rawPassword ? String(rawPassword).slice(0, 128) : "";
+  return vpnPassword ? { ...link, vpnPassword } : link;
 }
 
 /** The first vertice:// argument is the link the OS launched us with. */
