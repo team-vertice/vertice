@@ -1366,12 +1366,47 @@ function showServerMenu(id, language, rawName = "") {
   });
 }
 
+function deliverPendingRoom(id) {
+  const room = pendingRoomLinks.get(id);
+  const view = contentViews.get(id);
+  if (
+    room &&
+    view &&
+    !view.webContents.isLoading() &&
+    metaFor(id).status === "online"
+  ) {
+    pendingRoomLinks.delete(id);
+    setTimeout(() => sendToView(id, "vertice:entrar-sala", room), 50);
+  }
+}
+
 /**
  * Opens a vertice:// link. The normal flow (login, password, offline server)
  * still applies; this only picks the server and leaves the room request ready.
  */
 async function handleDeepLink(link) {
   if (!link?.server) return;
+  const vpn = parseVpnAddress(link.server);
+  if (vpn) {
+    const id = vpnId(vpn.address);
+    if (link.room) pendingRoomLinks.set(id, link.room);
+    const state = configState();
+    if (state.servers.some((entry) => entry.id === id)) {
+      persistSelection(id);
+    } else {
+      const added = await addServerFromShell({ url: vpn.address });
+      if (added.error) {
+        pendingRoomLinks.delete(id);
+        console.error(`[vertice] deep link server: ${added.error}`);
+        dialog.showErrorBox("Vértice", added.error);
+        return;
+      }
+    }
+    showWindow();
+    deliverPendingRoom(id);
+    return;
+  }
+
   const origin = normalizeServer(link.server);
   if (!origin) return;
   const local = Boolean(server && origin === normalizeServer(server.url));
@@ -1395,19 +1430,7 @@ async function handleDeepLink(link) {
     }
   }
   showWindow();
-
-  // The view may already be loaded (same server): deliver the room now.
-  const room = pendingRoomLinks.get(id);
-  const view = contentViews.get(id);
-  if (
-    room &&
-    view &&
-    !view.webContents.isLoading() &&
-    metaFor(id).status === "online"
-  ) {
-    pendingRoomLinks.delete(id);
-    setTimeout(() => sendToView(id, "vertice:entrar-sala", room), 50);
-  }
+  deliverPendingRoom(id);
 }
 
 function removeServerFromShell(id) {

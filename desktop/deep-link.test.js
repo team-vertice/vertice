@@ -61,6 +61,17 @@ describe("vertice links", () => {
     });
   });
 
+  it("accepts short .nuuvia.vpn server links and optional room", () => {
+    assert.deepEqual(
+      parseVerticeLink("vertice://479193c729f0f2f8.nuuvia.vpn"),
+      { server: "https://479193c729f0f2f8.nuuvia.vpn", room: null },
+    );
+    assert.deepEqual(
+      parseVerticeLink("vertice://479193c729f0f2f8.nuuvia.vpn/SALA"),
+      { server: "https://479193c729f0f2f8.nuuvia.vpn", room: "SALA" },
+    );
+  });
+
   it("rejects links that are not http(s) vertice links", () => {
     assert.equal(parseVerticeLink("https://vertice.example.com/PATIO"), null);
     assert.equal(parseVerticeLink("vertice://join?server=ftp%3A%2F%2Fexample.com"), null);
