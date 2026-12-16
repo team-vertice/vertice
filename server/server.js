@@ -900,6 +900,7 @@ async function startBots({ dataDir } = {}) {
           tipo: room.tipo ?? "voz",
         })),
       iceServers: () => getIceServers(),
+      onPresence: () => void announcePeople(),
       log: {
         info: (...args) => log.info(...args),
         warning: (...args) => log.warning(...args),
@@ -1915,6 +1916,18 @@ function onlineSocketOf(accountId, name = null) {
   return null;
 }
 
+function botPerson(bot) {
+  return {
+    contaId: bot.id,
+    usuario: bot.usuario,
+    exibicao: bot.exibicao,
+    bot: true,
+    avatar: bot.avatar ?? null,
+    avatarMime: bot.avatarMime ?? null,
+    online: Boolean(bots?.gateway?.isConnected(bot.id)),
+  };
+}
+
 async function roomPeople(room) {
   const people = [];
   const online = new Set();
@@ -1944,13 +1957,7 @@ async function roomPeople(room) {
     const canSee =
       Boolean(botChannel(bot, room.code)) || canJoinVoice(bot, room.code);
     if (!canSee) continue;
-    note({
-      contaId: bot.id,
-      usuario: bot.usuario,
-      exibicao: bot.exibicao,
-      bot: true,
-      online: Boolean(bots?.gateway?.isConnected(bot.id)),
-    });
+    note(botPerson(bot));
   }
 
   if (accounts) {
@@ -2070,6 +2077,8 @@ async function serverPeople() {
       return;
     people.push(person);
   };
+
+  for (const bot of (await bots?.activeBots()) ?? []) push(botPerson(bot));
 
   if (accounts) {
     for (const {

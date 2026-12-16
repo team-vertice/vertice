@@ -45,6 +45,7 @@ export async function createBots({
   resolveRoom = () => null,
   rooms = () => [],
   iceServers = async () => [],
+  onPresence = () => {},
   log = NOOP_LOG,
   now = Date.now,
 } = {}) {
@@ -89,6 +90,7 @@ export async function createBots({
     canAccess,
     rooms,
     iceServers,
+    onPresence,
     log,
     now,
   });

@@ -177,6 +177,18 @@ describe("bot voice", () => {
     assert.equal(locutor.online, true);
   });
 
+  it("the bot also appears in the server-wide people list", async () => {
+    humano.send(JSON.stringify({ type: "server:people" }));
+    const list = await esperar(
+      doHumano,
+      (m) => m.type === "room:people" && m.code === "",
+    );
+    const locutor = list.people.find((p) => p.userName === "locutor");
+    assert.ok(locutor, "o bot precisa aparecer na lista do servidor");
+    assert.equal(locutor.bot, true);
+    assert.equal(locutor.online, true);
+  });
+
   it("the owner can drag the bot to another voice room", async () => {
     // The bot token only accepts channels chosen in the panel; add the second one.
     const updated = await doPainel(`/api/bots/${bot.id}`, {
