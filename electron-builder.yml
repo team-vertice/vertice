@@ -110,7 +110,8 @@ nsis:
   # Keep the blockmap in the build so electron-updater can try a differential
   # download before falling back to the full installer.
   differentialPackage: true
-  # Page that asks for the server address during installation.
+  # Custom installer hooks: process cleanup, finish-page startup option and
+  # legacy configuration preservation.
   include: build/installer.nsh
 
 # The packaged app checks and downloads releases from the fixed public feed.
