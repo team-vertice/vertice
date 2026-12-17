@@ -42,8 +42,9 @@ describe("what's new release selection", () => {
   });
 
   it("picks the newest bundled release not ahead of the installed version", () => {
+    expect(releaseForVersion("2.15.4")?.version).toBe("2.15.4");
+    expect(releaseForVersion("2.15.3")?.version).toBe("2.15.3");
     expect(releaseForVersion("2.15.2")?.version).toBe("2.15.2");
-    expect(releaseForVersion("2.15.3")?.version).toBe("2.15.2");
     expect(releaseForVersion("2.15.1")?.version).toBe("2.15.1");
     expect(releaseForVersion("2.14.3")).toBeNull();
   });
@@ -158,5 +159,20 @@ describe("what's new release selection", () => {
     expect(data.current?.version).toBe("2.15.2");
     expect(data.current?.sections[0]?.items.length).toBeGreaterThan(0);
     expect(fallbackWhatsNew("2.15.2", "pt").current?.version).toBe("2.15.2");
+    expect(fallbackWhatsNew("2.15.3", "pt").current?.version).toBe("2.15.3");
+    expect(fallbackWhatsNew("2.15.4", "pt").current?.version).toBe("2.15.4");
+  });
+
+  it("keeps the installed version even when its bundled notes are missing", () => {
+    const data = fallbackWhatsNew("2.15.99", "pt");
+    expect(data.current?.version).toBe("2.15.99");
+    expect(data.current?.sections).toEqual([]);
+    expect(data.previous.map((entry) => entry.version)).toEqual([
+      "2.15.4",
+      "2.15.3",
+      "2.15.2",
+      "2.15.1",
+      "2.15.0",
+    ]);
   });
 });

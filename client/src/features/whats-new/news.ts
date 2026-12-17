@@ -37,6 +37,61 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.15.4",
+    items: {
+      pt: [
+        "Ao voltar para um servidor VPN depois de trocar de servidor, ele abre normalmente em vez de ficar carregando.",
+        "A lista de pessoas do servidor agora mostra os bots corretamente.",
+        "No Windows, a instalação ficou mais direta e permite iniciar o Vértice junto com o computador.",
+        "O servidor agora pode ser atualizado pelo painel administrativo, mantendo os dados e voltando automaticamente.",
+      ],
+      en: [
+        "Returning to a VPN server after switching servers now opens it normally instead of staying on the loading screen.",
+        "The server people list now shows bots correctly.",
+        "On Windows, installation is simpler and lets you start Vértice with the computer.",
+        "The server can now be updated from the admin panel, keeping the data and coming back automatically.",
+      ],
+      es: [
+        "Al volver a un servidor VPN después de cambiar de servidor, se abre normalmente en lugar de quedarse cargando.",
+        "La lista de personas del servidor ahora muestra los bots correctamente.",
+        "En Windows, la instalación es más directa y permite iniciar Vértice con el equipo.",
+        "El servidor ahora se puede actualizar desde el panel administrativo, conservando los datos y volviendo automáticamente.",
+      ],
+    },
+  },
+  {
+    version: "2.15.3",
+    items: {
+      pt: [
+        "Agora dá para adicionar servidores VPN .nuuvia.vpn à lista de servidores e abrir convites do aplicativo com um clique.",
+        'No modo local com a VPN ativa, os convites de sala usam o endereço da VPN e já abrem a sala no aplicativo, com a senha quando houver.',
+        'Temas locais publicados por quem hospeda o servidor local agora aparecem para quem entrar pela VPN na aba "Do servidor".',
+        'A aba "Temas oficiais" agora mostra os temas publicados pelo servidor oficial.',
+        "Ao voltar para um servidor VPN depois de trocar de servidor, ele abre normalmente em vez de ficar carregando.",
+        "A lista de pessoas do servidor agora mostra os bots corretamente.",
+        "No Windows, a instalação ficou mais direta e permite iniciar o Vértice junto com o computador.",
+      ],
+      en: [
+        "You can now add .nuuvia.vpn VPN servers to the server list and open app invites with one click.",
+        "In local mode with the VPN active, room invites use the VPN address and open the room directly in the app, including the password when set.",
+        'Local themes published by whoever hosts the local server now appear for VPN guests under "From the server".',
+        'The "Official themes" tab now shows the themes published by the official server.',
+        "Returning to a VPN server after switching servers now opens it normally instead of staying on the loading screen.",
+        "The server people list now shows bots correctly.",
+        "On Windows, installation is simpler and lets you start Vértice with the computer.",
+      ],
+      es: [
+        "Ahora puedes añadir servidores VPN .nuuvia.vpn a la lista de servidores y abrir invitaciones de la aplicación con un clic.",
+        "En el modo local con la VPN activa, las invitaciones de sala usan la dirección VPN y abren la sala directamente en la aplicación, con la contraseña si la hay.",
+        'Los temas locales publicados por quien hospeda el servidor local ahora aparecen para quienes entran por VPN en la pestaña "Del servidor".',
+        'La pestaña "Temas oficiales" ahora muestra los temas publicados por el servidor oficial.',
+        "Al volver a un servidor VPN después de cambiar de servidor, se abre normalmente en lugar de quedarse cargando.",
+        "La lista de personas del servidor ahora muestra los bots correctamente.",
+        "En Windows, la instalación es más directa y permite iniciar Vértice con el equipo.",
+      ],
+    },
+  },
+  {
     version: "2.15.2",
     items: {
       pt: [
@@ -176,10 +231,24 @@ export function fallbackWhatsNew(
   const eligible = releases.filter(
     (release) => compareVersions(release.version, installedVersion) <= 0,
   );
-  const [current, ...previous] = eligible;
-  if (!current) return { current: null, previous: [] };
+  const exact = eligible.find(
+    (release) => compareVersions(release.version, installedVersion) === 0,
+  );
+  if (!installedVersion) return { current: null, previous: [] };
+  // Show the installed version even when this build has no bundled notes yet:
+  // falling back to an older release made the modal look stuck on that version.
+  const current = exact
+    ? entryFromRelease(exact, language)
+    : {
+        version: installedVersion,
+        name: "",
+        date: "",
+        url: "",
+        sections: [],
+      };
+  const previous = eligible.filter((release) => release !== exact);
   return {
-    current: entryFromRelease(current, language),
+    current,
     previous: previous.slice(0, 10).map((release) =>
       entryFromRelease(release, language),
     ),
