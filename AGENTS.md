@@ -30,8 +30,15 @@ O repositório de código é privado (`team-vertice/vertice`). Os instaladores, 
      gerá-lo automaticamente a partir dos commits com o OpenCode; se o OpenCode
      falhar ou o resultado for inválido, o arquivo do repositório é mantido.
    - Valide localmente com `pnpm check:release-info`.
-   - O `fetchWhatsNew` do cliente lê o asset `info-release.yml` da release;
-     o corpo técnico da release no GitHub **não** é exibido no modal.
+   - O `fetchWhatsNew` do cliente tenta primeiro o endpoint `/api/releases`
+     do servidor conectado (cache em memória do servidor, que baixa e embute o
+     `info-release.yml`); se o servidor for antigo/indisponível, tenta a API
+     pública do GitHub. O corpo técnico da release no GitHub **não** é exibido
+     no modal.
+   - Mantenha também `WHATS_NEW_RELEASES` em
+     `client/src/features/whats-new/news.ts` com as notas da nova versão: é o
+     fallback offline quando o servidor e o GitHub não respondem (e o modal
+     sempre mostra a versão instalada, mesmo sem notas embutidas).
 
 ### 2. Validar
 
@@ -159,10 +166,13 @@ O CI já publica a imagem no GHCR; só use o build local para testar.
 ### 5. Notas da release / modal "O que há de novo"
 
 O modal lê o asset `info-release.yml` da release em
-`team-vertice/vertice-releases` (via API de releases do GitHub), não o corpo
-técnico da release. O cliente busca:
+`team-vertice/vertice-releases`, não o corpo técnico da release. O caminho
+normal é `GET /api/releases` no próprio servidor Vértice (cache com TTL e
+`VERTICE_GITHUB_TOKEN` opcional); o cliente só usa o GitHub diretamente como
+fallback:
 
 ```text
+GET /api/releases
 https://api.github.com/repos/team-vertice/vertice-releases/releases?per_page=20
 ```
 
@@ -178,7 +188,11 @@ https://api.github.com/repos/team-vertice/vertice-releases/releases?per_page=20
   `info-release.yml` e suba com:
   `gh release upload vX.Y.Z info-release.yml --repo team-vertice/vertice-releases --clobber`
 - O fallback offline do cliente fica em `WHATS_NEW_RELEASES` em
-  `client/src/features/whats-new/news.ts`.
+  `client/src/features/whats-new/news.ts`; inclua uma entrada para cada nova
+  versão publicada.
+- No painel admin, a aba **Servidor** mostra disponibilidade de atualização
+  pelo `/v1/check` do Watchtower ou, em fallback, comparação da versão
+  instalada com a última release; o botão aciona `/v1/update` no Watchtower.
 - O corpo da release no GitHub pode continuar técnico; o workflow `release.yml`
   o define como `Vértice vX.Y.Z` e o modal não o usa.
 
