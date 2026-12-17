@@ -35,6 +35,7 @@ import { activeSeason } from "../shared/seasons.js";
 import { createThemeLibrary } from "./theme-library.js";
 import { createPassiveListener, isValidGlobalShortcut } from "./shortcuts.js";
 import { deepLinkFromArgv, parseVerticeLink } from "./deep-link.js";
+import { shouldReloadContentView } from "./content-view.js";
 import { createTray } from "./tray.js";
 import { desktopLanguage, normalizeLanguage, translate } from "./i18n.js";
 import { MAX_STACK, stackPosition } from "./notifications.js";
@@ -1003,10 +1004,14 @@ async function resolveShellVpnServer(entry) {
   throw new Error(lastError || "VPN connection timed out.");
 }
 
+let contentLoadSeq = 0;
+
 async function loadContentView({ reload = false } = {}) {
   if (!mainWindow) return;
+  const loadSeq = ++contentLoadSeq;
   const id = selectedViewId();
   const entry = selectedEntry();
+  const previousFailed = Boolean(metaFor(id).failed);
   if (entry?.kind === "vpn") {
     // The rail opened a VPN room: join it, find the host through the mesh and
     // load the host's own Vértice server (a distinct origin, so its local
@@ -1023,6 +1028,7 @@ async function loadContentView({ reload = false } = {}) {
     try {
       appUrl = await resolveShellVpnServer(entry);
     } catch (error) {
+      if (loadSeq !== contentLoadSeq) return;
       setViewMeta(id, {
         status: "offline",
         error: String(error?.message ?? error),
@@ -1033,7 +1039,13 @@ async function loadContentView({ reload = false } = {}) {
       syncActiveContent();
       return;
     }
-    setViewMeta(id, { url: appUrl, resolvedUrl: appUrl, name: entry.name });
+    if (loadSeq !== contentLoadSeq) return;
+    setViewMeta(id, {
+      url: appUrl,
+      resolvedUrl: appUrl,
+      name: entry.name,
+      failed: false,
+    });
   } else {
     if (entry) {
       appUrl = entry.url;
@@ -1042,6 +1054,7 @@ async function loadContentView({ reload = false } = {}) {
       appUrl = server?.url ?? "";
     }
     await stopShellVpn();
+    if (loadSeq !== contentLoadSeq) return;
   }
   if (!appUrl) {
     setViewMeta(id, {
@@ -1072,7 +1085,14 @@ async function loadContentView({ reload = false } = {}) {
     if (otherId !== id) other.setVisible(false);
   }
   const loaded = view.webContents.getURL();
-  if (reload || !loaded || loaded === "about:blank") {
+  if (
+    shouldReloadContentView({
+      reload,
+      failed: previousFailed || Boolean(metaFor(id).failed),
+      loadedUrl: loaded,
+      targetUrl: appUrl,
+    })
+  ) {
     appOrigin = origin;
     contentOrigin = origin;
     contentOrigins.add(origin);
@@ -1098,6 +1118,7 @@ async function loadContentView({ reload = false } = {}) {
     try {
       await view.webContents.loadURL(target);
     } catch (error) {
+      if (loadSeq !== contentLoadSeq) return;
       setViewMeta(id, {
         status: "offline",
         error: String(error),
@@ -1105,6 +1126,7 @@ async function loadContentView({ reload = false } = {}) {
         failed: true,
       });
     }
+    if (loadSeq !== contentLoadSeq) return;
   } else {
     try {
       appOrigin = new URL(loaded).origin;
@@ -1113,6 +1135,17 @@ async function loadContentView({ reload = false } = {}) {
       /* keep the previous origin */
     }
     configureSession();
+    // The view was hidden while another server was selected and its meta was
+    // moved to loading for the VPN resolve above. Reusing the already loaded
+    // page must put it back online, otherwise the shell stays on "connecting".
+    setViewMeta(id, {
+      status: "online",
+      error: "",
+      failed: false,
+      url: appUrl,
+      name: entry?.name ?? "Local",
+      ...(entry?.kind === "vpn" ? { resolvedUrl: appUrl } : {}),
+    });
   }
   contentStatus = { ...metaFor(id) };
   sendToShell("vertice:shell-content", contentStatus);
