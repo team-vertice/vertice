@@ -38,6 +38,23 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.15.5",
+    items: {
+      pt: [
+        "As novidades do aplicativo agora carregam pelo servidor, sem depender do limite de requisições do GitHub, e continuam funcionando mesmo quando o GitHub limita o acesso.",
+        'Corrigido o modal "O que há de novo" ficar preso em uma versão antiga quando não conseguia carregar as novidades.',
+      ],
+      en: [
+        "The app's What's new notes now load through the server instead of hitting GitHub's request limit, and keep working even when GitHub is rate limited.",
+        "Fixed the What's new dialog staying stuck on an old version when it could not load the release notes.",
+      ],
+      es: [
+        "Las novedades de la aplicación ahora se cargan a través del servidor, sin depender del límite de peticiones de GitHub, y siguen funcionando aunque GitHub limite el acceso.",
+        'Corregido el cuadro "Novedades" que se quedaba atascado en una versión antigua cuando no podía cargar las novedades.',
+      ],
+    },
+  },
+  {
     version: "2.15.4",
     items: {
       pt: [

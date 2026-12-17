@@ -42,6 +42,7 @@ describe("what's new release selection", () => {
   });
 
   it("picks the newest bundled release not ahead of the installed version", () => {
+    expect(releaseForVersion("2.15.5")?.version).toBe("2.15.5");
     expect(releaseForVersion("2.15.4")?.version).toBe("2.15.4");
     expect(releaseForVersion("2.15.3")?.version).toBe("2.15.3");
     expect(releaseForVersion("2.15.2")?.version).toBe("2.15.2");
@@ -194,6 +195,7 @@ describe("what's new release selection", () => {
     expect(data.current?.version).toBe("2.15.99");
     expect(data.current?.sections).toEqual([]);
     expect(data.previous.map((entry) => entry.version)).toEqual([
+      "2.15.5",
       "2.15.4",
       "2.15.3",
       "2.15.2",

@@ -7,22 +7,16 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.15.4
+version: 2.15.5
 
 pt:
-  - Ao voltar para um servidor VPN depois de trocar de servidor, ele abre normalmente em vez de ficar carregando.
-  - A lista de pessoas do servidor agora mostra os bots corretamente.
-  - No Windows, a instalação ficou mais direta e permite iniciar o Vértice junto com o computador.
-  - O servidor agora pode ser atualizado pelo painel administrativo, mantendo os dados e voltando automaticamente.
+  - As novidades do aplicativo agora carregam pelo servidor, sem depender do limite de requisições do GitHub, e continuam funcionando mesmo quando o GitHub limita o acesso.
+  - Corrigido o modal "O que há de novo" ficar preso em uma versão antiga quando não conseguia carregar as novidades.
 
 en:
-  - Returning to a VPN server after switching servers now opens it normally instead of staying on the loading screen.
-  - The server people list now shows bots correctly.
-  - On Windows, installation is simpler and lets you start Vértice with the computer.
-  - The server can now be updated from the admin panel, keeping the data and coming back automatically.
+  - The app's What's new notes now load through the server instead of hitting GitHub's request limit, and keep working even when GitHub is rate limited.
+  - Fixed the What's new dialog staying stuck on an old version when it could not load the release notes.
 
 es:
-  - Al volver a un servidor VPN después de cambiar de servidor, se abre normalmente en lugar de quedarse cargando.
-  - La lista de personas del servidor ahora muestra los bots correctamente.
-  - En Windows, la instalación es más directa y permite iniciar Vértice con el equipo.
-  - El servidor ahora se puede actualizar desde el panel administrativo, conservando los datos y volviendo automáticamente.
+  - Las novedades de la aplicación ahora se cargan a través del servidor, sin depender del límite de peticiones de GitHub, y siguen funcionando aunque GitHub limite el acceso.
+  - Corregido el cuadro "Novedades" que se quedaba atascado en una versión antigua cuando no podía cargar las novedades.
