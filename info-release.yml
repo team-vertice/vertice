@@ -7,16 +7,16 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.15.5
+version: 2.15.6
 
 pt:
-  - As novidades do aplicativo agora carregam pelo servidor, sem depender do limite de requisições do GitHub, e continuam funcionando mesmo quando o GitHub limita o acesso.
-  - Corrigido o modal "O que há de novo" ficar preso em uma versão antiga quando não conseguia carregar as novidades.
+  - A aba Servidor do painel administrativo agora mostra quando há uma atualização disponível e qual é a nova versão.
+  - No aplicativo para desktop, a versão exibida na barra lateral agora corresponde à versão do servidor, igual ao navegador, em vez de mudar conforme a versão do Electron.
 
 en:
-  - The app's What's new notes now load through the server instead of hitting GitHub's request limit, and keep working even when GitHub is rate limited.
-  - Fixed the What's new dialog staying stuck on an old version when it could not load the release notes.
+  - The Server tab in the admin panel now shows when an update is available and which version is available.
+  - In the desktop app, the version shown in the sidebar now matches the server version, just like in the browser, instead of changing with the Electron app version.
 
 es:
-  - Las novedades de la aplicación ahora se cargan a través del servidor, sin depender del límite de peticiones de GitHub, y siguen funcionando aunque GitHub limite el acceso.
-  - Corregido el cuadro "Novedades" que se quedaba atascado en una versión antigua cuando no podía cargar las novedades.
+  - La pestaña Servidor del panel administrativo ahora muestra cuándo hay una actualización disponible y cuál es la nueva versión.
+  - En la aplicación de escritorio, la versión que aparece en la barra lateral ahora corresponde a la versión del servidor, igual que en el navegador, en lugar de cambiar con la versión de Electron.

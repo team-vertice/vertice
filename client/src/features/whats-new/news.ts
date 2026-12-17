@@ -38,6 +38,23 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.15.6",
+    items: {
+      pt: [
+        "A aba Servidor do painel administrativo agora mostra quando há uma atualização disponível e qual é a nova versão.",
+        "No aplicativo para desktop, a versão exibida na barra lateral agora corresponde à versão do servidor, igual ao navegador, em vez de mudar conforme a versão do Electron.",
+      ],
+      en: [
+        "The Server tab in the admin panel now shows when an update is available and which version is available.",
+        "In the desktop app, the version shown in the sidebar now matches the server version, just like in the browser, instead of changing with the Electron app version.",
+      ],
+      es: [
+        "La pestaña Servidor del panel administrativo ahora muestra cuándo hay una actualización disponible y cuál es la nueva versión.",
+        "En la aplicación de escritorio, la versión que aparece en la barra lateral ahora corresponde a la versión del servidor, igual que en el navegador, en lugar de cambiar con la versión de Electron.",
+      ],
+    },
+  },
+  {
     version: "2.15.5",
     items: {
       pt: [
