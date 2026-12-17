@@ -83,12 +83,11 @@ servidor → session, ice-config, rooms               só depois disto
 ```
 
 Protocolos diferentes são recusados dos dois lados com `incompativel`, dizendo
-as duas versões. O número vive em **três** lugares e sobe junto quando uma
-mudança quebra a conversa:
-
-- `server/server.js` → `PROTOCOLO`
-- `client/src/config/index.ts` → `PROTOCOLO`
-- `desktop/electron-main.js` → `PROTOCOLO`
+as duas versões. O número do protocolo fica em `shared/version.js` (`PROTOCOL`)
+e é importado pelo cliente, servidor e desktop; ele sobe quando uma mudança
+quebra a conversa. Cliente/Electron leem a versão do `package.json` da raiz; o
+servidor empacotado usa `server/package.json` (os dois sobem juntos no release).
+`minimumVersion` nos package.json é o cliente mais antigo aceito.
 
 É esse aperto de mão que valida o endereço na tela de configuração: responder a
 uma requisição não prova nada (qualquer site responde), falar o protocolo prova.
@@ -224,25 +223,32 @@ gráfica (`xvfb-run -a pnpm test` em CI) e de PipeWire/PulseAudio com `paplay`.
 | Teste                       | O que prova                                                             |
 | --------------------------- | ----------------------------------------------------------------------- |
 | `test:signaling`            | salas, presença, autenticação, aperto de mão                            |
-| `test:salas`                | salas com senha, pela interface, com dois clientes                      |
-| `test:batimento`            | o canal sobrevive a proxies silenciosos                                 |
-| `test:reconexao`            | queda da sinalização não derruba a chamada                              |
+| `node scripts/test-rooms.mjs` | salas com senha, pela interface, com dois clientes                    |
+| `node scripts/test-heartbeat.mjs` | o canal sobrevive a proxies silenciosos                           |
+| `node scripts/test-reconnect.mjs` | queda da sinalização não derruba a chamada                        |
 | `test:sons`                 | cada aviso sonoro sai pela saída do app                                 |
 | `test:setup`                | tela de configuração recusa endereço inválido e site qualquer           |
 | `test:hosted`               | app desktop como cliente de um servidor externo                         |
+| `test:deeplink`             | links `vertice://`, salas VPN e convites                                |
 | `test:audio`                | o áudio do sistema chega ao app com sinal                               |
-| `test:echo` (+`:portao`)    | o próprio som não vai junto com a transmissão                           |
-| `test:retorno` (+`:portao`) | a voz de quem assiste não volta na transmissão                          |
-| `test:voz`                  | qualidade da voz: pureza, continuidade, ganho                           |
-| `test:fala`                 | a marca de "falando" acende e apaga junto com a voz                     |
+| `test:echo` (`test:echo:gate`) | o próprio som não vai junto com a transmissão                        |
+| `test:return` (`test:return:gate`) | a voz de quem assiste não volta na transmissão                  |
+| `node scripts/test-voice.mjs` | qualidade da voz: pureza, continuidade, ganho                         |
+| `node scripts/test-speech.mjs` | a marca de "falando" acende e apaga junto com a voz                   |
 | `test:call`                 | o segundo participante ouve e vê o primeiro                             |
-| `test:efeitos`              | o painel de efeitos: criar, tocar, remover (com o áudio chegando)       |
+| `node scripts/test-effects.mjs` | o painel de efeitos: criar, tocar, remover (com o áudio chegando)    |
 | `test:chat`                 | chat por sala entre dois clientes: enviar, anexar imagem e fixar        |
 | `node scripts/test-groups.mjs` | quatro pessoas em duas salas (roteiro antigo, da era do SFU — ver Pendências) |
 | `test:controls`             | volumes, microfone, surdez, qualidade, modos, prévia                    |
-| `test:varredura`            | abre tela por tela e falha se alguma lançar erro                        |
+| `test:theme-local`          | biblioteca de temas local, publicação e entrega de mídia                |
+| `node scripts/test-sweep.mjs` | abre tela por tela e falha se alguma lançar erro                      |
 | `test:mobile`               | encaixe da interface em tela de telefone                                |
 | `test:turn`                 | o TURN retransmite mesmo (pulado sem `TURN_URL`)                        |
+
+Rode `pnpm test:desktop` para os testes do shell/processo principal do Electron.
+Alguns roteiros (`test-rooms.mjs`, `test-heartbeat.mjs`, `test-reconnect.mjs`,
+`test-effects.mjs`, `test-voice.mjs`, `test-speech.mjs`, `test-sweep.mjs`) são
+chamados diretamente pelo `pnpm test:e2e`, sem alias no package.
 
 ### Como os testes dirigem o app
 
@@ -736,15 +742,28 @@ canal liberado e um `bot.ajuda()` que monta a mensagem a partir de
 ## Publicar uma versão
 
 ```bash
-# 1. versão em package.json E server/package.json (os dois juntos)
-# 2. suíte completa
+# 1. versão em package.json E server/package.json (os dois juntos),
+#    info-release.yml e notas de fallback em WHATS_NEW_RELEASES
+# 2. validar
+pnpm check
+pnpm check:release-info
 pnpm test
-# 3. pacotes
-pnpm build:linux      # .deb + AppImage (x64 e arm64)
+# 3. pacotes (builds locais)
+pnpm build:linux      # .deb + AppImage x64/arm64
 pnpm build:windows    # .exe (usa Wine fora do Windows)
-pnpm build:server     # tar.gz de hospedagem
-docker build -t vertice-server .
+pnpm build:server     # tar.gz de hospedagem (server/ + shared/ + client/dist)
+VITE_SERVIDOR=https://seu-servidor.exemplo pnpm build:android
+# 4. tag e imagem GHCR
+git tag vX.Y.Z && git push origin vX.Y.Z   # docker.yml gera amd64+arm64
 ```
+
+A tag dispara os workflows (`main.yml`/`release.yml` publicam a release em
+`team-vertice/vertice-releases`; `docker.yml` publica a imagem multiarquitetura
+no GHCR). Como artefatos do CI podem ficar indisponíveis, o fluxo manual usa os
+builds locais como fonte de verdade e anexa o tarball do servidor e o APK à
+mesma release. O atualizador desktop lê o feed fixo `latest*.yml` do repositório
+público; o modal "O que há de novo" lê o `info-release.yml` pelo cache
+`/api/releases` do servidor (com fallback na API do GitHub).
 
 **Confira os artefatos, não só a suíte.** Três defeitos já escaparam dos testes
 e só apareceram ao rodar o que foi empacotado: o pacote de hospedagem levando o
@@ -765,9 +784,10 @@ Honestamente, o que está em aberto:
 2. **Retorno no Linux.** Relatado, mas não reproduzido: com exclusão na origem
    nem cancelador nem portão atuam. Se acontecer, a hipótese é a exclusão
    falhando — a engrenagem → Transmissão diz qual modo está valendo.
-3. **Instabilidade ocasional nos testes.** `test:varredura` já deu 2/3 uma vez e
-   3/3 nas seguintes, sem causa identificada. `test:reconexao` já falhou por o
-   segundo cliente não reportar a tempo.
+3. **Instabilidade ocasional nos testes.** `scripts/test-sweep.mjs` já deu 2/3
+   uma vez e 3/3 nas seguintes, sem causa identificada.
+   `scripts/test-reconnect.mjs` já falhou por o segundo cliente não reportar a
+   tempo.
 4. **Layout de celular só verificado pelo navegador.** A janela do Electron tem
    mínimo de 900×620; `pnpm test:mobile` usa o caminho do navegador para medir
    390×780 e 780×390.
