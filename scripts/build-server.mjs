@@ -42,6 +42,7 @@ execFileSync(
     "server/http-json.js",
     "server/logger.js",
     "server/repository-utils.js",
+    "server/releases.js",
     "server/package.json",
     // Live modules imported by server.js (chat, effects, admin, bots,
     // accounts, config and rooms). Missing one makes the package fail on
