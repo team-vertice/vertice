@@ -29,7 +29,9 @@
 
   const result = { baselineSilence: await peak(400), notices: {} };
   for (const event of ["joined", "left", "microphone", "deafened", "screen"]) {
-    avisos.tocar(event);
+    // Wait for fetch/decodeAudioData and source.start(); otherwise the peak
+    // window can end before the first (larger WAV) notice actually plays.
+    await avisos.tocar(event);
     result.notices[event] = await peak(1200);
     await wait(400);
   }
