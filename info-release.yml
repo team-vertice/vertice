@@ -7,31 +7,22 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.15.3
+version: 2.15.4
 
 pt:
-  - Agora dá para adicionar servidores VPN .nuuvia.vpn à lista de servidores e abrir convites do aplicativo com um clique.
-  - No modo local com a VPN ativa, os convites de sala usam o endereço da VPN e já abrem a sala no aplicativo, com a senha quando houver.
-  - Temas locais publicados por quem hospeda o servidor local agora aparecem para quem entrar pela VPN na aba "Do servidor".
-  - A aba "Temas oficiais" agora mostra os temas publicados pelo servidor oficial.
   - Ao voltar para um servidor VPN depois de trocar de servidor, ele abre normalmente em vez de ficar carregando.
   - A lista de pessoas do servidor agora mostra os bots corretamente.
   - No Windows, a instalação ficou mais direta e permite iniciar o Vértice junto com o computador.
+  - O servidor agora pode ser atualizado pelo painel administrativo, mantendo os dados e voltando automaticamente.
 
 en:
-  - You can now add .nuuvia.vpn VPN servers to the server list and open app invites with one click.
-  - In local mode with the VPN active, room invites use the VPN address and open the room directly in the app, including the password when set.
-  - Local themes published by whoever hosts the local server now appear for VPN guests under "From the server".
-  - The "Official themes" tab now shows the themes published by the official server.
   - Returning to a VPN server after switching servers now opens it normally instead of staying on the loading screen.
   - The server people list now shows bots correctly.
   - On Windows, installation is simpler and lets you start Vértice with the computer.
+  - The server can now be updated from the admin panel, keeping the data and coming back automatically.
 
 es:
-  - Ahora puedes añadir servidores VPN .nuuvia.vpn a la lista de servidores y abrir invitaciones de la aplicación con un clic.
-  - En el modo local con la VPN activa, las invitaciones de sala usan la dirección VPN y abren la sala directamente en la aplicación, con la contraseña si la hay.
-  - Los temas locales publicados por quien hospeda el servidor local ahora aparecen para quienes entran por VPN en la pestaña "Del servidor".
-  - La pestaña "Temas oficiales" ahora muestra los temas publicados por el servidor oficial.
   - Al volver a un servidor VPN después de cambiar de servidor, se abre normalmente en lugar de quedarse cargando.
   - La lista de personas del servidor ahora muestra los bots correctamente.
   - En Windows, la instalación es más directa y permite iniciar Vértice con el equipo.
+  - El servidor ahora se puede actualizar desde el panel administrativo, conservando los datos y volviendo automáticamente.
