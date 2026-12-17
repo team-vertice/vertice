@@ -31,20 +31,24 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
+import { activeSeason } from "../shared/seasons.js";
 import { createThemeLibrary } from "./theme-library.js";
 import { createPassiveListener, isValidGlobalShortcut } from "./shortcuts.js";
+import { deepLinkFromArgv, parseVerticeLink } from "./deep-link.js";
+import { shouldReloadContentView } from "./content-view.js";
 import { createTray } from "./tray.js";
 import { desktopLanguage, normalizeLanguage, translate } from "./i18n.js";
-import { drawIcon } from "./icon.js";
 import { MAX_STACK, stackPosition } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
 import { createVpnAgent } from "./vpn/agent.js";
+import { isVpnId, parseVpnAddress, vpnEntry, vpnId } from "./vpn-address.js";
 import { createSessionJob } from "./session-job.js";
 import {
   createUpdater,
   unavailableState,
   UPDATE_EVENT,
 } from "./updater.js";
+import { PROTOCOL } from "../shared/version.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 
@@ -88,7 +92,7 @@ const systemAudio = createSystemAudioCapture({
   onSpawn: (pid) => sessionJob.track(pid),
 });
 
-const requestedPort = Number(process.env.PORT || 8080);
+const requestedPort = Number(process.env.PORT || 8081);
 
 // The persistent shell owns the top bar and the server rail. The server client
 // lives in a WebContentsView placed in the remaining rectangle.
@@ -97,7 +101,6 @@ const SHELL_RAIL = 76;
 
 // Same number as the server and the web client: the handshake only makes sense if
 // all three ends of the project carry the same notion of compatibility.
-const PROTOCOL = 2;
 const VERSION = JSON.parse(
   readFileSync(join(currentDir, "..", "package.json"), "utf8"),
 ).version;
@@ -119,7 +122,7 @@ function normalizeServer(raw) {
   const text = String(raw ?? "").trim();
   if (!text) return null;
   // A machine address on the local network is usually typed without a scheme
-  // ("192.168.0.10:8080", "servidor.local"). Requiring http:// by hand only creates
+  // ("192.168.0.10:8081", "servidor.local"). Requiring http:// by hand only creates
   // friction; when in doubt, assume http, which is what a local-network server
   // serves.
   const comEsquema = /^[a-z][a-z0-9+.-]*:\/\//i.test(text)
@@ -142,6 +145,9 @@ function configuredServer() {
   const raw =
     fromCommandLine || process.env.VERTICE_SERVER || configState().selected;
   if (!raw) return null;
+  if (isVpnId(raw)) return raw;
+  const vpn = parseVpnAddress(raw);
+  if (vpn) return vpnId(vpn.address);
   const origin = normalizeServer(raw);
   if (!origin)
     console.error(`[vertice] invalid server address: ${raw}`);
@@ -212,6 +218,19 @@ function serverEntry(rawUrl, rawName = "") {
 function cleanServers(value) {
   const servers = [];
   for (const item of Array.isArray(value) ? value : []) {
+    const vpn =
+      item?.kind === "vpn" || parseVpnAddress(item?.vpnAddress ?? item?.url);
+    if (vpn) {
+      const entry = vpnEntry(
+        item?.vpnAddress ?? item?.url,
+        item?.name,
+        item?.vpnPassword ?? item?.password,
+      );
+      if (!entry || servers.some((server) => server.id === entry.id)) continue;
+      entry.addedAt = Number(item?.addedAt) || Date.now();
+      servers.push(entry);
+      continue;
+    }
     const origin = normalizeServer(item?.url ?? item);
     if (!origin || servers.some((server) => server.url === origin)) continue;
     servers.push({
@@ -231,13 +250,22 @@ function cleanServers(value) {
  */
 function configState() {
   const raw = readConfig() ?? {};
-  const selected =
-    typeof raw.selected === "string"
-      ? normalizeServer(raw.selected)
-      : normalizeServer(raw.server);
+  const selectedRaw =
+    typeof raw.selected === "string" ? raw.selected : raw.server;
+  const selectedVpn = parseVpnAddress(selectedRaw);
+  const selected = selectedVpn
+    ? vpnId(selectedVpn.address)
+    : isVpnId(selectedRaw)
+      ? selectedRaw
+      : normalizeServer(selectedRaw);
   let servers = cleanServers(raw.servers);
-  if (selected && !servers.some((entry) => entry.url === selected)) {
-    const entry = serverEntry(selected);
+  if (
+    selected &&
+    !servers.some((entry) => entry.id === selected || entry.url === selected)
+  ) {
+    const entry = isVpnId(selected)
+      ? vpnEntry(selected.slice(4))
+      : serverEntry(selected);
     if (entry) servers = [entry, ...servers];
   }
   return {
@@ -462,10 +490,13 @@ function selectedEntry() {
   const state = configState();
   const selected = configuredServer();
   if (!selected) return null;
-  return (
-    state.servers.find((entry) => entry.url === selected) ??
-    serverEntry(selected)
+  const found = state.servers.find(
+    (entry) => entry.id === selected || entry.url === selected,
   );
+  if (found) return found;
+  return isVpnId(selected)
+    ? vpnEntry(selected.slice(4))
+    : serverEntry(selected);
 }
 
 function selectedViewId() {
@@ -493,10 +524,23 @@ function shellState() {
   const state = configState();
   const selected = configuredServer();
   let servers = state.servers;
-  if (selected && !servers.some((entry) => entry.url === selected)) {
-    const entry = serverEntry(selected);
+  if (
+    selected &&
+    !servers.some((entry) => entry.id === selected || entry.url === selected)
+  ) {
+    const entry = isVpnId(selected)
+      ? vpnEntry(selected.slice(4))
+      : serverEntry(selected);
     if (entry) servers = [entry, ...servers];
   }
+  servers = servers.map((entry) => {
+    if (entry.kind !== "vpn") return entry;
+    const url = metaFor(entry.id).url || "";
+    return {
+      ...entry,
+      resolvedUrl: /^https?:/i.test(url) ? url : "",
+    };
+  });
   const voices = {};
   for (const [id, meta] of contentMeta) if (meta.voice) voices[id] = true;
   return {
@@ -506,6 +550,7 @@ function shellState() {
     themes: themeCache ?? state.themes,
     voices,
     content: contentStatus,
+    season: activeSeason(),
   };
 }
 
@@ -554,18 +599,54 @@ function syncActiveContent() {
   contentStatus = { ...metaFor(id) };
   sendToShell("vertice:shell-content", contentStatus);
   broadcastShellState();
+  applyBrand(id);
 }
 
 function contentBounds() {
   if (!mainWindow || mainWindow.isDestroyed())
     return { x: 0, y: 0, width: 0, height: 0 };
   const [width, height] = mainWindow.getContentSize();
+  // The stage's fullscreen button uses the HTML Fullscreen API. A plain
+  // WebContentsView would only fill its own rectangle (the shell stays around
+  // it), so the active view takes the whole window while it is fullscreen.
+  if (contentView && htmlFullscreenView === contentView)
+    return { x: 0, y: 0, width, height };
   return {
     x: SHELL_RAIL,
     y: SHELL_TOP_BAR,
     width: Math.max(0, width - SHELL_RAIL),
     height: Math.max(0, height - SHELL_TOP_BAR),
   };
+}
+
+/**
+ * Makes HTML fullscreen (video/stage, YouTube, etc.) a native window
+ * fullscreen. `fillWindow` is used for the main server views so the content
+ * covers the shell chrome; child windows can just go fullscreen themselves.
+ */
+function bindHtmlFullscreen(
+  webContents,
+  window,
+  { isActive = () => true, fillWindow = false, view = null } = {},
+) {
+  const enter = () => {
+    if (!isActive()) return;
+    if (fillWindow) htmlFullscreenView = view;
+    if (window && !window.isDestroyed() && !window.isFullScreen())
+      window.setFullScreen(true);
+    if (fillWindow) updateContentBounds();
+  };
+  const leave = () => {
+    if (!isActive()) return;
+    if (fillWindow && htmlFullscreenView === view) {
+      htmlFullscreenView = null;
+      updateContentBounds();
+    }
+    if (window && !window.isDestroyed() && window.isFullScreen())
+      window.setFullScreen(false);
+  };
+  webContents.on("enter-html-full-screen", enter);
+  webContents.on("leave-html-full-screen", leave);
 }
 
 function showContentView(visible) {
@@ -592,6 +673,32 @@ function updateContentBounds() {
 }
 
 function contentWindowOpenHandler({ url, frameName }) {
+  // The official account window is a normal browser window on the provider's
+  // origin. It must not inherit the desktop preload: the third-party page
+  // never gets the app bridge. It only talks back to the opener through
+  // postMessage with the one-time code.
+  if (
+    frameName === "vertice-central-link" &&
+    (url === "" || url === "about:blank" || /^https?:\/\//.test(url))
+  )
+    return {
+      action: "allow",
+      overrideBrowserWindowOptions: {
+        title: "Vértice — conta oficial",
+        width: 480,
+        height: 720,
+        minWidth: 360,
+        minHeight: 480,
+        backgroundColor: "#101312",
+        autoHideMenuBar: true,
+        webPreferences: {
+          preload: join(currentDir, "link-preload.cjs"),
+          contextIsolation: true,
+          nodeIntegration: false,
+          sandbox: true,
+        },
+      },
+    };
   if (frameName === "vertice-chat" && (url === "" || url === "about:blank"))
     return {
       action: "allow",
@@ -645,6 +752,11 @@ function ensureContentView(id, url) {
   });
   contentViews.set(id, view);
   contentIds.set(view.webContents.id, id);
+  bindHtmlFullscreen(view.webContents, mainWindow, {
+    isActive: () => contentView === view,
+    fillWindow: true,
+    view,
+  });
   contentMeta.set(id, {
     status: "loading",
     error: "",
@@ -684,6 +796,12 @@ function ensureContentView(id, url) {
       if (id === selectedViewId() && mainWindow && !mainWindow.isDestroyed()) {
         contentView = view;
         updateContentBounds();
+      }
+      const pendingRoom = pendingRoomLinks.get(id);
+      if (pendingRoom && id === selectedViewId()) {
+        pendingRoomLinks.delete(id);
+        // The page still has to mount React and its bridge listener.
+        setTimeout(() => sendToView(id, "vertice:entrar-sala", pendingRoom), 300);
       }
     };
     // The child view paints white before its first frame. Keep the shell's
@@ -741,12 +859,37 @@ function ensureContentView(id, url) {
     contentViews.delete(id);
     contentMeta.delete(id);
     if (contentView === view) contentView = null;
+    if (htmlFullscreenView === view) {
+      htmlFullscreenView = null;
+      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen())
+        mainWindow.setFullScreen(false);
+      scheduleContentBounds();
+    }
     if (captureOwner === id) captureOwner = null;
     broadcastShellState();
   });
-  view.webContents.on("did-create-window", (appWindow) => {
+  view.webContents.on("did-create-window", (appWindow, details) => {
     contentWindows.add(appWindow);
     appWindow.on("closed", () => contentWindows.delete(appWindow));
+    bindHtmlFullscreen(appWindow.webContents, appWindow);
+    if (details?.frameName === "vertice-central-link") {
+      // The app window has no address bar: keep the official origin in the
+      // native title and do not let the page replace it with a friendly name.
+      appWindow.on("page-title-updated", (event) => event.preventDefault());
+      const updateTitle = () => {
+        try {
+          const origin = new URL(appWindow.webContents.getURL()).origin;
+          if (origin && origin !== "null")
+            appWindow.setTitle(`Vértice — ${origin}`);
+          appWindow.show();
+          appWindow.focus();
+        } catch {
+          /* about:blank or a destroyed window */
+        }
+      };
+      appWindow.webContents.on("did-navigate", updateTitle);
+      appWindow.webContents.on("did-navigate-in-page", updateTitle);
+    }
   });
   configureSession();
   return view;
@@ -759,6 +902,12 @@ function destroyContentView(id) {
   contentIds.delete(view.webContents.id);
   contentMeta.delete(id);
   if (contentView === view) contentView = null;
+  if (htmlFullscreenView === view) {
+    htmlFullscreenView = null;
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen())
+      mainWindow.setFullScreen(false);
+    scheduleContentBounds();
+  }
   if (captureOwner === id) captureOwner = null;
   try {
     mainWindow?.contentView.removeChildView(view);
@@ -772,15 +921,140 @@ function destroyContentView(id) {
   }
 }
 
+// Active VPN room opened from the server rail. Each VPN entry gets its own
+// room code; only one rail VPN is connected at a time.
+let shellVpn = null;
+let shellVpnStop = Promise.resolve();
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function stopShellVpn() {
+  const current = shellVpn;
+  shellVpn = null;
+  if (!current) {
+    await shellVpnStop;
+    return;
+  }
+  shellVpnStop = shellVpnStop.then(async () => {
+    try {
+      await ensureVpnAgent().disconnect(current.roomCode);
+    } catch {
+      /* already stopped */
+    }
+  });
+  await shellVpnStop;
+}
+
+async function shellVpnRoom(roomCode) {
+  const status = await ensureVpnAgent().status().catch(() => null);
+  return {
+    room: status?.rooms?.find((item) => item.room === roomCode) ?? null,
+    error: status?.error ?? "",
+  };
+}
+
+/**
+ * Joins the local VPN room and waits for the host's virtual IP. The host
+ * server is probed through the mesh before the content view opens it, so a
+ * wrong address/password becomes a clear offline state instead of a blank page.
+ */
+async function resolveShellVpnServer(entry) {
+  const parsed = parseVpnAddress(entry.vpnAddress ?? entry.url);
+  if (!parsed) throw new Error("Invalid VPN address.");
+  const roomCode = `vpn:${parsed.address}`;
+  if (shellVpn?.id === entry.id && shellVpn.url) {
+    const { room } = await shellVpnRoom(roomCode);
+    if (room && room.phase !== "error" && room.phase !== "stopped") {
+      const check = await verifyServer(shellVpn.url, 4000);
+      if (!check.error) return shellVpn.url;
+    }
+    await stopShellVpn();
+  }
+  await stopShellVpn();
+  await ensureVpnAgent().connect({
+    roomCode,
+    networkId: parsed.address,
+    secret: entry.vpnPassword ?? "",
+    capacity: 32,
+    create: false,
+  });
+  shellVpn = { id: entry.id, roomCode, url: null };
+  const deadline = Date.now() + 60_000;
+  let lastError = "";
+  while (Date.now() < deadline) {
+    const { room, error } = await shellVpnRoom(roomCode);
+    if (room?.phase === "error" || error)
+      throw new Error(room?.error || error || "VPN connection failed.");
+    const peer = room?.peers?.find(
+      (item) => item.tag === parsed.tag && item.ip,
+    );
+    if (peer?.ip) {
+      const url = `http://${peer.ip}:${parsed.port}`;
+      const check = await verifyServer(url, 4000);
+      if (!check.error) {
+        shellVpn.url = url;
+        return url;
+      }
+      lastError = check.error || "unreachable";
+    }
+    await sleep(600);
+  }
+  throw new Error(lastError || "VPN connection timed out.");
+}
+
+let contentLoadSeq = 0;
+
 async function loadContentView({ reload = false } = {}) {
   if (!mainWindow) return;
+  const loadSeq = ++contentLoadSeq;
   const id = selectedViewId();
   const entry = selectedEntry();
-  if (entry) {
-    appUrl = entry.url;
+  const previousFailed = Boolean(metaFor(id).failed);
+  if (entry?.kind === "vpn") {
+    // The rail opened a VPN room: join it, find the host through the mesh and
+    // load the host's own Vértice server (a distinct origin, so its local
+    // storage/themes/badges stay isolated from other servers).
+    setViewMeta(id, {
+      status: "loading",
+      error: "",
+      room: "",
+      url: entry.url,
+      name: entry.name,
+      failed: false,
+    });
+    sendToShell("vertice:shell-content", metaFor(id));
+    try {
+      appUrl = await resolveShellVpnServer(entry);
+    } catch (error) {
+      if (loadSeq !== contentLoadSeq) return;
+      setViewMeta(id, {
+        status: "offline",
+        error: String(error?.message ?? error),
+        name: entry.name,
+        url: "",
+        failed: true,
+      });
+      syncActiveContent();
+      return;
+    }
+    if (loadSeq !== contentLoadSeq) return;
+    setViewMeta(id, {
+      url: appUrl,
+      resolvedUrl: appUrl,
+      name: entry.name,
+      failed: false,
+    });
   } else {
-    if (!server) await startEmbeddedServer();
-    appUrl = server?.url ?? "";
+    if (entry) {
+      appUrl = entry.url;
+    } else {
+      if (!server) await startEmbeddedServer();
+      appUrl = server?.url ?? "";
+    }
+    await stopShellVpn();
+    if (loadSeq !== contentLoadSeq) return;
   }
   if (!appUrl) {
     setViewMeta(id, {
@@ -811,7 +1085,14 @@ async function loadContentView({ reload = false } = {}) {
     if (otherId !== id) other.setVisible(false);
   }
   const loaded = view.webContents.getURL();
-  if (reload || !loaded || loaded === "about:blank") {
+  if (
+    shouldReloadContentView({
+      reload,
+      failed: previousFailed || Boolean(metaFor(id).failed),
+      loadedUrl: loaded,
+      targetUrl: appUrl,
+    })
+  ) {
     appOrigin = origin;
     contentOrigin = origin;
     contentOrigins.add(origin);
@@ -825,12 +1106,19 @@ async function loadContentView({ reload = false } = {}) {
       failed: false,
     });
     view.setVisible(false);
-    const target = process.env.VERTICE_TEST_SCRIPT
-      ? new URL("?teste=1", appUrl).href
-      : appUrl;
+    const targetUrl = new URL(appUrl);
+    const pendingRoom = pendingRoomLinks.get(id);
+    if (pendingRoom) {
+      targetUrl.searchParams.set("sala", pendingRoom);
+      pendingRoomLinks.delete(id);
+    }
+    if (process.env.VERTICE_TEST_SCRIPT)
+      targetUrl.searchParams.set("teste", "1");
+    const target = targetUrl.href;
     try {
       await view.webContents.loadURL(target);
     } catch (error) {
+      if (loadSeq !== contentLoadSeq) return;
       setViewMeta(id, {
         status: "offline",
         error: String(error),
@@ -838,6 +1126,7 @@ async function loadContentView({ reload = false } = {}) {
         failed: true,
       });
     }
+    if (loadSeq !== contentLoadSeq) return;
   } else {
     try {
       appOrigin = new URL(loaded).origin;
@@ -846,6 +1135,17 @@ async function loadContentView({ reload = false } = {}) {
       /* keep the previous origin */
     }
     configureSession();
+    // The view was hidden while another server was selected and its meta was
+    // moved to loading for the VPN resolve above. Reusing the already loaded
+    // page must put it back online, otherwise the shell stays on "connecting".
+    setViewMeta(id, {
+      status: "online",
+      error: "",
+      failed: false,
+      url: appUrl,
+      name: entry?.name ?? "Local",
+      ...(entry?.kind === "vpn" ? { resolvedUrl: appUrl } : {}),
+    });
   }
   contentStatus = { ...metaFor(id) };
   sendToShell("vertice:shell-content", contentStatus);
@@ -861,19 +1161,51 @@ function persistSelection(id) {
       (item) => item.id === id || item.url === id,
     );
     if (!entry) return { error: "Server not found." };
-    selected = entry.url;
+    selected = entry.kind === "vpn" ? entry.id : entry.url;
   }
   writeConfig({
-    server: selected,
+    // The legacy `server` field only knows HTTP origins.
+    server: selected && !isVpnId(selected) ? selected : null,
     selected,
     servers: state.servers,
   });
+  if (!selected || !isVpnId(selected)) void stopShellVpn();
   broadcastShellState();
   void loadContentView();
   return { state: shellState() };
 }
 
 async function addServerFromShell(input = {}) {
+  const vpn = parseVpnAddress(input.url);
+  if (vpn) {
+    const state = configState();
+    let entry = state.servers.find((item) => item.id === vpnId(vpn.address));
+    if (!entry) {
+      entry = vpnEntry(vpn.address, input.name, input.vpnPassword);
+      if (!entry)
+        return { error: translate("setup.invalidAddress", {}, currentLanguage) };
+      state.servers.push(entry);
+    } else {
+      if (String(input.name ?? "").trim())
+        entry.name = String(input.name).trim().slice(0, 40);
+      if (input.vpnPassword !== undefined)
+        entry.vpnPassword = String(input.vpnPassword ?? "").slice(0, 128);
+    }
+    writeConfig({
+      servers: state.servers,
+      // The legacy field only stores HTTP origins.
+      server: null,
+      selected: entry.id,
+    });
+    broadcastShellState();
+    // Joining and probing the mesh can take a while; the rail/content state
+    // already shows "connecting", so the add dialog does not need to block.
+    void loadContentView();
+    return { state: shellState(), server: entry };
+  }
+
+  if (/nuuvia\.vpn/i.test(String(input.url ?? "")))
+    return { error: translate("setup.vpnInvalid", {}, currentLanguage) };
   const origin = normalizeServer(input.url);
   if (!origin)
     return { error: translate("setup.invalidAddress", {}, currentLanguage) };
@@ -898,6 +1230,242 @@ async function addServerFromShell(input = {}) {
   return { state: shellState(), server: entry };
 }
 
+async function updateServerFromShell(id, input = {}) {
+  const state = configState();
+  const current = state.servers.find(
+    (entry) => entry.id === id || entry.url === id,
+  );
+  if (!current)
+    return { error: translate("setup.serverNotFound", {}, currentLanguage) };
+
+  const nextVpn = parseVpnAddress(input.url || current.url);
+  if (current.kind === "vpn" || nextVpn) {
+    if (current.kind !== "vpn" || !nextVpn)
+      return { error: translate("setup.kindChange", {}, currentLanguage) };
+    const addressChanged = nextVpn.address !== current.vpnAddress;
+    const passwordChanged =
+      input.vpnPassword !== undefined &&
+      String(input.vpnPassword ?? "") !== current.vpnPassword;
+    const updated = {
+      ...current,
+      id: vpnId(nextVpn.address),
+      url: nextVpn.address,
+      vpnAddress: nextVpn.address,
+      vpnPassword:
+        input.vpnPassword !== undefined
+          ? String(input.vpnPassword ?? "").slice(0, 128)
+          : current.vpnPassword,
+      name:
+        String(input.name ?? "").trim().slice(0, 40) || nextVpn.address,
+    };
+    const servers = state.servers.map((entry) =>
+      entry === current ? updated : entry,
+    );
+    const wasSelected =
+      state.selected === current.id || state.selected === current.url;
+    const badges = { ...state.badges };
+    const themes = { ...state.themes };
+    if (addressChanged) {
+      const moveKey = (record) => {
+        if (!record || !(current.id in record)) return;
+        record[updated.id] = record[current.id];
+        delete record[current.id];
+      };
+      moveKey(badges);
+      moveKey(themes);
+      if (badgeCache) moveKey(badgeCache);
+      if (themeCache) moveKey(themeCache);
+      if (pendingRoomLinks.has(current.id)) {
+        pendingRoomLinks.set(updated.id, pendingRoomLinks.get(current.id));
+        pendingRoomLinks.delete(current.id);
+      }
+      destroyContentView(current.id);
+      brandCache.delete(current.id);
+    }
+    if ((addressChanged || passwordChanged) && shellVpn?.id === current.id)
+      await stopShellVpn();
+    writeConfig({
+      servers,
+      badges,
+      themes,
+      ...(wasSelected ? { server: null, selected: updated.id } : {}),
+    });
+    broadcastShellState();
+    if (wasSelected) await loadContentView();
+    log(`updated VPN: ${current.url} -> ${updated.url}`);
+    return { state: shellState(), server: updated };
+  }
+
+  if (/nuuvia\.vpn/i.test(String(input.url ?? "")))
+    return { error: translate("setup.kindChange", {}, currentLanguage) };
+  const origin = normalizeServer(input.url || current.url);
+  if (!origin)
+    return { error: translate("setup.invalidAddress", {}, currentLanguage) };
+  if (
+    origin !== current.url &&
+    state.servers.some((entry) => entry.url === origin)
+  )
+    return { error: translate("setup.duplicate", {}, currentLanguage) };
+
+  const changedUrl = origin !== current.url;
+  if (changedUrl) {
+    const verification = await verifyServer(origin);
+    if (verification.error) return verification;
+  }
+
+  const name =
+    String(input.name ?? "")
+      .trim()
+      .slice(0, 40) || new URL(origin).hostname.replace(/^www\./i, "");
+  const updated = { ...current, id: origin, url: origin, name };
+  const servers = state.servers.map((entry) =>
+    entry === current ? updated : entry,
+  );
+  const wasSelected = state.selected === current.url;
+  const badges = { ...state.badges };
+  const themes = { ...state.themes };
+
+  // The id is the origin, so a new address is a new key for everything the
+  // shell caches per server. Move what can be moved and drop the old view; the
+  // selected server is loaded again below.
+  const moveKey = (record) => {
+    if (!record || !(current.id in record)) return;
+    record[origin] = record[current.id];
+    delete record[current.id];
+  };
+  if (changedUrl) {
+    moveKey(badges);
+    moveKey(themes);
+    if (badgeCache) moveKey(badgeCache);
+    if (themeCache) moveKey(themeCache);
+    if (pendingRoomLinks.has(current.id)) {
+      pendingRoomLinks.set(origin, pendingRoomLinks.get(current.id));
+      pendingRoomLinks.delete(current.id);
+    }
+    destroyContentView(current.id);
+  }
+
+  writeConfig({
+    servers,
+    badges,
+    themes,
+    ...(wasSelected ? { server: origin, selected: origin } : {}),
+  });
+  broadcastShellState();
+  if (wasSelected) await loadContentView();
+  log(`updated server: ${current.url} -> ${origin}`);
+  return { state: shellState(), server: updated };
+}
+
+function showServerMenu(id, language, rawName = "") {
+  if (!mainWindow || mainWindow.isDestroyed()) return { error: "no window" };
+  const state = configState();
+  const entry = state.servers.find(
+    (item) => item.id === id || item.url === id,
+  );
+  if (!entry)
+    return { error: translate("setup.serverNotFound", {}, currentLanguage) };
+  const lang = normalizeLanguage(language) ?? currentLanguage;
+  const name =
+    String(rawName ?? "").trim().slice(0, 80) || entry.name || entry.url;
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (action) => {
+      if (settled) return;
+      settled = true;
+      resolve({ action });
+    };
+    const menu = Menu.buildFromTemplate([
+      { label: name, enabled: false },
+      { type: "separator" },
+      {
+        label: translate("shell.editServer", {}, lang),
+        click: () => finish("edit"),
+      },
+      {
+        label: translate("shell.removeServer", {}, lang),
+        click: () => finish("remove"),
+      },
+    ]);
+    try {
+      menu.popup({
+        window: mainWindow,
+        callback: () => finish(null),
+      });
+    } catch (error) {
+      finish(null);
+      console.error(`[shell] server menu: ${error.message}`);
+    }
+  });
+}
+
+function deliverPendingRoom(id) {
+  const room = pendingRoomLinks.get(id);
+  const view = contentViews.get(id);
+  if (
+    room &&
+    view &&
+    !view.webContents.isLoading() &&
+    metaFor(id).status === "online"
+  ) {
+    pendingRoomLinks.delete(id);
+    setTimeout(() => sendToView(id, "vertice:entrar-sala", room), 50);
+  }
+}
+
+/**
+ * Opens a vertice:// link. The normal flow (login, password, offline server)
+ * still applies; this only picks the server and leaves the room request ready.
+ */
+async function handleDeepLink(link) {
+  if (!link?.server) return;
+  const vpn = parseVpnAddress(link.server);
+  if (vpn) {
+    const id = vpnId(vpn.address);
+    if (link.room) pendingRoomLinks.set(id, link.room);
+    const added = await addServerFromShell({
+      url: vpn.address,
+      ...(typeof link.vpnPassword === "string"
+        ? { vpnPassword: link.vpnPassword }
+        : {}),
+    });
+    if (added.error) {
+      pendingRoomLinks.delete(id);
+      console.error(`[vertice] deep link server: ${added.error}`);
+      dialog.showErrorBox("Vértice", added.error);
+      return;
+    }
+    showWindow();
+    deliverPendingRoom(id);
+    return;
+  }
+
+  const origin = normalizeServer(link.server);
+  if (!origin) return;
+  const local = Boolean(server && origin === normalizeServer(server.url));
+  const id = local ? "local" : origin;
+  if (link.room) pendingRoomLinks.set(id, link.room);
+
+  if (local) {
+    persistSelection(null);
+  } else {
+    const state = configState();
+    if (state.servers.some((entry) => entry.url === origin)) {
+      persistSelection(origin);
+    } else {
+      const added = await addServerFromShell({ url: origin });
+      if (added.error) {
+        pendingRoomLinks.delete(id);
+        console.error(`[vertice] deep link server: ${added.error}`);
+        dialog.showErrorBox("Vértice", added.error);
+        return;
+      }
+    }
+  }
+  showWindow();
+  deliverPendingRoom(id);
+}
+
 function removeServerFromShell(id) {
   const state = configState();
   const servers = state.servers.filter(
@@ -914,6 +1482,13 @@ function removeServerFromShell(id) {
   delete themes[id];
   if (badgeCache) delete badgeCache[id];
   if (themeCache) delete themeCache[id];
+  brandCache.delete(id);
+  const removed = state.servers.find(
+    (entry) => entry.id === id || entry.url === id,
+  );
+  if (removed) brandCache.delete(removed.url);
+  if (removingSelected && removed?.kind === "vpn") void stopShellVpn();
+  if (shellVpn?.id === id) void stopShellVpn();
   writeConfig({
     servers,
     badges,
@@ -969,6 +1544,17 @@ function saveThemeCache(palette, id = configuredServer() ?? "local") {
   scheduleShellCacheWrite();
 }
 
+/** Swaps the native tray/taskbar images to the selected view's theme. */
+function applyBrand(id = selectedViewId()) {
+  const brand = brandCache.get(id);
+  if (!brand) return;
+  if (tray && brand.tray && !brand.tray.isEmpty()) tray.setImage(brand.tray);
+  if (mainWindow && !mainWindow.isDestroyed() && brand.window && !brand.window.isEmpty()) {
+    windowIcon = brand.window;
+    mainWindow.setIcon(brand.window);
+  }
+}
+
 const secure = Boolean(process.env.HTTPS_KEY && process.env.HTTPS_CERT);
 const isDev =
   !app.isPackaged ||
@@ -983,9 +1569,14 @@ let appOrigin = "";
 let contentOrigin = "";
 let mainWindow = null;
 let contentView = null;
+// Content view currently in HTML fullscreen. In that state it covers the
+// shell's rail/top bar instead of being limited to the content rectangle.
+let htmlFullscreenView = null;
 let contentStatus = { status: "loading", error: "" };
 const contentViews = new Map();
 const contentMeta = new Map();
+// Room requested by a vertice:// link while its server view is still loading.
+const pendingRoomLinks = new Map();
 const contentIds = new Map();
 const contentWindows = new Set();
 const contentOrigins = new Set();
@@ -995,6 +1586,9 @@ let shellReady = false;
 let shellCacheTimer = null;
 let badgeCache = null;
 let themeCache = null;
+// Themed native images per server view. Kept in memory only: nativeImage is
+// not serializable to the config file, and the renderer resends it on load.
+const brandCache = new Map();
 // The configured server did not answer the startup handshake. Instead of
 // leaving a blank window while Chromium times out, the setup screen opens
 // with the reason and the way out (retry, another address, this machine).
@@ -1010,14 +1604,13 @@ let quitting = false;
 let backgroundBlocker = null;
 const FRAMELESS = process.platform !== "darwin";
 
-// Window icon (taskbar, alt-tab). The packages' one comes from
-// build/icon.png, generated from the same drawing.
+// Window icon (taskbar, alt-tab). The packages' one comes from build/icon.png;
+// both are generated from client/public/brand.svg by `npm run icons`.
 let windowIcon;
 const getWindowIcon = () =>
-  (windowIcon ??= nativeImage.createFromBitmap(drawIcon(256, { background: true }), {
-    width: 256,
-    height: 256,
-  }));
+  (windowIcon ??= nativeImage.createFromBuffer(
+    readFileSync(join(currentDir, "window-icon.png")),
+  ));
 // Source chosen in the app selector, read by the getDisplayMedia handler.
 let pendingCapture = null;
 // Sources from the last selector listing: avoids a second (slow) scan
@@ -1027,20 +1620,51 @@ let cachedSources = [];
 // One window per machine: the second run only focuses the one already open.
 if (!app.requestSingleInstanceLock()) app.exit(0);
 
+// vertice:// links: open/add the server and, when present, join the room.
+// The OS registration comes from electron-builder's `protocols` entry; this
+// call also asks xdg-settings/GNOME to make the app the default handler.
+if (app.isPackaged) app.setAsDefaultProtocolClient("vertice");
+let pendingDeepLink = deepLinkFromArgv(process.argv);
+app.on("open-url", (event, url) => {
+  event.preventDefault();
+  const link = parseVerticeLink(url);
+  if (!link) return;
+  if (app.isReady() && mainWindow) {
+    showWindow();
+    void handleDeepLink(link);
+  } else {
+    pendingDeepLink = link;
+  }
+});
+
 // Chromium only grants microphone and screen capture in a secure context. A
 // home server at http://network-ip is not considered secure, and without this the
 // app would open with audio simply nonexistent, with no explanation.
+//
+// The list has to include every saved server, not only the selected one: the
+// rail can switch to another HTTP server after startup, and a Chromium
+// command-line switch cannot be changed later.
+const insecureOrigins = (() => {
+  const origins = new Set();
+  const add = (value) => {
+    const origin = normalizeServer(value);
+    if (!origin || origin.startsWith("https://")) return;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(origin)) return;
+    origins.add(origin);
+  };
+  add(configuredServer());
+  for (const server of configState().servers) add(server.url);
+  return [...origins];
+})();
 const insecureServer = (() => {
-  const configured = configuredServer();
-  if (!configured || configured.startsWith("https://")) return null;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(configured)) return null;
-  return configured;
+  const selected = configuredServer();
+  return selected && insecureOrigins.includes(selected) ? selected : null;
 })();
 
-if (insecureServer) {
+if (insecureOrigins.length) {
   app.commandLine.appendSwitch(
     "unsafely-treat-insecure-origin-as-secure",
-    insecureServer,
+    insecureOrigins.join(","),
   );
 }
 
@@ -1365,6 +1989,128 @@ const SHORTCUT_ACTIONS = new Set(["microfone", "som", "audio"]);
 const registeredShortcuts = new Set();
 let passiveListener;
 
+const shortcutsFile = () => join(app.getPath("userData"), "shortcuts.json");
+
+function readGlobalShortcuts() {
+  try {
+    const raw = JSON.parse(readFileSync(shortcutsFile(), "utf8"));
+    if (!raw || typeof raw !== "object") return null;
+    const value = {};
+    for (const action of SHORTCUT_ACTIONS) {
+      const shortcut = raw[action];
+      if (shortcut === null || typeof shortcut === "string")
+        value[action] = shortcut;
+    }
+    return Object.keys(value).length ? value : null;
+  } catch {
+    /* first run or invalid file: the page migrates its local map */
+    return null;
+  }
+}
+
+function writeGlobalShortcuts(bindings) {
+  const value = {};
+  for (const action of SHORTCUT_ACTIONS) {
+    const shortcut = bindings?.[action];
+    if (shortcut === null || typeof shortcut === "string")
+      value[action] = shortcut;
+  }
+  const file = shortcutsFile();
+  const temporary = `${file}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`);
+  renameSync(temporary, file);
+}
+
+function broadcastGlobalShortcuts(bindings) {
+  for (const view of contentViews.values()) {
+    if (!view.webContents.isDestroyed())
+      view.webContents.send("vertice:atalhos-globais", bindings);
+  }
+}
+
+const PREFERENCE_LANGUAGES = new Set(["pt", "en", "es"]);
+// Audio-panel choices whose values live in localStorage in the renderer. The
+// key names are the same STORAGE keys the client uses.
+const AUDIO_PREFERENCE_KEYS = new Set([
+  "vertice-ganho-microfone",
+  "vertice-sensibilidade",
+  "vertice-microfone",
+  "vertice-microfone-modo",
+  "vertice-dispositivo-microfone",
+  "vertice-dispositivo-saida",
+  "vertice-volume-geral",
+  "vertice-volume-dos-efeitos",
+  "vertice-avisos-sonoros",
+  "vertice-receive-shake",
+  "vertice-protecao-retorno",
+]);
+const preferencesFile = () => join(app.getPath("userData"), "preferences.json");
+
+function readGlobalPreferences() {
+  try {
+    const raw = JSON.parse(readFileSync(preferencesFile(), "utf8"));
+    if (!raw || typeof raw !== "object") return null;
+    const value = {};
+    if (PREFERENCE_LANGUAGES.has(raw.language)) value.language = raw.language;
+    if (typeof raw.notifications === "boolean")
+      value.notifications = raw.notifications;
+    if (typeof raw.notificationSound === "boolean")
+      value.notificationSound = raw.notificationSound;
+    if (typeof raw.vpnFirewall === "string" && raw.vpnFirewall.trim())
+      value.vpnFirewall = raw.vpnFirewall.trim().slice(0, 4096);
+    if (typeof raw.whatsNewSeen === "string" && raw.whatsNewSeen.trim())
+      value.whatsNewSeen = raw.whatsNewSeen.trim().slice(0, 40);
+    if (raw.audio && typeof raw.audio === "object") {
+      const audio = {};
+      for (const [key, entry] of Object.entries(raw.audio)) {
+        if (!AUDIO_PREFERENCE_KEYS.has(key)) continue;
+        if (typeof entry === "string" || entry === null) audio[key] = entry;
+      }
+      if (Object.keys(audio).length) value.audio = audio;
+    }
+    return Object.keys(value).length ? value : null;
+  } catch {
+    /* first run or invalid file: the page migrates its local values */
+    return null;
+  }
+}
+
+function writeGlobalPreferences(change) {
+  const next = { ...(readGlobalPreferences() ?? {}) };
+  if (PREFERENCE_LANGUAGES.has(change?.language))
+    next.language = change.language;
+  if (typeof change?.notifications === "boolean")
+    next.notifications = change.notifications;
+  if (typeof change?.notificationSound === "boolean")
+    next.notificationSound = change.notificationSound;
+  if (typeof change?.vpnFirewall === "string" && change.vpnFirewall.trim())
+    next.vpnFirewall = change.vpnFirewall.trim().slice(0, 4096);
+  if (typeof change?.whatsNewSeen === "string" && change.whatsNewSeen.trim())
+    next.whatsNewSeen = change.whatsNewSeen.trim().slice(0, 40);
+  if (change?.audio && typeof change.audio === "object") {
+    const audio = { ...(next.audio ?? {}) };
+    for (const [key, entry] of Object.entries(change.audio)) {
+      if (!AUDIO_PREFERENCE_KEYS.has(key)) continue;
+      if (entry === null) delete audio[key];
+      else if (typeof entry === "string") audio[key] = entry;
+    }
+    if (Object.keys(audio).length) next.audio = audio;
+    else delete next.audio;
+  }
+  const file = preferencesFile();
+  const temporary = `${file}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`);
+  renameSync(temporary, file);
+  return next;
+}
+
+function broadcastGlobalPreferences(preferences) {
+  for (const view of contentViews.values()) {
+    if (!view.webContents.isDestroyed())
+      view.webContents.send("vertice:preferencias-globais", preferences);
+  }
+}
+
 function getPassiveListener() {
   if (passiveListener !== undefined) return passiveListener;
   passiveListener = null;
@@ -1519,9 +2265,58 @@ function registerBridge() {
     }),
   );
 
+  // Language and notification choices are device-wide, like the shortcuts.
+  // The synchronous read seeds localStorage in the content preload before the
+  // page's stores and the i18n detector run.
+  ipcMain.on("vertice:preferencias-ler-sync", (event) => {
+    event.returnValue = fromAppWindow(event) ? readGlobalPreferences() : null;
+  });
+
+  ipcMain.handle(
+    "vertice:preferencias-ler",
+    guard(async () => ({ preferencias: readGlobalPreferences() })),
+  );
+
+  ipcMain.handle(
+    "vertice:preferencias-salvar",
+    guard(async (change) => {
+      const preferencias = writeGlobalPreferences(change);
+      broadcastGlobalPreferences(preferencias);
+      return { preferencias };
+    }),
+  );
+
+  ipcMain.handle(
+    "vertice:atalhos-ler",
+    guard(async () => ({ atalhos: readGlobalShortcuts() })),
+  );
+
   ipcMain.handle(
     "vertice:atalhos",
-    guard(async (bindings) => registerShortcuts(bindings)),
+    guard(async (payload) => {
+      // New clients send { mapa, persistir }: only a real change is saved and
+      // broadcast. Suspending shortcuts while recording/without a session
+      // still unregisters them, but must not erase the global file.
+      const envelope =
+        payload && typeof payload === "object" && "mapa" in payload;
+      const bindings = envelope ? payload.mapa : payload;
+      if (!envelope) {
+        // An older client (served by an older remote server) does not know
+        // about the device-wide map. Once it exists, keep using it instead of
+        // letting that server's localStorage overwrite every other server.
+        const global = readGlobalShortcuts();
+        if (global) return registerShortcuts(global);
+        writeGlobalShortcuts(bindings);
+        const result = registerShortcuts(bindings);
+        broadcastGlobalShortcuts(bindings);
+        return result;
+      }
+      const persist = payload.persistir === true;
+      if (persist) writeGlobalShortcuts(bindings);
+      const result = registerShortcuts(bindings);
+      if (persist) broadcastGlobalShortcuts(bindings);
+      return result;
+    }),
   );
 
   // Custom title bar buttons (frameless window). Closing goes through the
@@ -1634,6 +2429,7 @@ function registerBridge() {
           declaredSize: asset.bytes.byteLength,
         });
       }
+      server?.notifyThemeChange?.();
       return { ok: true, id: item.id };
     } catch (error) {
       return { error: String(error?.message ?? error) };
@@ -1644,6 +2440,7 @@ function registerBridge() {
     if (!fromAppWindow(event)) return { error: "unauthorized origin" };
     try {
       await server?.themes?.deleteTheme(id);
+      server?.notifyThemeChange?.();
       return { ok: true };
     } catch (error) {
       return { error: String(error?.message ?? error) };
@@ -1833,10 +2630,26 @@ function registerShellBridge() {
 
   handle("vertice:shell-servers", () => shellState());
   handle("vertice:shell-add-server", (input) => addServerFromShell(input));
+  handle("vertice:shell-server-menu", (id, language, name) =>
+    showServerMenu(id, language, name),
+  );
+  handle("vertice:shell-update-server", (id, input) =>
+    updateServerFromShell(id, input),
+  );
   handle("vertice:shell-remove-server", (id) => removeServerFromShell(id));
   handle("vertice:shell-select-server", (id) => persistSelection(id));
   handle("vertice:shell-retry", () => {
     void loadContentView({ reload: true });
+    return { ok: true };
+  });
+  handle("vertice:shell-whats-new", () => {
+    if (!contentView || contentView.webContents.isDestroyed())
+      return { ok: false };
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+    contentView.webContents.send("vertice:abrir-novidades");
     return { ok: true };
   });
   handle("vertice:shell-dialog", (open) => {
@@ -1849,7 +2662,11 @@ function registerShellBridge() {
   );
   handle("vertice:shell-window", (action) => {
     if (!mainWindow || mainWindow.isDestroyed()) return { error: "no window" };
-    if (action === "minimize") mainWindow.minimize();
+    if (action === "reload") {
+      if (contentView && !contentView.webContents.isDestroyed())
+        contentView.webContents.reloadIgnoringCache();
+      else mainWindow.webContents.reloadIgnoringCache();
+    } else if (action === "minimize") mainWindow.minimize();
     else if (action === "maximize") {
       if (mainWindow.isMaximized()) mainWindow.unmaximize();
       else mainWindow.maximize();
@@ -1865,6 +2682,29 @@ function registerShellBridge() {
     const id = contentId(event);
     if (!id) return;
     saveThemeCache(palette, id);
+  });
+  ipcMain.on("vertice:content-brand", (event, icons) => {
+    const id = contentId(event);
+    if (!id || !icons || typeof icons !== "object") return;
+    const decode = (value) => {
+      if (
+        typeof value !== "string" ||
+        !value.startsWith("data:image/png;base64,") ||
+        value.length > 2_000_000
+      )
+        return null;
+      try {
+        const image = nativeImage.createFromDataURL(value);
+        return image.isEmpty() ? null : image;
+      } catch {
+        return null;
+      }
+    };
+    const trayImage = decode(icons.tray);
+    const windowImage = decode(icons.window);
+    if (!trayImage && !windowImage) return;
+    brandCache.set(id, { tray: trayImage, window: windowImage });
+    if (id === selectedViewId()) applyBrand(id);
   });
   ipcMain.on("vertice:content-badge", (event, count) => {
     const id = contentId(event);
@@ -1958,6 +2798,19 @@ async function createWindow() {
     "leave-full-screen",
   ])
     mainWindow.on(event, scheduleContentBounds);
+  // Leaving native fullscreen (F11/OS) must also drop the HTML fullscreen
+  // state, otherwise the content view would keep covering the shell.
+  mainWindow.on("leave-full-screen", () => {
+    if (!htmlFullscreenView) return;
+    const view = htmlFullscreenView;
+    htmlFullscreenView = null;
+    scheduleContentBounds();
+    void view.webContents
+      .executeJavaScript(
+        "document.fullscreenElement && document.exitFullscreen().catch(() => {})",
+      )
+      .catch(() => undefined);
+  });
 
   mainWindow.webContents.on("did-finish-load", () => {
     shellReady = true;
@@ -2038,6 +2891,11 @@ async function createWindow() {
   const shellUrl = new URL("/shell.html", server.url).href;
   await mainWindow.loadURL(shellUrl);
   await loadContentView();
+  if (pendingDeepLink) {
+    const link = pendingDeepLink;
+    pendingDeepLink = null;
+    await handleDeepLink(link);
+  }
   log("window ready");
   await runDevHooks();
   if (isSmokeTest) {
@@ -2049,9 +2907,58 @@ async function createWindow() {
 // Hooks used by the test scripts (`pnpm shot`, `pnpm test:audio`).
 // Never active in the packaged app: running arbitrary JS from the environment only
 // makes sense on the developer's machine.
+async function runPopupTestScript(scriptPath) {
+  const source = await readFile(scriptPath, "utf8");
+  const deadline = Date.now() + 30000;
+  let popup = null;
+  while (Date.now() < deadline) {
+    popup = BrowserWindow.getAllWindows().find(
+      (window) =>
+        window !== mainWindow &&
+        !window.isDestroyed() &&
+        window.webContents &&
+        window.webContents.getURL() !== "" &&
+        window.webContents.getURL() !== "about:blank",
+    );
+    if (popup) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (!popup) throw new Error("central popup did not open");
+  log(`test popup: ${popup.webContents.getURL()}`);
+  const loadedUntil = Date.now() + 15000;
+  while (Date.now() < loadedUntil && popup.webContents.isLoading())
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  log(`test popup title: ${popup.getTitle()}`);
+  log("test popup: running script");
+  const bridge = await popup.webContents
+    .executeJavaScript("typeof window.vertice", true)
+    .catch(() => "error");
+  log(`test popup bridge: ${bridge}`);
+  // The popup may close itself right after posting the code; waiting for the
+  // executeJavaScript result across that teardown can hang. The content script
+  // is the actual assertion gate, so this script runs in the background.
+  void popup.webContents
+    .executeJavaScript(source, true)
+    .then((result) => console.log(`POPUP ${JSON.stringify(result)}`))
+    .catch((error) =>
+      console.error(`POPUP ${JSON.stringify({ error: error.message })}`),
+    );
+  return null;
+}
+
 async function runDevHooks() {
   if (app.isPackaged) return;
   const scriptPath = process.env.VERTICE_TEST_SCRIPT;
+  const popupScriptPath = process.env.VERTICE_TEST_POPUP_SCRIPT;
+  // The popup script starts before the content script: the content script is
+  // the one that opens the window, and its promise only resolves after the
+  // popup finishes the official flow.
+  const popupPromise = popupScriptPath
+    ? runPopupTestScript(popupScriptPath).catch((error) => {
+        console.error(`POPUP ${JSON.stringify({ error: error.message })}`);
+        return null;
+      })
+    : null;
   if (scriptPath) {
     // The test surface is published by a React effect; the script must not run
     // before `ui`/`state` exist.
@@ -2079,6 +2986,7 @@ async function runDevHooks() {
       return;
     }
   }
+  if (popupPromise) await popupPromise;
   const shotDir = process.env.VERTICE_SHOT;
   if (shotDir) {
     for (const size of (process.env.VERTICE_SHOT_SIZES || "1280x820,900x620")
@@ -2191,10 +3099,14 @@ function showWindow() {
   mainWindow.focus();
 }
 
-// Opening Vértice again (app menu) brings the window back, even
-// hidden in the tray — it is the way out when the tray icon does not appear
-// (GNOME without a tray extension, for example).
-app.on("second-instance", showWindow);
+// Opening Vértice again (app menu or a vertice:// link) brings the window
+// back, even hidden in the tray — it is the way out when the tray icon does
+// not appear (GNOME without a tray extension, for example).
+app.on("second-instance", (_event, argv) => {
+  showWindow();
+  const link = deepLinkFromArgv(argv);
+  if (link) void handleDeepLink(link);
+});
 
 async function startUpdater() {
   if (updater || !app.isPackaged || isSmokeTest) return;
@@ -2248,6 +3160,7 @@ function mountTray() {
         app.quit();
       },
     });
+    applyBrand();
   } catch (failure) {
     tray = null;
     log(`tray unavailable (${failure.message}); closing the window quits the app`);
@@ -2278,6 +3191,15 @@ app.whenReady().then(async () => {
     // loading) already has somewhere to go, instead of quitting the app.
     mountTray();
     await createWindow();
+    // Keep the shell's seasonal decoration correct if the app stays open when
+    // the calendar enters or leaves December.
+    let lastSeason = activeSeason()?.id ?? null;
+    setInterval(() => {
+      const next = activeSeason()?.id ?? null;
+      if (next === lastSeason) return;
+      lastSeason = next;
+      broadcastShellState();
+    }, 60_000).unref?.();
     // After the window: the status dialog and the "restart to update" chip
     // need somewhere to receive events.
     void startUpdater();

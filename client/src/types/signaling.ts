@@ -242,6 +242,7 @@ export type WebRTCSignal =
 export type ServerMessage =
   | { type: "session"; id: string; token?: string }
   | { type: "themes:changed" }
+  | { type: "home:changed" }
   | { type: "ice-config"; servers: RTCIceServer[] }
   | {
       type: "vertice";
@@ -468,6 +469,8 @@ export type ClientMessage =
   | { type: "renew"; refresh: string }
   | { type: "google:challenge"; nonce?: string }
   | { type: "login:google"; credential: string; challenge: string }
+  | { type: "login:central"; token: string; handle?: string }
+  | { type: "account:central:unlink" }
   | { type: "logout" }
   | { type: "account:display"; displayName: string }
   | { type: "account:username"; username: string; password: string }

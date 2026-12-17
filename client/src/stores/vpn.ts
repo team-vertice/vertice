@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { STORAGE } from "@/config";
 import {
+  getDesktopBridge,
   getVpnBridge,
   type VpnAgentEvent,
   type VpnBridge,
@@ -108,6 +109,12 @@ export const useVpn = create<VpnState>((set, get) => ({
     } catch {
       /* private mode: the setting still applies for this session */
     }
+    // The setting is device-wide: the main process stores it once and
+    // broadcasts it to every server view, so changing servers keeps the same
+    // firewall policy.
+    void getDesktopBridge()
+      ?.salvarPreferencias?.({ vpnFirewall: cleaned })
+      .catch(() => undefined);
     const bridge = getVpnBridge();
     // No room connected: the profile travels with the next `connect`. With a
     // live tunnel, the agent applies it to every active room immediately.

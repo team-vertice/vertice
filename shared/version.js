@@ -1,6 +1,7 @@
 // Version comparison shared by the client, the server and the desktop
 // launcher. Versions are simple `major.minor.patch` strings, optionally with a
 // prerelease suffix; a prerelease compares below its final release.
+export const PROTOCOL = 2;
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
 function parse(value) {

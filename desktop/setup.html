@@ -48,27 +48,35 @@
         margin: 0 0 20px;
         padding-left: 4px;
       }
+      .brand-mark-wrap {
+        position: relative;
+        display: inline-flex;
+        flex: 0 0 auto;
+      }
       .brand-mark {
+        display: block;
         flex: 0 0 auto;
         width: 27px;
         height: 27px;
-        border: 2px solid var(--lime);
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        transform: rotate(-12deg);
+        object-fit: contain;
       }
-      .brand-mark span {
+      .brand-mark-hat {
+        display: none;
+        position: absolute;
+        left: 46.05%;
+        top: -24.71%;
+        width: 76.8%;
+        height: auto;
+        transform-origin: 37.69% 95.02%;
+        transform: rotate(32deg);
+        pointer-events: none;
+        filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+      }
+      html[data-season="santa"] .brand-mark-hat {
         display: block;
-        width: 3px;
-        height: 10px;
-        border-radius: 5px;
-        background: var(--lime);
       }
-      .brand-mark span:nth-child(2) {
-        height: 15px;
+      html[data-season="santa"] .brand-mark-wrap {
+        margin-right: 8px;
       }
       .brand-name {
         display: block;
@@ -262,12 +270,18 @@
         }
       }
     </style>
+    <script>
+      // Static setup screen only: the app uses the shared season registry.
+      if (new Date().getMonth() === 11)
+        document.documentElement.dataset.season = "santa";
+    </script>
   </head>
   <body>
     <main>
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <span></span><span></span><span></span>
+        <span class="brand-mark-wrap">
+          <img class="brand-mark" src="./brand.svg" alt="" aria-hidden="true" draggable="false" />
+          <img class="brand-mark-hat" src="./santa-hat.svg" alt="" aria-hidden="true" draggable="false" />
         </span>
         <span>
           <span class="brand-name">Vértice</span>

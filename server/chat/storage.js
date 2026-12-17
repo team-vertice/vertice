@@ -9,6 +9,22 @@ import { pipeline } from "node:stream/promises";
 
 export class FileTooLarge extends Error {}
 
+/**
+ * Counts a stream while it passes and fails with FileTooLarge as soon as it
+ * crosses the limit. Disk and S3 uploads use the same counter.
+ */
+export function createByteCounter(byteLimit) {
+  let size = 0;
+  const counter = new Transform({
+    transform(chunk, _encoding, next) {
+      size += chunk.length;
+      if (size > byteLimit) next(new FileTooLarge());
+      else next(null, chunk);
+    },
+  });
+  return { counter, size: () => size };
+}
+
 export function createDiskStorage(folder) {
   const root = join(folder, "arquivos");
   mkdirSync(root, { recursive: true });
@@ -25,14 +41,7 @@ export function createDiskStorage(folder) {
     async save(stream, byteLimit) {
       const id = randomUUID();
       const partial = `${path(id)}.parcial`;
-      let size = 0;
-      const counter = new Transform({
-        transform(chunk, _encoding, next) {
-          size += chunk.length;
-          if (size > byteLimit) next(new FileTooLarge());
-          else next(null, chunk);
-        },
-      });
+      const { counter, size } = createByteCounter(byteLimit);
       try {
         await pipeline(stream, counter, createWriteStream(partial));
         await rename(partial, path(id));
@@ -40,7 +49,7 @@ export function createDiskStorage(folder) {
         await rm(partial, { force: true });
         throw cause;
       }
-      return { id, size };
+      return { id, size: size() };
     },
 
     size: async (id) => (await stat(path(id))).size,

@@ -18,6 +18,19 @@ interface RespostaDeSaidas {
   error?: string;
 }
 
+/** Device-wide choices shared by every server view (desktop only). */
+export interface GlobalPreferences {
+  language?: "pt" | "en" | "es";
+  notifications?: boolean;
+  notificationSound?: boolean;
+  /** Global VPN firewall profile, shared by every server view. */
+  vpnFirewall?: string;
+  /** Release version whose "What's new" was dismissed on this device. */
+  whatsNewSeen?: string;
+  /** Raw localStorage values for the device-wide audio-panel choices. */
+  audio?: Record<string, string | null>;
+}
+
 export type UpdateState =
   | "indisponivel"
   | "verificando"
@@ -59,6 +72,8 @@ export interface ShellPalette {
 
 export interface ShellBridge {
   theme(palette: ShellPalette): void;
+  /** Themed PNG data URLs for the native tray and window icon. */
+  brand?(icons: { tray: string; window: string }): void;
   badge(count: number): void;
   room(name: string): void;
   voice?(active: boolean): void;
@@ -191,11 +206,6 @@ export interface DeviceThemeAssetBytes {
   size: number;
 }
 
-export interface DeviceThemePreferencesBridge {
-  load(scope: string): Promise<unknown | null>;
-  save(scope: string, value: unknown): Promise<void>;
-}
-
 export interface DeviceThemeLibraryBridge {
   load(): Promise<DeviceThemeLibrary>;
   save(library: DeviceThemeLibrary): Promise<DeviceThemeLibrary>;
@@ -265,7 +275,37 @@ export interface PonteDoDesktop {
  */
   definirAtalhos?(
     mapa: Record<string, string | null>,
+    opcoes?: { persistir?: boolean },
   ): Promise<{ recusados?: Record<string, string>; error?: string }>;
+  /**
+   * Device-wide shortcut map shared by every server view. Absent in older
+   * desktop builds, which fall back to the per-origin localStorage.
+   */
+  lerAtalhos?(): Promise<{
+    atalhos?: Record<string, string | null> | null;
+    error?: string;
+  }>;
+  /**
+   * Warns when another server changed the global map; returns how to stop.
+   */
+  aoAtalhosMudarem?(
+    ouvinte: (mapa: Record<string, string | null>) => void,
+  ): () => void;
+  /**
+   * Device-wide language and notification choices, already seeded into this
+   * origin's localStorage before the page scripts ran.
+   */
+  preferenciasGlobais?: GlobalPreferences | null;
+  lerPreferencias?(): Promise<{
+    preferencias?: GlobalPreferences | null;
+    error?: string;
+  }>;
+  salvarPreferencias?(
+    change: GlobalPreferences,
+  ): Promise<{ preferencias?: GlobalPreferences; error?: string }>;
+  aoPreferenciasMudarem?(
+    ouvinte: (preferencias: GlobalPreferences) => void,
+  ): () => void;
   /**
  * Warns when a global shortcut is pressed; returns how to stop.
  */
@@ -282,6 +322,10 @@ export interface PonteDoDesktop {
  * Notifies you when they click on a notification; returns how to stop.
  */
   aoClicarNaNotificacao?(ouvinte: (codigoDaSala: string) => void): () => void;
+  /** A vertice:// link asked to enter a room on the active server. */
+  aoEntrarSala?(ouvinte: (codigoDaSala: string) => void): () => void;
+  /** The newspaper button in the shell asked to reopen the release notes. */
+  aoAbrirNovidades?(ouvinte: () => void): () => void;
   /**
  * Virtual LAN agent (Nuuvia). Absent in the browser and in builds without the
  * component installed.

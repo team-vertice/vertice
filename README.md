@@ -15,10 +15,14 @@ project does not have yet.
 
 ```
 client/     React + TypeScript front end (Vite); the build goes to client/dist
-server/     WebSocket signaling, chat, effects and client delivery
-desktop/    Electron packaging: screen capture, system audio, window
-scripts/    automated tests and development utilities
+server/     WebSocket signaling, chat, effects, bots, admin panel and client delivery
+desktop/    Electron packaging: screen capture, system audio, window, updater
+shared/     version/protocol constants, release-info parser and shared helpers
+scripts/    automated tests, builds and development utilities
+docs/       README translations (Português, English, Español)
 ```
+
+**Contents:** [Running](#running) · [Scripts](#scripts) · [CI and releases](#ci-and-releases) · [Android](#android-application-capacitor) · [Desktop](#desktop-application) · [Hosting](#hosting-the-server) · [Servers in the desktop app](#servers-in-the-desktop-app) · [Troubleshooting](#when-someone-cannot-hear-anyone) · [Features](#features) · [Accounts and roles](#accounts-and-roles-server-mode)
 
 To work on the code, start with the
 [development guide](DEVELOPMENT.md): architecture, protocol, audio map,
@@ -50,6 +54,14 @@ system audio; in the browser, those features fall back to the native picker.
 
 ## Running
 
+### Requirements
+
+- **Node.js 22.5+** (the version required by `server/package.json`).
+- **pnpm** recommended (there is a `pnpm-lock.yaml`); npm also works.
+- Optional: **Docker + Docker Compose** for the hosting stack, **JDK 21+ and the
+  Android SDK** for Android builds, and **Wine** on Linux to build the Windows
+  installer.
+
 The project uses pnpm (there is a `pnpm-lock.yaml`), but npm also works.
 
 ```bash
@@ -57,7 +69,7 @@ pnpm install
 pnpm dev          # desktop app with an embedded server, in development mode
 ```
 
-Server only, to use from the browser at http://localhost:8080:
+Server only, to use from the browser at http://localhost:8081:
 
 ```bash
 pnpm start
@@ -75,12 +87,12 @@ per-room permissions, chat and effects in MinIO. It is **not read automatically*
 by `pnpm start` — the `*:deploy` scripts pass `--env-file=.env`:
 
 ```bash
-pnpm deploy:local   # client build + server reading .env (http://localhost:8080)
+pnpm deploy:local   # client build + server reading .env (http://localhost:8081)
 pnpm start:deploy   # server only, reading .env
 pnpm dev:deploy     # same, with --watch (restarts on save)
 ```
 
-Open **http://localhost:8080** — the server publishes the same build that would
+Open **http://localhost:8081** — the server publishes the same build that would
 go to production. Terminal variables override the file (`PORT=9000 pnpm
 start:deploy`), and the desktop app (`pnpm dev`) forces local mode, so it is not
 useful for this test. The admin panel runs on a separate port
@@ -100,60 +112,71 @@ is touched.
 | `pnpm start`                            | Server only, without watch.                                                  |
 | `pnpm desktop`                          | Desktop app without DevTools, as the end user sees it.                       |
 | `pnpm start:deploy` / `pnpm dev:deploy` | Server reading `.env` (server mode), with and without watch.                 |
-| `pnpm deploy:local`                     | Client build + `start:deploy`, to open at localhost:8080.                    |
+| `pnpm deploy:local`                     | Client build + `start:deploy`, to open at localhost:8081.                    |
 | `pnpm smoke`                            | Starts the real app, checks the server and the window, then exits.           |
 | `pnpm shot`                             | Captures the interface at 1280x820 and 900x620 (`--share` opens the picker). |
-| `pnpm check`                            | Client types and syntax of the JS files.                                     |
+| `pnpm check`                            | Client types (`tsc --noEmit`) and syntax checks of server/desktop/scripts JS. |
+| `pnpm check:bundle`                     | Verifies the client bundle after a build.                                   |
+| `pnpm check:release-info`               | Validates `info-release.yml` against the version in `package.json`.         |
+| `pnpm spec:bots`                        | Exports the bots OpenAPI/AsyncAPI contract.                                  |
 
 **Tests**
 
-| Script                                           | What it does                                                                             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `pnpm test`                                      | Unit, server, admin and finally the end-to-end scripts.                                  |
-| `pnpm test:unit`                                 | Vitest + Testing Library (stores, components and features).                              |
-| `pnpm test:watch`                                | The same, in watch mode.                                                                 |
-| `pnpm test:server`                               | `node --test` on the server modules (unit and integration).                              |
-| `pnpm test:admin`                                | `node --test` on the admin panel.                                                        |
-| `pnpm test:e2e`                                  | The scripts below, with real windows and audio (builds the client first).                |
-| `pnpm test:signaling`                            | Real clients against the server: rooms, presence, handshake.                             |
-| `pnpm test:salas`                                | Password-protected rooms: padlock, refusal without a password, entry with it.            |
-| `pnpm test:batimento`                            | The channel survives silent proxies.                                                     |
-| `pnpm test:reconexao`                            | A signaling drop does not end the call.                                                  |
-| `pnpm test:sons`                                 | Every notification sound comes out through the app's output.                             |
-| `pnpm test:setup`                                | First run: the screen asks for the server and stores the choice.                         |
-| `pnpm test:hosted`                               | Server running on its own and the desktop app acting only as a client.                   |
-| `pnpm test:audio`                                | Plays a tone on the PC and checks that the app captures system audio.                    |
-| `pnpm test:echo` / `pnpm test:echo:portao`       | Capture includes another app but not the call's own sound (the second forces gate mode). |
-| `pnpm test:retorno` / `pnpm test:retorno:portao` | The listener's voice does not come back in the stream.                                   |
-| `pnpm test:voz`                                  | Voice quality between two clients: clarity, continuity and gain.                         |
-| `pnpm test:fala`                                 | The "speaking" marker turns on and off with the speaker's voice.                         |
-| `pnpm test:call`                                 | Two clients in a call: the second must hear and see the first.                           |
-| `pnpm test:efeitos`                              | The effects panel: create, play and delete.                                              |
-| `pnpm test:chat`                                 | Per-room chat with two clients: send, attach and pin.                                    |
-| `pnpm test:controls`                             | Local volumes, microphone, deafen, quality and video modes.                              |
-| `pnpm test:varredura`                            | Opens every screen and fails if one breaks or throws.                                    |
-| `pnpm test:mobile`                               | Interface fit on a phone screen, portrait and landscape.                                 |
-| `pnpm test:turn`                                 | Proves that TURN relays media (skipped without `TURN_URL`).                              |
+| Script                                       | What it does                                                                             |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm test`                                  | Unit + desktop + server + admin tests, then the end-to-end scripts.                      |
+| `pnpm test:unit`                             | Vitest + Testing Library (stores, components and features).                              |
+| `pnpm test:watch`                            | The same, in watch mode.                                                                 |
+| `pnpm test:desktop`                          | `node --test` on the Electron shell/main-process modules.                                |
+| `pnpm test:server`                           | `node --test` on the server modules (unit and integration).                              |
+| `pnpm test:admin`                            | `node --test` on the admin panel.                                                        |
+| `pnpm test:e2e`                              | Real windows/audio scripts below (builds the client first).                              |
+| `pnpm test:signaling`                        | Real clients against the server: rooms, presence, handshake.                             |
+| `pnpm test:sons`                             | Every notification sound comes out through the app's output.                             |
+| `pnpm test:setup`                            | First run: the screen asks for the server and stores the choice.                         |
+| `pnpm test:hosted`                           | Server running on its own and the desktop app acting only as a client.                   |
+| `pnpm test:deeplink`                         | `vertice://` deep links, including VPN rooms and invitations.                            |
+| `pnpm test:audio`                            | Plays a tone on the PC and checks that the app captures system audio.                    |
+| `pnpm test:echo` / `pnpm test:echo:gate`     | Capture includes another app but not the call's own sound (the second forces gate mode). |
+| `pnpm test:return` / `pnpm test:return:gate` | The listener's voice does not come back in the stream.                                   |
+| `pnpm test:call`                             | Two clients in a call: the second must hear and see the first.                           |
+| `pnpm test:chat`                             | Per-room chat with two clients: send, attach and pin.                                    |
+| `pnpm test:controls`                         | Local volumes, microphone, deafen, quality and video modes.                              |
+| `pnpm test:theme-local`                      | Local theme store, publishing and media serving.                                         |
+| `pnpm test:mobile`                           | Interface fit on a phone screen, portrait and landscape.                                 |
+| `pnpm test:turn`                             | Proves that TURN relays media (skipped without `TURN_URL`).                              |
 
-Two scripts exist in `scripts/` and are **not** part of `test:e2e`:
-`node scripts/test-deaf-stream.mjs` (stream audio with a deafened sharer)
-and `node scripts/test-groups.mjs` (four people in two rooms) — the latter was
+`pnpm test:e2e` also runs scripts without a package alias for password-protected
+rooms, heartbeat, reconnect, effects, voice/speech and screen sweep. Two scripts
+exist in `scripts/` and are **not** part of `test:e2e`:
+`node scripts/test-deaf-stream.mjs` (stream audio with a deafened sharer) and
+`node scripts/test-groups.mjs` (four people in two rooms) — the latter was
 written when media passed through an SFU and has not been rechecked for the
 current mesh (see Open issues in the development guide).
 
 **Packages**
 
-| Script                                  | What it does                                                                       |
-| --------------------------------------- | ---------------------------------------------------------------------------------- |
-| `pnpm build:client`                     | Front-end build into `client/dist` (runs before packaging).                        |
-| `pnpm build`                            | `build:client` + `.deb`/AppImage + `.exe` installer.                               |
-| `pnpm build:linux`                      | AppImage and `.deb`.                                                               |
-| `pnpm build:windows`                    | `.exe` installer (uses Wine outside Windows).                                      |
-| `pnpm build:dir`                        | Packages without generating an installer (quick test; compiles the native helper). |
-| `pnpm build:process-loopback`           | Compiles the C# system-audio capture helper on Windows.                            |
-| `pnpm build:server`                     | `.tar.gz` with `server/` and the client build, for hosting.                        |
-| `pnpm build:docker`                     | Docker image of the server.                                                        |
-| `pnpm electron:install` / `pnpm icones` | Reinstalls the Electron binary / regenerates the icons.                            |
+| Script                                 | What it does                                                                       |
+| -------------------------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm build:client`                    | Front-end build into `client/dist` (runs before packaging).                        |
+| `pnpm build`                           | `build:client` + Linux packages + Windows installer.                               |
+| `pnpm build:linux`                     | AppImage and `.deb` for x64 and arm64.                                             |
+| `pnpm build:windows`                   | `.exe` installer (uses Wine outside Windows).                                      |
+| `pnpm build:dir`                       | Packages without generating an installer (quick test; compiles the native helper). |
+| `pnpm build:process-loopback`          | Compiles the C# system-audio capture helper on Windows.                            |
+| `pnpm build:server`                    | `vertice-server-X.Y.Z.tar.gz` with `server/`, `shared/` and `client/dist`.         |
+| `pnpm build:docker`                    | Docker image of the server.                                                        |
+| `pnpm cap:sync` / `pnpm build:android` | Syncs the client into the Android shell / builds the debug APK.                    |
+| `pnpm open:android`                    | Opens the Android project in Android Studio.                                       |
+| `pnpm electron:install` / `pnpm icons` | Reinstalls the Electron binary / regenerates the icons.                            |
+
+**Database and utilities**
+
+| Script                                       | What it does                                     |
+| -------------------------------------------- | ------------------------------------------------ |
+| `pnpm db:migrate` / `pnpm db:migrate:dry`    | Applies / previews database migrations.          |
+| `pnpm db:backup`                             | Creates a database backup.                       |
+| `pnpm mock:users` / `pnpm mock:users:clean`  | Seeds / removes mock accounts for local testing. |
 
 **Desktop updates**
 
@@ -193,19 +216,48 @@ The tests open real windows, so they need a graphical session
 
 ### CI and releases
 
-GitHub Actions runs `pnpm check` and the test suite on pull requests and on
-pushes to `main`. On pushes to `main` and on version tags (`v*`), it also builds
-the Linux packages and the Windows installer as workflow artifacts. To publish a
-release, create a tag matching the version in `package.json` (for example
-`v1.4.6`). The workflow copies the Linux packages, the Windows installer and
-the `latest*.yml`/blockmap files to the public release-only repository
-`team-vertice/vertice-releases`; the desktop updater reads from there. The
-source repository itself can stay private.
+The workflows live in `.github/workflows`:
 
-The `release.yml` workflow needs a repository secret `RELEASES_TOKEN`: a
-fine-grained PAT with **Contents: read and write** on
-`team-vertice/vertice-releases` only. The public repository must have at least
-one commit/branch (a README is enough) so GitHub can create the release tag.
+- `ci.yml` runs `pnpm check`, builds the client, runs `pnpm check:bundle` and
+  executes the full test suite under `xvfb` with virtual PulseAudio devices.
+- `build-linux.yml` and `build-windows.yml` generate the Linux packages and the
+  Windows installer as workflow artifacts.
+- `main.yml` orchestrates CI/builds and calls `release.yml` for tags matching
+  `v*`.
+- `docker.yml` runs for `v*` tags (or manually with `workflow_dispatch`) and
+  publishes the server image to GHCR as
+  `ghcr.io/team-vertice/vertice-server:X.Y.Z` and `:latest`, multi-arch
+  (`linux/amd64` + `linux/arm64`).
+- `release.yml` validates that the tag matches `package.json`, generates the
+  human-friendly `info-release.yml` with OpenCode from recent commits (falling
+  back to the committed file when unavailable), validates it with
+  `scripts/check-release-info.mjs` and publishes/updates the GitHub release in
+  the public `team-vertice/vertice-releases` repository as `latest`, with the
+  Linux/Windows artifacts and `info-release.yml`.
+
+Secrets live in the `vertice` environment: `GH_TOKEN` (fine-grained PAT with
+**Contents: read/write** on `team-vertice/vertice-releases`) and `AI_TOKEN` (for
+OpenCode). `OPENCODE_MODEL` is optional. The client reads `info-release.yml`
+from that public repository; the technical GitHub release body is not shown in
+the "What's new" modal.
+
+The source repository can stay private. The public release-only repository
+contains no source code, just installers/updates and `info-release.yml`; the
+desktop updater reads its fixed `latest*.yml` feed from there.
+
+Manual artifacts that are not generated by CI (attach them to the same release):
+
+```bash
+pnpm build:server
+VITE_SERVIDOR=https://your-server.example pnpm build:android
+gh release upload vX.Y.Z dist/vertice-server-X.Y.Z.tar.gz \
+  dist/Vertice-X.Y.Z-android-debug.apk \
+  --repo team-vertice/vertice-releases --clobber
+```
+
+Before tagging, run at least `pnpm check`, `pnpm check:release-info` and the
+test suites. Bump `package.json` (root) and `server/package.json` together and
+keep `info-release.yml` aligned with the version.
 
 A comfortable front-end workflow: run `pnpm dev:server` in one terminal and
 `pnpm dev:client` in another, then open http://localhost:5173 — Vite applies
@@ -265,10 +317,11 @@ compiler. Without Wine the build fails halfway and leaves a truncated `.exe`, so
 sudo apt install wine     # Debian/Ubuntu
 ```
 
-During installation on Windows, the user enters the server address. The
-installer writes the answer to `resources/app-config.json` inside the program
-folder, and that is what the app reads when it starts. If left blank, it uses the
-embedded server.
+The Windows installer has no server-address page. It offers **Start with the
+computer**, checked by default, which registers `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Vertice`
+(the uninstaller removes it). On first launch the app starts with the embedded
+server; remote servers (including `.nuuvia.vpn` entries) are added in the
+server rail or opened with a `vertice://` invitation.
 
 The green border on someone's card means that person is speaking now. Detection
 is local, based on the audio that already arrives: nobody announces "I am
@@ -282,16 +335,20 @@ When the connection opens, server and client identify themselves: the server
 sends its protocol number and version as the first message, and only continues
 after the client does the same. Different protocols are refused on both sides,
 with a message saying which side is out of date. The protocol number lives in
-three places — `server/server.js`, `client/src/config` and
-`desktop/electron-main.js` — and goes up whenever a change breaks communication
-between the ends.
+`shared/version.js` (`PROTOCOL`) and is imported by the client, server and
+desktop; it goes up whenever a change breaks communication between the ends.
+The version string comes from the root `package.json` for the client/Electron
+and from `server/package.json` in the packaged server; the release process bumps
+both together. `minimumVersion` (also in the package files) is the oldest client
+the server accepts and is sent in the handshake so older clients can explain the
+incompatibility.
 
 This handshake is what validates the address on the settings screen. Replying to
 an HTTP request proves nothing (any website replies); speaking the protocol does.
 A website address, a dead address and an incompatible server are refused right
 there, with the reason written out, and the screen stays open so it can be fixed.
 
-The address can be entered without `http://` — `192.168.0.10:8080` or
+The address can be entered without `http://` — `192.168.0.10:8081` or
 `servidor.local` are enough, and the app assumes `http` when the scheme is
 missing. If the configured server stops responding, the settings screen comes
 back on its own explaining why, instead of leaving the app with no way out.
@@ -384,7 +441,7 @@ three ways, from best to most improvised:
    that would leak. The notice says "the app sound is cut to avoid echo".
 
 `VERTICE_SEM_PWLINK=1` forces Linux to use the gate. It is useful for testing
-that path (`pnpm test:echo:portao` does this) and as an emergency exit if
+that path (`pnpm test:echo:gate` does this) and as an emergency exit if
 `pw-link` causes problems on your machine.
 
 Linux requirements: PipeWire or PulseAudio with `pactl` in `PATH` (the default
@@ -481,20 +538,33 @@ disappear.
 
 ## Hosting the server
 
-The server only needs `server/` and `client/` — nothing from Electron is
-included.
+The server needs `server/`, `shared/` and the built client (`client/dist`) —
+nothing from Electron is included.
 
 ### With Docker
 
+Copy `.env.example` to `.env`, set at least `VERTICE_HOST`, `TURN_PASSWORD`,
+`POSTGRES_PASSWORD`, `MINIO_ROOT_PASSWORD`, `VERTICE_ADMIN_PORT=8082` and
+`VERTICE_ADMIN_SENHA`, then:
+
 ```bash
-docker compose up -d --build     # builds from the Dockerfile and publishes on port 8080
+docker compose up -d --build
 ```
+
+The stack starts the Vértice server (default public port `80` via
+`VERTICE_PORT`, internal `8081`), PostgreSQL 17, MinIO and coturn. The admin
+panel runs on `VERTICE_ADMIN_PORT` (`8082` by default) with Basic auth.
+
+The admin panel is available on that separate port and includes live logs,
+themes, users, bots, bans and the **Servidor** tab (server identity, installed
+version, update availability and update button).
 
 ### Updating the server from the admin panel
 
-The stack includes an opt-in Watchtower sidecar. It is the only service with
-access to the Docker socket; the admin panel only calls its internal HTTP API.
-Publish the image with the **Publish server image** workflow, then:
+The stack includes an opt-in Watchtower sidecar (`updater` profile). It is the
+only service with access to the Docker socket; the admin panel calls its
+internal HTTP API, and it watches only containers labelled with
+`com.centurylinklabs.watchtower.scope=vertice`. To enable it:
 
 ```bash
 export VERTICE_UPDATE_TOKEN=$(openssl rand -hex 32)
@@ -502,25 +572,61 @@ docker compose pull vertice
 docker compose --profile update up -d
 ```
 
-Open **Admin → Servidor** and click **Atualizar servidor**. The container is
-recreated from the newest image and the `vertice-dados` volume is preserved.
+Put `VERTICE_UPDATE_TOKEN` in `.env` and keep `VERTICE_IMAGE_TAG=latest` to
+follow new images (pin a version for a reproducible deployment). The server
+needs `VERTICE_UPDATE_URL=http://updater:8080` (the compose default) and the
+same token.
+
+Open **Admin → Servidor**. The panel checks Watchtower's `/v1/check` endpoint
+(image digest) and falls back to comparing the installed version with the latest
+release when `/v1/check` is not enabled, showing **Update available** with the
+new version (or that the server is up to date). Clicking **Update server**
+calls Watchtower's `/v1/update`: the container is recreated from the configured
+image and the `vertice-dados` volume, database and MinIO data are preserved.
 The panel reconnects and shows the new version.
 
+The **Publish server image** workflow publishes multi-arch images (`amd64` +
+`arm64`) to GHCR as `ghcr.io/team-vertice/vertice-server:X.Y.Z` and `:latest`.
 For a private GHCR image, run `docker login ghcr.io` on the host and uncomment
-the `config.json` volume in the `updater` service. Keep
-`VERTICE_IMAGE_TAG=latest` to follow new builds; pin a version for a
-reproducible deployment.
+the `config.json` volume in the `updater` service.
+
+To avoid GitHub API rate limits in the "What's new" modal, the server exposes a
+cached `/api/releases` endpoint that fetches and embeds `info-release.yml` from
+the public release repository. Set `VERTICE_GITHUB_TOKEN` (optional) to raise
+the GitHub API limit; without it the server caches the list in memory and keeps
+serving stale data if GitHub is unavailable.
+
+### Editing the home screen
+
+Owners and administrators edit the home screen **in place**: open the home
+screen and click **Editar tela inicial**. The hero (eyebrow, title, description)
+and the topic cards accept images, GIFs and videos (PNG/JPG/WebP/AVIF/GIF/BMP,
+MP4/WebM/OGG/MOV/MKV/AVI/MPEG; 30 MB for images/GIFs, 100 MB for videos); choose a topic icon,
+description and an optional link. Use the insert buttons between cards to add a
+topic at the top, between two topics, or at the bottom, and the arrows to move a
+topic. Leave a field empty to keep the translated default for the instance
+language. The media is stored in MinIO under the `inicio/` prefix (reusing the
+chat bucket by default) or in `dados/home` when S3 is not configured. Saving
+persists the changes. The Owner and administrators have access automatically;
+grant **Manage home screen** to other roles in the role editor to let them edit
+too.
 
 ### Without Docker
 
-Copy the two folders to the machine and install only the server dependencies:
+Use the release tarball `vertice-server-X.Y.Z.tar.gz` (built with
+`pnpm build:server`). It contains `server/`, `shared/` and `client/dist`, but no
+`node_modules`:
 
 ```bash
-scp -r server client user@your-host:/opt/vertice/
+scp vertice-server-2.15.6.tar.gz user@your-host:/opt/
 ssh user@your-host
+tar xzf vertice-server-2.15.6.tar.gz -C /opt/vertice
 cd /opt/vertice/server && npm install --omit=dev
-PORT=8080 node server.js
+PORT=8081 node server.js
 ```
+
+Alternatively copy `server/`, `shared/` and `client/` manually and run
+`pnpm build:client` first. Node.js **22.5+** is required.
 
 A systemd service keeps it running:
 
@@ -532,7 +638,7 @@ After=network.target
 [Service]
 WorkingDirectory=/opt/vertice
 ExecStart=/usr/bin/node server/server.js
-Environment=PORT=8080
+Environment=PORT=8081
 Restart=always
 User=vertice
 
@@ -549,7 +655,7 @@ WebSocket; in Nginx:
 
 ```nginx
 location / {
-    proxy_pass http://127.0.0.1:8080;
+    proxy_pass http://127.0.0.1:8081;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
@@ -574,7 +680,7 @@ The complete commented list is in [`.env.example`](.env.example). The main ones:
 
 | Variable                                                                                                                       | What it is for                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `PORT`                                                                                                                         | HTTP port (default 8080).                                                                        |
+| `PORT`                                                                                                                         | HTTP port (default 8081).                                                                        |
 | `HTTPS_KEY` / `HTTPS_CERT`                                                                                                     | Serve HTTPS directly, without a proxy.                                                           |
 | `VERTICE_CLIENT_DIR`                                                                                                           | Client folder, if it is not next to the server.                                                  |
 | `ICE_SERVERS_JSON`                                                                                                             | List of ICE servers delivered to the browser (overrides the three below).                        |
@@ -588,9 +694,15 @@ The complete commented list is in [`.env.example`](.env.example). The main ones:
 | `VERTICE_SENHA_MINIMA`, `VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`, `VERTICE_TROCAR_USUARIO_DIAS` | Sign-in and session lifetimes.                                                                   |
 | `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*`                                          | Retention, limit and where messages and attachments live.                                        |
 | `VERTICE_CHAT_PREVIAS`                                                                                                         | `0` disables link previews in chat.                                                              |
+| `VERTICE_INICIO_S3_*`                                                                                                          | Home-screen media storage (falls back to the chat bucket; disk when S3 is off).                   |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS`                                                                                      | Heartbeat and seat-resume timing (defaults: 25 s and 20 s).                                      |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA`                                                                                   | Admin panel (separate port, Basic auth). The **Bots** tab creates bots and shows the token once. |
 | `VERTICE_LOG_DIAS`                                                                                                              | How many days of admin-panel history are kept.                                                   |
+| `VERTICE_UPDATE_URL` / `VERTICE_UPDATE_TOKEN`                                                                                  | Watchtower sidecar API and shared token; enables the server update button/availability check.    |
+| `VERTICE_IMAGE_TAG`                                                                                                            | Image tag pulled by Watchtower (`latest` follows new images; pin a version to reproduce).        |
+| `VERTICE_GITHUB_TOKEN` / `VERTICE_RELEASES_TTL_MS`                                                                             | Optional token/TTL cache for the `/api/releases` notes proxy (avoids GitHub API rate limits).    |
+| `VERTICE_OFICIAL` / `VERTICE_CENTRAL_URL` / `VERTICE_OFICIAL_TEMAS_URL` / `VERTICE_CENTRAL_ISSUERS`                            | Official server/central account and official themes catalogue settings.                          |
+| `VERTICE_NOME`                                                                                                                 | Server display name (also editable in Admin → Servidor → identity).                             |
 
 ### Running with Docker and TURN
 
@@ -697,7 +809,7 @@ path is ignored, and a leftover slash does not hurt.
 ```
 https://vertice.example.com          # behind a TLS proxy
 https://vertice.example.com:8443     # custom port
-http://192.168.31.10:8080            # server on your local network
+http://192.168.0.10:8081            # server on your local network
 ```
 
 There is nothing to configure for WebSocket: the app derives `ws://`/`wss://`
@@ -739,7 +851,7 @@ signaling going down — see `proxy_read_timeout` in the HTTPS section.
 5. Allow the microphone in both clients and test screen sharing.
 
 On the same network, the server can be reached through the IP of the machine
-running Node, for example `http://192.168.0.10:8080`. For microphone and screen
+running Node, for example `http://192.168.0.10:8081`. For microphone and screen
 on other devices, prefer HTTPS.
 
 Messages such as STUN's `Binding request timed out` are not an Electron crash.
@@ -952,7 +1064,7 @@ connected people.
 `GOOGLE_CLIENT_ID`, with no client secret. The Google script is loaded only when
 the person opens the Account tab; without a network it warns and the password
 keeps working. Authorize the app origin (`https://your-host` and
-`http://localhost:8080`) in Google Cloud Console.
+`http://localhost:8081`) in Google Cloud Console.
 
 **Guest** receives a JWT without an account and without roles
 (`VERTICE_CONVIDADOS=0` disables it). **Routes**: `/chat/arquivos` and `/efeitos`

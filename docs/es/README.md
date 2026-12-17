@@ -15,13 +15,17 @@ SFU, que este proyecto todavía no tiene.
 
 ```
 client/     front-end React + TypeScript (Vite); la build sale en client/dist
-server/     señalización WebSocket, chat, efectos y entrega del cliente
-desktop/    empaquetado Electron: captura de pantalla, audio del sistema, ventana
-scripts/    pruebas automatizadas y utilidades de desarrollo
+server/     señalización WebSocket, chat, efectos, bots, panel admin y entrega del cliente
+desktop/    empaquetado Electron: captura de pantalla, audio del sistema, ventana, actualizador
+shared/     constantes de versión/protocolo, parser de release-info y utilidades
+scripts/    pruebas automatizadas, builds y utilidades de desarrollo
+docs/       traducciones del README (Português, English, Español)
 ```
 
+**Índice:** [Ejecutar](#ejecutar) · [Scripts](#scripts) · [CI y releases](#ci-y-releases) · [Escritorio](#app-de-escritorio) · [Alojar](#alojar-el-servidor) · [Servidores en escritorio](#servidores-en-la-app-de-escritorio) · [Funciones](#funciones) · [Cuentas y roles](#cuentas-y-roles-modo-servidor)
+
 Para tocar el código, empieza por la
-[guía de desarrollo](DEVELOPMENT.md): arquitectura, protocolo, mapa del
+[guía de desarrollo](../../DEVELOPMENT.md): arquitectura, protocolo, mapa del
 audio, estrategia de pruebas, las trampas que ya han causado errores y los
 pendientes conocidos.
 
@@ -50,6 +54,14 @@ el audio del sistema; en el navegador, esas funciones caen en el selector nativo
 
 ## Ejecutar
 
+### Requisitos
+
+- **Node.js 22.5+** (versión exigida por `server/package.json`).
+- **pnpm** recomendado (hay un `pnpm-lock.yaml`); npm también funciona.
+- Opcional: **Docker + Docker Compose** para la pila de alojamiento, **JDK 21+ y
+  Android SDK** para builds Android, y **Wine** en Linux para generar el
+  instalador de Windows.
+
 El proyecto usa pnpm (hay un `pnpm-lock.yaml`), pero npm también funciona.
 
 ```bash
@@ -57,7 +69,7 @@ pnpm install
 pnpm dev          # app de escritorio con servidor integrado, en modo desarrollo
 ```
 
-Solo el servidor, para usarlo desde el navegador en http://localhost:8080:
+Solo el servidor, para usarlo desde el navegador en http://localhost:8081:
 
 ```bash
 pnpm start
@@ -76,12 +88,12 @@ permisos por sala, chat y efectos en MinIO. **No lo lee solo** `pnpm start` —
 los scripts `*:deploy` pasan `--env-file=.env`:
 
 ```bash
-pnpm deploy:local   # build del cliente + servidor leyendo .env (http://localhost:8080)
+pnpm deploy:local   # build del cliente + servidor leyendo .env (http://localhost:8081)
 pnpm start:deploy   # solo el servidor, leyendo .env
 pnpm dev:deploy     # igual, con --watch (reinicia al guardar)
 ```
 
-Abre **http://localhost:8080** — el servidor publica la misma build que iría a
+Abre **http://localhost:8081** — el servidor publica la misma build que iría a
 producción. Las variables del terminal ganan al archivo (`PORT=9000 pnpm
 start:deploy`), y la app de escritorio (`pnpm dev`) fuerza el modo local, así que
 no sirve para esta prueba. El panel de administración sube en el puerto separado
@@ -101,60 +113,71 @@ ningún dato de producción.
 | `pnpm start` | Solo el servidor, sin watch. |
 | `pnpm desktop` | App de escritorio sin DevTools, como la ve el usuario final. |
 | `pnpm start:deploy` / `pnpm dev:deploy` | Servidor leyendo `.env` (modo servidor), con y sin watch. |
-| `pnpm deploy:local` | Build del cliente + `start:deploy`, para abrir en localhost:8080. |
+| `pnpm deploy:local` | Build del cliente + `start:deploy`, para abrir en localhost:8081. |
 | `pnpm smoke` | Arranca la app real, comprueba servidor y ventana, y termina. |
 | `pnpm shot` | Captura la interfaz en 1280x820 y 900x620 (`--share` abre el selector). |
-| `pnpm check` | Tipos del cliente y sintaxis de los archivos JS. |
+| `pnpm check` | Tipos del cliente (`tsc --noEmit`) y sintaxis de los archivos JS. |
+| `pnpm check:bundle` | Comprueba el bundle del cliente tras el build. |
+| `pnpm check:release-info` | Valida `info-release.yml` contra la versión de `package.json`. |
+| `pnpm spec:bots` | Exporta el contrato OpenAPI/AsyncAPI de los bots. |
 
 **Pruebas**
 
 | Script | Qué hace |
 | --- | --- |
-| `pnpm test` | Unidad, servidor, admin y, por último, los scripts de extremo a extremo. |
+| `pnpm test` | Unidad + escritorio + servidor + admin y, por último, los scripts de extremo a extremo. |
 | `pnpm test:unit` | Vitest + Testing Library (stores, componentes y features). |
 | `pnpm test:watch` | Lo mismo, en modo watch. |
+| `pnpm test:desktop` | `node --test` en los módulos del shell/proceso principal de Electron. |
 | `pnpm test:server` | `node --test` en los módulos del servidor (unidad e integración). |
 | `pnpm test:admin` | `node --test` en el panel de administración. |
 | `pnpm test:e2e` | Los scripts de abajo, con ventanas y audio reales (construye el cliente antes). |
 | `pnpm test:signaling` | Clientes reales contra el servidor: salas, presencia, handshake. |
-| `pnpm test:salas` | Salas con contraseña: candado, rechazo sin contraseña, entrada con ella. |
-| `pnpm test:batimento` | El canal sobrevive a proxies silenciosos. |
-| `pnpm test:reconexao` | Una caída de la señalización no termina la llamada. |
 | `pnpm test:sons` | Cada aviso sonoro sale por la salida de la app. |
 | `pnpm test:setup` | Primera ejecución: la pantalla pregunta el servidor y guarda la elección. |
 | `pnpm test:hosted` | Servidor funcionando solo y app de escritorio solo como cliente. |
+| `pnpm test:deeplink` | Enlaces `vertice://`, incluidas salas VPN e invitaciones. |
 | `pnpm test:audio` | Reproduce un tono en el PC y comprueba que la app captura el audio del sistema. |
-| `pnpm test:echo` / `pnpm test:echo:portao` | La captura incluye otra app y no el sonido de la propia llamada (el segundo fuerza el modo portón). |
-| `pnpm test:retorno` / `pnpm test:retorno:portao` | La voz de quien escucha no vuelve en la transmisión. |
-| `pnpm test:voz` | Calidad de voz entre dos clientes: claridad, continuidad y ganancia. |
-| `pnpm test:fala` | La marca de "hablando" se enciende y apaga con la voz de quien habla. |
+| `pnpm test:echo` / `pnpm test:echo:gate` | La captura incluye otra app y no el sonido de la propia llamada (el segundo fuerza el modo portón). |
+| `pnpm test:return` / `pnpm test:return:gate` | La voz de quien escucha no vuelve en la transmisión. |
 | `pnpm test:call` | Dos clientes en una llamada: el segundo debe oír y ver al primero. |
-| `pnpm test:efeitos` | El panel de efectos: crear, reproducir y borrar. |
 | `pnpm test:chat` | Chat por sala con dos clientes: enviar, adjuntar y fijar. |
 | `pnpm test:controls` | Volúmenes locales, micrófono, sordera, calidad y modos de vídeo. |
-| `pnpm test:varredura` | Abre pantalla por pantalla y falla si alguna se rompe o lanza un error. |
+| `pnpm test:theme-local` | Biblioteca de temas local, publicación y entrega de medios. |
 | `pnpm test:mobile` | Encaje de la interfaz en pantalla de teléfono, vertical y horizontal. |
 | `pnpm test:turn` | Demuestra que TURN retransmite (se omite sin `TURN_URL`). |
 
-Hay dos scripts en `scripts/` que **no** forman parte de `test:e2e`:
-`node scripts/test-deaf-stream.mjs` (audio de la transmisión con quien
-comparte sordo) y `node scripts/test-groups.mjs` (cuatro personas en dos salas)
-— este último se escribió cuando los medios pasaban por una SFU y no se ha
-revisado para la malla actual (ver Pendientes en la guía de desarrollo).
+`pnpm test:e2e` también ejecuta scripts sin alias en package para salas con
+contraseña, latido, reconexión, efectos, voz/habla y recorrido de pantallas. Hay
+dos scripts en `scripts/` que **no** forman parte de `test:e2e`:
+`node scripts/test-deaf-stream.mjs` (audio de la transmisión con quien comparte
+sordo) y `node scripts/test-groups.mjs` (cuatro personas en dos salas) — este
+último se escribió cuando los medios pasaban por una SFU y no se ha revisado
+para la malla actual (ver Pendientes en la guía de desarrollo).
 
 **Paquetes**
 
 | Script | Qué hace |
 | --- | --- |
 | `pnpm build:client` | Build del front-end en `client/dist` (se ejecuta antes de empaquetar). |
-| `pnpm build` | `build:client` + `.deb`/AppImage + instalador `.exe`. |
-| `pnpm build:linux` | AppImage y `.deb` (x64 y arm64). |
+| `pnpm build` | `build:client` + paquetes Linux + instalador Windows. |
+| `pnpm build:linux` | AppImage y `.deb` para x64 y arm64. |
 | `pnpm build:windows` | Instalador `.exe` (usa Wine fuera de Windows). |
 | `pnpm build:dir` | Empaqueta sin generar instalador (prueba rápida; compila el helper nativo). |
 | `pnpm build:process-loopback` | Compila el helper C# de captura de audio del sistema en Windows. |
-| `pnpm build:server` | `.tar.gz` con `server/` y la build del cliente, para alojar. |
+| `pnpm build:server` | `vertice-server-X.Y.Z.tar.gz` con `server/`, `shared/` y `client/dist`. |
 | `pnpm build:docker` | Imagen Docker del servidor. |
-| `pnpm electron:install` / `pnpm icones` | Reinstala el binario de Electron / regenera los iconos. |
+| `pnpm cap:sync` / `pnpm build:android` | Sincroniza el cliente con el shell Android / genera el APK debug. |
+| `pnpm open:android` | Abre el proyecto Android en Android Studio. |
+| `pnpm electron:install` / `pnpm icons` | Reinstala el binario de Electron / regenera los iconos. |
+
+**Base de datos y utilidades**
+
+| Script | Qué hace |
+| --- | --- |
+| `pnpm db:migrate` / `pnpm db:migrate:dry` | Aplica / previsualiza migraciones de la base de datos. |
+| `pnpm db:backup` | Genera una copia de seguridad de la base de datos. |
+| `pnpm mock:users` / `pnpm mock:users:clean` | Crea / elimina cuentas ficticias para pruebas locales. |
 
 Las pruebas abren ventanas reales, así que necesitan una sesión gráfica
 (`xvfb-run -a pnpm test` en CI) y, para el audio, PipeWire o PulseAudio con
@@ -162,12 +185,47 @@ Las pruebas abren ventanas reales, así que necesitan una sesión gráfica
 
 ### CI y releases
 
-GitHub Actions ejecuta `pnpm check` y la suite de pruebas en pull requests y en
-pushes a `main`. En pushes a `main` y en tags de versión (`v*`), también genera
-los paquetes Linux y el instalador Windows como artefactos del workflow. Para
-publicar un GitHub Release, crea un tag que coincida con la versión de
-`package.json` (por ejemplo, `v1.4.6`); el release incluye los paquetes Linux y
-el instalador Windows.
+Los workflows están en `.github/workflows`:
+
+- `ci.yml` ejecuta `pnpm check`, builda el cliente, ejecuta `pnpm check:bundle` y
+  la suite completa bajo `xvfb` con dispositivos PulseAudio virtuales.
+- `build-linux.yml` y `build-windows.yml` generan los paquetes Linux y el
+  instalador Windows como artefactos del workflow.
+- `main.yml` orquesta CI/builds y llama a `release.yml` para tags `v*`.
+- `docker.yml` se ejecuta con tags `v*` (o manualmente con `workflow_dispatch`) y
+  publica la imagen del servidor en GHCR como
+  `ghcr.io/team-vertice/vertice-server:X.Y.Z` y `:latest`, multiarquitectura
+  (`linux/amd64` + `linux/arm64`).
+- `release.yml` valida que el tag coincide con `package.json`, genera el
+  `info-release.yml` en lenguaje humano con OpenCode a partir de los commits
+  (usando el archivo versionado si falla), lo valida con
+  `scripts/check-release-info.mjs` y publica/actualiza la release en el
+  repositorio público `team-vertice/vertice-releases` como `latest`, con los
+  artefactos Linux/Windows y el `info-release.yml`.
+
+Los secretos viven en el environment `vertice`: `GH_TOKEN` (PAT fine-grained con
+**Contents: read/write** en `team-vertice/vertice-releases`) y `AI_TOKEN` (para
+OpenCode). `OPENCODE_MODEL` es opcional. El cliente lee el `info-release.yml` de
+ese repositorio público; el cuerpo técnico de la release de GitHub no aparece en
+el modal "Novedades".
+
+El repositorio de código puede seguir privado. El repositorio público guarda
+solo instaladores/actualizaciones y `info-release.yml`; el actualizador de
+escritorio lee allí el feed fijo `latest*.yml`.
+
+Artefactos generados manualmente (adjúntalos a la misma release):
+
+```bash
+pnpm build:server
+VITE_SERVIDOR=https://tu-servidor.ejemplo pnpm build:android
+gh release upload vX.Y.Z dist/vertice-server-X.Y.Z.tar.gz \
+  dist/Vertice-X.Y.Z-android-debug.apk \
+  --repo team-vertice/vertice-releases --clobber
+```
+
+Antes del tag ejecuta al menos `pnpm check`, `pnpm check:release-info` y las
+suites de pruebas. Actualiza `package.json` (raíz) y `server/package.json` juntos
+y mantén `info-release.yml` con la versión.
 
 Un flujo cómodo para tocar el front-end: deja `pnpm dev:server` en un terminal y
 `pnpm dev:client` en otro, y abre http://localhost:5173 — Vite aplica los cambios
@@ -198,10 +256,12 @@ por eso `pnpm build:windows` comprueba antes y elimina restos:
 sudo apt install wine     # Debian/Ubuntu
 ```
 
-Durante la instalación en Windows, el usuario indica la dirección del servidor.
-El instalador guarda la respuesta en `resources/app-config.json` dentro de la
-carpeta del programa, y eso es lo que lee la app al abrir. En blanco, usa el
-servidor integrado.
+El instalador de Windows no tiene página para indicar servidor. Ofrece
+**Iniciar con el equipo**, marcado por defecto, que registra
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Vertice` (el desinstalador lo
+elimina). Al abrir por primera vez usa el servidor integrado; los servidores
+remotos (incluidos `.nuuvia.vpn`) se añaden en la barra de servidores o se abren
+con una invitación `vertice://`.
 
 El borde verde en la tarjeta de alguien significa que esa persona está hablando
 ahora. La detección es local, hecha con el audio que ya llega: nadie anuncia
@@ -214,10 +274,13 @@ verdad.
 Al abrir la conexión, servidor y cliente se identifican: el servidor manda su
 número de protocolo y su versión como primer mensaje, y solo sigue después de que
 el cliente haga lo mismo. Los protocolos distintos se rechazan en ambos lados,
-con un mensaje que dice qué lado está desactualizado. El número de protocolo vive
-en tres lugares — `server/server.js`, `client/src/config` y
-`desktop/electron-main.js` — y sube cuando un cambio rompe la conversación entre
-las puntas.
+con un mensaje que dice qué lado está desactualizado. El número de protocolo está
+en `shared/version.js` (`PROTOCOL`) y lo importan cliente, servidor y escritorio;
+sube cuando un cambio rompe la conversación entre las puntas. La versión viene del
+`package.json` raíz en cliente/Electron y de `server/package.json` en el paquete
+del servidor; el release actualiza ambos juntos. `minimumVersion` (también en los
+package.json) es el cliente más antiguo que acepta el servidor y viaja en el
+handshake para que los clientes viejos expliquen la incompatibilidad.
 
 Es este handshake el que valida la dirección en la pantalla de configuración.
 Responder a una petición HTTP no prueba nada (cualquier sitio responde); hablar
@@ -225,7 +288,7 @@ el protocolo, sí. Una dirección de sitio web, una dirección muerta y un servi
 de versión incompatible se rechazan ahí mismo, con el motivo escrito, y la
 pantalla sigue abierta para corregir.
 
-La dirección se puede escribir sin `http://` — `192.168.0.10:8080` o
+La dirección se puede escribir sin `http://` — `192.168.0.10:8081` o
 `servidor.local` bastan, y la app asume `http` cuando falta el esquema. Si el
 servidor configurado deja de responder, la pantalla de configuración vuelve sola
 explicando el motivo, en vez de dejar la app sin salida.
@@ -316,7 +379,7 @@ eso de tres maneras, de la mejor a la más improvisada:
    que se filtraría. El aviso dice "el sonido de la app se corta para no dar eco".
 
 `VERTICE_SEM_PWLINK=1` fuerza a Linux a usar el portón. Sirve para probar ese
-camino (`pnpm test:echo:portao` lo hace) y como salida de emergencia si
+camino (`pnpm test:echo:gate` lo hace) y como salida de emergencia si
 `pw-link` da problemas en tu máquina.
 
 Requisitos en Linux: PipeWire o PulseAudio con `pactl` en el `PATH` (lo normal en
@@ -413,19 +476,34 @@ desaparecía.
 
 ## Alojar el servidor
 
-El servidor solo necesita `server/` y `client/` — nada de Electron va con él.
+El servidor necesita `server/`, `shared/` y el cliente compilado (`client/dist`)
+— nada de Electron va con él.
 
 ### Con Docker
 
+Copia `.env.example` a `.env`, define al menos `VERTICE_HOST`, `TURN_PASSWORD`,
+`POSTGRES_PASSWORD`, `MINIO_ROOT_PASSWORD`, `VERTICE_ADMIN_PORT=8082` y
+`VERTICE_ADMIN_SENHA`, y ejecuta:
+
 ```bash
-docker compose up -d --build     # construye con el Dockerfile y publica en el puerto 8080
+docker compose up -d --build
 ```
+
+La pila levanta el servidor Vértice (puerto público por defecto `80` vía
+`VERTICE_PORT`, interno `8081`), PostgreSQL 17, MinIO y coturn. El panel de
+administración corre en `VERTICE_ADMIN_PORT` (`8082` por defecto) con Basic auth.
+
+El panel de administración está en ese puerto separado e incluye logs en vivo,
+temas, usuarios, bots, bloqueos y la pestaña **Servidor** (identidad del
+servidor, versión instalada, disponibilidad de actualización y botón de
+actualizar).
 
 ### Actualizar el servidor desde el panel
 
-La pila incluye un Watchtower opcional. Es el único servicio con acceso al
-socket de Docker; el panel de administración solo llama a su API interna.
-Publica la imagen con el workflow **Publish server image** y después:
+La pila incluye un Watchtower opcional (perfil `updater`). Es el único servicio
+con acceso al socket de Docker; el panel de administración llama a su API HTTP
+interna, y solo observa contenedores con la etiqueta
+`com.centurylinklabs.watchtower.scope=vertice`. Para activarlo:
 
 ```bash
 export VERTICE_UPDATE_TOKEN=$(openssl rand -hex 32)
@@ -433,25 +511,47 @@ docker compose pull vertice
 docker compose --profile update up -d
 ```
 
-Abre **Admin → Servidor** y pulsa **Actualizar servidor**. El contenedor se
-recrea con la imagen más nueva y el volumen `vertice-dados` se conserva. El
-panel se reconecta y muestra la versión nueva.
+Pon `VERTICE_UPDATE_TOKEN` en `.env` y mantén `VERTICE_IMAGE_TAG=latest` para
+seguir imágenes nuevas (fija una versión para un deploy reproducible). El
+servidor necesita `VERTICE_UPDATE_URL=http://updater:8080` (valor por defecto del
+compose) y el mismo token.
 
+Abre **Admin → Servidor**. El panel consulta `/v1/check` de Watchtower (digest de
+la imagen) y, si `/v1/check` no está habilitado, compara la versión instalada con
+la última release, mostrando **Actualización disponible** con la versión nueva (o
+que el servidor está actualizado). Al pulsar **Actualizar servidor**, el panel
+llama a `/v1/update` de Watchtower: el contenedor se recrea con la imagen
+configurada y se conservan el volumen `vertice-dados`, la base de datos y MinIO.
+El panel se reconecta y muestra la versión nueva.
+
+El workflow **Publish server image** publica imágenes multiarquitectura (`amd64`
++ `arm64`) en GHCR como `ghcr.io/team-vertice/vertice-server:X.Y.Z` y `:latest`.
 Para una imagen privada en GHCR, ejecuta `docker login ghcr.io` en el host y
-descomenta el volumen `config.json` del servicio `updater`. Mantén
-`VERTICE_IMAGE_TAG=latest` para seguir builds nuevos; fija una versión para un
-deploy reproducible.
+descomenta el volumen `config.json` del servicio `updater`.
+
+Para evitar el límite de peticiones de GitHub en el modal "Novedades", el
+servidor expone el endpoint en caché `/api/releases`, que busca e incrusta el
+`info-release.yml` del repositorio público de releases. Define
+`VERTICE_GITHUB_TOKEN` (opcional) para subir el límite de la API de GitHub; sin
+token, el servidor guarda la lista en memoria y sigue sirviendo la última caché si
+GitHub no está disponible.
 
 ### Sin Docker
 
-Copia las dos carpetas a la máquina e instala solo las dependencias del servidor:
+Usa el tarball de la release `vertice-server-X.Y.Z.tar.gz` (generado con
+`pnpm build:server`). Contiene `server/`, `shared/` y `client/dist`, sin
+`node_modules`:
 
 ```bash
-scp -r server client usuario@tu-host:/opt/vertice/
+scp vertice-server-2.15.6.tar.gz usuario@tu-host:/opt/
 ssh usuario@tu-host
+tar xzf vertice-server-2.15.6.tar.gz -C /opt/vertice
 cd /opt/vertice/server && npm install --omit=dev
-PORT=8080 node server.js
+PORT=8081 node server.js
 ```
+
+Alternativamente copia `server/`, `shared/` y `client/` manualmente y ejecuta
+`pnpm build:client` antes. Se requiere Node.js **22.5+**.
 
 Para mantenerlo en marcha, un servicio systemd resuelve:
 
@@ -463,7 +563,7 @@ After=network.target
 [Service]
 WorkingDirectory=/opt/vertice
 ExecStart=/usr/bin/node server/server.js
-Environment=PORT=8080
+Environment=PORT=8081
 Restart=always
 User=vertice
 
@@ -480,7 +580,7 @@ reenviar WebSocket; en Nginx:
 
 ```nginx
 location / {
-    proxy_pass http://127.0.0.1:8080;
+    proxy_pass http://127.0.0.1:8081;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
@@ -505,7 +605,7 @@ principales:
 
 | Variable | Para qué |
 | --- | --- |
-| `PORT` | Puerto HTTP (por defecto 8080). |
+| `PORT` | Puerto HTTP (por defecto 8081). |
 | `HTTPS_KEY` / `HTTPS_CERT` | Servir HTTPS directo, sin proxy. |
 | `VERTICE_CLIENT_DIR` | Carpeta del cliente, si no está junto al servidor. |
 | `ICE_SERVERS_JSON` | Lista de servidores ICE entregada al navegador (vence a las tres de abajo). |
@@ -522,6 +622,11 @@ principales:
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Latido y tiempo de retomada de la plaza (por defecto: 25 s y 20 s). |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Panel de administración (puerto separado, Basic auth). La pestaña **Bots** crea los bots y muestra el token una vez. |
 | `VERTICE_LOG_DIAS` | Retención de los logs del panel. |
+| `VERTICE_UPDATE_URL` / `VERTICE_UPDATE_TOKEN` | API del sidecar Watchtower y token compartido; habilita el botón y la comprobación de actualización. |
+| `VERTICE_IMAGE_TAG` | Etiqueta de imagen que descarga Watchtower (`latest` sigue builds; fija una para reproducir). |
+| `VERTICE_GITHUB_TOKEN` / `VERTICE_RELEASES_TTL_MS` | Token/TTL opcionales de la caché `/api/releases` de novedades (evita el límite de GitHub). |
+| `VERTICE_OFICIAL` / `VERTICE_CENTRAL_URL` / `VERTICE_OFICIAL_TEMAS_URL` / `VERTICE_CENTRAL_ISSUERS` | Configuración de servidor oficial, cuenta central y catálogo de temas oficiales. |
+| `VERTICE_NOME` | Nombre mostrado del servidor (también editable en Admin → Servidor → identidad). |
 
 ### Levantar con Docker, junto con TURN
 
@@ -630,7 +735,7 @@ ruta al final se ignora, y una barra sobrante no molesta.
 ```
 https://vertice.ejemplo.com          # detrás de un proxy con TLS
 https://vertice.ejemplo.com:8443     # puerto propio
-http://192.168.31.10:8080            # servidor en tu red local
+http://192.168.0.10:8081            # servidor en tu red local
 ```
 
 No hace falta configurar nada de WebSocket: la app deriva `ws://`/`wss://` del
@@ -673,7 +778,7 @@ cayendo — mira `proxy_read_timeout` en la sección de HTTPS.
 5. Autoriza el micrófono en los dos clientes y prueba el compartir pantalla.
 
 En la misma red, se puede acceder al servidor por la IP de la máquina que ejecuta
-Node, por ejemplo `http://192.168.0.10:8080`. Para micrófono y pantalla en otros
+Node, por ejemplo `http://192.168.0.10:8081`. Para micrófono y pantalla en otros
 dispositivos, prefiere HTTPS.
 
 Mensajes como `Binding request timed out` de STUN no son un crash de Electron.
@@ -889,7 +994,7 @@ vale al instante para quien está conectado.
 exige `GOOGLE_CLIENT_ID`, sin client secret. El script de Google se carga solo
 cuando la persona abre la pestaña Cuenta; sin red avisa y la contraseña sigue
 valiendo. Autoriza el origen de la app (`https://tu-host` y
-`http://localhost:8080`) en Google Cloud Console.
+`http://localhost:8081`) en Google Cloud Console.
 
 **Invitado** recibe un JWT sin cuenta y sin roles (`VERTICE_CONVIDADOS=0` lo
 desactiva). **Rutas**: `/chat/arquivos` y `/efeitos` (POST) exigen

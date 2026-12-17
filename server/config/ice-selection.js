@@ -2,8 +2,7 @@
 // transports; making the browser allocate and check all of them on every peer
 // connection is unnecessary in most networks. Two transports are enough:
 // UDP for the common case and TLS/TCP on 443 for restrictive networks.
-const TURN = /^turns?:/i;
-const STUN = /^stuns?:/i;
+import { STUN, TURN } from "../../shared/ice.js";
 
 function preferredTurn(url) {
   const value = url.toLowerCase();

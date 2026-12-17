@@ -15,6 +15,7 @@
 import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
+import { NOOP_LOG } from "../logger.js";
 
 import { openDatabase } from "../chat/database.js";
 import { can as canPermission, profilePosition } from "./roles.js";
@@ -110,7 +111,7 @@ export async function createAccounts({
   usernameChangeDays = 30,
   initialOwner = null,
   now = Date.now,
-  log = { info() {}, warning() {}, error() {} },
+  log = NOOP_LOG,
 } = {}) {
   const resolvedSecret = await resolveSecret({
     secret,
@@ -282,6 +283,7 @@ export async function createAccounts({
         : {}),
       roles: (profile.cargos ?? []).map(wireRole).filter(Boolean),
       permissions: profile.permissoes ?? [],
+      central: profile.central ?? null,
     };
 
   const wireRole = (role) =>
@@ -694,6 +696,25 @@ export async function createAccounts({
       await announceMembers();
       return profile;
     },
+    async linkIdentity(accountId, identity) {
+      const profile = await service.linkIdentity(accountId, identity);
+      await resyncProfiles();
+      await announceMembers();
+      return profile;
+    },
+    identitiesOf: (accountId) => service.identitiesOf(accountId),
+    centralLink: (provider, subject) => service.centralLink(provider, subject),
+    async loginCentral(socket, identity) {
+      const result = await service.assumeCentralAccount(identity);
+      applySession(socket, result);
+      return result.perfil;
+    },
+    async unlinkCentral(accountId) {
+      const profile = await service.unlinkCentral(accountId);
+      await resyncProfiles();
+      await announceMembers();
+      return profile;
+    },
     /**
      * Is anyone connected with this account now?
      */
@@ -707,6 +728,19 @@ export async function createAccounts({
     mainRoleOf: (accountId) => service.mainRoleOf(accountId),
     rolesOf: (accountId) => service.rolesOf(accountId),
     socketByAccess,
+    /**
+     * Fresh profile for an HTTP bearer token. Unlike the session socket, this
+     * reflects owner/role changes made after the login.
+     */
+    async profileByAccess(token) {
+      const socket = await socketByAccess(token);
+      if (!socket?.conta?.id) return null;
+      try {
+        return await service.currentProfile(socket.conta.id);
+      } catch {
+        return socket.conta;
+      }
+    },
     close: async () => {
       clearInterval(cleanupTimer);
       await db.destroy();

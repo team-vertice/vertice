@@ -2,7 +2,13 @@ import { create } from "zustand";
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { signalingChannel } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
+import { activeSeason } from "@shared/seasons.js";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import {
+  brandIconDataUrls,
+  type BrandIconDataUrls,
+} from "@/lib/brand/icons";
+import { brandStops } from "@/lib/brand/mark";
 import { exportThemePackage, readThemePackage } from "@/lib/theme/package";
 import { absoluteThemeUrl } from "@/lib/theme/url";
 import {
@@ -13,6 +19,7 @@ import {
   updateAccountTheme,
   uploadAccountAsset,
 } from "@/lib/theme/account";
+import { fetchOfficialCatalog } from "@/lib/theme/official";
 import { clearSoundCache } from "@/lib/audio/notices";
 import { setActiveSoundPack } from "@/lib/audio/sound-packs";
 import {
@@ -25,7 +32,6 @@ import {
 import {
   ACCOUNT_ASSET_PREFIX,
   DEVICE_PREFERENCES_PREFIX,
-  deleteThemeAsset,
   getDeviceThemeLibrary,
   readThemeAsset,
   saveAccountThemeAsset,
@@ -104,6 +110,12 @@ interface ThemeStore {
   accountThemes: Theme[];
   serverThemes: Theme[];
   serverPacks: SoundPack[];
+  /** Read-only catalog from the build provider. */
+  officialThemes: Theme[];
+  officialPacks: SoundPack[];
+  officialRevision: number;
+  officialBusy: boolean;
+  officialError: string | null;
   serverUrl: string | null;
   serverCache: Record<string, ServerThemeCache>;
   activeId: string;
@@ -143,6 +155,8 @@ interface ThemeStore {
   deleteSoundPack: (id: string) => Promise<void>;
   selectSoundPack: (id: string | null) => void;
   loadServerThemes: (serverUrl?: string | null) => Promise<void>;
+  loadOfficialThemes: (force?: boolean) => Promise<void>;
+  duplicateOfficialPack: (id: string) => Promise<SoundPack | null>;
   leaveServer: () => void;
   dismissForced: () => void;
   allThemes: () => Theme[];
@@ -195,11 +209,29 @@ function preferencesOf(state: ThemeStore): ThemePreferences {
   };
 }
 
+async function hostThemeBridge(): Promise<
+  NonNullable<ReturnType<typeof getDesktopBridge>>["themes"] | null
+> {
+  const bridge = getDesktopBridge();
+  if (!bridge?.themes) return null;
+  try {
+    const server =
+      typeof bridge.servidor === "function" ? await bridge.servidor() : null;
+    if (server && (!server.embutido || server.configurado)) return null;
+  } catch {
+    return null;
+  }
+  return bridge.themes;
+}
+
 async function saveDevice(state: ThemeStore): Promise<void> {
   await getDeviceThemeLibrary().saveLibrary({
     version: 1,
     themes: state.themes,
     packs: state.packs,
+    officialThemes: state.officialThemes,
+    officialPacks: state.officialPacks,
+    officialRevision: state.officialRevision,
   });
 }
 
@@ -486,6 +518,59 @@ export function resolvePalette(
   };
 }
 
+let publishedBrandKey = "";
+
+/** Favicons are document links, so they follow the same palette as the app. */
+function applyFavicon(icons: BrandIconDataUrls): void {
+  if (typeof document === "undefined") return;
+  for (const link of document.querySelectorAll<HTMLLinkElement>("link[rel]")) {
+    const rel = link.rel.toLowerCase();
+    if (rel === "icon" && link.type === "image/svg+xml")
+      link.href = icons.faviconSvg;
+    else if (rel === "icon") link.href = icons.favicon;
+    else if (rel === "shortcut icon") {
+      link.href = icons.favicon;
+      link.type = "image/png";
+    } else if (rel === "apple-touch-icon") link.href = icons.appleTouch;
+  }
+}
+
+/**
+ * The tray and the taskbar are native, so they cannot read CSS variables.
+ * The renderer rasterizes the themed mark and hands the PNGs to the main
+ * process whenever the resolved palette changes. The browser favicon is
+ * updated in the same pass.
+ */
+function publishBrandIcons(accent: string, canvas: string): void {
+  if (typeof document === "undefined" || typeof Image === "undefined") return;
+  if (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent))
+    return;
+  const key = `${accent}|${canvas}|${activeSeason()?.id ?? ""}`;
+  if (key === publishedBrandKey) return;
+  publishedBrandKey = key;
+  void brandIconDataUrls({ accent, canvas })
+    .then((icons) => {
+      applyFavicon(icons);
+      const shell = getDesktopBridge()?.shell;
+      if (shell?.brand)
+        shell.brand({ tray: icons.tray, window: icons.window });
+    })
+    .catch(() => {
+      publishedBrandKey = "";
+    });
+}
+
+/**
+ * Re-applies the active theme when the calendar crosses into or out of a
+ * seasonal window (for example December 1 and January 1). Called by a timer in
+ * main.tsx; the BrandMark has its own timer for the in-app overlay.
+ */
+export function refreshBrandSeason(): void {
+  const state = useTheme.getState();
+  const theme = findThemeIn(state, state.activeId);
+  if (theme) applyPalette(theme);
+}
+
 function applyPalette(theme: Theme | undefined): void {
   if (typeof document === "undefined") return;
   const palette = resolvePalette(theme?.palette);
@@ -513,6 +598,10 @@ function applyPalette(theme: Theme | undefined): void {
   root.setProperty("--lime", accent);
   root.setProperty("--lime-text", accentText);
   root.setProperty("--lime-dark", darken(accent, 0.25));
+  const brand = brandStops(accent);
+  root.setProperty("--brand-light", brand.light);
+  root.setProperty("--brand-mid", brand.mid);
+  root.setProperty("--brand-dark", brand.dark);
   // Hover must follow the accent and always move away from the text color, so
   // the same rule works on dark and light themes.
   root.setProperty(
@@ -570,6 +659,7 @@ function applyPalette(theme: Theme | undefined): void {
     muted,
     danger,
   });
+  publishBrandIcons(accent, canvas);
 }
 
 function findThemeIn(state: ThemeStore, id: string): Theme | undefined {
@@ -577,6 +667,7 @@ function findThemeIn(state: ThemeStore, id: string): Theme | undefined {
     state.themes.find((theme) => theme.id === id) ??
     state.accountThemes.find((theme) => theme.id === id) ??
     state.serverThemes.find((theme) => theme.id === id) ??
+    state.officialThemes.find((theme) => theme.id === id) ??
     findBuiltinTheme(id)
   );
 }
@@ -586,6 +677,7 @@ function findPackIn(state: ThemeStore, id: string | null): SoundPack | undefined
   return (
     state.packs.find((pack) => pack.id === id) ??
     state.serverPacks.find((pack) => pack.id === id) ??
+    state.officialPacks.find((pack) => pack.id === id) ??
     (BUILTIN_SOUND_PACK.id === id ? BUILTIN_SOUND_PACK : undefined)
   );
 }
@@ -598,9 +690,11 @@ export const useTheme = create<ThemeStore>((set, get) => {
     scope: string,
     ownerId: string | null,
   ) => {
+    const officialThemes = library.officialThemes ?? [];
     const knownIds = new Set([
       ...library.themes.map((theme) => theme.id),
       ...accountThemes.map((theme) => theme.id),
+      ...officialThemes.map((theme) => theme.id),
       ...BUILTIN_THEMES.map((theme) => theme.id),
     ]);
     const cache = resolveServerCache();
@@ -625,6 +719,9 @@ export const useTheme = create<ThemeStore>((set, get) => {
       accountThemes,
       serverThemes,
       serverPacks,
+      officialThemes,
+      officialPacks: library.officialPacks ?? [],
+      officialRevision: Number(library.officialRevision) || 0,
       serverUrl: target,
       serverCache: cache,
       activeId,
@@ -804,6 +901,11 @@ export const useTheme = create<ThemeStore>((set, get) => {
     accountThemes: [],
     serverThemes: [],
     serverPacks: [],
+    officialThemes: [],
+    officialPacks: [],
+    officialRevision: 0,
+    officialBusy: false,
+    officialError: null,
     serverUrl: null,
     serverCache: {},
     activeId: DEFAULT_THEME_ID,
@@ -822,10 +924,16 @@ export const useTheme = create<ThemeStore>((set, get) => {
       ...get().themes,
       ...get().accountThemes,
       ...get().serverThemes,
+      ...get().officialThemes,
       ...BUILTIN_THEMES,
     ],
 
-    allPacks: () => [...get().packs, ...get().serverPacks, BUILTIN_SOUND_PACK],
+    allPacks: () => [
+      ...get().packs,
+      ...get().serverPacks,
+      ...get().officialPacks,
+      BUILTIN_SOUND_PACK,
+    ],
 
     syncAccount: async () => {
       const profile = useCall.getState().profile;
@@ -1118,8 +1226,9 @@ export const useTheme = create<ThemeStore>((set, get) => {
     },
 
     publishTheme: async (id, forced) => {
-      const bridge = getDesktopBridge()?.themes;
-      if (!bridge) throw new Error("Publishing is only available in the desktop app.");
+      const bridge = await hostThemeBridge();
+      if (!bridge)
+        throw new Error("Publishing is only available on the host's local server.");
       const theme = get().themes.find((item) => item.id === id);
       if (!theme) throw new Error("Theme not found.");
       const background =
@@ -1176,10 +1285,11 @@ export const useTheme = create<ThemeStore>((set, get) => {
       set({ themes });
       await saveDevice(get());
       await savePreferences(get());
+      await get().loadServerThemes();
     },
 
     unpublishTheme: async (id) => {
-      const bridge = getDesktopBridge()?.themes;
+      const bridge = await hostThemeBridge();
       const theme = get().themes.find((item) => item.id === id);
       if (!bridge || !theme?.publishedId) return;
       const result = await bridge.unpublish(theme.publishedId);
@@ -1192,6 +1302,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
       set({ themes });
       await saveDevice(get());
       await savePreferences(get());
+      await get().loadServerThemes();
     },
 
     exportTheme: async (id) => {
@@ -1281,6 +1392,10 @@ export const useTheme = create<ThemeStore>((set, get) => {
       const state = get();
       const id = draft.id ?? newId("theme");
       const existing = state.themes.find((theme) => theme.id === id);
+      const hostBridge = await hostThemeBridge();
+      const wantsPublished = hostBridge
+        ? Boolean(draft.published ?? existing?.published ?? false)
+        : Boolean(existing?.published);
       let backgroundAssetId: string | undefined;
       if (files.background) {
         backgroundAssetId = await saveThemeAsset(files.background, {
@@ -1313,7 +1428,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
         palette: draft.palette,
         soundPackId: draft.soundPackId,
         soundOverrides,
-        published: draft.published ?? existing?.published,
+        published: wantsPublished,
         publishedId: existing?.publishedId,
       };
       const themes = existing
@@ -1330,7 +1445,17 @@ export const useTheme = create<ThemeStore>((set, get) => {
       await saveDevice(get());
       await savePreferences(get());
       await pruneLocalAssets(get());
-      return theme;
+      if (hostBridge) {
+        if (wantsPublished) {
+          const published = get().serverThemes.find(
+            (item) => item.id === existing?.publishedId,
+          );
+          await get().publishTheme(id, Boolean(published?.forced));
+        } else if (existing?.publishedId) {
+          await get().unpublishTheme(id);
+        }
+      }
+      return get().themes.find((item) => item.id === id) ?? theme;
     },
 
     deleteTheme: async (id) => {
@@ -1423,7 +1548,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
       } catch {
         /* keep the cache */
       }
-      // The embedded server picks a new port when 8080 is busy. The address
+      // The embedded server picks a new port when 8081 is busy. The address
       // changes, but it is the same local host and the theme ids are stable.
       // Keep the previous themes until the new payload arrives instead of
       // falling back to the default theme in the meantime.
@@ -1502,6 +1627,37 @@ export const useTheme = create<ThemeStore>((set, get) => {
       }
     },
 
+    loadOfficialThemes: async (force = false) => {
+      if (get().officialBusy) return;
+      if (!force && get().officialThemes.length > 0) return;
+      set({ officialBusy: true, officialError: null });
+      try {
+        const catalog = await fetchOfficialCatalog();
+        set({
+          officialThemes: catalog.themes,
+          officialPacks: catalog.packs,
+          officialRevision: catalog.revision,
+          officialBusy: false,
+        });
+        await saveDevice(get());
+        if (findThemeIn(get(), get().activeId)) applySounds();
+      } catch (error) {
+        set({
+          officialBusy: false,
+          officialError: String((error as Error)?.message ?? error),
+        });
+      }
+    },
+
+    duplicateOfficialPack: async (id) => {
+      const source = get().officialPacks.find((pack) => pack.id === id);
+      if (!source) return null;
+      return get().saveSoundPack({
+        name: `${source.name} copy`,
+        slots: source.slots,
+      });
+    },
+
     leaveServer: () => {
       restoreBaseline();
       set({ serverThemes: [], serverPacks: [], serverUrl: null });
@@ -1521,18 +1677,4 @@ export const useTheme = create<ThemeStore>((set, get) => {
 });
 
 /** Resolve a media background to a usable URL (blob for local assets). */
-export async function backgroundUrl(
-  background: ThemeBackground,
-): Promise<string | null> {
-  if (background.kind === "media") {
-    if (background.assetId) {
-      const { themeAssetUrl } = await import("@/lib/theme/local-library");
-      const local = await themeAssetUrl(background.assetId);
-      if (local) return local;
-    }
-    if (background.url) return absoluteThemeUrl(background.url);
-  }
-  return null;
-}
-
-export { readThemeAsset, deleteThemeAsset };
+export { readThemeAsset };

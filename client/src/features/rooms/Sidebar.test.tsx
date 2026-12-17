@@ -7,6 +7,7 @@ import { useChat } from "@/stores/chat";
 import { useGroups } from "@/stores/groups";
 import type { RoomSummary } from "@/types/signaling";
 import { Sidebar } from "./Sidebar";
+import { version } from "../../../../package.json";
 
 vi.mock("@/lib/runtime", () => ({
   joinRoom: vi.fn(),
@@ -634,6 +635,20 @@ describe("list of rooms with participants", () => {
       "data-state",
       "deafened sharing camera",
     );
+  });
+
+  it("keeps the server bundle version in the brand even inside Electron", () => {
+    (window as unknown as { vertice?: unknown }).vertice = {
+      desktop: { appVersion: "9.9.9", platform: "linux" },
+    };
+    try {
+      mount();
+      expect(document.querySelector(".brand-version")?.textContent).toBe(
+        `v${version}`,
+      );
+    } finally {
+      delete (window as unknown as { vertice?: unknown }).vertice;
+    }
   });
 
   it("offers the local VPN next to settings in desktop local mode", () => {

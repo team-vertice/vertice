@@ -5,9 +5,9 @@ separate project in `bot-service-sdk/`). Nothing here depends on SDK code: a bot
 written by hand, with `curl` and a WebSocket, must be able to follow only what is
 written here.
 
-**Contract version:** `2026-10` · **gateway version:** `1`
+**Contract version:** `2026-11` · **gateway version:** `1`
 
-## English names (2026-10)
+## English names (since 2026-10)
 
 The canonical names are English. The old Portuguese names are still accepted on
 input and are still sent next to the English ones on output, so bots built
@@ -109,7 +109,7 @@ different from `FECHAMENTOS`, a broken `$ref`, or a versioned `.json` out of syn
 with the module. In other words: changing the gateway without updating the
 specification **breaks the suite**.
 
-**Versioning.** OpenAPI `info.version` is the contract version (`2026-10`);
+**Versioning.** OpenAPI `info.version` is the contract version (`2026-11`);
 AsyncAPI's is the gateway version (`1`). It only goes up when the change
 **breaks** existing integrations — adding a field is compatible and does not
 change the number.
@@ -143,7 +143,7 @@ All routes accept `Authorization: Bot <token>`; session routes also accept
 
 ```json
 {
-  "contrato": "2026-10",
+  "contrato": "2026-11",
   "bot": { "id": "…", "usuario": "musica", "exibicao": "Música" },
   "gateway": {
     "versao": 1,

@@ -3,30 +3,13 @@ import { useTranslation } from "react-i18next";
 import { previewSound } from "@/lib/audio/notices";
 import { BUILTIN_SOUND_PACK } from "@/lib/theme/presets";
 import { useTheme } from "@/stores/theme";
+import { validateSound } from "@/lib/theme/validation";
 import {
-  MAX_SOUND_BYTES,
   SOUND_SLOTS,
   type SoundPack,
   type SoundSlot,
   type SoundSource,
 } from "@/types/theme";
-
-const SOUND_TYPES = new Set([
-  "audio/mpeg",
-  "audio/mp3",
-  "audio/ogg",
-  "audio/wav",
-  "audio/x-wav",
-  "audio/webm",
-  "audio/mp4",
-]);
-
-function validateSound(file: File): string | null {
-  if (!SOUND_TYPES.has(file.type) && !/\.(mp3|ogg|wav|webm|m4a)$/i.test(file.name))
-    return "invalid";
-  if (file.size > MAX_SOUND_BYTES) return "too-large";
-  return null;
-}
 
 export function SoundPackEditor({
   pack,

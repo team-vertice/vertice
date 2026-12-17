@@ -1,6 +1,7 @@
 import "./TitleBar.css";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BrandMark } from "@/components/BrandMark";
 import { Icon } from "@/components/Icon";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useCall } from "@/stores/call";
@@ -60,11 +61,7 @@ export function TitleBar() {
         data-testid="title-bar-drag"
         onDoubleClick={() => appWindow.alternarMaximizar()}
       >
-        <span className="brand-mark titlebar-mark" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
+        <BrandMark className="brand-mark titlebar-mark" />
         <span className="titlebar-app">Vértice</span>
         <span className="titlebar-version" data-testid="version-title">
           v{appVersion}

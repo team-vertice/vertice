@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { IoSettingsOutline } from "react-icons/io5";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import {
   listCameras,
   selectCamera,
@@ -115,12 +116,8 @@ function CameraPopover({
 
   useEffect(() => {
     first.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, []);
+  useEscapeKey(true, onClose);
 
   const currentDevice = devices.some((item) => item.id === deviceId)
     ? deviceId

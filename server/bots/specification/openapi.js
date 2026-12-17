@@ -29,7 +29,7 @@ export const openapi = {
       url: "{baseUrl}",
       description: "Vértice server (HTTP and WebSocket on the same host).",
       variables: {
-        baseUrl: { default: "http://localhost:8080", description: "Root without a trailing slash." },
+        baseUrl: { default: "http://localhost:8081", description: "Root without a trailing slash." },
       },
     },
   ],

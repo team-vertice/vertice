@@ -1,5 +1,10 @@
 # Progresso da tradução
 
+> Revisado em **2026-12-17**: este é o checklist histórico da tradução concluída
+> em 2026-10. Módulos e arquivos criados depois (ex.: `server/releases.js`,
+> `server/home/`, `server/vpn/`, `server/central-*.js`, `desktop/update-*.js`)
+> seguem a mesma convenção, mas não fazem parte desta contagem antiga.
+
 Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]` = código, comentários e referências traduzidos, com testes passando.
 
 ## Regras

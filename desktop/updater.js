@@ -9,11 +9,9 @@
 // executable updates. The update is downloaded in the background and installed
 // when the app closes; the interface may also offer "restart now".
 import { OFFICIAL_UPDATE_URL } from "./update-source.js";
+import { DEFAULT_INTERVAL, INITIAL_WAIT } from "./update-constants.js";
 
 export const UPDATE_EVENT = "vertice:atualizacao";
-
-const DEFAULT_INTERVAL = 4 * 60 * 60 * 1000;
-const INITIAL_WAIT = 2500;
 
 export function unavailableState(motivo, versaoAtual = null) {
   return { estado: "indisponivel", motivo, versaoAtual };

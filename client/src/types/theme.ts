@@ -25,6 +25,7 @@ export type ThemeOrigin =
   | "server-event"
   | "local-host"
   | "account"
+  | "official"
   | "device";
 
 export type ThemeSyncState =
@@ -124,7 +125,9 @@ export interface Theme {
 export interface SoundPack {
   id: string;
   name: string;
-  origin: "builtin" | "server" | "account" | "device";
+  origin: "builtin" | "server" | "account" | "official" | "device";
+  /** Catalog revision for official packs; ignored by local packs. */
+  revision?: number;
   slots: Partial<Record<SoundSlot, SoundSource>>;
   sync?: ThemeSync;
 }
@@ -172,6 +175,10 @@ export interface DeviceThemeLibraryState {
   version: 1;
   themes: Theme[];
   packs: SoundPack[];
+  /** Read-only cache of the build provider's catalog. */
+  officialThemes?: Theme[];
+  officialPacks?: SoundPack[];
+  officialRevision?: number;
 }
 
 export interface AccountThemeCache {
@@ -210,7 +217,5 @@ export const SOUND_SLOTS: SoundSlot[] = [
 ];
 
 export const MAX_ACCOUNT_THEMES = 10;
-export const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
-export const MAX_GIF_BYTES = 30 * 1024 * 1024;
-export const MAX_SOUND_BYTES = 2 * 1024 * 1024;
+export { MAX_IMAGE_BYTES, MAX_GIF_BYTES, MAX_SOUND_BYTES } from "@shared/theme";
 export const MAX_ACCOUNT_BYTES = 50 * 1024 * 1024;

@@ -5,6 +5,7 @@
 import { STORAGE, DEFAULTS } from "@/config";
 import { i18n, forcedLanguageFromUrl } from "@/i18n";
 import { normalizeLanguage } from "@/i18n/languages";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
@@ -85,18 +86,31 @@ function renewNow(): void {
 }
 
 /**
- * Apply the language that came in the profile. The choice of account beats the choice of
- * device; the localStorage is updated for the next load already
- * open in the right language, even before the server responds.
+ * Apply the language that came in the profile. On the browser the account
+ * choice still beats the device choice. In the desktop shell the language is
+ * device-wide: an explicit choice already saved on this machine wins, and a
+ * first-run profile choice is promoted to the global file so every server
+ * keeps the same language.
  */
 function applyProfileLanguage(
   profile: { language?: string | null } | null | undefined,
 ): void {
   // `?lang=` is a debugging/testing override and wins over the account choice.
   if (forcedLanguageFromUrl()) return;
+  const bridge = getDesktopBridge();
+  const globalLanguage = normalizeLanguage(
+    bridge?.preferenciasGlobais?.language,
+  );
+  if (
+    bridge &&
+    (globalLanguage ||
+      normalizeLanguage(localStorage.getItem(STORAGE.language)))
+  )
+    return;
   const language = normalizeLanguage(profile?.language);
   if (!language) return;
   localStorage.setItem(STORAGE.language, language);
+  if (bridge) void bridge.salvarPreferencias?.({ language });
   if (normalizeLanguage(i18n.resolvedLanguage) !== language)
     void i18n.changeLanguage(language);
 }
@@ -209,6 +223,17 @@ const acoesDeAudio = createAudioActions({
   updateTracks: () => peers.updateTracks(),
 });
 
+// Unplug/replug can end the capture without any error. Reopen it when an
+// input returns, restoring an automatic mute but respecting a manual one.
+if (
+  typeof navigator !== "undefined" &&
+  navigator.mediaDevices?.addEventListener
+) {
+  navigator.mediaDevices.addEventListener("devicechange", () => {
+    void acoesDeAudio.recoverMicrophoneAfterDeviceChange();
+  });
+}
+
 const cameraActions = createCameraActions({
   notify: (message) => notify(message),
   announcePresence: announcePresence,
@@ -217,7 +242,6 @@ const cameraActions = createCameraActions({
 
 export const toggleCamera = (): Promise<void> =>
   cameraActions.toggleCamera();
-export const stopCamera = (): Promise<void> => cameraActions.stopCamera();
 export const listCameras = (): Promise<void> =>
   cameraActions.listDevices();
 export const selectCamera = (id: string): Promise<void> =>
@@ -401,6 +425,10 @@ function handleMessage(message: ServerMessage): void {
       // module). The app listens for this event and reloads the public themes.
       window.dispatchEvent(new Event("vertice:themes-changed"));
       return;
+    case "home:changed":
+      // Same reason: the home store is loaded by the App, not by the runtime.
+      window.dispatchEvent(new Event("vertice:home-changed"));
+      return;
     case "authenticated":
       applyProfileLanguage(message.profile);
       call.setSession(
@@ -564,6 +592,12 @@ function handleMessage(message: ServerMessage): void {
       // The JWT may have won during the fall; the place is already guaranteed, so
       // renewing now only updates the token for routes HTTP.
       if (call.mode === "server") renewNow();
+      // A resumed seat may come from an app that had just opened: the new
+      // renderer has no capture yet even though the person is unmuted. Mirror
+      // `room-joined` and reopen the microphone before announcing presence.
+      announcePresence();
+      updateStreams();
+      void acoesDeAudio.applyMicrophoneInRoom();
       sendStatus();
       notify(i18n.t("runtime.connectionRestored"));
       return;
@@ -921,6 +955,22 @@ export function signIn(
   // The password remains only until the response; then the person who reconnects is the refresher.
   signaling.credentials = { type: kind, username, password };
   signaling.send({ type: kind, username, password });
+}
+
+/** Login with the official account: the server creates/assumes the local link. */
+export function signInWithCentral(token: string, handle?: string): void {
+  forgetName();
+  rememberSession = true;
+  signaling.credentials = null;
+  signaling.send({
+    type: "login:central",
+    token,
+    ...(handle ? { handle } : {}),
+  });
+}
+
+export function unlinkCentralAccount(): void {
+  signaling.send({ type: "account:central:unlink" });
 }
 
 /**

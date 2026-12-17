@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { STORAGE } from "@/config";
 import { RoleBadge } from "@/features/roles/RoleBadge";
+import { BrandMark } from "@/components/BrandMark";
 import { UserAvatar } from "@/components/UserAvatar";
 import { joinRoom } from "@/lib/runtime";
 import type { RoomSummary } from "@/types/signaling";
@@ -112,7 +113,6 @@ export function Sidebar({
   onCloseMenu,
 }: Props) {
   const { t } = useTranslation();
-  const appVersion = getDesktopBridge()?.appVersion ?? version;
   const {
     rooms,
     room,
@@ -584,15 +584,11 @@ export function Sidebar({
         data-testid="go-home"
         onClick={onHome}
       >
-        <span className="brand-mark" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
+        <BrandMark />
         <span className="brand-copy">
           <span className="brand-title">
             <span className="brand-name">Vértice </span>
-            <span className="brand-version">v{appVersion}</span>
+            <span className="brand-version">v{version}</span>
           </span>
           <span className="brand-caption">{t("rooms.brand.caption")}</span>
         </span>

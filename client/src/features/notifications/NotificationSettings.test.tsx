@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
 import { NotificationSettings } from "./NotificationSettings";
 
@@ -7,6 +7,10 @@ describe("notification configuration", () => {
   beforeEach(() => {
     localStorage.clear();
     useAudio.setState({ notifications: true, notificationSound: true } as never);
+  });
+
+  afterEach(() => {
+    delete (window as { vertice?: unknown }).vertice;
   });
 
   it("turn notifications on and off", () => {
@@ -38,5 +42,18 @@ describe("notification configuration", () => {
     fireEvent.click(screen.getByTestId("notification-sound"));
     expect(localStorage.getItem("vertice-notificacoes")).toBe("0");
     expect(localStorage.getItem("vertice-som-das-notificacoes")).toBe("0");
+  });
+
+  it("on desktop the choice is saved device-wide", () => {
+    const save = vi.fn(async () => ({}));
+    (window as { vertice?: unknown }).vertice = {
+      desktop: true,
+      salvarPreferencias: save,
+    };
+    render(<NotificationSettings />);
+    fireEvent.click(screen.getByTestId("notifications"));
+    fireEvent.click(screen.getByTestId("notification-sound"));
+    expect(save).toHaveBeenCalledWith({ notifications: false });
+    expect(save).toHaveBeenCalledWith({ notificationSound: false });
   });
 });

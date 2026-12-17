@@ -5,11 +5,11 @@
 // before saving, so a malicious client cannot fill the database or
 // repeat a room in two places.
 import { cleanRoomPermissions } from "../accounts/room-permissions.js";
+import { MAX_NAME, NO_GROUP } from "../../shared/rooms.js";
 
-export const MAX_NAME = 30;
+export { MAX_NAME, NO_GROUP };
 export const MAX_GROUPS = 30;
 export const MAX_ROOMS = 200;
-export const NO_GROUP = "sem-grupo";
 
 const validId = /^[A-Za-z0-9_-]{1,32}$/;
 

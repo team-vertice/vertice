@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { TabBar } from "@/components/TabBar";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { usePeople } from "@/stores/people";
 import { PeopleList } from "./PeopleList";
 
@@ -35,14 +36,7 @@ export function PeopleDrawer({
   }, [open]);
 
   // Esc closes, just like the chat drawer.
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  useEscapeKey(open, onClose);
 
   return (
     <aside

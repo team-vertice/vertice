@@ -7,6 +7,7 @@ import "@/styles/scrollbars.css";
 import { ready } from "@/i18n";
 import { Boot } from "@/app/Boot";
 import { ErrorBoundary } from "@/app/ErrorBoundary";
+import { refreshBrandSeason } from "@/stores/theme";
 import { expor } from "@/testing/exposure";
 
 // Errors that escape React still need to reach logs/pagina.log (the main
@@ -26,6 +27,15 @@ window.addEventListener("unhandledrejection", (evento) => {
 });
 
 const testing = new URLSearchParams(location.search).has("teste");
+
+// The previous central-link flow stored the official refresh token on the
+// community origin. The new flow never does; remove the legacy value so it
+// does not linger after an upgrade.
+try {
+  localStorage.removeItem("vertice-central-session");
+} catch {
+  /* storage unavailable */
+}
 
 // The harness reads the DOM, so the surface is published only after React's first
 // commit. Publishing at module load raced the first render and made UI scripts
@@ -57,4 +67,6 @@ void ready()
     window.setTimeout(() => {
       document.getElementById("boot-splash")?.remove();
     }, 10000);
+    // A tab left open across Dec 1/Jan 1 must switch the native icons too.
+    window.setInterval(() => refreshBrandSeason(), 60_000);
   });

@@ -16,6 +16,7 @@ import {
 } from "@/lib/runtime";
 import { noiseModeAvailable } from "@/lib/noise";
 import { AUDIO_EXPERIMENT } from "@/config";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useAudio } from "@/stores/audio";
 import { type Device, useDevices } from "./useDevices";
 import { useMicrophoneLevel } from "./useMicrophoneLevel";
@@ -177,14 +178,7 @@ export function AudioPanel({ anchor, onClose, controls }: Props) {
     return () => clearInterval(id);
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  useEscapeKey(open, onClose);
 
   if (!mounted) return null;
 

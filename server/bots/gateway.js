@@ -7,6 +7,7 @@
 // same as anyone else.
 import { normalizeAction, toEnglish } from "./contract-english.js";
 import { randomUUID } from "node:crypto";
+import { NOOP_LOG } from "../logger.js";
 
 import { WebSocketServer } from "ws";
 
@@ -90,7 +91,8 @@ export function createGateway({
   canAccess = () => true,
   rooms = () => [],
   iceServers = async () => [],
-  log = { info() {}, warning() {}, error() {} },
+  onPresence = () => {},
+  log = NOOP_LOG,
   now = Date.now,
 }) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 512 * 1024 });
@@ -347,6 +349,7 @@ export function createGateway({
       bot: bot.id,
       channels: listening,
     });
+    onPresence();
   }
 
   /** Resume: same session, same connection. Replays what came after `seq`. */
@@ -574,10 +577,12 @@ export function createGateway({
     const owner = state.botId ? byBot.get(state.botId) : null;
     // The buffer stays: whoever reconnects with `resume` receives what they missed.
     if (owner && owner.connection === state) owner.connection = null;
-    if (state.bot)
+    if (state.bot) {
       log.info("bot", `desconectado: ${state.bot.usuario}`, {
         bot: state.botId,
       });
+      onPresence();
+    }
   }
 
   function onConnection(ws) {
@@ -732,6 +737,7 @@ export function createGateway({
           void leaveVoice(state, "acesso");
         else if (state.voz) voice?.reannounce?.(state.socket);
       }
+      onPresence();
     },
 
     /** Commands announced by a connected bot (empty if it is not connected). */

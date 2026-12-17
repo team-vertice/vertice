@@ -153,6 +153,106 @@ describe("renewal and roles", () => {
     assert.equal(last(s, "session-expired")?.reason, "reuse");
   });
 
+  it("reads a refresh without consuming it", async () => {
+    const s = socket("peek");
+    await send(s, {
+      type: "login",
+      username: "marina",
+      password: "senha-boa-123",
+    });
+    const first = last(s, "auth");
+    const peeked = await accountsModule.service.peek({
+      refresh: first.refresh,
+    });
+    assert.ok(peeked.acesso);
+    assert.equal(peeked.perfil.usuario, "marina");
+
+    // If peek had rotated the refresh, this renewal would be treated as reuse.
+    await send(s, { type: "renew", refresh: first.refresh });
+    const renewed = last(s, "auth");
+    assert.ok(renewed.refresh);
+    assert.notEqual(renewed.refresh, first.refresh);
+  });
+
+  it("finds the official link after the provider id changes", async () => {
+    const s = socket("provider-change");
+    await send(s, {
+      type: "register",
+      username: "provider-user",
+      password: "senha-boa-123",
+    });
+    const auth = last(s, "auth");
+    const accountId = auth.profile.id;
+    const subject = "official-subject-provider";
+    await accountsModule.service.linkIdentity(accountId, {
+      provider: "vertice:srv_OLD",
+      subject,
+      nome: "oficial",
+    });
+
+    const found = await accountsModule.service.centralLink(
+      "vertice:srv_NEW",
+      subject,
+    );
+    assert.equal(found?.accountId, accountId);
+
+    const assumed = await accountsModule.service.assumeCentralAccount({
+      provider: "vertice:srv_NEW",
+      subject,
+      username: "provider-user",
+      displayName: "Provider",
+    });
+    assert.equal(assumed.perfil.id, accountId);
+    const identities =
+      await accountsModule.service.identitiesOf(accountId);
+    assert.deepEqual(
+      identities.map((identity) => identity.provedor),
+      ["vertice:srv_NEW"],
+    );
+  });
+
+  it("repairs a central identity whose local account was deleted", async () => {
+    const s = socket("orphan-link");
+    await send(s, {
+      type: "register",
+      username: "orphan-user",
+      password: "senha-boa-123",
+    });
+    const auth = last(s, "auth");
+    const accountId = auth.profile.id;
+    const subject = "official-subject-orphan";
+    await accountsModule.service.linkIdentity(accountId, {
+      provider: "vertice:srv_OLD",
+      subject,
+      nome: "oficial",
+    });
+    await accountsModule.db
+      .deleteFrom("accounts")
+      .where("id", "=", accountId)
+      .execute();
+
+    const found = await accountsModule.service.centralLink(
+      "vertice:srv_OLD",
+      subject,
+    );
+    assert.equal(found, null);
+
+    const assumed = await accountsModule.service.assumeCentralAccount({
+      provider: "vertice:srv_OLD",
+      subject,
+      handle: "novo-user",
+      username: "oficial",
+      displayName: "Oficial",
+    });
+    assert.notEqual(assumed.perfil.id, accountId);
+    assert.equal(assumed.perfil.usuario, "novo-user");
+    const identities = await accountsModule.service.identitiesOf(
+      assumed.perfil.id,
+    );
+    assert.equal(identities.length, 1);
+    assert.equal(identities[0].sujeito, subject);
+  });
+
   it("the Owner creates a role and sees it in the list", async () => {
     const owner = sockets.find((s) => s.name === "dono");
     await send(owner, {

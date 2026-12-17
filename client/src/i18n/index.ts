@@ -21,7 +21,16 @@ import {
  * The account preference goes over this when there is a session: the
  * runtime calls `i18n.changeLanguage` as soon as the profile arrives.
  */
+// The desktop preload exposes the device-wide preference before any page
+// script runs. It wins over the server-injected language; the account profile
+// is handled later by applyProfileLanguage.
+const desktopLanguage =
+  typeof window !== "undefined"
+    ? normalizeLanguage(window.vertice?.preferenciasGlobais?.language)
+    : null;
+
 const instanceLanguage =
+  desktopLanguage ??
   normalizeLanguage(
     typeof window !== "undefined" ? window.__VERTICE_IDIOMA__ : null,
   ) ??
@@ -60,6 +69,7 @@ const initialized = i18n
   .use(detector)
   .use(initReactI18next)
   .init({
+    lng: desktopLanguage ?? undefined,
     resources: {},
     supportedLngs: [...LANGUAGES],
     nonExplicitSupportedLngs: true,
@@ -94,6 +104,13 @@ function applyLanguage(value: string): void {
 }
 
 i18n.on("languageChanged", applyLanguage);
+i18n.on("initialized", () => {
+  if (typeof window !== "undefined") {
+    const boot = (window as unknown as { __i18nBoot?: Record<string, unknown> })
+      .__i18nBoot;
+    if (boot) boot.resolved = i18n.resolvedLanguage;
+  }
+});
 
 export const i18nReady = initialized.then(async () => {
   const language = normalizeLanguage(i18n.resolvedLanguage) ?? DEFAULT_LANGUAGE;
@@ -117,6 +134,17 @@ export const i18nReady = initialized.then(async () => {
 export async function ready(): Promise<void> {
   try {
     await i18nReady;
+    // The detector can still prefer the server-injected language, so the
+    // device-wide choice is applied explicitly before the first render.
+    const globalLanguage =
+      typeof window !== "undefined"
+        ? normalizeLanguage(window.vertice?.preferenciasGlobais?.language)
+        : null;
+    if (
+      globalLanguage &&
+      normalizeLanguage(i18n.resolvedLanguage) !== globalLanguage
+    )
+      await i18n.changeLanguage(globalLanguage);
   } catch {
     try {
       await loadResource(DEFAULT_LANGUAGE);

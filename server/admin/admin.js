@@ -10,12 +10,14 @@ import { BanError, createBans } from "./bans.js";
 import { AccountError } from "../accounts/service.js";
 import { PAGE } from "./page.js";
 import { instanceLanguage } from "../config/language.js";
+import { IdentityError } from "../identity.js";
 import { ThemeError } from "../themes/store.js";
+import { compareVersions } from "../../shared/version.js";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 // Visible on every response, including 401: lets an operator check whether the
 // container was actually recreated after an update.
-const ADMIN_BUILD = "2026-12-01-server1";
+const ADMIN_BUILD = "2026-12-14-server3";
 const digest = (text) => createHash("sha256").update(String(text)).digest();
 const equal = (a, b) => timingSafeEqual(digest(a), digest(b));
 
@@ -64,10 +66,12 @@ export function createAdmin({
   accounts = null,
   avatarStorage = null,
   avatarMaxMb = 0,
+  identity = null,
   rooms = () => [],
   activeRooms = () => 0,
   version = "unknown",
   update = null,
+  latestVersion = null,
   onThemeChange = null,
   password,
   user = "admin",
@@ -81,6 +85,9 @@ export function createAdmin({
   const startedAt = Date.now();
   const updateEnabled = Boolean(update?.url && update?.token);
   let lastUpdateRequest = 0;
+  let updateStatusCache = null;
+  let updateStatusPending = null;
+  const UPDATE_STATUS_TTL = 60_000;
   const themeChanged = () => {
     try {
       onThemeChange?.();
@@ -97,15 +104,119 @@ export function createAdmin({
   let server = null;
 
   const ipOf = (request) => request.socket.remoteAddress ?? "?";
-  const updaterRequest = (path, options = {}) =>
+  const updaterRequest = (path, options = {}, timeoutMs = 3000) =>
     fetch(new URL(path, update.url), {
       ...options,
       headers: {
         Authorization: `Bearer ${update.token}`,
         ...(options.headers ?? {}),
       },
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
+
+  async function latestAvailableVersion() {
+    if (typeof latestVersion !== "function") return null;
+    try {
+      const value = String((await latestVersion()) ?? "")
+        .trim()
+        .replace(/^v/i, "");
+      return value || null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function versionUpdateStatus() {
+    const latest = await latestAvailableVersion();
+    if (!latest)
+      return { disponivel: null, versaoDisponivel: null, fonte: "versao" };
+    const comparison = compareVersions(latest, version);
+    if (comparison === null)
+      return { disponivel: null, versaoDisponivel: null, fonte: "versao" };
+    return {
+      disponivel: comparison > 0,
+      versaoDisponivel: comparison > 0 ? latest : null,
+      fonte: "versao",
+    };
+  }
+
+  async function checkUpdateStatus() {
+    if (!updateEnabled)
+      return { habilitada: false, disponivel: null, versaoDisponivel: null };
+    let status = { disponivel: null, versaoDisponivel: null, fonte: null };
+    try {
+      // Watchtower's /v1/check queries the registry and returns whether the
+      // container image has a newer digest. Older configurations only expose
+      // update+metrics (404), so compare with the latest release version then.
+      const response = await updaterRequest(
+        "/v1/check",
+        { method: "POST" },
+        5000,
+      );
+      if (response.status === 404) {
+        status = await versionUpdateStatus();
+      } else if (response.status === 401 || response.status === 403) {
+        status = { disponivel: null, versaoDisponivel: null, fonte: "token" };
+      } else if (response.ok) {
+        const body = await response.json().catch(() => null);
+        const containers = Array.isArray(body?.containers)
+          ? body.containers
+          : null;
+        if (containers?.length) {
+          const available = containers.some(
+            (item) => item && item.update_available === true,
+          );
+          status = {
+            disponivel: available,
+            versaoDisponivel: null,
+            fonte: "watchtower",
+          };
+          if (available) {
+            const latest = await latestAvailableVersion();
+            if (latest && compareVersions(latest, version) === 1)
+              status.versaoDisponivel = latest;
+          }
+        } else {
+          status = await versionUpdateStatus();
+        }
+      } else {
+        status = await versionUpdateStatus();
+      }
+    } catch {
+      status = await versionUpdateStatus();
+    }
+    return {
+      habilitada: true,
+      ...status,
+      verificadoEm: Date.now(),
+    };
+  }
+
+  async function currentUpdateStatus() {
+    const now = Date.now();
+    if (updateStatusCache && now < updateStatusCache.expiresAt)
+      return updateStatusCache.value;
+    if (updateStatusPending) return updateStatusPending;
+    updateStatusPending = checkUpdateStatus()
+      .then((value) => {
+        updateStatusCache = {
+          value,
+          expiresAt: Date.now() + UPDATE_STATUS_TTL,
+        };
+        return value;
+      })
+      .catch(() => ({
+        habilitada: updateEnabled,
+        disponivel: null,
+        versaoDisponivel: null,
+        fonte: null,
+        verificadoEm: Date.now(),
+      }))
+      .finally(() => {
+        updateStatusPending = null;
+      });
+    return updateStatusPending;
+  }
   const authenticated = (request) => {
     const [kind, value] = String(request.headers.authorization ?? "").split(" ");
     if (kind !== "Basic" || !value) return false;
@@ -174,8 +285,97 @@ export function createAdmin({
         versao: version,
         iniciadoEm: startedAt,
         salasAtivas: Number(activeRooms()) || 0,
-        atualizacao: { habilitada: updateEnabled },
+        atualizacao: await currentUpdateStatus(),
+        identidade: identity?.get() ?? null,
       });
+    }
+    if (request.method === "GET" && pathname === "/api/server/identity") {
+      if (!identity)
+        return json(response, 503, {
+          erro: "Identidade do servidor indisponível.",
+          codigo: "identidade-indisponivel",
+        });
+      return json(response, 200, identity.get());
+    }
+    if (request.method === "PATCH" && pathname === "/api/server/identity") {
+      if (!identity)
+        return json(response, 503, {
+          erro: "Identidade do servidor indisponível.",
+          codigo: "identidade-indisponivel",
+        });
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (cause) {
+        if (!(cause instanceof BanError)) throw cause;
+        return json(response, 400, {
+          erro: cause.message,
+          codigo: cause.codigo,
+        });
+      }
+      if (typeof body.name !== "string")
+        return json(response, 400, {
+          erro: "Informe o nome do servidor.",
+          codigo: "nome-invalido",
+        });
+      const info = identity.setName(body.name);
+      log.info("admin", "server identity updated", {
+        name: info.name,
+      });
+      return json(response, 200, info);
+    }
+    if (
+      request.method === "POST" &&
+      pathname === "/api/server/identity/icon"
+    ) {
+      if (!identity)
+        return json(response, 503, {
+          erro: "Identidade do servidor indisponível.",
+          codigo: "identidade-indisponivel",
+        });
+      const mime = String(request.headers["content-type"] ?? "")
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+      try {
+        const info = await identity.saveIcon({
+          stream: request,
+          mime,
+          declaredSize: Number(request.headers["content-length"]) || undefined,
+          maxMb: Math.min(
+            5,
+            Number(avatarMaxMb) > 0 ? Number(avatarMaxMb) : 5,
+          ),
+        });
+        log.info("admin", "server icon updated", { icon: info.icon });
+        return json(response, 201, info);
+      } catch (error) {
+        const status =
+          error instanceof IdentityError
+            ? error.code === "tamanho"
+              ? 413
+              : error.code === "storage"
+                ? 503
+                : 400
+            : 500;
+        return json(response, status, {
+          erro: error.message,
+          codigo: error.code ?? "interno",
+        });
+      }
+    }
+    if (
+      request.method === "DELETE" &&
+      pathname === "/api/server/identity/icon"
+    ) {
+      if (!identity)
+        return json(response, 503, {
+          erro: "Identidade do servidor indisponível.",
+          codigo: "identidade-indisponivel",
+        });
+      const info = await identity.removeIcon();
+      log.info("admin", "server icon removed", {});
+      return json(response, 200, info);
     }
     if (request.method === "POST" && pathname === "/api/server/update") {
       if (!updateEnabled)

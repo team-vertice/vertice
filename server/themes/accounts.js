@@ -3,28 +3,15 @@
 // `themes-user/` prefix configured by the server.
 import { randomUUID } from "node:crypto";
 import { FileTooLarge } from "../chat/storage.js";
+import { sanitizeUpload } from "../uploads/sanitize.js";
 import { ThemeError, SOUND_SLOTS } from "./store.js";
-
-const IMAGE_MIME = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/avif",
-  "image/gif",
-]);
-const AUDIO_MIME = new Set([
-  "audio/mpeg",
-  "audio/mp3",
-  "audio/ogg",
-  "audio/wav",
-  "audio/x-wav",
-  "audio/webm",
-  "audio/mp4",
-]);
-
-const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
-const MAX_GIF_BYTES = 30 * 1024 * 1024;
-const MAX_SOUND_BYTES = 2 * 1024 * 1024;
+import {
+  AUDIO_MIME,
+  IMAGE_MIME,
+  MAX_GIF_BYTES,
+  MAX_IMAGE_BYTES,
+  MAX_SOUND_BYTES,
+} from "../../shared/theme.js";
 
 function assetUrl(themeId, assetId) {
   return `/api/themes/account/${encodeURIComponent(themeId)}/asset/${encodeURIComponent(assetId)}`;
@@ -226,7 +213,11 @@ export function createAccountThemes({
         throw new ThemeError("quota", "Account theme storage is full.");
       let saved;
       try {
-        saved = await storage.save(stream, limit, declaredSize);
+        const cleaned = await sanitizeUpload(stream, {
+          mime: cleanMime,
+          byteLimit: limit,
+        });
+        saved = await storage.save(cleaned.stream, limit, cleaned.size);
       } catch (cause) {
         if (cause instanceof FileTooLarge)
           throw new ThemeError("too-large", "File is too large.");

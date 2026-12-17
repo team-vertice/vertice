@@ -10,6 +10,15 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { FileTooLarge, createDiskStorage } from "../chat/storage.js";
+import { sanitizeUpload } from "../uploads/sanitize.js";
+import { createSerial } from "../../shared/serial.js";
+import {
+  AUDIO_MIME,
+  IMAGE_MIME,
+  MAX_GIF_BYTES,
+  MAX_IMAGE_BYTES,
+  MAX_SOUND_BYTES,
+} from "../../shared/theme.js";
 
 export const SOUND_SLOTS = [
   "join",
@@ -23,27 +32,6 @@ export const SOUND_SLOTS = [
   "shake",
   "notification",
 ];
-
-const IMAGE_MIME = new Map([
-  ["image/png", "png"],
-  ["image/jpeg", "jpg"],
-  ["image/webp", "webp"],
-  ["image/avif", "avif"],
-  ["image/gif", "gif"],
-]);
-const AUDIO_MIME = new Set([
-  "audio/mpeg",
-  "audio/mp3",
-  "audio/ogg",
-  "audio/wav",
-  "audio/x-wav",
-  "audio/webm",
-  "audio/mp4",
-]);
-
-const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
-const MAX_GIF_BYTES = 30 * 1024 * 1024;
-const MAX_SOUND_BYTES = 2 * 1024 * 1024;
 
 export class ThemeError extends Error {
   constructor(code, message) {
@@ -155,12 +143,7 @@ export function createThemeStore({
   }
   if (!storage || !catalog) throw new Error("createThemeStore needs folder, or storage and catalog.");
 
-  let queue = Promise.resolve();
-  const serial = (task) => {
-    const result = queue.then(task, task);
-    queue = result.catch(() => {});
-    return result;
-  };
+  const serial = createSerial();
 
   async function read() {
     return (await catalog.list()) ?? { themes: [], packs: [] };
@@ -173,11 +156,6 @@ export function createThemeStore({
   async function findTheme(id) {
     const data = await read();
     return data.themes.find((item) => item.id === id) ?? null;
-  }
-
-  async function findPack(id) {
-    const data = await read();
-    return data.packs.find((item) => item.id === id) ?? null;
   }
 
   function themePayload(input) {
@@ -281,9 +259,15 @@ export function createThemeStore({
       for (const [key, asset] of Object.entries(source.assets ?? {})) {
         try {
           const opened = await storage.open(asset.id);
+          const limit = Number(asset.size ?? opened.size) + 1;
+          const cleaned = await sanitizeUpload(opened.stream, {
+            mime: asset.mime,
+            byteLimit: limit,
+          });
           const saved = await storage.save(
-            opened.stream,
-            Number(asset.size ?? opened.size) + 1,
+            cleaned.stream,
+            limit,
+            cleaned.size,
           );
           assets[key] = {
             id: saved.id,
@@ -337,7 +321,11 @@ export function createThemeStore({
       }
       let saved;
       try {
-        saved = await storage.save(stream, limit, declaredSize);
+        const cleaned = await sanitizeUpload(stream, {
+          mime: cleanMime,
+          byteLimit: limit,
+        });
+        saved = await storage.save(cleaned.stream, limit, cleaned.size);
       } catch (cause) {
         if (cause instanceof FileTooLarge)
           throw new ThemeError("too-large", "File is too large.");
@@ -420,7 +408,11 @@ export function createThemeStore({
       if (!AUDIO_MIME.has(cleanMime)) throw invalid("Unsupported audio type.");
       let saved;
       try {
-        saved = await storage.save(stream, MAX_SOUND_BYTES, declaredSize);
+        const cleaned = await sanitizeUpload(stream, {
+          mime: cleanMime,
+          byteLimit: MAX_SOUND_BYTES,
+        });
+        saved = await storage.save(cleaned.stream, MAX_SOUND_BYTES, cleaned.size);
       } catch (cause) {
         if (cause instanceof FileTooLarge)
           throw new ThemeError("too-large", "File is too large.");

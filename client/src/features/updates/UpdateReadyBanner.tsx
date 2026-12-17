@@ -1,4 +1,5 @@
 import "./UpdateReadyBanner.css";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useUpdateStatus } from "./useUpdateStatus";
@@ -11,8 +12,12 @@ export function UpdateReadyBanner() {
   const { t } = useTranslation();
   const api = getDesktopBridge()?.atualizacao;
   const status = useUpdateStatus();
+  const [closed, setClosed] = useState(false);
 
-  if (!api || status?.estado !== "pronta") return null;
+  // A new version gets a new notice even if the previous one was dismissed.
+  useEffect(() => setClosed(false), [status?.versao]);
+
+  if (!api || status?.estado !== "pronta" || closed) return null;
   const version = status.versao ?? "";
 
   return (
@@ -31,6 +36,16 @@ export function UpdateReadyBanner() {
         onClick={() => void api.instalar()}
       >
         {t("updates.restart")}
+      </button>
+      <button
+        type="button"
+        className="update-ready-banner__close"
+        aria-label={t("common.close")}
+        title={t("common.close")}
+        data-testid="update-ready-close"
+        onClick={() => setClosed(true)}
+      >
+        ×
       </button>
     </div>
   );

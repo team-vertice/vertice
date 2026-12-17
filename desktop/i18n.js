@@ -41,6 +41,10 @@ const TEXTS = {
       "Informe o endereço ou use o servidor desta máquina.",
     "setup.invalidAddress":
       "Use um endereço começando com http:// ou https://",
+    "setup.vpnInvalid":
+      "Link VPN inválido. Use o endereço xxxx.nuuvia.vpn (e a senha, se houver).",
+    "setup.kindChange":
+      "Remova este servidor e adicione novamente para trocar entre servidor e VPN.",
     "setup.notVertice": "{{origin}} respondeu, mas não é um servidor Vértice.",
     "setup.refused":
       "Nada está atendendo em {{origin}}. Confira o endereço e a porta.",
@@ -54,6 +58,10 @@ const TEXTS = {
     "setup.genericDetail": "Não consegui falar com {{origin}}: {{detail}}",
     "setup.closed":
       "{{origin}} fechou a conexão sem se identificar como servidor Vértice.",
+    "setup.duplicate": "Esse servidor já está na lista.",
+    "setup.serverNotFound": "Servidor não encontrado.",
+    "shell.editServer": "Editar",
+    "shell.removeServer": "Remover",
     "setup.versionMismatch":
       "{{origin}} está na versão {{version}} (protocolo {{protocol}}) e este aplicativo na {{appVersion}} (protocolo {{appProtocol}}). Atualize o lado mais antigo.",
     "shortcuts.invalid": "combinação inválida",
@@ -84,6 +92,10 @@ const TEXTS = {
     "setup.emptyAddress": "Enter the address or use this machine's server.",
     "setup.invalidAddress":
       "Use an address starting with http:// or https://",
+    "setup.vpnInvalid":
+      "Invalid VPN link. Use the address xxxx.nuuvia.vpn (and the password, if any).",
+    "setup.kindChange":
+      "Remove this server and add it again to switch between a server and a VPN.",
     "setup.notVertice": "{{origin}} responded, but it is not a Vértice server.",
     "setup.refused":
       "Nothing is listening at {{origin}}. Check the address and port.",
@@ -97,6 +109,10 @@ const TEXTS = {
     "setup.genericDetail": "I couldn't reach {{origin}}: {{detail}}",
     "setup.closed":
       "{{origin}} closed the connection without identifying as a Vértice server.",
+    "setup.duplicate": "That server is already in the list.",
+    "setup.serverNotFound": "Server not found.",
+    "shell.editServer": "Edit",
+    "shell.removeServer": "Remove",
     "setup.versionMismatch":
       "{{origin}} is on version {{version}} (protocol {{protocol}}) and this app is on {{appVersion}} (protocol {{appProtocol}}). Update the older side.",
     "shortcuts.invalid": "invalid combination",
@@ -128,6 +144,10 @@ const TEXTS = {
       "Indica la dirección o usa el servidor de esta máquina.",
     "setup.invalidAddress":
       "Usa una dirección que empiece por http:// o https://",
+    "setup.vpnInvalid":
+      "Enlace VPN inválido. Usa la dirección xxxx.nuuvia.vpn (y la contraseña, si la hay).",
+    "setup.kindChange":
+      "Quita este servidor y agrégalo de nuevo para cambiar entre servidor y VPN.",
     "setup.notVertice": "{{origin}} respondió, pero no es un servidor Vértice.",
     "setup.refused":
       "Nada está escuchando en {{origin}}. Revisa la dirección y el puerto.",
@@ -141,6 +161,10 @@ const TEXTS = {
     "setup.genericDetail": "No pude hablar con {{origin}}: {{detail}}",
     "setup.closed":
       "{{origin}} cerró la conexión sin identificarse como servidor Vértice.",
+    "setup.duplicate": "Ese servidor ya está en la lista.",
+    "setup.serverNotFound": "Servidor no encontrado.",
+    "shell.editServer": "Editar",
+    "shell.removeServer": "Quitar",
     "setup.versionMismatch":
       "{{origin}} está en la versión {{version}} (protocolo {{protocol}}) y esta app en la {{appVersion}} (protocolo {{appProtocol}}). Actualiza el lado más antiguo.",
     "shortcuts.invalid": "combinación no válida",

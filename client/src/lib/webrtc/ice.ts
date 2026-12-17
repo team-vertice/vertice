@@ -3,8 +3,8 @@
  * `username`/`credential`; it throws before any connection is attempted.
  * Drop those entries instead of losing the call, and keep a STUN fallback.
  */
-const TURN = /^turns?:/i;
-const STUN = /^stuns?:/i;
+import { STUN, TURN } from "@shared/ice";
+
 const MAX_STUN_URLS = 2;
 const MAX_TURN_URLS = 2;
 

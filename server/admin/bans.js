@@ -6,6 +6,7 @@
 // - `admin_tag_bans` is keyed by login (or guest name) and checked when an identity is
 //   resolved — it follows the account to any IP.
 import { isIP } from "node:net";
+import { createSerial } from "../../shared/serial.js";
 
 export class BanError extends Error {
   constructor(message, code = "invalido") {
@@ -72,12 +73,7 @@ const toRow = (entry, key, table) => ({
 export function createBans({ database = null, now = Date.now } = {}) {
   const ipMemory = new Map();
   const tagMemory = new Map();
-  let queue = Promise.resolve();
-  const serial = (task) => {
-    const result = queue.then(task, task);
-    queue = result.catch(() => {});
-    return result;
-  };
+  const serial = createSerial();
 
   const expired = (entry) => entry.expiraEm !== null && entry.expiraEm <= now();
 

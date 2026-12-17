@@ -62,6 +62,11 @@ export const PERMISSIONS = [
     rotulo: "Gerenciar salas",
     descricao: "Mudar as permissões de acesso e de conversa de qualquer sala.",
   },
+  {
+    chave: "gerenciar_tela_inicial",
+    rotulo: "Gerenciar tela inicial",
+    descricao: "Editar o destaque, os tópicos e as mídias da tela inicial.",
+  },
 ];
 
 export const PERMISSION_KEYS = PERMISSIONS.map((item) => item.chave);

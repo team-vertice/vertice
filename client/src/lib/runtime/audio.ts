@@ -15,6 +15,20 @@ export const microphoneState: {
   processed: null,
 };
 
+// True while the current mute came from the microphone disappearing, not from
+// the person clicking mute. When a device is plugged back, this is what lets
+// the capture (and the presence) return automatically.
+let deviceLost = false;
+let recoveringMicrophone = false;
+
+function hasLiveMicrophone(): boolean {
+  const live = (stream: MediaStream | null) =>
+    Boolean(
+      stream?.getAudioTracks().some((track) => track.readyState === "live"),
+    );
+  return live(microphoneState.raw) && live(microphoneState.processed);
+}
+
 type CaptureMicrophone = (
   constraints: MediaTrackConstraints,
 ) => Promise<MediaStream>;
@@ -32,6 +46,8 @@ export function createAudioActions(dependencies: {
    * When joining a call: monitors the microphone status (on by default).
    */
   applyMicrophoneInRoom: () => Promise<void>;
+  /** Reopens the capture after a device is plugged back in. */
+  recoverMicrophoneAfterDeviceChange: () => Promise<void>;
   stopMicrophone: () => void;
   toggleDeafened: () => Promise<void>;
   toggleDeafenedOnly: () => void;
@@ -84,7 +100,10 @@ export function createAudioActions(dependencies: {
           useAudio.getState().microphonePreferences,
           useAudio.getState().microphoneId,
         );
-        if (recaptured) microphoneState.raw = recaptured;
+        if (recaptured) {
+          microphoneState.raw = recaptured;
+          watchRawTrack(recaptured);
+        }
       }
     }
     return prepared.insert;
@@ -110,11 +129,28 @@ export function createAudioActions(dependencies: {
     await dependencies.updateTracks();
   }
 
+  /** Watches the raw track: unplugging a device ends it without an error. */
+  function watchRawTrack(stream: MediaStream): void {
+    const track = stream.getAudioTracks()[0];
+    track?.addEventListener(
+      "ended",
+      () => {
+        if (microphoneState.raw !== stream) return;
+        if (!useAudio.getState().muted) deviceLost = true;
+        void recoverMicrophoneAfterDeviceChange();
+      },
+      { once: true },
+    );
+  }
+
   /**
    * Open the capture and leave the processed stream ready (does not change the state).
    */
   async function startCapture(): Promise<boolean> {
-    if (microphoneState.processed) return true;
+    if (hasLiveMicrophone()) return true;
+    // A stream that survived a device unplug has a dead track. Keeping it
+    // would make every later "unmute" return success without capturing audio.
+    if (microphoneState.raw || microphoneState.processed) stopMicrophone();
     let insert: NoiseInsert | null = null;
     try {
       insert = await prepareSuppression();
@@ -126,6 +162,7 @@ export function createAudioActions(dependencies: {
         )
       ).stream;
       microphoneState.raw = raw;
+      watchRawTrack(raw);
       microphoneState.processed = microphone.processMicrophone(
         raw,
         microphone.compensatedGain(
@@ -149,7 +186,9 @@ export function createAudioActions(dependencies: {
    */
   async function applyMicrophoneInRoom(): Promise<void> {
     if (useCall.getState().serverMuted) return;
-    if (useAudio.getState().muted || !useCall.getState().room) return;
+    const room = useCall.getState().room;
+    if (room && room.canSpeak === false) return;
+    if (useAudio.getState().muted || !room) return;
     if (!(await startCapture())) {
       useAudio.getState().setMuted(true);
       dependencies.notify(i18n.t("runtime.micPermission"));
@@ -168,10 +207,12 @@ export function createAudioActions(dependencies: {
     const audio = useAudio.getState();
     if (!audio.muted) {
       stopMicrophone();
+      deviceLost = false;
       audio.setMuted(true);
     } else if (!useCall.getState().room) {
       // Outside of a call, the button is only a preference: no holding down the
       // microphone (and no asking permission) without talking to someone.
+      deviceLost = false;
       audio.setMuted(false);
       dependencies.announcePresence();
       dependencies.sound("microphone", true);
@@ -183,6 +224,7 @@ export function createAudioActions(dependencies: {
         dependencies.announcePresence();
         return;
       }
+      deviceLost = false;
       audio.setMuted(false);
     }
     await dependencies.updateTracks();
@@ -196,6 +238,64 @@ export function createAudioActions(dependencies: {
     microphone.closeMicrophone();
     microphoneState.processed = null;
     microphoneState.raw = null;
+  }
+
+  /**
+   * An unplugged microphone ends its track. Browser `devicechange` events are
+   * not enough on every platform, so this runs from the track's `ended` event
+   * and from `devicechange` on the runtime. It keeps the UI honest: while no
+   * input exists the person is shown as muted; when one returns, an automatic
+   * (not manually chosen) mute is lifted and the capture is reopened.
+   */
+  async function recoverMicrophoneAfterDeviceChange(): Promise<void> {
+    if (recoveringMicrophone) return;
+    const call = useCall.getState();
+    const audio = useAudio.getState();
+    if (!call.room || call.serverMuted || call.room.canSpeak === false) return;
+    if (audio.deafened) return;
+    if (audio.muted && !deviceLost) return;
+    recoveringMicrophone = true;
+    try {
+      const media =
+        typeof navigator !== "undefined" ? navigator.mediaDevices : null;
+      if (!media?.enumerateDevices) return;
+      let inputs: MediaDeviceInfo[] = [];
+      try {
+        inputs = (await media.enumerateDevices()).filter(
+          (device) => device.kind === "audioinput",
+        );
+      } catch {
+        return;
+      }
+      if (!inputs.length) {
+        if (!useAudio.getState().muted) {
+          deviceLost = true;
+          stopMicrophone();
+          useAudio.getState().setMuted(true);
+          dependencies.announcePresence();
+          dependencies.notify(i18n.t("runtime.micDisconnected"));
+        }
+        return;
+      }
+      const wasLost = deviceLost;
+      if (!(await startCapture())) {
+        if (!useAudio.getState().muted) {
+          useAudio.getState().setMuted(true);
+          dependencies.notify(i18n.t("runtime.micPermission"));
+          dependencies.announcePresence();
+        }
+        return;
+      }
+      deviceLost = false;
+      if (useAudio.getState().muted) {
+        useAudio.getState().setMuted(false);
+        if (wasLost) dependencies.notify(i18n.t("runtime.micReconnected"));
+      }
+      await dependencies.updateTracks();
+      dependencies.announcePresence();
+    } finally {
+      recoveringMicrophone = false;
+    }
   }
 
   async function toggleDeafened(): Promise<void> {
@@ -285,6 +385,7 @@ export function createAudioActions(dependencies: {
     );
     if (!nextStream) return;
     microphoneState.raw = nextStream;
+    watchRawTrack(nextStream);
     await reprocessMicrophone();
   }
 
@@ -292,6 +393,7 @@ export function createAudioActions(dependencies: {
     const audio = useAudio.getState();
     audio.setMicrophoneId(id);
     if (audio.muted) return;
+    deviceLost = false;
     // Closes the old one before opening the new one: this way the capture does not inherit the previous source.
     stopMicrophone();
     let insert: NoiseInsert | null = null;
@@ -305,6 +407,7 @@ export function createAudioActions(dependencies: {
         )
       ).stream;
       microphoneState.raw = raw;
+      watchRawTrack(raw);
       microphoneState.processed = microphone.processMicrophone(
         raw,
         microphone.compensatedGain(
@@ -334,7 +437,10 @@ export function createAudioActions(dependencies: {
       useAudio.getState().microphonePreferences,
       useAudio.getState().microphoneId,
     );
-    if (recaptured) microphoneState.raw = recaptured;
+    if (recaptured) {
+      microphoneState.raw = recaptured;
+      watchRawTrack(recaptured);
+    }
     await reprocessMicrophone();
     dependencies.announcePresence();
   }
@@ -349,6 +455,7 @@ export function createAudioActions(dependencies: {
     setMicrophoneCapture,
     toggleMicrophone,
     applyMicrophoneInRoom,
+    recoverMicrophoneAfterDeviceChange,
     stopMicrophone,
     toggleDeafened,
     toggleDeafenedOnly,

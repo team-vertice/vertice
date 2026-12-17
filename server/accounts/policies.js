@@ -29,6 +29,13 @@ export const HTTP_ROUTES = [
     padrao: /^\/api\/bots\/webhook\/[A-Za-z0-9_-]{20,}$/,
     acesso: "publico",
   },
+  // Home screen content is public: it is shown before login, like the server
+  // name and the room list entry screen. Editing requires an account JWT; the
+  // handler also checks the administrator permission.
+  { metodo: "GET", padrao: /^\/api\/home$/, acesso: "publico" },
+  { metodo: "GET", padrao: /^\/api\/releases$/, acesso: "publico" },
+  { metodo: "PUT", padrao: /^\/api\/home$/, acesso: "jwt" },
+  { metodo: "POST", padrao: /^\/api\/home\/asset$/, acesso: "jwt" },
   { metodo: "POST", padrao: /^\/chat\/arquivos$/, acesso: "jwt" },
   { metodo: "GET", padrao: /^\/chat\/arquivos\/[^/]+$/, acesso: "assinatura" },
   { metodo: "POST", padrao: /^\/efeitos$/, acesso: "jwt" },
@@ -44,10 +51,15 @@ export const HTTP_ROUTES = [
 export function httpPolicy(method, pathname) {
   const themeRoute =
     pathname === "/api/themes" || pathname.startsWith("/api/themes/");
+  const homeRoute =
+    pathname === "/api/home" || pathname === "/api/home/asset";
+  const releaseRoute = pathname === "/api/releases";
   if (
     pathname === "/api" ||
     (pathname.startsWith("/api/") &&
       !themeRoute &&
+      !homeRoute &&
+      !releaseRoute &&
       !pathname.startsWith("/api/bots/"))
   )
     return { acesso: "inexistente" };
@@ -74,6 +86,7 @@ export const MESSAGES = {
   renew: { acesso: "publico" },
   "google:challenge": { acesso: "publico" },
   "login:google": { acesso: "publico" },
+  "login:central": { acesso: "publico" },
   resume: { acesso: "publico" },
   logout: { acesso: "autenticado" },
 
@@ -82,6 +95,7 @@ export const MESSAGES = {
   "account:display": { acesso: "autenticado" },
   "account:username": { acesso: "autenticado" },
   "account:language": { acesso: "autenticado" },
+  "account:central:unlink": { acesso: "autenticado" },
 
   // Rooms and media.
   "create-room": { acesso: "autenticado" },

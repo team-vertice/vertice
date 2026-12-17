@@ -14,7 +14,7 @@ interface Props {
   avatar?: string | null;
   avatarMime?: string | null;
   speaking?: boolean;
-  /** Keep a GIF looping even when the person is not speaking (profile card). */
+  /** Opt-in escape hatch for a decorative GIF that should always loop. */
   loop?: boolean;
   colorIndex?: number;
   className?: string;
@@ -56,6 +56,7 @@ export function UserAvatar({
           src={src}
           speaking={speaking}
           loop={loop}
+          fallback={initials(name)}
           onFail={() => setFailed(true)}
         />
       ) : (
@@ -74,15 +75,19 @@ function GifCanvas({
   src,
   speaking,
   loop,
+  fallback,
   onFail,
 }: {
   src: string;
   speaking: boolean;
   loop: boolean;
+  fallback: string;
   onFail: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const posterCanvas = useRef<HTMLCanvasElement>(null);
   const [frames, setFrames] = useState<Frame[]>([]);
+  const [poster, setPoster] = useState<ImageBitmap | null>(null);
   const [decodeFailed, setDecodeFailed] = useState(false);
   const supported = typeof globalThis.ImageDecoder !== "undefined";
 
@@ -131,6 +136,43 @@ function GifCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src, supported]);
 
+  // Without ImageDecoder (or when a GIF fails to decode) the old fallback was
+  // an <img>, which loops forever and ignores `speaking`. Decode the first
+  // frame to a bitmap so the silent state can stay frozen; the <img> is only
+  // mounted while the person is actually talking.
+  useEffect(() => {
+    if (supported && !decodeFailed) return;
+    let cancelled = false;
+    let bitmap: ImageBitmap | null = null;
+    void (async () => {
+      try {
+        const response = await fetch(src);
+        if (!response.ok) throw new Error("avatar");
+        const blob = await response.blob();
+        bitmap = await createImageBitmap(blob);
+        if (cancelled) bitmap.close();
+        else setPoster(bitmap);
+      } catch {
+        /* keep the initials fallback */
+      }
+    })();
+    return () => {
+      cancelled = true;
+      setPoster(null);
+      if (bitmap) bitmap.close();
+    };
+  }, [src, supported, decodeFailed]);
+
+  useEffect(() => {
+    if (!poster || speaking || loop) return;
+    const element = posterCanvas.current;
+    if (!element) return;
+    const context = element.getContext("2d");
+    if (!context) return;
+    context.clearRect(0, 0, element.width, element.height);
+    context.drawImage(poster, 0, 0, element.width, element.height);
+  }, [poster, speaking, loop]);
+
   useEffect(() => {
     const element = canvas.current;
     if (!element || !frames.length) return;
@@ -157,14 +199,19 @@ function GifCanvas({
     };
   }, [frames, speaking, loop]);
 
-  if (!supported || decodeFailed)
-    return (
-      <img
-        src={src}
-        alt=""
-        loading="lazy"
-        onError={onFail}
-      />
-    );
+  if (!supported || decodeFailed) {
+    if (speaking || loop)
+      return (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          onError={onFail}
+        />
+      );
+    if (poster)
+      return <canvas ref={posterCanvas} width={96} height={96} />;
+    return <span className="avatar__fallback">{fallback}</span>;
+  }
   return <canvas ref={canvas} width={96} height={96} />;
 }

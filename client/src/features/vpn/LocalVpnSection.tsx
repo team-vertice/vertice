@@ -18,7 +18,7 @@ function Title() {
 
 function portFromAddress(name: string | null) {
   const found = /-(\d{1,5})\.nuuvia\.vpn$/i.exec(name ?? "");
-  return found ? Number(found[1]) : 8080;
+  return found ? Number(found[1]) : 8081;
 }
 
 function randomPassword() {
@@ -48,8 +48,6 @@ export function LocalVpnSection() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
-  const [joinAddress, setJoinAddress] = useState("");
-  const [joinPassword, setJoinPassword] = useState("");
   const [localServer, setLocalServer] = useState(false);
 
   useEffect(() => {
@@ -116,12 +114,6 @@ export function LocalVpnSection() {
   const createHost = async () => {
     setError(null);
     const success = await local.createHost(address.trim(), password);
-    if (!success) setError(useLocalVpn.getState().error);
-  };
-
-  const join = async () => {
-    setError(null);
-    const success = await local.join(joinAddress.trim(), joinPassword);
     if (!success) setError(useLocalVpn.getState().error);
   };
 
@@ -259,41 +251,6 @@ export function LocalVpnSection() {
           onClick={() => void createHost()}
         >
           {t("vpn.local.host")}
-        </button>
-      </div>
-
-      <div className="vpn-local__block">
-        <h4>{t("vpn.local.joinTitle")}</h4>
-        <label className="vpn-local__field">
-          <span>{t("vpn.local.address")}</span>
-          <input
-            value={joinAddress}
-            data-testid="vpn-local-input"
-            placeholder={t("vpn.local.addressPlaceholder")}
-            onChange={(event) => setJoinAddress(event.target.value)}
-          />
-        </label>
-        <label className="vpn-local__field">
-          <span>{t("vpn.local.password")}</span>
-          <input
-            type="password"
-            value={joinPassword}
-            autoComplete="off"
-            data-testid="vpn-local-password-input"
-            placeholder={t("vpn.local.passwordOptional")}
-            onChange={(event) => setJoinPassword(event.target.value)}
-          />
-        </label>
-        <button
-          type="button"
-          className="vpn-local__action primary"
-          disabled={!joinAddress || local.phase === "connecting"}
-          data-testid="vpn-local-join"
-          onClick={() => void join()}
-        >
-          {local.phase === "connecting" && local.mode === "join"
-            ? t("vpn.local.connecting")
-            : t("vpn.local.join")}
         </button>
       </div>
     </section>

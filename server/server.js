@@ -39,13 +39,30 @@ import { createBans, normalizeTag } from "./admin/bans.js";
 import { createThemeStore } from "./themes/store.js";
 import { createAccountThemes } from "./themes/accounts.js";
 import { createThemeStorage } from "./themes/storage.js";
+import { createHomeStore } from "./home/store.js";
+import { createHomeStorage } from "./home/storage.js";
+import { createHomeRoutes } from "./home/http.js";
+import { createReleaseFeed, createReleaseRoutes } from "./releases.js";
 import { createThemeRoutes } from "./themes/http.js";
+import { createOfficialThemes } from "./themes/official.js";
 import { createDiskStorage } from "./chat/storage.js";
 import { createS3Storage } from "./chat/storage-s3.js";
+import { sanitizeUpload } from "./uploads/sanitize.js";
+import { createServerIdentity } from "./identity.js";
+import {
+  createHostIdentity,
+  verifyHostDocument,
+  verifyLinkToken,
+} from "./host-identity.js";
+import { createCentralLinks } from "./central-links.js";
+import { createCentralAuthorize } from "./central-authorize.js";
+import { createCentralFlow } from "./central-flow.js";
+import { centralPageHtml } from "./central-page.js";
+import { AVATAR_EXT, AVATAR_MIME } from "../shared/avatars.js";
 import { createPreviewFetcher } from "./chat/preview.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
-import { versionAtLeast } from "../shared/version.js";
+import { PROTOCOL, compareVersions, versionAtLeast } from "../shared/version.js";
 
 // Containers often get IPv6 records from DNS without a working IPv6 route.
 // Node's fetch then fails before trying IPv4; this makes IPv4 come first.
@@ -255,12 +272,12 @@ export async function getIceServers() {
 const root = process.env.VERTICE_CLIENT_DIR
   ? join(resolve(process.env.VERTICE_CLIENT_DIR), sep)
   : fileURLToPath(new URL("../client/dist/", import.meta.url));
-const defaultPort = Number(process.env.PORT || 8080);
+const defaultPort = Number(process.env.PORT || 8081);
 const users = new Map();
 const rooms = new Map();
 const sockets = new Map();
-// Set once the WebSocket server exists. Theme changes use it to tell clients
-// that the admin saved a new palette; clients without the feature are skipped.
+// Set once the WebSocket server exists. Theme and home changes use it to tell
+// clients that the admin saved something; clients without the feature are skipped.
 let broadcastToClients = () => {};
 
 const defaultRooms = [
@@ -296,6 +313,18 @@ const sessionList = new Map();
 // `/chat/` routes and room removed. Without chat (failed to start), voice continues.
 let chat = null;
 let avatarStorage = null;
+// Name and image this server presents before anyone signs in.
+let serverIdentity = null;
+// Stable cryptographic identity of this installation (key + signed public
+// document). The URL is only a locator; this survives domain changes.
+let hostIdentity = null;
+// Official server registry of where the central account was linked.
+let centralLinks = null;
+// One-time authorization codes issued by the official provider. Kept in
+// memory: they live for two minutes and are consumed immediately.
+let centralAuthorize = null;
+// Pending link/login requests on this community server (PKCE verifier + state).
+let centralFlow = null;
 // Persistent accounts and roles: they only exist in server mode (DATABASE_URL or
 // VERTICE_AUTH=servidor). In local mode the module is not even instantiated.
 let accounts = null;
@@ -610,6 +639,10 @@ let log = createLog();
 let themeStore = null;
 let accountThemes = null;
 let themeRoutes = null;
+let homeStore = null;
+let homeRoutes = null;
+let releaseFeed = null;
+let releaseRoutes = null;
 let bans = createBans();
 let panelPersistence = null;
 let logPruning = null;
@@ -617,6 +650,15 @@ let consoleCaptured = false;
 
 const dataFolder = (data) =>
   process.env.VERTICE_CHAT_DADOS || data || join(process.cwd(), "dados");
+
+function createHomeStoreFor(folder) {
+  return createHomeStore({
+    folder: join(folder, "home"),
+    storage: createHomeStorage({
+      diskFolder: join(folder, "home", "assets"),
+    }),
+  });
+}
 
 async function startLog(data) {
   const folder = dataFolder(data);
@@ -649,6 +691,7 @@ async function startLog(data) {
         diskFolder: join(folder, "themes", "assets"),
       }),
     });
+    homeStore = createHomeStoreFor(folder);
   } catch (cause) {
     // Without a database, the panel still works: history in memory.
     log.error(
@@ -665,6 +708,7 @@ async function startLog(data) {
         diskFolder: join(folder, "themes", "assets"),
       }),
     });
+    homeStore = createHomeStoreFor(folder);
   }
 }
 
@@ -859,6 +903,7 @@ async function startBots({ dataDir } = {}) {
           tipo: room.tipo ?? "voz",
         })),
       iceServers: () => getIceServers(),
+      onPresence: () => void announcePeople(),
       log: {
         info: (...args) => log.info(...args),
         warning: (...args) => log.warning(...args),
@@ -907,10 +952,8 @@ function removeRoom(room) {
 }
 
 // Handshake. The protocol number goes up when a change breaks the conversation
-// between the two ends; the version is only for human reading. Client and server
-// carry the same number, each in its own package — that is exactly why
-// it must be checked instead of assumed.
-const PROTOCOL = 2;
+// between the two ends; the version is only for human reading. Both come from
+// shared/version.js, so client, server and desktop check the same number.
 // In the repository the version is in the root package.json; in the hosting
 // package only the server's own exists, next to this file. Reading only one
 // of the two made the server crash at startup in production.
@@ -1331,6 +1374,7 @@ const wireProfile = (profile) =>
       : {}),
     roles: (profile.cargos ?? []).map(wireRole).filter(Boolean),
     permissions: profile.permissoes ?? [],
+    central: profile.central ?? null,
   };
 
 const wireMember = (member) => ({
@@ -1875,6 +1919,18 @@ function onlineSocketOf(accountId, name = null) {
   return null;
 }
 
+function botPerson(bot) {
+  return {
+    contaId: bot.id,
+    usuario: bot.usuario,
+    exibicao: bot.exibicao,
+    bot: true,
+    avatar: bot.avatar ?? null,
+    avatarMime: bot.avatarMime ?? null,
+    online: Boolean(bots?.gateway?.isConnected(bot.id)),
+  };
+}
+
 async function roomPeople(room) {
   const people = [];
   const online = new Set();
@@ -1904,13 +1960,7 @@ async function roomPeople(room) {
     const canSee =
       Boolean(botChannel(bot, room.code)) || canJoinVoice(bot, room.code);
     if (!canSee) continue;
-    note({
-      contaId: bot.id,
-      usuario: bot.usuario,
-      exibicao: bot.exibicao,
-      bot: true,
-      online: Boolean(bots?.gateway?.isConnected(bot.id)),
-    });
+    note(botPerson(bot));
   }
 
   if (accounts) {
@@ -1991,9 +2041,6 @@ async function roomPeople(room) {
 
   // Online people first: the list is for seeing who you can talk to.
   // Invisible is still connected, but appears in the offline group.
-  const visibleOnline = (person) =>
-    person.online && wireStatus(person.status) !== "invisible";
-  const visibleName = (person) => person.exibicao ?? person.usuario;
   return people
     .sort(
       (a, b) =>
@@ -2033,6 +2080,8 @@ async function serverPeople() {
       return;
     people.push(person);
   };
+
+  for (const bot of (await bots?.activeBots()) ?? []) push(botPerson(bot));
 
   if (accounts) {
     for (const {
@@ -2093,9 +2142,6 @@ async function serverPeople() {
     });
   }
 
-  const visibleOnline = (person) =>
-    person.online && wireStatus(person.status) !== "invisible";
-  const visibleName = (person) => person.exibicao ?? person.usuario;
   return people
     .sort(
       (a, b) =>
@@ -2104,6 +2150,10 @@ async function serverPeople() {
     )
     .map(publicPerson);
 }
+
+const visibleOnline = (person) =>
+  person.online && wireStatus(person.status) !== "invisible";
+const visibleName = (person) => person.exibicao ?? person.usuario;
 
 /** Domain person → the canonical English person the client sees. */
 function publicPerson(person) {
@@ -2271,6 +2321,7 @@ function localUserToDisk(user) {
     usuarioTrocadoEm: user.usuarioTrocadoEm ?? null,
     criadaEm: user.criadaEm ?? Date.now(),
     idioma: user.idioma ?? null,
+    central: user.central ?? null,
   };
 }
 
@@ -2298,6 +2349,16 @@ function localUserFromDisk(item) {
     usuarioTrocadoEm: Number(item.usuarioTrocadoEm) || null,
     criadaEm: Number(item.criadaEm) || Date.now(),
     idioma: typeof item.idioma === "string" ? item.idioma : null,
+    central:
+      item.central && typeof item.central === "object"
+        ? {
+            provider: String(item.central.provider ?? "").slice(0, 120),
+            subject: String(item.central.subject ?? "").slice(0, 200),
+            username: String(item.central.username ?? "").slice(0, 64),
+            displayName: String(item.central.displayName ?? "").slice(0, 80),
+            linkedAt: Number(item.central.linkedAt) || null,
+          }
+        : null,
   };
 }
 
@@ -2380,6 +2441,7 @@ function localProfile(user, hostMachine = false) {
     comSenha: true,
     cargos: [],
     permissoes: [],
+    central: user.central ?? null,
     troca: localAccountChange(user),
   };
 }
@@ -3524,6 +3586,17 @@ function requestIp(request) {
   );
 }
 
+/** Public origin as seen by the client (proxy headers first). */
+function publicServerUrl(request) {
+  const proto =
+    String(request.headers["x-forwarded-proto"] ?? "")
+      .split(",")[0]
+      .trim() ||
+    (request.socket?.encrypted ? "https" : "http");
+  const host = request.headers["x-forwarded-host"] || request.headers.host;
+  return host ? `${proto}://${host}` : null;
+}
+
 /** Addresses of the machine running the server; loopback is always included. */
 const hostMachineAddresses = (() => {
   const addresses = new Set(["127.0.0.1", "::1"]);
@@ -3548,19 +3621,6 @@ function isHostMachine(request) {
   return Boolean(address) && hostMachineAddresses.has(address);
 }
 
-const AVATAR_EXT = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/gif": "gif",
-  "image/webp": "webp",
-};
-const AVATAR_MIME = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-};
 const AVATAR_CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -3619,11 +3679,8 @@ async function uploadAvatar(request, response) {
   const limitMb = Number(process.env.VERTICE_AVATAR_MAX_MB ?? 0);
   const limit = limitMb > 0 ? limitMb * 1024 * 1024 : Number.POSITIVE_INFINITY;
   try {
-    const saved = await avatarStorage.save(
-      request,
-      limit,
-      Number(request.headers["content-length"]),
-    );
+    const cleaned = await sanitizeUpload(request, { mime, byteLimit: limit });
+    const saved = await avatarStorage.save(cleaned.stream, limit, cleaned.size);
     const url = `/avatar/${saved.id}.${ext}`;
     const previous = avatarOf(socket);
     let profile;
@@ -3838,6 +3895,876 @@ async function removeLocalAccount(request, response, accountId) {
   response.end(JSON.stringify({ ok: true }));
 }
 
+const CENTRAL_CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+};
+
+function centralJson(response, status, body) {
+  response.writeHead(status, {
+    ...CENTRAL_CORS,
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  response.end(JSON.stringify(body));
+}
+
+const DEFAULT_CENTRAL_URL = "https://vertice.devcesar.com";
+
+/**
+ * Provider configured for this deployment. The runtime variable wins; the
+ * build-time Vite value is accepted for development, and the temporary default
+ * keeps the current official deployment working. The URL is never supplied by
+ * the client: a malicious page must not be able to redirect the link window.
+ */
+function centralBaseUrl() {
+  const raw = String(
+    process.env.VERTICE_CENTRAL_URL || process.env.VITE_CENTRAL_URL || "",
+  ).trim();
+  return (raw || DEFAULT_CENTRAL_URL).replace(/\/$/, "");
+}
+
+/** Local account from an HTTP request: JWT in server mode, seat token in local mode. */
+async function localAccountFromRequest(request) {
+  if (accounts) {
+    const token = String(request.headers.authorization ?? "").split(" ")[1];
+    if (!token) return null;
+    try {
+      const result = await accounts.service.authenticate({ token });
+      return result?.conta ?? null;
+    } catch {
+      return null;
+    }
+  }
+  return localSocketFromRequest(request)?.user ?? null;
+}
+
+function serveCentralPage(response) {
+  response.writeHead(200, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy":
+      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob: https: http:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  });
+  response.end(centralPageHtml());
+}
+
+/**
+ * The link endpoint makes the server fetch the issuer's public document. That
+ * is a server-side request, so it only runs for origins explicitly allowed by
+ * the deployment. Loopback is allowed in development; production must list the
+ * official issuer in VERTICE_CENTRAL_ISSUERS.
+ */
+function centralIssuerAllowed(issuerUrl) {
+  let origin;
+  try {
+    origin = new URL(issuerUrl).origin;
+  } catch {
+    return false;
+  }
+  const allowed = String(process.env.VERTICE_CENTRAL_ISSUERS ?? "")
+    .split(",")
+    .map((item) => item.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+  if (allowed.length) return allowed.includes(origin);
+  // Temporary default for the current official deployment. Deployments that
+  // do not want it must set VERTICE_CENTRAL_ISSUERS explicitly.
+  if (origin === "https://vertice.devcesar.com") return true;
+  try {
+    const host = new URL(origin).hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+  } catch {
+    return false;
+  }
+}
+
+async function centralLogin(request, response) {
+  if (!accounts)
+    return centralJson(response, 503, {
+      error: "Central accounts are not enabled on this server.",
+    });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  try {
+    const result = await accounts.service.login({
+      usuario: body.usuario ?? body.username,
+      senha: body.senha ?? body.password,
+      ip: requestIp(request),
+    });
+    return centralJson(response, 200, {
+      access: result.acesso,
+      refresh: result.refresh,
+      expiresAt: result.expiraEm,
+      refreshExpiresAt: result.refreshExpiraEm,
+      profile: wireProfile(result.perfil),
+    });
+  } catch (cause) {
+    return centralJson(response, 401, {
+      error: cause?.message ?? "Could not sign in to the central account.",
+    });
+  }
+}
+
+async function centralRegister(request, response) {
+  if (!accounts)
+    return centralJson(response, 503, {
+      error: "Central accounts are not enabled on this server.",
+    });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  try {
+    const result = await accounts.service.register({
+      usuario: body.usuario ?? body.username,
+      senha: body.senha ?? body.password,
+      ip: requestIp(request),
+    });
+    return centralJson(response, 201, {
+      access: result.acesso,
+      refresh: result.refresh,
+      expiresAt: result.expiraEm,
+      refreshExpiresAt: result.refreshExpiraEm,
+      profile: wireProfile(result.perfil),
+    });
+  } catch (cause) {
+    return centralJson(response, 400, {
+      error: cause?.message ?? "Could not create the central account.",
+    });
+  }
+}
+
+async function centralLinkToken(request, response, url) {
+  if (!accounts || !hostIdentity)
+    return centralJson(response, 503, {
+      error: "Central linking is not available on this server.",
+    });
+  const token = String(request.headers.authorization ?? "").split(" ")[1];
+  let auth = null;
+  try {
+    auth = token ? await accounts.service.authenticate({ token }) : null;
+  } catch {
+    auth = null;
+  }
+  if (!auth?.conta?.id)
+    return centralJson(response, 401, { error: "Sign in to the central account first." });
+  const audience = String(url.searchParams.get("aud") ?? "").trim();
+  if (!/^srv_[0-9A-Z]{10}$/.test(audience))
+    return centralJson(response, 400, { error: "Invalid target server." });
+  const issuerUrl = publicServerUrl(request);
+  if (!issuerUrl)
+    return centralJson(response, 400, { error: "Could not determine the issuer URL." });
+  const result = hostIdentity.linkToken({
+    issuerUrl,
+    audience,
+    subject: auth.conta.id,
+    username: auth.conta.usuario,
+    name: auth.conta.exibicao ?? auth.conta.usuario,
+    picture: auth.conta.avatar ?? null,
+  });
+  return centralJson(response, 200, {
+    token: result.token,
+    expiresAt: result.payload.exp,
+  });
+}
+
+/** Issues a one-time code for the official link window (requires central login). */
+async function centralAuthorizeRequest(request, response) {
+  if (!accounts || !hostIdentity || !centralAuthorize)
+    return centralJson(response, 503, {
+      error: "Central authorization is not available on this server.",
+    });
+  const account = await centralAccountFromRequest(request);
+  if (!account)
+    return centralJson(response, 401, {
+      error: "Sign in to the central account first.",
+    });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  try {
+    const result = centralAuthorize.authorize({
+      target: body.target,
+      subject: account.id,
+      username: account.usuario,
+      name: account.exibicao ?? account.usuario,
+      picture: account.avatar ?? null,
+      challenge: body.challenge,
+      origin: body.origin,
+      serverName: body.name,
+    });
+    return centralJson(response, 200, result);
+  } catch (cause) {
+    return centralJson(response, 400, {
+      error: cause?.message ?? "Invalid authorization request.",
+    });
+  }
+}
+
+/**
+ * Exchanges the one-time code + PKCE verifier for a signed link token. The
+ * official access token never reaches this endpoint or the community.
+ */
+async function centralTokenExchange(request, response) {
+  if (!hostIdentity || !centralAuthorize)
+    return centralJson(response, 503, {
+      error: "Central linking is not available on this server.",
+    });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  let grant;
+  try {
+    grant = centralAuthorize.redeem({
+      code: body.code,
+      verifier: body.verifier,
+      target: body.target,
+    });
+  } catch (cause) {
+    return centralJson(response, 400, {
+      error: cause?.message ?? "Invalid link code.",
+    });
+  }
+  const issuerUrl = publicServerUrl(request);
+  if (!issuerUrl)
+    return centralJson(response, 400, {
+      error: "Could not determine the issuer URL.",
+    });
+  const result = hostIdentity.linkToken({
+    issuerUrl,
+    audience: grant.target,
+    subject: grant.subject,
+    username: grant.username,
+    name: grant.name,
+    picture: grant.picture,
+  });
+  // The provider records the destination itself now that the code was
+  // redeemed, instead of trusting a later client-reported request.
+  try {
+    centralLinks?.add(grant.subject, {
+      serverId: grant.target,
+      serverUrl: grant.origin,
+      serverName: grant.serverName,
+      handle: grant.username,
+    });
+  } catch {
+    /* the signed token is still valid; the registry can be repaired later */
+  }
+  return centralJson(response, 200, {
+    token: result.token,
+    expiresAt: result.payload.exp,
+  });
+}
+
+class CentralTokenError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Verifies a signed link token against the issuer's public document. */
+async function verifyCentralToken(token) {
+  if (!hostIdentity) throw new CentralTokenError("Central linking is unavailable.", 503);
+  let unverified;
+  try {
+    const [encoded] = String(token ?? "").split(".");
+    unverified = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+  } catch {
+    throw new CentralTokenError("Invalid central token.", 400);
+  }
+  if (!unverified?.iss || !centralIssuerAllowed(unverified.iss))
+    throw new CentralTokenError(
+      "This central issuer is not trusted by this server.",
+      403,
+    );
+  let document;
+  try {
+    const issuerResponse = await fetch(
+      `${new URL(unverified.iss).origin}/.well-known/vertice-server`,
+      { signal: AbortSignal.timeout(5000) },
+    );
+    if (!issuerResponse.ok) throw new Error(`HTTP ${issuerResponse.status}`);
+    document = await issuerResponse.json();
+  } catch {
+    throw new CentralTokenError("Could not reach the central server.", 502);
+  }
+  if (!verifyHostDocument(document))
+    throw new CentralTokenError("The central server identity is invalid.", 502);
+  if (document.server_id !== unverified.iss_id)
+    throw new CentralTokenError(
+      "The central server identity does not match the token.",
+      502,
+    );
+  const payload = verifyLinkToken(token, document.public_key, {
+    audience: hostIdentity.serverId,
+  });
+  if (!payload)
+    throw new CentralTokenError("The central token is invalid or expired.", 401);
+  return payload;
+}
+
+async function linkCentralAccount(request, response) {
+  if (!hostIdentity)
+    return centralJson(response, 503, {
+      error: "Central linking is not available on this server.",
+    });
+  const localToken = String(request.headers.authorization ?? "").split(" ")[1];
+  let localAuth = null;
+  let localSocket = null;
+  if (accounts) {
+    try {
+      localAuth = localToken
+        ? await accounts.service.authenticate({ token: localToken })
+        : null;
+    } catch {
+      localAuth = null;
+    }
+  } else {
+    localSocket = localSocketFromRequest(request);
+  }
+  const localAccountId =
+    localAuth?.conta?.id ?? localSocket?.user?.id ?? null;
+  if (!localAccountId)
+    return centralJson(response, 401, { error: "Sign in to this server first." });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  let payload;
+  try {
+    payload = await verifyCentralToken(body.token);
+  } catch (cause) {
+    return centralJson(response, cause.status ?? 400, {
+      error: cause.message ?? "Invalid central token.",
+    });
+  }
+  const provider = `vertice:${payload.iss_id ?? new URL(payload.iss).origin}`;
+  try {
+    if (accounts) {
+      await accounts.linkIdentity(localAccountId, {
+        provider,
+        subject: payload.sub,
+        nome: payload.name ?? payload.username,
+        email: null,
+      });
+    } else {
+      localSocket.user.central = {
+        provider,
+        subject: payload.sub,
+        username: payload.username,
+        displayName: payload.name,
+        linkedAt: Date.now(),
+      };
+      await saveLocalUsers();
+      send(localSocket, {
+        type: "account:profile",
+        profile: wireProfile(
+          localProfile(localSocket.user, localSocket.hostMachine),
+        ),
+      });
+    }
+    return centralJson(response, 200, {
+      linked: true,
+      provider,
+      subject: payload.sub,
+      username: payload.username,
+      displayName: payload.name,
+    });
+  } catch (cause) {
+    return centralJson(response, 409, {
+      error: cause?.message ?? "Could not link the central account.",
+    });
+  }
+}
+
+/**
+ * Starts the separate official window. The client opens a popup immediately
+ * (so the browser does not block it) and then navigates it to `url`. The
+ * verifier stays on this server; the window only receives the challenge.
+ */
+async function centralStart(request, response) {
+  if (!hostIdentity || !centralFlow)
+    return centralJson(response, 503, {
+      error: "Central linking is not available on this server.",
+    });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  const mode = body.mode === "link" ? "link" : body.mode === "login" ? "login" : null;
+  if (!mode)
+    return centralJson(response, 400, { error: "Invalid link mode." });
+  let accountId = null;
+  if (mode === "link") {
+    const account = await localAccountFromRequest(request);
+    if (!account)
+      return centralJson(response, 401, {
+        error: "Sign in to this server first.",
+      });
+    accountId = account.id;
+  }
+  const centralUrl = centralBaseUrl();
+  if (!centralIssuerAllowed(centralUrl))
+    return centralJson(response, 503, {
+      error: "The central provider is not trusted by this server.",
+    });
+  const serverOrigin = publicServerUrl(request);
+  if (!serverOrigin)
+    return centralJson(response, 400, {
+      error: "Could not determine this server's public address.",
+    });
+  const lang = ["pt", "en", "es"].includes(body.lang) ? body.lang : "pt";
+  const started = centralFlow.start({
+    accountId,
+    centralUrl,
+    serverId: hostIdentity.serverId,
+    serverOrigin,
+    serverName: serverIdentity?.get?.().name ?? hostIdentity.name,
+    lang,
+    mode,
+  });
+  return centralJson(response, 200, started);
+}
+
+/**
+ * Local-mode lookup for an official identity. The official server id may
+ * change when that installation is rebuilt; the subject still identifies the
+ * account, so a Vértice link survives the change.
+ */
+function localCentralUser(provider, subject) {
+  if (!provider || !subject) return null;
+  const candidates = [...users.values()].filter(
+    (user) => user.central?.subject === subject,
+  );
+  return (
+    candidates.find((user) => user.central?.provider === provider) ??
+    (String(provider).startsWith("vertice:")
+      ? candidates.find((user) =>
+          String(user.central?.provider ?? "").startsWith("vertice:"),
+        )
+      : null) ??
+    null
+  );
+}
+
+/**
+ * Completes a pending request after the official window returns the code.
+ * The community redeems the code with its PKCE verifier, verifies the signed
+ * link token and only then links the identity (or returns the token so the
+ * client can sign in through the existing `login:central` path).
+ */
+async function centralComplete(request, response) {
+  if (!hostIdentity || !centralFlow)
+    return centralJson(response, 503, {
+      error: "Central linking is not available on this server.",
+    });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  const state = String(body.state ?? "");
+  const code = String(body.code ?? "");
+  if (!state || !code)
+    return centralJson(response, 400, { error: "Invalid link request." });
+  const pending = centralFlow.take(state);
+  if (!pending)
+    return centralJson(response, 410, {
+      error: "This link request expired. Try again.",
+    });
+  if (pending.accountId) {
+    const account = await localAccountFromRequest(request);
+    if (!account || account.id !== pending.accountId)
+      return centralJson(response, 401, {
+        error: "Sign in to this server first.",
+      });
+  }
+
+  let token;
+  try {
+    const exchange = await fetch(
+      new URL("/api/central/token", pending.centralUrl).href,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          verifier: pending.verifier,
+          target: pending.serverId,
+        }),
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    const result = await exchange.json().catch(() => ({}));
+    if (!exchange.ok)
+      throw new Error(result.error ?? `HTTP ${exchange.status}`);
+    token = result.token;
+    if (!token) throw new Error("The central server did not return a link token.");
+  } catch (cause) {
+    return centralJson(response, 502, {
+      error: cause?.message ?? "Could not complete the central link.",
+    });
+  }
+
+  let payload;
+  try {
+    payload = await verifyCentralToken(token);
+  } catch (cause) {
+    return centralJson(response, cause.status ?? 502, {
+      error: cause.message ?? "Invalid central token.",
+    });
+  }
+  const provider = `vertice:${payload.iss_id ?? new URL(payload.iss).origin}`;
+
+  if (pending.accountId) {
+    if (accounts) {
+      try {
+        await accounts.linkIdentity(pending.accountId, {
+          provider,
+          subject: payload.sub,
+          nome: payload.name ?? payload.username,
+          email: null,
+        });
+      } catch (cause) {
+        return centralJson(response, 409, {
+          error: cause?.message ?? "Could not link the central account.",
+        });
+      }
+    } else {
+      const user = [...users.values()].find(
+        (item) => item.id === pending.accountId,
+      );
+      if (!user)
+        return centralJson(response, 409, {
+          error: "Local account not found.",
+        });
+      user.central = {
+        provider,
+        subject: payload.sub,
+        username: payload.username,
+        displayName: payload.name,
+        linkedAt: Date.now(),
+      };
+      await saveLocalUsers();
+      for (const socket of sockets.values()) {
+        if (socket.user !== user) continue;
+        send(socket, {
+          type: "account:profile",
+          profile: wireProfile(localProfile(user, socket.hostMachine)),
+        });
+      }
+    }
+    return centralJson(response, 200, {
+      linked: true,
+      provider,
+      subject: payload.sub,
+      username: payload.username,
+      displayName: payload.name,
+    });
+  }
+
+  if (accounts) {
+    const link = await accounts.centralLink(provider, payload.sub);
+    return centralJson(response, 200, {
+      linked: Boolean(link),
+      handle: link?.handle ?? null,
+      displayName: link?.displayName ?? null,
+      suggestedHandle: payload.username,
+      token,
+    });
+  }
+  const local = localCentralUser(provider, payload.sub);
+  return centralJson(response, 200, {
+    linked: Boolean(local),
+    handle: local?.username ?? null,
+    displayName: local?.exibicao ?? null,
+    suggestedHandle: payload.username,
+    token,
+  });
+}
+
+/**
+ * Recognizes the regular session this browser already has on the official
+ * origin, without rotating its refresh token. The central link window uses it
+ * to skip the password form when the person is already signed in.
+ */
+async function centralSession(request, response) {
+  if (!accounts)
+    return centralJson(response, 503, {
+      error: "Central accounts are not enabled on this server.",
+    });
+  const origin = String(request.headers.origin ?? "");
+  const ownOrigin = publicServerUrl(request);
+  if (origin && ownOrigin && origin !== ownOrigin)
+    return centralJson(response, 403, { error: "Origin not allowed." });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  try {
+    const result = await accounts.service.peek({ refresh: body.refresh });
+    return centralJson(response, 200, {
+      access: result.acesso,
+      expiresAt: result.expiraEm,
+      profile: wireProfile(result.perfil),
+    });
+  } catch (cause) {
+    return centralJson(response, 401, {
+      error: cause?.message ?? "The official session expired.",
+    });
+  }
+}
+
+async function centralRefresh(request, response) {
+  if (!accounts)
+    return centralJson(response, 503, {
+      error: "Central accounts are not enabled on this server.",
+    });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  try {
+    const result = await accounts.service.renew({
+      refresh: body.refresh,
+      ip: requestIp(request),
+    });
+    return centralJson(response, 200, {
+      access: result.acesso,
+      refresh: result.refresh,
+      expiresAt: result.expiraEm,
+      refreshExpiresAt: result.refreshExpiraEm,
+      profile: wireProfile(result.perfil),
+    });
+  } catch (cause) {
+    return centralJson(response, 401, {
+      error: cause?.message ?? "The central session expired.",
+    });
+  }
+}
+
+async function centralStatus(request, response) {
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  let payload;
+  try {
+    payload = await verifyCentralToken(body.token);
+  } catch (cause) {
+    return centralJson(response, cause.status ?? 400, {
+      error: cause.message ?? "Invalid central token.",
+    });
+  }
+  const provider = `vertice:${payload.iss_id ?? new URL(payload.iss).origin}`;
+  if (accounts) {
+    const link = await accounts.centralLink(provider, payload.sub);
+    return centralJson(response, 200, {
+      linked: Boolean(link),
+      handle: link?.handle ?? null,
+      displayName: link?.displayName ?? null,
+      suggestedHandle: payload.username,
+    });
+  }
+  const local = localCentralUser(provider, payload.sub);
+  return centralJson(response, 200, {
+    linked: Boolean(local),
+    handle: local?.username ?? null,
+    displayName: local?.exibicao ?? null,
+    suggestedHandle: payload.username,
+  });
+}
+
+async function centralAccountFromRequest(request) {
+  if (!accounts) return null;
+  const token = String(request.headers.authorization ?? "").split(" ")[1];
+  try {
+    const result = token
+      ? await accounts.service.authenticate({ token })
+      : null;
+    return result?.conta?.id ? result.conta : null;
+  } catch {
+    return null;
+  }
+}
+
+async function centralLinksList(request, response) {
+  const account = await centralAccountFromRequest(request);
+  if (!account)
+    return centralJson(response, 401, { error: "Sign in to the central account first." });
+  return centralJson(response, 200, { links: centralLinks?.list(account.id) ?? [] });
+}
+
+async function centralLinksAdd(request, response) {
+  const account = await centralAccountFromRequest(request);
+  if (!account)
+    return centralJson(response, 401, { error: "Sign in to the central account first." });
+  let body;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return centralJson(response, 400, { error: "Invalid request." });
+  }
+  try {
+    const link = centralLinks.add(account.id, {
+      serverId: body.server_id,
+      serverUrl: body.server_url,
+      serverName: body.server_name ?? null,
+      handle: body.handle,
+    });
+    return centralJson(response, 201, { link });
+  } catch (cause) {
+    return centralJson(response, 400, {
+      error: cause?.message ?? "Could not record the link.",
+    });
+  }
+}
+
+async function centralLinksRemove(request, response, id) {
+  const account = await centralAccountFromRequest(request);
+  if (!account)
+    return centralJson(response, 401, { error: "Sign in to the central account first." });
+  return centralJson(response, 200, {
+    removed: Boolean(centralLinks?.remove(account.id, id)),
+  });
+}
+
+async function handleCentralLogin(socket, message) {
+  try {
+    const payload = await verifyCentralToken(message.token);
+    const provider = `vertice:${payload.iss_id ?? new URL(payload.iss).origin}`;
+    const handle = text(message.handle, 20).toLowerCase();
+    if (accounts) {
+      const existing = await accounts.centralLink(provider, payload.sub);
+      if (!existing && !handle) {
+        send(socket, {
+          type: "auth-error",
+          message: "Escolha um @ para este servidor.",
+          errorCode: "central_handle_required",
+          suggestedHandle: payload.username,
+        });
+        return;
+      }
+      await accounts.loginCentral(socket, {
+        provider,
+        subject: payload.sub,
+        username: payload.username,
+        displayName: payload.name,
+        avatar: payload.picture,
+        handle: handle || undefined,
+        ip: socket.ip,
+      });
+      syncMemberIdentity(socket);
+      if (await rejectBannedTag(socket)) return;
+      return;
+    }
+
+    let user = localCentralUser(provider, payload.sub);
+    if (user && user.central?.provider !== provider) {
+      user.central.provider = provider;
+      await saveLocalUsers();
+    }
+    if (!user) {
+      if (!handle) {
+        send(socket, {
+          type: "auth-error",
+          message: "Escolha um @ para este servidor.",
+          errorCode: "central_handle_required",
+          suggestedHandle: payload.username,
+        });
+        return;
+      }
+      if (!/^[a-z0-9_.-]{3,20}$/.test(handle)) {
+        send(socket, {
+          type: "auth-error",
+          message: "Use um @ de 3 a 20 caracteres, com letras, números, ponto, hífen ou sublinhado.",
+          errorCode: "central_handle_invalid",
+        });
+        return;
+      }
+      if (users.has(handle)) {
+        send(socket, {
+          type: "auth-error",
+          message: "Esse @ já está em uso neste servidor. Escolha outro.",
+          errorCode: "central_handle_taken",
+        });
+        return;
+      }
+      user = {
+        id: randomUUID(),
+        username: handle,
+        senhaSal: null,
+        senhaChave: null,
+        exibicao: text(payload.name, 20) || handle,
+        avatar: payload.picture ?? null,
+        avatarMime: null,
+        idioma: null,
+        usuarioTrocadoEm: null,
+        criadaEm: Date.now(),
+        central: {
+          provider,
+          subject: payload.sub,
+          username: payload.username,
+          displayName: payload.name,
+          linkedAt: Date.now(),
+        },
+      };
+      users.set(handle, user);
+      await saveLocalUsers();
+    }
+    socket.user = user;
+    socket.name = localAccountVisibleName(user);
+    syncMemberIdentity(socket);
+    send(socket, {
+      type: "authenticated",
+      userName: socket.name,
+      account: true,
+      profile: wireProfile(localProfile(user, socket.hostMachine)),
+    });
+    send(socket, { type: "rooms", rooms: roomList(socket) });
+    sendGroups(socket);
+    log.info("conta", `central login: ${user.username}`, { ip: socket.ip });
+  } catch (cause) {
+    send(socket, {
+      type: "auth-error",
+      message:
+        cause?.message ??
+        "Não foi possível entrar com a conta oficial. Tente de novo.",
+      errorCode:
+        cause?.code === "conflito"
+          ? "central_handle_taken"
+          : "central_auth",
+    });
+  }
+}
+
 const requestHandler = async (request, response) => {
   // A blocked IP cannot load even the client or the chat files.
   if (await bans.active(requestIp(request)))
@@ -3849,6 +4776,139 @@ const requestHandler = async (request, response) => {
     request.url,
     `http://${request.headers.host || "localhost"}`,
   );
+  // Public identity used by the desktop rail before any sign-in. The icon is
+  // served by the avatar route; this only points at it.
+  if (requestUrl.pathname === "/server-info" && request.method === "OPTIONS") {
+    response.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Cache-Control, Pragma",
+    });
+    return response.end();
+  }
+  if (requestUrl.pathname === "/server-info" && request.method === "GET") {
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+    });
+    return response.end(
+      JSON.stringify(serverIdentity?.get() ?? { name: "", icon: null }),
+    );
+  }
+  if (
+    requestUrl.pathname === "/.well-known/vertice-server" &&
+    request.method === "GET"
+  ) {
+    if (!hostIdentity)
+      return response
+        .writeHead(503, { "Content-Type": "application/json; charset=utf-8" })
+        .end(JSON.stringify({ error: "Server identity not ready." }));
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+    });
+    return response.end(
+      JSON.stringify(hostIdentity.doc(publicServerUrl(request))),
+    );
+  }
+  if (
+    requestUrl.pathname === "/.well-known/vertice-server" &&
+    request.method === "OPTIONS"
+  ) {
+    response.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Cache-Control, Pragma",
+    });
+    return response.end();
+  }
+  if (
+    (requestUrl.pathname === "/central" ||
+      requestUrl.pathname === "/central/") &&
+    request.method === "GET"
+  )
+    return serveCentralPage(response);
+  if (
+    requestUrl.pathname.startsWith("/api/central/") ||
+    requestUrl.pathname === "/api/account/central/link" ||
+    requestUrl.pathname === "/api/account/central/status" ||
+    requestUrl.pathname === "/api/account/central/start" ||
+    requestUrl.pathname === "/api/account/central/complete"
+  ) {
+    if (request.method === "OPTIONS") {
+      response.writeHead(204, CENTRAL_CORS).end();
+      return;
+    }
+    if (requestUrl.pathname === "/api/central/login" && request.method === "POST")
+      return centralLogin(request, response);
+    if (
+      requestUrl.pathname === "/api/central/register" &&
+      request.method === "POST"
+    )
+      return centralRegister(request, response);
+    if (
+      requestUrl.pathname === "/api/central/refresh" &&
+      request.method === "POST"
+    )
+      return centralRefresh(request, response);
+    if (
+      requestUrl.pathname === "/api/central/session" &&
+      request.method === "POST"
+    )
+      return centralSession(request, response);
+    if (
+      requestUrl.pathname === "/api/central/authorize" &&
+      request.method === "POST"
+    )
+      return centralAuthorizeRequest(request, response);
+    if (
+      requestUrl.pathname === "/api/central/token" &&
+      request.method === "POST"
+    )
+      return centralTokenExchange(request, response);
+    if (
+      requestUrl.pathname === "/api/account/central/status" &&
+      request.method === "POST"
+    )
+      return centralStatus(request, response);
+    if (
+      requestUrl.pathname === "/api/account/central/start" &&
+      request.method === "POST"
+    )
+      return centralStart(request, response);
+    if (
+      requestUrl.pathname === "/api/account/central/complete" &&
+      request.method === "POST"
+    )
+      return centralComplete(request, response);
+    if (
+      requestUrl.pathname === "/api/central/link-token" &&
+      request.method === "GET"
+    )
+      return centralLinkToken(request, response, requestUrl);
+    if (
+      requestUrl.pathname === "/api/account/central/link" &&
+      request.method === "POST"
+    )
+      return linkCentralAccount(request, response);
+    if (requestUrl.pathname === "/api/central/links" && request.method === "GET")
+      return centralLinksList(request, response);
+    if (
+      requestUrl.pathname === "/api/central/links" &&
+      request.method === "POST"
+    )
+      return centralLinksAdd(request, response);
+    {
+      const match = /^\/api\/central\/links\/([0-9a-f-]{36})$/.exec(
+        requestUrl.pathname,
+      );
+      if (match && request.method === "DELETE")
+        return centralLinksRemove(request, response, match[1]);
+    }
+    return centralJson(response, 404, { error: "Not found." });
+  }
   if (httpPolicy(request.method, requestUrl.pathname).acesso === "inexistente")
     return response
       .writeHead(404, { "Content-Type": "application/json; charset=utf-8" })
@@ -3907,6 +4967,9 @@ const requestHandler = async (request, response) => {
     if (match && request.method === "DELETE")
       return removeLocalAccount(request, response, match[1]);
   }
+  if (homeRoutes && (await homeRoutes(request, response, requestUrl))) return;
+  if (releaseRoutes && (await releaseRoutes(request, response, requestUrl)))
+    return;
   if (themeRoutes && (await themeRoutes(request, response, requestUrl))) return;
   const requestPath = requestUrl.pathname;
   // Runtime config: the client reads the instance's default language without a rebuild.
@@ -3915,8 +4978,14 @@ const requestHandler = async (request, response) => {
       "Content-Type": "application/javascript; charset=utf-8",
       "Cache-Control": "no-store",
     });
+    const centralUrl = process.env.VERTICE_CENTRAL_URL || "";
+    const officialThemesUrl = process.env.VERTICE_OFICIAL_TEMAS_URL || "";
     return response.end(
-      `window.__VERTICE_IDIOMA__ = ${JSON.stringify(instanceLanguage())};`,
+      [
+        `window.__VERTICE_IDIOMA__ = ${JSON.stringify(instanceLanguage())};`,
+        `window.__VERTICE_CENTRAL_URL__ = ${JSON.stringify(centralUrl)};`,
+        `window.__VERTICE_OFICIAL_TEMAS_URL__ = ${JSON.stringify(officialThemesUrl)};`,
+      ].join("\n"),
     );
   }
   const relativePath = filePath(requestPath);
@@ -4139,6 +5208,10 @@ async function handleConnection(socket, request) {
             origin: message.type,
           });
         return send(socket, { type: "error", message: decision.mensagem });
+      }
+      if (message.type === "login:central") {
+        await handleCentralLogin(socket, message);
+        return;
       }
       if (accounts && (await accounts.onMessage(socket, message))) {
         if (
@@ -4398,6 +5471,24 @@ async function handleClientMessage(socket, message) {
       void announcePeople();
       return;
     }
+    if (message.type === "account:central:unlink") {
+      if (accounts && socket.conta?.id) {
+        const profile = await accounts.unlinkCentral(socket.conta.id);
+        socket.conta = profile;
+        send(socket, {
+          type: "account:profile",
+          profile: wireProfile(profile),
+        });
+      } else if (socket.user) {
+        delete socket.user.central;
+        await saveLocalUsers();
+        send(socket, {
+          type: "account:profile",
+          profile: wireProfile(localProfile(socket.user, socket.hostMachine)),
+        });
+      }
+      return;
+    }
     // In-memory account identity. In server mode the accounts module answers these
     // two before the message reaches here.
     if (
@@ -4465,7 +5556,9 @@ async function handleClientMessage(socket, message) {
           "Esse já é o seu nome de usuário.",
         );
       // The current password, as in server mode: an open socket is not enough.
-      if (!localPasswordMatches(user, message.password))
+      // A centrally linked account authenticates through the provider, so the
+      // local password is not required to edit its own data here.
+      if (!user.central && !localPasswordMatches(user, message.password))
         return identityError(
           socket,
           message.type,
@@ -4811,6 +5904,18 @@ async function startAdmin() {
     // Without both values the button reports that updates are not configured.
     update:
       updateUrl && updateToken ? { url: updateUrl, token: updateToken } : null,
+    // Fallback when the updater does not expose /v1/check: compare the running
+    // server version with the latest published release.
+    latestVersion: async () => {
+      if (!releaseFeed) return null;
+      const data = await releaseFeed.get();
+      const versions = (data?.releases ?? [])
+        .map((item) => String(item?.tag_name ?? "").trim().replace(/^v/i, ""))
+        .filter((value) => compareVersions(value, "0.0.0") !== null);
+      if (!versions.length) return null;
+      versions.sort((a, b) => compareVersions(b, a));
+      return versions[0];
+    },
     activeRooms: () =>
       [...rooms.values()].filter((room) => room.members.size > 0).length,
     themes: themeStore,
@@ -4822,6 +5927,8 @@ async function startAdmin() {
     // server for clients and by the panel itself for the first-column preview.
     avatarStorage,
     avatarMaxMb: Number(process.env.VERTICE_AVATAR_MAX_MB ?? 0),
+    // Name and image shown in the desktop rail, editable in the Server tab.
+    identity: serverIdentity,
     rooms: () =>
       [...rooms.values()].map((room) => ({
         code: room.code,
@@ -4860,12 +5967,41 @@ export async function startVerticeServer({
     dataDir: chatOptions?.dataDir,
     config: resolvedConfig,
   });
+  serverIdentity = createServerIdentity({
+    folder: dataFolder(chatOptions?.dataDir),
+    avatarStorage,
+  });
+  hostIdentity = createHostIdentity({
+    folder: dataFolder(chatOptions?.dataDir),
+    name: process.env.VERTICE_NOME || serverIdentity?.get?.().name || "Vértice",
+    official: process.env.VERTICE_OFICIAL === "1",
+  });
+  centralLinks = createCentralLinks({
+    folder: dataFolder(chatOptions?.dataDir),
+  });
+  centralAuthorize = createCentralAuthorize();
+  centralFlow = createCentralFlow();
+  log.info(
+    "servidor",
+    `host identity ${hostIdentity.serverId} (${hostIdentity.fingerprint})`,
+  );
   themeRoutes = createThemeRoutes({
     themes: themeStore,
     accountThemes,
+    official: createOfficialThemes(),
+    officialServer: hostIdentity.official,
     accounts,
     log,
   });
+  homeRoutes = createHomeRoutes({
+    home: homeStore,
+    accounts,
+    // Local/desktop mode has no accounts: the host machine is the owner.
+    allowLocal: resolvedConfig.mode === "local" ? isHostMachine : null,
+    onChange: () => broadcastToClients({ type: "home:changed" }, "home"),
+  });
+  releaseFeed = createReleaseFeed();
+  releaseRoutes = createReleaseRoutes(releaseFeed);
   if (resolvedConfig.mode === "local")
     log.info("contas", "local mode: in-memory accounts; roles disabled");
   // Before chat: chat orphan cleanup uses the room list.
@@ -4874,9 +6010,9 @@ export async function startVerticeServer({
   await startBots(chatOptions);
   await startEffects(chatOptions);
   const { server, websocket, protocol, heartbeat } = createVerticeServer();
-  broadcastToClients = (message) => {
+  broadcastToClients = (message, feature = "themes") => {
     for (const client of websocket.clients) {
-      if (client.features?.includes("themes")) send(client, message);
+      if (client.features?.includes(feature)) send(client, message);
     }
   };
   const admin = await startAdmin();
@@ -4903,6 +6039,7 @@ export async function startVerticeServer({
         painel: admin,
         themes: themeStore,
         accountThemes,
+        notifyThemeChange: () => broadcastToClients({ type: "themes:changed" }),
         port: activePort,
         url: `${protocol}://localhost:${activePort}`,
         close: () =>

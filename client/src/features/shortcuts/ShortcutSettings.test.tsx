@@ -59,4 +59,18 @@ describe("shortcuts configuration", () => {
     render(<ShortcutSettings />);
     expect(screen.getByRole("alert")).toHaveTextContent(/em uso por outro programa|in use by another program/);
   });
+
+  it("shows the device-wide map loaded from the main process", () => {
+    useShortcuts.getState().hydrate({
+      microfone: "F8",
+      som: "Alt+S",
+      audio: null,
+    });
+    render(<ShortcutSettings />);
+    expect(screen.getByTestId("shortcut-microfone")).toHaveTextContent("F8");
+    expect(screen.getByTestId("shortcut-som")).toHaveTextContent("Alt + S");
+    expect(screen.getByTestId("shortcut-audio")).toHaveTextContent(
+      /sem atalho|no shortcut/i,
+    );
+  });
 });

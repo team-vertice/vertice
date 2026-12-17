@@ -25,7 +25,12 @@ describe("CallControls", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAudio.setState({ muted: true, deafened: false });
-    useCall.setState({ connection: "connected", room: room });
+    useCall.setState({
+      connection: "connected",
+      room: room,
+      serverMuted: false,
+      serverDeafened: false,
+    });
     useStreaming.setState({ sharing: false });
     useCamera.setState({ enabled: false, local: null, remoteStreams: {} });
   });
@@ -39,6 +44,30 @@ describe("CallControls", () => {
 
     act(() => useAudio.setState({ muted: false }));
     expect(screen.getByTestId("microphone-button")).toHaveAccessibleName("Desligar microfone");
+  });
+
+  it("a room that denies speaking explains why the microphone is off", () => {
+    useAudio.setState({ muted: false });
+    useCall.setState({ room: { ...room, canSpeak: false } });
+    render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
+    const button = screen.getByTestId("microphone-button");
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleName("Sem permissão para falar nesta sala");
+    expect(screen.getByTestId("status-detail")).toHaveTextContent(
+      "Sem permissão para falar nesta sala",
+    );
+  });
+
+  it("a moderator mute is visible in the status, not only in the button", () => {
+    useAudio.setState({ muted: false });
+    useCall.setState({ room, serverMuted: true });
+    render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
+    const button = screen.getByTestId("microphone-button");
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleName("Silenciado por um moderador");
+    expect(screen.getByTestId("status-detail")).toHaveTextContent(
+      "Silenciado por um moderador",
+    );
   });
 
   it("the gear is gone and a slim pull above the dock opens the drawer", async () => {

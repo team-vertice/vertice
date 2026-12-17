@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="descending-gradient" gradientUnits="userSpaceOnUse" x1="174" y1="256" x2="500" y2="614">
+      <stop offset="0" stop-color="#e8ffb7"/>
+      <stop offset="1" stop-color="#9bcf4a"/>
+    </linearGradient>
+    <linearGradient id="ascending-gradient" gradientUnits="userSpaceOnUse" x1="850" y1="256" x2="474" y2="768">
+      <stop offset="0" stop-color="#c7f277"/>
+      <stop offset="1" stop-color="#5f8a2e"/>
+    </linearGradient>
+    <clipPath id="clip-main">
+      <circle cx="512" cy="512" r="408.8889"/>
+    </clipPath>
+    <g id="ribbon-paths" stroke="#101312" stroke-width="6" stroke-linejoin="round">
+      <path fill="url(#descending-gradient)" d="M173 262H304C334 262 357 275 372 302L500 512C475 567 447 620 404 621 386 621 370 615 358 600Z"/>
+      <path fill="url(#ascending-gradient)" d="M358 600C370 615 386 621 404 621 447 620 475 567 500 512L652 302C667 275 690 262 720 262H851L600 720C581 754 549 774 512 774 475 774 443 754 424 720Z"/>
+    </g>
+    <g id="bars" fill="#c7f277">
+      <rect x="7" y="8.5" width="3" height="10" rx="1.5"/>
+      <rect x="12" y="6" width="3" height="15" rx="1.5"/>
+      <rect x="17" y="10" width="3" height="7" rx="1.5"/>
+    </g>
+  </defs>
+  <circle cx="512" cy="512" r="480" fill="#101312"/>
+  <g clip-path="url(#clip-main)">
+    <use href="#ribbon-paths" transform="translate(512 512) scale(1.4644097) translate(-512 -518)"/>
+  </g>
+  <circle cx="512" cy="764" r="86" fill="#101312"/>
+  <use href="#bars" transform="translate(512 764) rotate(-13) scale(8) translate(-13.5 -13.5)"/>
+  <circle cx="512" cy="512" r="444.44" fill="none" stroke="#c7f277" stroke-width="71.11"/>
+</svg>

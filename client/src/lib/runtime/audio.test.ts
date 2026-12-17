@@ -7,7 +7,7 @@ const captureDevice = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/audio/microphone", () => ({
   captureDevice,
-  processMicrophone: vi.fn(() => ({ getTracks: () => [], getAudioTracks: () => [] })),
+  processMicrophone: vi.fn((raw) => raw),
   closeMicrophone: vi.fn(),
   microphoneLevel: () => 0,
   applyPreferences: vi.fn(),
@@ -31,7 +31,23 @@ const ROOM: Room = {
   kind: "voice",
 };
 
-const STREAM = { getTracks: () => [], getAudioTracks: () => [] };
+function makeStream(readyState = "live") {
+  const track: {
+    readyState: string;
+    stop: ReturnType<typeof vi.fn>;
+    addEventListener: ReturnType<typeof vi.fn>;
+  } = {
+    readyState,
+    stop: vi.fn(() => {
+      track.readyState = "ended";
+    }),
+    addEventListener: vi.fn(),
+  };
+  return {
+    getTracks: () => [track],
+    getAudioTracks: () => [track],
+  };
+}
 
 function create() {
   const events = {
@@ -63,7 +79,7 @@ describe("microphone in calls", () => {
     vi.clearAllMocks();
     microphoneState.raw = null;
     microphoneState.processed = null;
-    captureDevice.mockResolvedValue({ stream: STREAM });
+    captureDevice.mockImplementation(async () => ({ stream: makeStream() }));
     useAudio.setState({ muted: false, deafened: false, microphoneBeforeDeafening: true });
     useCall.setState({ room: null });
   });
@@ -153,5 +169,53 @@ describe("microphone in calls", () => {
     await actions.toggleDeafened();
     expect(useAudio.getState().deafened).toBe(false);
     expect(events.soundOn.at(-1)).toBe(true);
+  });
+
+  it("reopens the capture when the old device track ended", async () => {
+    useCall.setState({ room: ROOM });
+    const { actions } = create();
+    await actions.applyMicrophoneInRoom();
+    expect(captureDevice).toHaveBeenCalledTimes(1);
+
+    const dead = makeStream("ended") as unknown as MediaStream;
+    microphoneState.raw = dead;
+    microphoneState.processed = dead;
+    await actions.applyMicrophoneInRoom();
+
+    expect(captureDevice).toHaveBeenCalledTimes(2);
+    expect(useAudio.getState().muted).toBe(false);
+  });
+
+  it("mutes while the device is gone and restores it when it returns", async () => {
+    useCall.setState({ room: ROOM });
+    const { actions, events } = create();
+    const enumerateDevices = vi.fn();
+    const original = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { enumerateDevices },
+    });
+    try {
+      enumerateDevices.mockResolvedValueOnce([]);
+      await actions.recoverMicrophoneAfterDeviceChange();
+      expect(useAudio.getState().muted).toBe(true);
+      expect(events.notices.some((item) => /desconectado/i.test(item))).toBe(
+        true,
+      );
+
+      enumerateDevices.mockResolvedValueOnce([
+        { kind: "audioinput", deviceId: "mic" },
+      ]);
+      await actions.recoverMicrophoneAfterDeviceChange();
+      expect(captureDevice).toHaveBeenCalledTimes(1);
+      expect(useAudio.getState().muted).toBe(false);
+      expect(events.notices.some((item) => /reconectado/i.test(item))).toBe(
+        true,
+      );
+    } finally {
+      if (original)
+        Object.defineProperty(navigator, "mediaDevices", original);
+      else delete (navigator as { mediaDevices?: unknown }).mediaDevices;
+    }
   });
 });

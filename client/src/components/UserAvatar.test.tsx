@@ -72,4 +72,46 @@ describe("UserAvatar", () => {
     await waitFor(() => expect(drawImage).toHaveBeenCalled());
     expect(container.querySelector("canvas")).toBeInTheDocument();
   });
+
+  it("keeps the fallback GIF frozen while silent and only animates while speaking", async () => {
+    vi.stubGlobal("ImageDecoder", undefined);
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ close: vi.fn() })),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        blob: async () => new Blob(["gif"], { type: "image/gif" }),
+      })),
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      clearRect,
+      drawImage,
+    } as unknown as CanvasRenderingContext2D);
+
+    const view = render(
+      <UserAvatar
+        name="Calado"
+        avatar="/avatar.gif"
+        avatarMime="image/gif"
+        speaking={false}
+      />,
+    );
+    await waitFor(() =>
+      expect(view.container.querySelector("canvas")).toBeInTheDocument(),
+    );
+    expect(view.container.querySelector("img")).toBeNull();
+
+    view.rerender(
+      <UserAvatar
+        name="Calado"
+        avatar="/avatar.gif"
+        avatarMime="image/gif"
+        speaking
+      />,
+    );
+    expect(view.container.querySelector("img")).toBeInTheDocument();
+  });
 });

@@ -6,9 +6,10 @@
 // `exibicao` is the name others see — in chat, in the list of who is in the channel and
 // mentions `@`. Both are unique, each in its own space, so that an `@nome` never points to
 // two people.
+import { MAX_DISPLAY_NAME } from "../../shared/identity.js";
 
+export { MAX_DISPLAY_NAME };
 export const MIN_DISPLAY_NAME = 2;
-export const MAX_DISPLAY_NAME = 20;
 export const DEFAULT_DAYS_TO_CHANGE_USERNAME = 30;
 
 const ONE_DAY = 86_400_000;

@@ -14,7 +14,9 @@
 //
 // A guest has no account or roles, so only the @all line reaches them — exactly the rule
 // "guests only enter where @all allows".
-export const TARGET_ALL = "@all";
+import { TARGET_ALL } from "../../shared/roles.js";
+
+export { TARGET_ALL };
 
 /**
  * The catalog is grouped so the same screen can serve text rooms, voice rooms and groups.

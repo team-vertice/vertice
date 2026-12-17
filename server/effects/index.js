@@ -13,8 +13,10 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
+import { createResponder } from "../http-json.js";
 import { pipeline } from "node:stream/promises";
 import { openDatabase } from "../chat/database.js";
+import { stripMetadata } from "../uploads/sanitize.js";
 import { englishSchemaMigration } from "./migration-english.js";
 
 const MAX_BYTES = 1024 * 1024;
@@ -24,7 +26,7 @@ const MAX_ICON = 16;
 const MAX_IMAGE = 32 * 1024;
 const TOUCH_WAIT_MS = 1000;
 const MIME = /^audio\/[a-z0-9][a-z0-9.+-]*$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+import { UUID } from "../../shared/uuid.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -90,19 +92,24 @@ function clean(raw, max) {
 
 // Image as icon: only formats the browser draws without executing anything (SVG
 // is out: it is XML with script).
-const IMAGE_PATTERN = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+const IMAGE_PATTERN = /^data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/;
 
 /** Emoji/short text or a small image; anything else becomes "". */
 function validIcon(raw) {
   const value = String(raw ?? "").trim();
-  if (value.startsWith("data:")) return value.length <= MAX_IMAGE && IMAGE_PATTERN.test(value) ? value : "";
+  if (value.startsWith("data:")) {
+    if (value.length > MAX_IMAGE) return "";
+    const match = IMAGE_PATTERN.exec(value);
+    if (!match) return "";
+    const mime = `image/${match[1]}`;
+    const bytes = stripMetadata(Buffer.from(match[2], "base64"), { mime });
+    const cleaned = `data:${mime};base64,${bytes.toString("base64")}`;
+    return cleaned.length <= MAX_IMAGE ? cleaned : "";
+  }
   return clean(value, MAX_ICON);
 }
 
-function respond(response, status, body) {
-  response.writeHead(status, { ...CORS, "Content-Type": "application/json; charset=utf-8" });
-  response.end(JSON.stringify(body));
-}
+const respond = createResponder(CORS);
 
 /** Reads the whole body, rejecting anyone over the limit without buffering the excess. */
 function readBody(request, limit) {
@@ -162,13 +169,13 @@ export async function createEffects({
     if (!storage) return 0;
     const pending = await db
       .selectFrom("effects")
-      .select(["id", "audio"])
+      .select(["id", "audio", "mime"])
       .where("file_id", "is", null)
       .where("audio", "!=", "")
       .execute();
     let migrated = 0;
-    for (const { id, audio } of pending) {
-      const bytes = Buffer.from(audio, "base64");
+    for (const { id, audio, mime } of pending) {
+      const bytes = stripMetadata(Buffer.from(audio, "base64"), { mime });
       const { id: fileId } = await storage.save(Readable.from([bytes]), MAX_BYTES, bytes.length);
       // Only clears the column after reading back what was stored.
       const read = await buffer((await storage.open(fileId)).stream);
@@ -225,7 +232,8 @@ export async function createEffects({
     const mime = String(data.mime ?? "").split(";")[0].trim().toLowerCase();
     const text = clean(data.texto, MAX_TEXT);
     const icon = validIcon(data.icone);
-    const audio = Buffer.from(String(data.audio ?? ""), "base64");
+    const rawAudio = Buffer.from(String(data.audio ?? ""), "base64");
+    const audio = stripMetadata(rawAudio, { mime });
     if (!MIME.test(mime) || !audio.length)
       return respond(response, 415, { erro: "Envie um arquivo de áudio." });
     if (audio.length > MAX_BYTES) return respond(response, 413, { erro: "Áudio grande demais." });

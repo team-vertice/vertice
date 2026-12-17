@@ -1,11 +1,18 @@
-# Vértice stack: the server plus the TURN service that makes calls work across
-# restricted networks. In production, put a TLS reverse proxy in front of the
-# server (see README): browsers only allow microphone and screen access over
-# HTTPS.
+# Vértice stack: server, Postgres, MinIO and the TURN service that makes calls
+# work across restricted networks. In production, put a TLS reverse proxy in
+# front of the server (see README): browsers only allow microphone and screen
+# access over HTTPS.
 #
 # Before starting, set at least:
-#   VERTICE_HOST   public address clients use (host or IP)
-#   TURN_PASSWORD  TURN password
+#   VERTICE_HOST          public address clients use (host or IP)
+#   TURN_PASSWORD         TURN password
+#   POSTGRES_PASSWORD     Postgres password
+#   MINIO_ROOT_PASSWORD   MinIO root password
+#
+# The bundled Postgres and MinIO are used by default. If you point
+# DATABASE_URL or VERTICE_CHAT_S3_ENDPOINT to external services, the local
+# containers still start (the stack is self-contained); you can remove them
+# from this file if you do not want them.
 #
 # TURN is advertised to browsers with VERTICE_HOST, not with a Docker service
 # name: the browser of each person, outside this machine, must be able to reach it.
@@ -21,14 +28,12 @@ services:
       com.centurylinklabs.watchtower.enable: "true"
       com.centurylinklabs.watchtower.scope: "vertice"
     ports:
-      - "${VERTICE_PORT:-8080}:8080"
-      - "${CLOUDFLARE_STURN_PORT:-3478}:3478"
-      - "${CLOUDFLARE_TURN_PORT:-5349}:5349"
+      - "${VERTICE_PORT:-80}:8081"
       # Admin panel: bound to all interfaces (0.0.0.0). The password is the
       # only barrier; use a strong one and do not expose it to the internet.
-      - "0.0.0.0:${VERTICE_ADMIN_PORT:-8081}:${VERTICE_ADMIN_PORT:-8081}"
+      - "0.0.0.0:${VERTICE_ADMIN_PORT:-8082}:${VERTICE_ADMIN_PORT:-8082}"
     environment:
-      PORT: 8080
+      PORT: 8081
       TURN_URL: turn:${VERTICE_HOST:-vertice.devcesar.com}:3478
       TURN_USER: ${TURN_USER:-vertice}
       TURN_PASSWORD: ${TURN_PASSWORD:-UThHrovagtopbQ5FREw8}
@@ -41,14 +46,17 @@ services:
       # Pinned items never expire.
       VERTICE_CHAT_DIAS: ${VERTICE_CHAT_DIAS:-}
       VERTICE_CHAT_MAX_MB: ${VERTICE_CHAT_MAX_MB:-100}
-      # Postgres for chat (e.g. postgres://user:password@host:5432/vertice).
-      # Empty = SQLite in the volume below. Set it in .env, never here.
-      DATABASE_URL: ${DATABASE_URL:-}
-      # Chat files in MinIO (S3 API, not the console). Empty = volume below.
-      VERTICE_CHAT_S3_ENDPOINT: ${VERTICE_CHAT_S3_ENDPOINT:-}
+      # Postgres for chat, accounts and the admin log. The bundled db service
+      # uses these same defaults; if you change POSTGRES_*, set DATABASE_URL
+      # here (or in .env) too. Empty = SQLite in the volume below.
+      DATABASE_URL: ${DATABASE_URL:-postgres://vertice:vertice@db:5432/vertice}
+      # Chat files in MinIO (S3 API, not the console). The bundled minio
+      # service is the default; use the same credentials as MINIO_ROOT_*
+      # unless you create a dedicated MinIO user.
+      VERTICE_CHAT_S3_ENDPOINT: ${VERTICE_CHAT_S3_ENDPOINT:-http://minio:9000}
       VERTICE_CHAT_S3_BUCKET: ${VERTICE_CHAT_S3_BUCKET:-vertice}
-      VERTICE_CHAT_S3_USUARIO: ${VERTICE_CHAT_S3_USUARIO:-}
-      VERTICE_CHAT_S3_SENHA: ${VERTICE_CHAT_S3_SENHA:-}
+      VERTICE_CHAT_S3_USUARIO: ${VERTICE_CHAT_S3_USUARIO:-vertice}
+      VERTICE_CHAT_S3_SENHA: ${VERTICE_CHAT_S3_SENHA:-vertice-minio-password}
       # One prefix per database: on startup, anything in it that the database
       # does not know is deleted as an orphan.
       VERTICE_CHAT_S3_PREFIXO: ${VERTICE_CHAT_S3_PREFIXO:-chat/}
@@ -58,10 +66,18 @@ services:
       VERTICE_TEMAS_S3_BUCKET: ${VERTICE_TEMAS_S3_BUCKET:-vertice-temas}
       VERTICE_TEMAS_S3_USUARIO: ${VERTICE_TEMAS_S3_USUARIO:-}
       VERTICE_TEMAS_S3_SENHA: ${VERTICE_TEMAS_S3_SENHA:-}
-      VERTICE_TEMAS_EVENTOS_S3_PREFIXO: ${VERTICE_TEMAS_EVENTOS_S3_PREFIXO:-eventos/}
-      VERTICE_TEMAS_CONTAS_S3_PREFIXO: ${VERTICE_TEMAS_CONTAS_S3_PREFIXO:-contas/}
+      VERTICE_TEMAS_EVENTOS_S3_PREFIXO: ${VERTICE_TEMAS_EVENTOS_S3_PREFIXO:-temas-eventos/}
+      VERTICE_TEMAS_CONTAS_S3_PREFIXO: ${VERTICE_TEMAS_CONTAS_S3_PREFIXO:-temas-contas/}
+      VERTICE_AVATARES_S3_PREFIXO: ${VERTICE_AVATARES_S3_PREFIXO:-avatares/}
       # Admin panel effect audio, in the same bucket (only with the endpoint above).
       VERTICE_EFEITOS_S3_PREFIXO: ${VERTICE_EFEITOS_S3_PREFIXO:-efeitos/}
+      # Home screen media (in-place home editor). Reuses the chat
+      # MinIO endpoint/bucket unless overridden.
+      VERTICE_INICIO_S3_ENDPOINT: ${VERTICE_INICIO_S3_ENDPOINT:-}
+      VERTICE_INICIO_S3_BUCKET: ${VERTICE_INICIO_S3_BUCKET:-}
+      VERTICE_INICIO_S3_USUARIO: ${VERTICE_INICIO_S3_USUARIO:-}
+      VERTICE_INICIO_S3_SENHA: ${VERTICE_INICIO_S3_SENHA:-}
+      VERTICE_INICIO_S3_PREFIXO: ${VERTICE_INICIO_S3_PREFIXO:-inicio/}
       # Admin panel (live logs, themes, users, bots and bans). It only starts
       # with a port AND password. Set the password in .env, never here.
       VERTICE_ADMIN_PORT: ${VERTICE_ADMIN_PORT:-}
@@ -74,6 +90,9 @@ services:
       # over the internal Docker network; the token never leaves the stack.
       VERTICE_UPDATE_URL: ${VERTICE_UPDATE_URL:-http://updater:8080}
       VERTICE_UPDATE_TOKEN: ${VERTICE_UPDATE_TOKEN:-}
+      # Optional token for the cached release notes proxy (/api/releases).
+      # Without it the server still caches the public list in memory.
+      VERTICE_GITHUB_TOKEN: ${VERTICE_GITHUB_TOKEN:-}
       # The panel stores its event history in the same Postgres (DATABASE_URL)
       # or in SQLite in the volume.
       # How many days of logs are kept in the database.
@@ -83,6 +102,11 @@ services:
       # required with Postgres.
       VERTICE_AUTH: ${VERTICE_AUTH:-}
       VERTICE_JWT_SEGREDO: ${VERTICE_JWT_SEGREDO:-}
+      VERTICE_NOME: ${VERTICE_NOME:-}
+      VERTICE_OFICIAL: ${VERTICE_OFICIAL:-0}
+      VERTICE_CENTRAL_URL: ${VERTICE_CENTRAL_URL:-}
+      VERTICE_OFICIAL_TEMAS_URL: ${VERTICE_OFICIAL_TEMAS_URL:-}
+      VERTICE_CENTRAL_ISSUERS: ${VERTICE_CENTRAL_ISSUERS:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       VERTICE_DONO: ${VERTICE_DONO:-}
       VERTICE_CONVIDADOS: "${VERTICE_CONVIDADOS:-1}"
@@ -94,7 +118,80 @@ services:
     volumes:
       - vertice-dados:/app/dados
     depends_on:
-      - turn
+      db:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      turn:
+        condition: service_started
+
+  # Postgres for chat, accounts, roles and the admin log. The data lives in a
+  # named volume; the host port is for psql/administration only.
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vertice}
+      POSTGRES_USER: ${POSTGRES_USER:-vertice}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vertice}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - vertice-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # MinIO for chat files, avatars, themes and effect audio. The official
+  # MinIO images are no longer anonymously available on the usual registries;
+  # elestio/minio is a verified republication of the official image.
+  minio:
+    # Bitnami Legacy publishes the upstream MinIO binary for amd64 and arm64.
+    image: bitnamilegacy/minio:${MINIO_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    user: "0:0"
+    entrypoint: ["/opt/bitnami/minio/bin/minio"]
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vertice}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-vertice-minio-password}
+    ports:
+      # S3 API (for tools on this machine) and web console, loopback only.
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - vertice-minio:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Creates the buckets before the server starts. The server can create them
+  # on demand too, but this makes the first upload deterministic.
+  minio-init:
+    image: bitnamilegacy/minio-client:${MINIO_CLIENT_TAG:-latest}
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        MC=/opt/bitnami/minio-client/bin/mc;
+        until "$$MC" alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"; do
+          echo "waiting for MinIO...";
+          sleep 2;
+        done;
+        "$$MC" mb --ignore-existing "local/$$VERTICE_CHAT_S3_BUCKET";
+        "$$MC" mb --ignore-existing "local/$$VERTICE_TEMAS_S3_BUCKET";
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vertice}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-vertice-minio-password}
+      VERTICE_CHAT_S3_BUCKET: ${VERTICE_CHAT_S3_BUCKET:-vertice}
+      VERTICE_TEMAS_S3_BUCKET: ${VERTICE_TEMAS_S3_BUCKET:-vertice-temas}
+    depends_on:
+      minio:
+        condition: service_healthy
 
   # coturn runs through a shell on purpose: that is the only way the external
   # address can be discovered at startup. Passed as an argument list, it would
@@ -138,7 +235,9 @@ services:
   # uncomment the config.json volume below.
   updater:
     profiles: ["update"]
-    image: containrrr/watchtower:1.7.1
+    # Maintained fork: negotiates the Docker API version (Docker 29+ requires
+    # API 1.44 or newer, which containrrr/watchtower 1.7.1 cannot speak).
+    image: nickfedor/watchtower:1.25.1
     restart: unless-stopped
     labels:
       com.centurylinklabs.watchtower.enable: "false"
@@ -147,8 +246,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       # - ${HOME}/.docker/config.json:/config.json:ro
     environment:
-      WATCHTOWER_HTTP_API_UPDATE: "true"
-      WATCHTOWER_HTTP_API_METRICS: "true"
+      WATCHTOWER_HTTP_API_ENDPOINTS: "update,metrics,check"
       WATCHTOWER_HTTP_API_TOKEN: ${VERTICE_UPDATE_TOKEN:-}
       WATCHTOWER_LABEL_ENABLE: "true"
       WATCHTOWER_SCOPE: "vertice"
@@ -156,3 +254,5 @@ services:
 
 volumes:
   vertice-dados:
+  vertice-db:
+  vertice-minio:

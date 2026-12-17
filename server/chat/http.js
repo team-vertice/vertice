@@ -2,8 +2,10 @@
 // would block the signaling of everyone behind them and force the server holding everything in
 // memory.
 import { FileTooLarge } from "./storage.js";
+import { UUID } from "../../shared/uuid.js";
+import { createResponder } from "../http-json.js";
+import { sanitizeUpload } from "../uploads/sanitize.js";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MIME = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
 
 // Only what the browser shows without executing anything goes "inline". SVG is left out on
@@ -16,13 +18,10 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
-    "Authorization, Content-Type, Range, X-Vertice-Nome, X-Vertice-Tipo, X-Vertice-Id-Local",
+    "Authorization, Content-Type, Range, X-Vertice-Name, X-Vertice-Kind, X-Vertice-Nome, X-Vertice-Tipo, X-Vertice-Id-Local",
 };
 
-function respond(response, status, body) {
-  response.writeHead(status, { ...CORS, "Content-Type": "application/json; charset=utf-8" });
-  response.end(JSON.stringify(body));
-}
+const respond = createResponder(CORS);
 
 // When the system does not say the type (happens with.mp3,.m4a,.ogg…), the extension says.
 // Without this, the file would become a download instead of playing in the chat.
@@ -96,13 +95,23 @@ export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) 
       return;
     }
 
+    const declaredType = String(request.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    // The current client uses the English header names; keep accepting the old
+    // Portuguese names so older desktop builds keep working.
+    const rawName =
+      request.headers["x-vertice-name"] ?? request.headers["x-vertice-nome"];
+    const name = safeName(rawName);
+    const mime = fileType(declaredType, name);
+    const kind =
+      request.headers["x-vertice-kind"] ?? request.headers["x-vertice-tipo"];
     let saved;
     try {
-      saved = await storage.save(
-        request,
-        maxBytes,
-        Number.isFinite(declared) && declared > 0 ? declared : undefined,
-      );
+      const cleaned = await sanitizeUpload(request, {
+        mime,
+        name,
+        byteLimit: maxBytes,
+      });
+      saved = await storage.save(cleaned.stream, maxBytes, cleaned.size);
     } catch (cause) {
       if (cause instanceof FileTooLarge)
         return respond(response, 413, { erro: "Arquivo grande demais." });
@@ -113,14 +122,12 @@ export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) 
       await storage.delete(saved.id);
       return respond(response, 409, { erro: "Você saiu da sala." });
     }
-    const declaredType = String(request.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
-    const name = safeName(request.headers["x-vertice-nome"]);
     const message = await service.publishFile(socket, {
       fileId: saved.id,
       name,
-      mime: fileType(declaredType, name),
+      mime,
       size: saved.size,
-      kind: request.headers["x-vertice-tipo"],
+      kind,
       localId: String(request.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
     });
     // Permission taken mid-upload: the file is not orphaned or leaked.

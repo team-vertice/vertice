@@ -2,8 +2,7 @@
 // the rest of the chat does not know which one is in use. Chosen by environment,
 // like the database.
 import { randomUUID } from "node:crypto";
-import { Transform } from "node:stream";
-import { FileTooLarge } from "./storage.js";
+import { createByteCounter } from "./storage.js";
 
 /**
  * @param {object} options
@@ -52,14 +51,7 @@ export function createS3Storage({ endpoint, bucket, user, password, prefix = "ch
     async save(stream, byteLimit, declaredSize) {
       const s3 = await client();
       const id = randomUUID();
-      let size = 0;
-      const counter = new Transform({
-        transform(chunk, _encoding, next) {
-          size += chunk.length;
-          if (size > byteLimit) next(new FileTooLarge());
-          else next(null, chunk);
-        },
-      });
+      const { counter, size } = createByteCounter(byteLimit);
       // The limit error occurs mid-stream; the race ensures it reaches the caller
       // even if the S3 client does not forward it.
       const overflowed = new Promise((_, reject) => counter.once("error", reject));
@@ -78,7 +70,7 @@ export function createS3Storage({ endpoint, bucket, user, password, prefix = "ch
         ]);
         throw cause;
       }
-      return { id, size };
+      return { id, size: size() };
     },
 
     async size(id) {

@@ -27,12 +27,22 @@ execFileSync(
     "-C",
     projectRoot,
     // Only what the running server uses: entrypoint, live modules and the
-    // client build. The legacy tree (`server/app`, `server/features`,
-    // `server/infrastructure`, `server/shared`, `server/index.js`) is left out:
-    // it has neither the handshake nor rooms with passwords. The Dockerfile is
-    // also left out: it builds the client from source, which does not
-    // exist in this package.
+    // client build. The Dockerfile is also left out: it builds the client from
+    // source, which does not exist in this package.
     "server/server.js",
+    // Root modules imported by server.js or by the feature modules.
+    "server/byte-range.js",
+    "server/identity.js",
+    "server/host-identity.js",
+    "server/central-links.js",
+    "server/central-authorize.js",
+    "server/central-flow.js",
+    "server/central-page.js",
+    "server/central-page.html",
+    "server/http-json.js",
+    "server/logger.js",
+    "server/repository-utils.js",
+    "server/releases.js",
     "server/package.json",
     // Live modules imported by server.js (chat, effects, admin, bots,
     // accounts, config and rooms). Missing one makes the package fail on
@@ -43,8 +53,11 @@ execFileSync(
     "server/bots",
     "server/accounts",
     "server/config",
+    "server/home",
     "server/rooms",
     "server/themes",
+    "server/uploads",
+    "server/vpn",
     "shared",
     "client/dist",
   ],

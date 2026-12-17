@@ -14,7 +14,8 @@ export type Permission =
   | "moderar_chat"
   | "gerenciar_efeitos"
   | "adicionar_efeitos"
-  | "gerenciar_salas";
+  | "gerenciar_salas"
+  | "gerenciar_tela_inicial";
 
 export interface Role {
   id: string;
@@ -68,6 +69,13 @@ export interface Profile {
   usernameChange?: UsernameChange;
   roles: Role[];
   permissions: Permission[];
+  /** Official account linked to this local identity, when any. */
+  central?: {
+    provider: string;
+    subject: string;
+    displayName?: string | null;
+    username?: string | null;
+  } | null;
 }
 
 /**
@@ -178,6 +186,13 @@ export const PERMISSION_CATALOG: {
     labelKey: "roles.permissionsCatalog.gerenciar_salas.label",
     descriptionKey: "roles.permissionsCatalog.gerenciar_salas.description",
   },
+  {
+    key: "gerenciar_tela_inicial",
+    label: "Manage home screen",
+    description: "Edit the hero, topics and media on the home screen.",
+    labelKey: "roles.permissionsCatalog.gerenciar_tela_inicial.label",
+    descriptionKey: "roles.permissionsCatalog.gerenciar_tela_inicial.description",
+  },
 ];
 
 /**
@@ -217,7 +232,7 @@ export type RoomExceptions = Partial<Record<RoomPermission, PermissionValue>>;
  */
 export type RoomPermissions = Record<string, RoomExceptions>;
 
-export const TARGET_ALL = "@all";
+export { TARGET_ALL } from "@shared/roles";
 
 export const roleTarget = (id: string) => `cargo:${id}`;
 export const accountTarget = (id: string) => `conta:${id}`;

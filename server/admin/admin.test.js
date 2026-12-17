@@ -31,7 +31,7 @@ async function start(options = {}) {
 }
 const brand = { "x-vertice-admin": "1" };
 
-async function startUpdater() {
+async function startUpdater({ check = null } = {}) {
   const requests = [];
   let activeUpdate;
   const updated = new Promise((resolve) => {
@@ -46,6 +46,16 @@ async function startUpdater() {
     if (request.url === "/v1/metrics") {
       response.writeHead(200, { "Content-Type": "text/plain" });
       response.end("watchtower_scans_total 1\n");
+      return;
+    }
+    if (request.url === "/v1/check" && request.method === "POST") {
+      if (check) {
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify(check));
+      } else {
+        response.writeHead(404);
+        response.end();
+      }
       return;
     }
     if (request.url === "/v1/update" && request.method === "POST") {
@@ -137,7 +147,7 @@ describe("admin panel", () => {
     const { base, request } = await start();
     const without = await fetch(base + "/");
     assert.equal(without.status, 401);
-    assert.equal(without.headers.get("x-vertice-admin-build"), "2026-12-01-server1");
+    assert.equal(without.headers.get("x-vertice-admin-build"), "2026-12-14-server3");
     assert.match(without.headers.get("www-authenticate"), /Basic/);
     const errada = await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:outra").toString("base64") } });
     assert.equal(errada.status, 401);
@@ -258,6 +268,97 @@ describe("admin server tab", () => {
         log.recent().some((event) => /server update requested/.test(event.mensagem)),
         "the request is written to the admin log",
       );
+    } finally {
+      await new Promise((resolve) => updater.server.close(resolve));
+    }
+  });
+
+  it("reports an available update from the Watchtower check endpoint", async () => {
+    const updater = await startUpdater({
+      check: {
+        containers: [
+          {
+            name: "vertice-vertice-1",
+            image: "ghcr.io/team-vertice/vertice-server:latest",
+            update_available: true,
+          },
+        ],
+        count: 1,
+      },
+    });
+    try {
+      const { request } = await start({
+        version: "2.15.5",
+        update: {
+          url: `http://127.0.0.1:${updater.port}`,
+          token: "segredo-do-updater",
+        },
+        latestVersion: async () => "2.15.6",
+      });
+      const info = await (await request("/api/server")).json();
+      assert.equal(info.atualizacao.habilitada, true);
+      assert.equal(info.atualizacao.disponivel, true);
+      assert.equal(info.atualizacao.versaoDisponivel, "2.15.6");
+      assert.ok(info.atualizacao.verificadoEm > 0);
+      assert.ok(
+        updater.requests.some(
+          (entry) =>
+            entry.url === "/v1/check" &&
+            entry.method === "POST" &&
+            entry.authorization === "Bearer segredo-do-updater",
+        ),
+      );
+      await request("/api/server");
+      assert.equal(
+        updater.requests.filter((entry) => entry.url === "/v1/check").length,
+        1,
+        "the check result is cached briefly",
+      );
+    } finally {
+      await new Promise((resolve) => updater.server.close(resolve));
+    }
+  });
+
+  it("reports up to date when Watchtower says there is no new image", async () => {
+    const updater = await startUpdater({
+      check: {
+        containers: [{ name: "vertice-vertice-1", update_available: false }],
+        count: 1,
+      },
+    });
+    try {
+      const { request } = await start({
+        version: "2.15.5",
+        update: {
+          url: `http://127.0.0.1:${updater.port}`,
+          token: "segredo-do-updater",
+        },
+        latestVersion: async () => "2.15.6",
+      });
+      const info = await (await request("/api/server")).json();
+      assert.equal(info.atualizacao.disponivel, false);
+      assert.equal(info.atualizacao.versaoDisponivel, null);
+    } finally {
+      await new Promise((resolve) => updater.server.close(resolve));
+    }
+  });
+
+  it("falls back to the latest release version when /v1/check is not exposed", async () => {
+    const updater = await startUpdater();
+    try {
+      const { request } = await start({
+        version: "2.15.5",
+        update: {
+          url: `http://127.0.0.1:${updater.port}`,
+          token: "segredo-do-updater",
+        },
+        latestVersion: async () => "2.15.6",
+      });
+      const info = await (await request("/api/server")).json();
+      assert.equal(info.atualizacao.habilitada, true);
+      assert.equal(info.atualizacao.disponivel, true);
+      assert.equal(info.atualizacao.versaoDisponivel, "2.15.6");
+      assert.equal(info.atualizacao.fonte, "versao");
     } finally {
       await new Promise((resolve) => updater.server.close(resolve));
     }

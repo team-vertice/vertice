@@ -18,7 +18,9 @@ import {
   signIn,
   enterAsGuest,
   signOut,
+  unlinkCentralAccount,
 } from "@/lib/runtime";
+import { centralUrl } from "@/lib/accounts/central";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { LazyLoad } from "@/app/Lazy";
 import {
@@ -33,6 +35,8 @@ import { useCall } from "@/stores/call";
 import { useIdentity } from "@/stores/identity";
 import { canInProfile } from "@/types/roles";
 import { GoogleButton } from "./GoogleButton";
+import { CentralAccountLink } from "./CentralAccountLink";
+import { CentralLoginModal } from "./CentralLoginModal";
 
 interface Props {
   /**
@@ -85,6 +89,15 @@ export function LoginModal({
   })();
 
   const server = mode === "server";
+  const officialUrl = centralUrl();
+  const centralVisible = (() => {
+    if (!officialUrl) return false;
+    try {
+      return new URL(officialUrl).origin !== location.origin;
+    } catch {
+      return false;
+    }
+  })();
   // Real account (guest also has a profile, but without `id`): this is the one
   // get the summary with nickname and login in the Account tab.
   const ownAccount = authenticated && Boolean(profile?.id);
@@ -113,13 +126,19 @@ export function LoginModal({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [registering, setRegistering] = useState(false);
   const [remember, setRemember] = useState(true);
   const [localError, setLocalError] = useState<string | null>(null);
   const [localAccountsOpen, setLocalAccountsOpen] = useState(false);
+  const [centralLoginOpen, setCentralLoginOpen] = useState(false);
   const avatarInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!open) setLocalAccountsOpen(false);
+    if (!open) {
+      setLocalAccountsOpen(false);
+      setCentralLoginOpen(false);
+      setRegistering(false);
+    }
   }, [open]);
 
   // Account identity (Account tab): free nickname, login with a deadline.
@@ -206,7 +225,7 @@ export function LoginModal({
     if (authenticated && profile?.id) return;
     if (currentTab === "guest") enterGuest(event);
     else if (currentTab === "account" && !(server && authenticated))
-      withAccount("login");
+      withAccount(registering ? "register" : "login");
   };
 
   const withAccount = (type: "login" | "register") => {
@@ -563,25 +582,35 @@ export function LoginModal({
                     {t("auth.account.change")}
                   </button>
                 </div>
-                {canChangeUsername && profile.hasPassword !== false && (
-                  <>
-                    <label htmlFor="changePasswordInput">
-                      {t("auth.account.currentPassword")}
-                    </label>
-                    <input
-                      id="changePasswordInput"
-                      type="password"
-                      autoComplete="current-password"
-                      value={changePassword}
-                      data-testid="change-password-input"
-                      onChange={(event) => setChangePassword(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Enter") return;
-                        event.preventDefault();
-                        submitUsernameChange();
-                      }}
-                    />
-                  </>
+                {canChangeUsername &&
+                  profile.hasPassword !== false &&
+                  !profile.central && (
+                    <>
+                      <label htmlFor="changePasswordInput">
+                        {t("auth.account.currentPassword")}
+                      </label>
+                      <input
+                        id="changePasswordInput"
+                        type="password"
+                        autoComplete="current-password"
+                        value={changePassword}
+                        data-testid="change-password-input"
+                        onChange={(event) => setChangePassword(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          submitUsernameChange();
+                        }}
+                      />
+                    </>
+                  )}
+                {canChangeUsername && profile.central && (
+                  <p
+                    className="modal-hint"
+                    data-testid="central-password-not-needed"
+                  >
+                    {t("auth.account.centralNoPassword")}
+                  </p>
                 )}
                 <p className="modal-hint" data-testid="username-deadline">
                   {usernameDeadline}
@@ -596,6 +625,11 @@ export function LoginModal({
                   </p>
                 )}
               </div>
+
+              <CentralAccountLink
+                handle={profile.userName}
+                linked={profile.central ?? null}
+              />
 
               <div className="auth-actions">
                 {mode === "local" && !remoteServer && profile.owner && (
@@ -616,6 +650,19 @@ export function LoginModal({
                     onClick={onOpenRoles}
                   >
                     {t("auth.account.manageRoles")}
+                  </button>
+                )}
+                {profile.central && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    data-testid="unlink-central-account"
+                    onClick={() => {
+                      if (window.confirm(t("auth.central.unlinkConfirm")))
+                        unlinkCentralAccount();
+                    }}
+                  >
+                    {t("auth.central.unlink")}
                   </button>
                 )}
                 <button
@@ -645,7 +692,7 @@ export function LoginModal({
                 id="passwordInput"
                 type="password"
                 minLength={minimumPasswordLength}
-                autoComplete="current-password"
+                autoComplete={registering ? "new-password" : "current-password"}
                 placeholder={t("auth.login.passwordPlaceholder", {
                   min: minimumPasswordLength,
                 })}
@@ -653,21 +700,21 @@ export function LoginModal({
                 data-testid="password-input"
                 onChange={(event) => setPassword(event.target.value)}
               />
-              {/*
-               * Always, in both modes: "Create account" checks both passwords —
-               *                 in local mode the field was missing and the account was never created.
-               */}
-              <label htmlFor="passwordConfirm">
-                {t("auth.login.confirmPassword")}
-              </label>
-              <input
-                id="passwordConfirm"
-                type="password"
-                autoComplete="new-password"
-                value={confirmation}
-                data-testid="password-confirmation-input"
-                onChange={(event) => setConfirmation(event.target.value)}
-              />
+              {registering && (
+                <>
+                  <label htmlFor="passwordConfirm">
+                    {t("auth.login.confirmPassword")}
+                  </label>
+                  <input
+                    id="passwordConfirm"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmation}
+                    data-testid="password-confirmation-input"
+                    onChange={(event) => setConfirmation(event.target.value)}
+                  />
+                </>
+              )}
               {server && (
                 <>
                   <label className="panel-check">
@@ -683,23 +730,47 @@ export function LoginModal({
               )}
               <div className="auth-actions">
                 <button
-                  className="secondary-button"
-                  type="button"
-                  data-testid="register-button"
-                  onClick={() => withAccount("register")}
-                >
-                  {t("auth.login.createAccount")}
-                </button>
-                <button
                   className="primary-button"
                   type="button"
-                  data-testid="login-button"
-                  onClick={() => withAccount("login")}
+                  data-testid={registering ? "register-button" : "login-button"}
+                  onClick={() =>
+                    withAccount(registering ? "register" : "login")
+                  }
                 >
-                  {t("auth.login.signIn")}
+                  {registering
+                    ? t("auth.login.createAccount")
+                    : t("auth.login.signIn")}
                 </button>
               </div>
-              {server && google && googleClientId && (
+              <button
+                type="button"
+                className="link-button auth-switch"
+                data-testid="toggle-register"
+                onClick={() => {
+                  setRegistering((value) => !value);
+                  setLocalError(null);
+                }}
+              >
+                {registering
+                  ? t("auth.login.haveAccount")
+                  : t("auth.login.createAccount")}
+              </button>
+              {!registering && centralVisible && (
+                <>
+                  <div className="auth-divider" aria-hidden="true">
+                    <span>{t("auth.central.or")}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary-button central-login-button"
+                    data-testid="central-login-open"
+                    onClick={() => setCentralLoginOpen(true)}
+                  >
+                    {t("auth.central.loginWith")}
+                  </button>
+                </>
+              )}
+              {!registering && server && google && googleClientId && (
                 <GoogleButton clientId={googleClientId} remember={remember} />
               )}
 
@@ -726,6 +797,10 @@ export function LoginModal({
           )}
         </form>
       </div>
+      <CentralLoginModal
+        open={centralLoginOpen}
+        onClose={() => setCentralLoginOpen(false)}
+      />
       {open && localAccountsOpen && (
         <LazyLoad variant="modal" skeleton="local-accounts">
           <LazyLocalAccountsModal

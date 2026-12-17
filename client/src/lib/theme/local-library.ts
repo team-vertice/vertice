@@ -14,7 +14,6 @@ import * as browserAssets from "./storage";
 
 export const DEVICE_LIBRARY_KEY = `${STORAGE.themes}:local`;
 export const DEVICE_PREFERENCES_PREFIX = `${STORAGE.themes}:local:prefs:`;
-export const DEVICE_ACCOUNT_PREFIX = `${STORAGE.themes}:local:account:`;
 export const DEVICE_MIGRATION_KEY = `${STORAGE.themes}:local:migrated`;
 export const DEVICE_MIGRATION_VERSION = 1;
 
@@ -44,7 +43,14 @@ const isPack = (value: unknown): value is SoundPack => {
 };
 
 export function emptyDeviceLibrary(): DeviceThemeLibraryState {
-  return { version: 1, themes: [], packs: [] };
+  return {
+    version: 1,
+    themes: [],
+    packs: [],
+    officialThemes: [],
+    officialPacks: [],
+    officialRevision: 0,
+  };
 }
 
 function normalizeLibrary(raw: unknown): DeviceThemeLibraryState {
@@ -54,6 +60,13 @@ function normalizeLibrary(raw: unknown): DeviceThemeLibraryState {
     version: 1,
     themes: Array.isArray(value.themes) ? value.themes.filter(isTheme) : [],
     packs: Array.isArray(value.packs) ? value.packs.filter(isPack) : [],
+    officialThemes: Array.isArray(value.officialThemes)
+      ? value.officialThemes.filter(isTheme)
+      : [],
+    officialPacks: Array.isArray(value.officialPacks)
+      ? value.officialPacks.filter(isPack)
+      : [],
+    officialRevision: Number(value.officialRevision) || 0,
   };
 }
 
@@ -237,11 +250,6 @@ export function getDeviceThemeLibrary(): DeviceThemeLibrary {
   const bridge = getDesktopBridge()?.themes?.local;
   cached = bridge ? new DesktopThemeLibrary(bridge) : new BrowserThemeLibrary();
   return cached;
-}
-
-/** Test hook: forget the selected adapter after stubbing globals. */
-export function resetDeviceThemeLibrary(): void {
-  cached = null;
 }
 
 // Compatibility wrappers used by previews, sound notices and theme packages.

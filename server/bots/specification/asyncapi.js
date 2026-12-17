@@ -92,7 +92,7 @@ export const asyncapi = {
   defaultContentType: "application/json",
   servers: {
     gateway: {
-      host: "localhost:8080",
+      host: "localhost:8081",
       protocol: "wss",
       pathname: "/bots/gateway",
       description: "The same host as HTTP; `gateway.url` in discovery is ready.",

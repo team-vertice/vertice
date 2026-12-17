@@ -5,10 +5,7 @@
 // The schema is in English; the functions and objects that the service consumes continue with
 // the protocol names (Portuguese) to not break old clients. A Translation only happens at the
 // edge of the database.
-const withoutUndefined = (object) =>
-  Object.fromEntries(
-    Object.entries(object).filter(([, value]) => value !== undefined),
-  );
+import { withoutUndefined } from "../repository-utils.js";
 
 const accountOf = (row) =>
   row && {
@@ -240,6 +237,37 @@ export function createRepository(db) {
         .where("subject", "=", subject)
         .executeTakeFirst()
         .then(identityOf),
+
+    identitiesOfAccount: (accountId) =>
+      db
+        .selectFrom("account_identities")
+        .selectAll()
+        .where("account_id", "=", String(accountId ?? ""))
+        .execute()
+        .then((rows) => rows.map(identityOf)),
+
+    identitiesBySubject: (subject) =>
+      db
+        .selectFrom("account_identities")
+        .selectAll()
+        .where("subject", "=", String(subject ?? ""))
+        .orderBy("created_at", "desc")
+        .execute()
+        .then((rows) => rows.map(identityOf)),
+
+    deleteIdentity: (accountId, provider) =>
+      db
+        .deleteFrom("account_identities")
+        .where("account_id", "=", String(accountId ?? ""))
+        .where("provider", "=", String(provider ?? ""))
+        .execute(),
+
+    deleteIdentityPair: (provider, subject) =>
+      db
+        .deleteFrom("account_identities")
+        .where("provider", "=", String(provider ?? ""))
+        .where("subject", "=", String(subject ?? ""))
+        .execute(),
 
     insertIdentity: (identity) =>
       db

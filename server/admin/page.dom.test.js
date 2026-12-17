@@ -68,6 +68,11 @@ test("the admin page script initialises and switches every tab", async () => {
     true,
     "without a configured updater the button stays disabled",
   );
+  assert.equal(
+    dom.window.document.getElementById("server-update-available").hidden,
+    true,
+    "without a configured updater there is no availability badge",
+  );
 
   dom.window.document.getElementById("theme-new").click();
   assert.equal(

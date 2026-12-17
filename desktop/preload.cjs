@@ -2,9 +2,113 @@
 // `sandbox: true` the preload cannot be ESM.
 const { contextBridge, ipcRenderer } = require("electron");
 
+const subscribe = (channel, listener) => {
+  const handler = (_event, payload) => listener(payload);
+  ipcRenderer.on(channel, handler);
+  return () => ipcRenderer.removeListener(channel, handler);
+};
+
 const appVersion = process.argv
   .find((argument) => argument.startsWith("--vertice-version="))
   ?.slice("--vertice-version=".length);
+
+// Device-wide choices are seeded into this origin's localStorage before the
+// page scripts run: i18n and the audio store read these keys at import.
+const PREFERENCE_STORAGE = {
+  language: "vertice-idioma",
+  notifications: "vertice-notificacoes",
+  notificationSound: "vertice-som-das-notificacoes",
+  vpnFirewall: "vertice-vpn-firewall",
+  whatsNewSeen: "vertice-novidades-vistas",
+};
+// Audio-panel choices that follow the person across servers.
+const AUDIO_STORAGE = [
+  "vertice-ganho-microfone",
+  "vertice-sensibilidade",
+  "vertice-microfone",
+  "vertice-microfone-modo",
+  "vertice-dispositivo-microfone",
+  "vertice-dispositivo-saida",
+  "vertice-volume-geral",
+  "vertice-volume-dos-efeitos",
+  "vertice-avisos-sonoros",
+  "vertice-receive-shake",
+  "vertice-protecao-retorno",
+];
+let globalPreferences = null;
+try {
+  globalPreferences = ipcRenderer.sendSync("vertice:preferencias-ler-sync") ?? null;
+} catch {
+  globalPreferences = null;
+}
+if (globalPreferences) {
+  for (const [key, storageKey] of Object.entries(PREFERENCE_STORAGE)) {
+    const value = globalPreferences[key];
+    if (value === undefined) continue;
+    try {
+      localStorage.setItem(
+        storageKey,
+        typeof value === "boolean" ? (value ? "1" : "0") : String(value),
+      );
+    } catch {
+      /* storage unavailable: the page keeps its own value */
+    }
+  }
+  for (const storageKey of AUDIO_STORAGE) {
+    const value = globalPreferences.audio?.[storageKey];
+    if (value === undefined) continue;
+    try {
+      if (value === null) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, value);
+    } catch {
+      /* storage unavailable: the page keeps its own value */
+    }
+  }
+  // Upgrade an older global preferences file: the VPN firewall used to live
+  // only in each origin's localStorage. Promote the first one that exists.
+  if (globalPreferences.vpnFirewall === undefined) {
+    try {
+      const localVpn = localStorage.getItem(PREFERENCE_STORAGE.vpnFirewall);
+      if (localVpn)
+        void ipcRenderer
+          .invoke("vertice:preferencias-salvar", { vpnFirewall: localVpn })
+          .catch(() => {});
+    } catch {
+      /* storage unavailable */
+    }
+  }
+} else {
+  // First run of a device-wide build: promote this origin's choices (if any)
+  // to the global file. The server views that never saved anything keep the
+  // defaults.
+  const local = {};
+  try {
+    const rawLanguage = localStorage.getItem(PREFERENCE_STORAGE.language);
+    const language = String(rawLanguage ?? "")
+      .toLowerCase()
+      .split(/[-_]/)[0];
+    if (["pt", "en", "es"].includes(language)) local.language = language;
+    const rawNotifications = localStorage.getItem(PREFERENCE_STORAGE.notifications);
+    if (rawNotifications !== null)
+      local.notifications = rawNotifications !== "0";
+    const rawSound = localStorage.getItem(PREFERENCE_STORAGE.notificationSound);
+    if (rawSound !== null) local.notificationSound = rawSound !== "0";
+    const rawVpnFirewall = localStorage.getItem(
+      PREFERENCE_STORAGE.vpnFirewall,
+    );
+    if (rawVpnFirewall !== null) local.vpnFirewall = rawVpnFirewall;
+    const audio = {};
+    for (const storageKey of AUDIO_STORAGE) {
+      const value = localStorage.getItem(storageKey);
+      if (value !== null) audio[storageKey] = value;
+    }
+    if (Object.keys(audio).length) local.audio = audio;
+  } catch {
+    /* storage unavailable: nothing to migrate */
+  }
+  if (Object.keys(local).length)
+    void ipcRenderer.invoke("vertice:preferencias-salvar", local).catch(() => {});
+}
 
 contextBridge.exposeInMainWorld("vertice", {
   desktop: true,
@@ -14,11 +118,7 @@ contextBridge.exposeInMainWorld("vertice", {
   listAudioOutputs: () => ipcRenderer.invoke("vertice:audio-outputs"),
   prepareCapture: (options) => ipcRenderer.invoke("vertice:prepare-capture", options),
   releaseCapture: () => ipcRenderer.invoke("vertice:release-capture"),
-  onProcessLoopbackFrame: (listener) => {
-    const repassar = (_evento, pcm) => listener(pcm);
-    ipcRenderer.on("vertice:process-loopback-frame", repassar);
-    return () => ipcRenderer.removeListener("vertice:process-loopback-frame", repassar);
-  },
+  onProcessLoopbackFrame: (listener) => subscribe("vertice:process-loopback-frame", listener),
   servidor: () => ipcRenderer.invoke("vertice:servidor"),
   // Saves the address and restarts the app to take effect immediately.
   definirServidor: (address) =>
@@ -65,11 +165,7 @@ contextBridge.exposeInMainWorld("vertice", {
       ipcRenderer.invoke("vertice:vpn-firewall", profile),
     listApps: () => ipcRenderer.invoke("vertice:vpn-apps"),
     disconnect: (room) => ipcRenderer.invoke("vertice:vpn-disconnect", room),
-    onStatus: (listener) => {
-      const repassar = (_evento, evento) => listener(evento);
-      ipcRenderer.on("vertice:vpn-event", repassar);
-      return () => ipcRenderer.removeListener("vertice:vpn-event", repassar);
-    },
+    onStatus: (listener) => subscribe("vertice:vpn-event", listener),
   },
   // Auto-update from <server>/updates. The main process decides whether this
   // installation supports it (AppImage/NSIS; not development).
@@ -77,34 +173,41 @@ contextBridge.exposeInMainWorld("vertice", {
     status: () => ipcRenderer.invoke("vertice:atualizacao-status"),
     verificar: () => ipcRenderer.invoke("vertice:atualizacao-verificar"),
     instalar: () => ipcRenderer.invoke("vertice:atualizacao-instalar"),
-    aoMudar: (listener) => {
-      const repassar = (_evento, estado) => listener(estado);
-      ipcRenderer.on("vertice:atualizacao", repassar);
-      return () => ipcRenderer.removeListener("vertice:atualizacao", repassar);
-    },
+    aoMudar: (listener) => subscribe("vertice:atualizacao", listener),
   },
   // Keeps the call alive when the window goes to the tray.
   definirSegundoPlano: (ativo) =>
     ipcRenderer.invoke("vertice:segundo-plano", ativo),
-  // Global shortcuts: active while the app is in the background.
-  definirAtalhos: (mapa) => ipcRenderer.invoke("vertice:atalhos", mapa),
-  aoAtalho: (listener) => {
-    const repassar = (_evento, acao) => listener(acao);
-    ipcRenderer.on("vertice:atalho", repassar);
-    return () => ipcRenderer.removeListener("vertice:atalho", repassar);
-  },
+  // Global shortcuts: one device-wide map shared by every server view.
+  lerAtalhos: () => ipcRenderer.invoke("vertice:atalhos-ler"),
+  definirAtalhos: (mapa, opcoes) =>
+    ipcRenderer.invoke("vertice:atalhos", {
+      mapa,
+      persistir: opcoes?.persistir === true,
+    }),
+  aoAtalhosMudarem: (listener) =>
+    subscribe("vertice:atalhos-globais", listener),
+  // Device-wide language and notification choices.
+  preferenciasGlobais: globalPreferences,
+  lerPreferencias: () => ipcRenderer.invoke("vertice:preferencias-ler"),
+  salvarPreferencias: (change) =>
+    ipcRenderer.invoke("vertice:preferencias-salvar", change),
+  aoPreferenciasMudarem: (listener) =>
+    subscribe("vertice:preferencias-globais", listener),
+  aoAtalho: (listener) => subscribe("vertice:atalho", listener),
   // Steam-style notification, and clicking it (opens the room).
   notificar: (notice) => ipcRenderer.invoke("vertice:notificar", notice),
-  aoClicarNaNotificacao: (listener) => {
-    const repassar = (_evento, codigo) => listener(codigo);
-    ipcRenderer.on("vertice:abrir-sala", repassar);
-    return () => ipcRenderer.removeListener("vertice:abrir-sala", repassar);
-  },
+  aoClicarNaNotificacao: (listener) => subscribe("vertice:abrir-sala", listener),
+  // vertice:// link: enter the room on the selected server.
+  aoEntrarSala: (listener) => subscribe("vertice:entrar-sala", listener),
+  // Newspaper button in the persistent shell: open the release notes.
+  aoAbrirNovidades: (listener) => subscribe("vertice:abrir-novidades", listener),
   // The persistent shell owns the title bar and the rail. The client reports
   // the resolved palette, the room and the unread count so the chrome follows
   // the active server without a second connection.
   shell: {
     theme: (palette) => ipcRenderer.send("vertice:content-theme", palette),
+    brand: (icons) => ipcRenderer.send("vertice:content-brand", icons),
     badge: (count) => ipcRenderer.send("vertice:content-badge", count),
     room: (name) => ipcRenderer.send("vertice:content-room", name),
     voice: (active) =>

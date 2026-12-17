@@ -20,6 +20,10 @@ describe("HTTP routes", () => {
   it("public routes stay public", () => {
     assert.equal(httpPolicy("GET", "/efeitos/abc").acesso, "publico");
     assert.equal(httpPolicy("GET", "/").acesso, "publico");
+    assert.equal(httpPolicy("GET", "/api/home").acesso, "publico");
+    assert.equal(httpPolicy("GET", "/api/releases").acesso, "publico");
+    assert.equal(httpPolicy("PUT", "/api/home").acesso, "jwt");
+    assert.equal(httpPolicy("POST", "/api/home/asset").acesso, "jwt");
   });
 
   it("uploads require JWT and chat downloads use a signature", () => {

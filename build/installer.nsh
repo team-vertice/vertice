@@ -1,11 +1,9 @@
-; Extra installer page: the server address this client will use.
-; Without it, each person would have to create config.json by hand after installing.
+; Windows installer customizations.
 ;
 ; Everything here applies only to the installer pass. The uninstaller is compiled
 ; from the same script, and leftover page functions there become warnings — which
 ; electron-builder treats as a build error.
 
-!include "nsDialogs.nsh"
 !include "LogicLib.nsh"
 
 ; 2.8.7 and older shipped the whole @capacitor/android package inside
@@ -210,71 +208,52 @@
     ${EndIf}
   !macroend
 
-  Var ServerDialog
-  Var ServerLabel
-  Var ServerField
-  Var ServerUrl
+  !macro customFinishPage
+    !ifndef HIDE_RUN_AFTER_FINISH
+      Function StartApp
+        ${if} ${isUpdated}
+          StrCpy $1 "--updated"
+        ${else}
+          StrCpy $1 ""
+        ${endif}
+        ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "$1"
+      FunctionEnd
 
-  ; The functions stay inside the macro on purpose: this file is included
-  ; before MUI2, and only where the macro is expanded does MUI_HEADER_TEXT
-  ; exist to change the page header.
-  !macro customPageAfterChangeDir
-    Page custom ServerPageCreate ServerPageLeave
+      !define MUI_FINISHPAGE_RUN
+      !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
+    !endif
 
-  Function ServerPageCreate
-    !insertmacro MUI_HEADER_TEXT "Vértice server" "Enter where this app will connect."
-    nsDialogs::Create 1018
-    Pop $ServerDialog
-    ${If} $ServerDialog == error
-      Abort
-    ${EndIf}
+    ; Checkbox on the finish page, checked by default.
+    !define MUI_FINISHPAGE_SHOWREADME
+    !define MUI_FINISHPAGE_SHOWREADME_TEXT "Iniciar com o computador"
+    !define MUI_FINISHPAGE_SHOWREADME_FUNCTION "VerticeStartupEnable"
+    !define MUI_PAGE_CUSTOMFUNCTION_LEAVE "VerticeFinishLeave"
+    !insertmacro MUI_PAGE_FINISH
 
-    ${NSD_CreateLabel} 0 0 100% 46u "Vértice server address (example: https://vertice.yourcompany.com).$\r$\n$\r$\nLeave blank to use the embedded server, which serves only this machine and the local network."
-    Pop $ServerLabel
+    Function VerticeStartupEnable
+      WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Vertice" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
+    FunctionEnd
 
-    ${NSD_CreateText} 0 52u 100% 14u "$ServerUrl"
-    Pop $ServerField
-
-    nsDialogs::Show
-  FunctionEnd
-
-  Function ServerPageLeave
-    ${NSD_GetText} $ServerField $ServerUrl
-
-    ; Blank is a valid choice: the app uses the embedded server.
-    ${If} $ServerUrl == ""
-      Return
-    ${EndIf}
-
-    StrCpy $0 $ServerUrl 7
-    StrCpy $1 $ServerUrl 8
-    ${If} $0 != "http://"
-    ${AndIf} $1 != "https://"
-      MessageBox MB_ICONEXCLAMATION "The address must start with http:// or https://"
-      Abort
-    ${EndIf}
-  FunctionEnd
+    Function VerticeFinishLeave
+      ; The checkbox is read by MUI after this callback; when unchecked,
+      ; remove any startup entry that might remain from an older installation.
+      SendMessage $mui.FinishPage.ShowReadme ${BM_GETCHECK} 0 0 $0
+      ${If} $0 != ${BST_CHECKED}
+        DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Vertice"
+      ${EndIf}
+    FunctionEnd
   !macroend
 
   !macro customInstall
-    ${If} $ServerUrl != ""
-      ; This is the file the application reads at startup.
-      FileOpen $9 "$INSTDIR\resources\app-config.json" w
-      FileWrite $9 '{"server": "$ServerUrl"}'
-      FileClose $9
-      DetailPrint "Server configured: $ServerUrl"
-    ${Else}
-      ; Silent update: the wizard never ran, so $ServerUrl is empty even
-      ; though the person configured a server at install time. Deleting the
-      ; file here used to send the updated app back to the embedded server.
-      ${If} ${isUpdated}
-        ${If} ${FileExists} "$PLUGINSDIR\app-config.json"
-          CopyFiles /SILENT "$PLUGINSDIR\app-config.json" "$INSTDIR\resources\app-config.json"
-          DetailPrint "Server kept from the previous installation."
-        ${EndIf}
-      ${Else}
-        Delete "$INSTDIR\resources\app-config.json"
+    ; Keep an older server configuration across updates; a fresh installation
+    ; starts on the embedded local server and the user can add servers in the app.
+    ${If} ${isUpdated}
+      ${If} ${FileExists} "$PLUGINSDIR\app-config.json"
+        CopyFiles /SILENT "$PLUGINSDIR\app-config.json" "$INSTDIR\resources\app-config.json"
+        DetailPrint "Server kept from the previous installation."
       ${EndIf}
+    ${Else}
+      Delete "$INSTDIR\resources\app-config.json"
     ${EndIf}
 
     ; The updater stops the demand-start helper to replace its binary. Bring it
@@ -298,5 +277,6 @@
   ; spawned with --updated by electron-builder). A real uninstall removes it.
   ${IfNot} ${isUpdated}
     Delete "$INSTDIR\resources\app-config.json"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Vertice"
   ${EndIf}
 !macroend

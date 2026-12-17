@@ -127,7 +127,7 @@ export class SignalingClient {
         version: VERSION,
         // Additive capabilities. Old servers ignore the field; the new server
         // only pushes the new messages to clients that understand them.
-        features: ["themes"],
+        features: ["themes", "home"],
       });
       this.measureLatency();
 

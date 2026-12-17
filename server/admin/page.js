@@ -37,6 +37,10 @@ export const PAGE = `<!doctype html>
   .bot-avatar img { width:100%; height:100%; object-fit:cover; }
   .bot-avatar-edit { position:absolute; inset:0; display:grid; place-items:center; color:#fff; background:rgba(0,0,0,.56); opacity:0; transition:opacity .15s ease; }
   .bot-avatar:hover .bot-avatar-edit, .bot-avatar:focus-within .bot-avatar-edit { opacity:1; }
+  .identity-avatar { position:relative; display:grid; flex:none; place-items:center; width:64px; height:64px; margin:0; overflow:hidden; border:1px solid var(--line); border-radius:16px; color:var(--ink); background:#2a302d; font-size:18px; font-weight:700; cursor:pointer; }
+  .identity-avatar img { width:100%; height:100%; object-fit:cover; }
+  .identity-avatar-edit { position:absolute; inset:0; display:grid; place-items:center; color:#fff; background:rgba(0,0,0,.56); opacity:0; transition:opacity .15s ease; }
+  .identity-avatar:hover .identity-avatar-edit, .identity-avatar:focus-within .identity-avatar-edit { opacity:1; }
   .bot-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   fieldset { border:1px solid var(--line); border-radius:10px; padding:14px; } legend { padding:0 6px; color:var(--lime); }
   fieldset label { display:inline-flex; flex-direction:column; gap:4px; margin:0 12px 10px 0; font-size:12px; color:var(--muted); }
@@ -96,7 +100,7 @@ export const PAGE = `<!doctype html>
   @media (max-width: 760px) { .theme-editor__body { grid-template-columns:1fr; } .theme-editor__preview-col { position:static; } .theme-sound { grid-template-columns:1fr 1fr; } .theme-sound__value { grid-column:1 / -1; } }
 </style>
 </head>
-<body data-admin-build="2026-12-01-server1">
+<body data-admin-build="2026-12-14-server3">
 <header>
   <h1><span>Vértice</span> · <span data-i18n="brand">painel</span></h1>
   <nav>
@@ -130,9 +134,29 @@ export const PAGE = `<!doctype html>
     <div id="logs"></div>
   </section>
   <section id="server-tab" hidden>
+    <fieldset>
+      <legend data-i18n="identity.legend">Identidade do servidor</legend>
+      <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="identity.intro">Nome e imagem que aparecem no rail do aplicativo antes de entrar. A imagem é exibida no lugar das iniciais.</p>
+      <div class="bar" style="align-items:flex-end">
+        <label class="identity-avatar" id="identity-avatar" tabindex="0" title="Escolher imagem" data-i18n-aria-label="identity.pickImage">
+          <img id="identity-icon" alt="" hidden>
+          <span id="identity-initials">?</span>
+          <span class="identity-avatar-edit">✎</span>
+          <input id="identity-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">
+          <span data-i18n="identity.name">Nome do servidor</span>
+          <input id="identity-name" maxlength="48" size="28" placeholder="Vértice">
+        </label>
+        <button class="action" type="button" id="identity-save" data-i18n="identity.save">Salvar nome</button>
+        <button class="action danger" type="button" id="identity-remove" data-i18n="identity.removeImage">Remover imagem</button>
+      </div>
+      <p id="identity-status" class="aviso"></p>
+    </fieldset>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="serverUpdate.intro">Atualize a imagem do container do servidor. O volume de dados e o banco continuam intactos; as pessoas conectadas caem por alguns segundos.</p>
     <div class="bar">
       <span><span data-i18n="serverUpdate.version">Versão atual</span>: <strong id="server-version">—</strong></span>
+      <span id="server-update-available" class="aviso" style="margin:0" hidden></span>
       <button class="action" type="button" id="server-update" data-i18n="serverUpdate.update">Atualizar servidor</button>
     </div>
     <p id="server-rooms" class="aviso"></p>
@@ -598,6 +622,10 @@ export const PAGE = `<!doctype html>
       "serverUpdate.intro": "Atualize a imagem do container do servidor. O volume de dados e o banco continuam intactos; as pessoas conectadas caem por alguns segundos.",
       "serverUpdate.version": "Versão atual",
       "serverUpdate.update": "Atualizar servidor",
+      "serverUpdate.available": "Atualização disponível",
+      "serverUpdate.availableVersion": "Atualização disponível: {{versao}}",
+      "serverUpdate.upToDate": "Servidor já está na versão mais recente.",
+      "serverUpdate.checkUnavailable": "Não consegui verificar se há atualização.",
       "serverUpdate.confirm": "Atualizar o servidor agora? As pessoas conectadas serão desconectadas por alguns segundos.",
       "serverUpdate.disabled": "Atualização pelo painel não está configurada neste servidor.",
       "serverUpdate.rooms": "{{count}} sala(s) com pessoas conectadas. Atualizar agora vai derrubar essas conexões.",
@@ -609,6 +637,24 @@ export const PAGE = `<!doctype html>
       "serverUpdate.badToken": "O token do atualizador foi recusado.",
       "serverUpdate.inProgress": "Já existe uma atualização em andamento.",
       "serverUpdate.configError": "Atualização pelo painel não está configurada.",
+      "identity.legend": "Identidade do servidor",
+      "identity.intro": "Nome e imagem que aparecem no rail do aplicativo antes de entrar. A imagem é exibida no lugar das iniciais.",
+      "identity.name": "Nome do servidor",
+      "identity.save": "Salvar nome",
+      "identity.saved": "Identidade salva.",
+      "identity.failed": "Não consegui salvar a identidade.",
+      "identity.pickImage": "Escolher imagem",
+      "identity.removeImage": "Remover imagem",
+      "identity.removeConfirm": "Remover a imagem do servidor?",
+      "identity.imageSaved": "Imagem atualizada.",
+      "identity.uploading": "Enviando imagem…",
+      "identity.imageFailed": "Não consegui enviar a imagem.",
+      "identity.imageRemoved": "Imagem removida.",
+      "identity.badImage": "Envie uma imagem PNG, JPG, GIF ou WebP.",
+      "identity.tooLarge": "A imagem é maior que o limite.",
+      "identity.storage": "O armazenamento de imagens não está disponível.",
+      "identity.unavailable": "Identidade do servidor indisponível.",
+      "identity.nameRequired": "Informe o nome do servidor.",
       "users.intro": "Contas desta instância. Edite o nome de exibição, o login ou defina uma nova senha. Redefinir a senha encerra as sessões abertas da conta.",
       "users.login": "Login",
       "users.display": "Nome de exibição",
@@ -871,6 +917,10 @@ export const PAGE = `<!doctype html>
       "serverUpdate.intro": "Update the server container image. The data volume and database are preserved; connected people drop for a few seconds.",
       "serverUpdate.version": "Current version",
       "serverUpdate.update": "Update server",
+      "serverUpdate.available": "Update available",
+      "serverUpdate.availableVersion": "Update available: {{versao}}",
+      "serverUpdate.upToDate": "Server is already on the latest version.",
+      "serverUpdate.checkUnavailable": "Could not check for updates.",
       "serverUpdate.confirm": "Update the server now? Connected people will be disconnected for a few seconds.",
       "serverUpdate.disabled": "Panel updates are not configured on this server.",
       "serverUpdate.rooms": "{{count}} room(s) with connected people. Updating now will drop those connections.",
@@ -882,6 +932,24 @@ export const PAGE = `<!doctype html>
       "serverUpdate.badToken": "The updater rejected the token.",
       "serverUpdate.inProgress": "An update is already in progress.",
       "serverUpdate.configError": "Panel updates are not configured.",
+      "identity.legend": "Server identity",
+      "identity.intro": "Name and image shown in the app rail before signing in. The image replaces the initials.",
+      "identity.name": "Server name",
+      "identity.save": "Save name",
+      "identity.saved": "Identity saved.",
+      "identity.failed": "Could not save the identity.",
+      "identity.pickImage": "Choose an image",
+      "identity.removeImage": "Remove image",
+      "identity.removeConfirm": "Remove the server image?",
+      "identity.imageSaved": "Image updated.",
+      "identity.uploading": "Uploading image…",
+      "identity.imageFailed": "Could not upload the image.",
+      "identity.imageRemoved": "Image removed.",
+      "identity.badImage": "Upload a PNG, JPG, GIF or WebP image.",
+      "identity.tooLarge": "The image is larger than the limit.",
+      "identity.storage": "Image storage is not available.",
+      "identity.unavailable": "Server identity is unavailable.",
+      "identity.nameRequired": "Enter the server name.",
       "users.intro": "Accounts on this instance. Edit the display name, the login, or set a new password. Resetting the password ends that account's open sessions.",
       "users.login": "Login",
       "users.display": "Display name",
@@ -1141,6 +1209,10 @@ export const PAGE = `<!doctype html>
       "serverUpdate.intro": "Actualiza la imagen del contenedor del servidor. El volumen de datos y la base de datos se conservan; las personas conectadas se caen unos segundos.",
       "serverUpdate.version": "Versión actual",
       "serverUpdate.update": "Actualizar servidor",
+      "serverUpdate.available": "Actualización disponible",
+      "serverUpdate.availableVersion": "Actualización disponible: {{versao}}",
+      "serverUpdate.upToDate": "El servidor ya está en la versión más reciente.",
+      "serverUpdate.checkUnavailable": "No pude comprobar si hay actualización.",
       "serverUpdate.confirm": "¿Actualizar el servidor ahora? Las personas conectadas se desconectarán unos segundos.",
       "serverUpdate.disabled": "La actualización desde el panel no está configurada en este servidor.",
       "serverUpdate.rooms": "{{count}} sala(s) con personas conectadas. Actualizar ahora cortará esas conexiones.",
@@ -1152,6 +1224,24 @@ export const PAGE = `<!doctype html>
       "serverUpdate.badToken": "El actualizador rechazó el token.",
       "serverUpdate.inProgress": "Ya hay una actualización en curso.",
       "serverUpdate.configError": "La actualización desde el panel no está configurada.",
+      "identity.legend": "Identidad del servidor",
+      "identity.intro": "Nombre e imagen que aparecen en el rail de la app antes de entrar. La imagen reemplaza a las iniciales.",
+      "identity.name": "Nombre del servidor",
+      "identity.save": "Guardar nombre",
+      "identity.saved": "Identidad guardada.",
+      "identity.failed": "No pude guardar la identidad.",
+      "identity.pickImage": "Elegir imagen",
+      "identity.removeImage": "Quitar imagen",
+      "identity.removeConfirm": "¿Quitar la imagen del servidor?",
+      "identity.imageSaved": "Imagen actualizada.",
+      "identity.uploading": "Enviando imagen…",
+      "identity.imageFailed": "No pude enviar la imagen.",
+      "identity.imageRemoved": "Imagen quitada.",
+      "identity.badImage": "Envía una imagen PNG, JPG, GIF o WebP.",
+      "identity.tooLarge": "La imagen supera el límite.",
+      "identity.storage": "El almacenamiento de imágenes no está disponible.",
+      "identity.unavailable": "La identidad del servidor no está disponible.",
+      "identity.nameRequired": "Indica el nombre del servidor.",
       "users.intro": "Cuentas de esta instancia. Edite el nombre de exhibición, el login o defina una nueva contraseña. Restablecer la contraseña cierra las sesiones abiertas de la cuenta.",
       "users.login": "Login",
       "users.display": "Nombre de exhibición",
@@ -1339,6 +1429,11 @@ export const PAGE = `<!doctype html>
     "Já existe uma atualização em andamento.": "serverUpdate.inProgress",
   };
   const translateServerError = (text, code) => {
+    if (code === "formato") return T("identity.badImage");
+    if (code === "tamanho") return T("identity.tooLarge");
+    if (code === "storage") return T("identity.storage");
+    if (code === "identidade-indisponivel") return T("identity.unavailable");
+    if (code === "nome-invalido") return T("identity.nameRequired");
     if (!text) return "";
     if (text.startsWith("Sistema inválido (use ")) {
       const systems = text.slice("Sistema inválido (use ".length, -2);
@@ -2367,6 +2462,159 @@ export const PAGE = `<!doctype html>
     listBots();
   };
 
+  // ---- server identity
+  let serverIdentity = { name: "", icon: null };
+  function identityInitials(value) {
+    const parts = String(value || "Vértice")
+      .replace(/^https?:\\/\\//i, "")
+      .replace(/^www\\./i, "")
+      .split(/[\\s._-]+/)
+      .filter(Boolean);
+    if (!parts.length) return "V";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  function setIdentityStatus(text, kind) {
+    const status = $("identity-status");
+    status.textContent = text;
+    status.className = kind ? "aviso " + kind : "aviso";
+  }
+  function renderIdentity({ syncName = true } = {}) {
+    const name = String(serverIdentity?.name ?? "");
+    const icon = serverIdentity?.icon;
+    if (syncName) $("identity-name").value = name;
+    const image = $("identity-icon");
+    const initials = $("identity-initials");
+    if (icon) {
+      image.src = icon;
+      image.hidden = false;
+      initials.hidden = true;
+    } else {
+      image.removeAttribute("src");
+      image.hidden = true;
+      initials.hidden = false;
+      initials.textContent = identityInitials(name);
+    }
+    const avatar = $("identity-avatar");
+    avatar.title = T("identity.pickImage");
+    avatar.setAttribute("aria-label", T("identity.pickImage"));
+    $("identity-remove").disabled = !icon;
+  }
+  async function imageForIcon(file) {
+    // The rail draws 48px; a 256px square is plenty and keeps the upload small.
+    if (file.type === "image/gif") return file;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const context = canvas.getContext("2d");
+      const scale = Math.max(size / bitmap.width, size / bitmap.height);
+      const width = bitmap.width * scale;
+      const height = bitmap.height * scale;
+      context.drawImage(bitmap, (size - width) / 2, (size - height) / 2, width, height);
+      bitmap.close?.();
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/webp", 0.9),
+      );
+      return blob ?? file;
+    } catch {
+      return file;
+    }
+  }
+  async function saveIdentityName() {
+    const name = $("identity-name").value.trim();
+    $("identity-save").disabled = true;
+    try {
+      const response = await fetch("/api/server/identity", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...HEADERS },
+        body: JSON.stringify({ name }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setIdentityStatus(
+          translateServerError(data.erro, data.codigo) || T("identity.failed"),
+          "erro",
+        );
+        return;
+      }
+      serverIdentity = data;
+      renderIdentity();
+      setIdentityStatus(T("identity.saved"), "ok");
+    } catch {
+      setIdentityStatus(T("identity.failed"), "erro");
+    } finally {
+      $("identity-save").disabled = false;
+    }
+  }
+  async function uploadIdentityIcon(file) {
+    if (!file) return;
+    const prepared = await imageForIcon(file);
+    setIdentityStatus(T("identity.uploading"));
+    try {
+      const response = await fetch("/api/server/identity/icon", {
+        method: "POST",
+        headers: { "Content-Type": prepared.type || file.type, ...HEADERS },
+        body: prepared,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setIdentityStatus(
+          translateServerError(data.erro, data.codigo) || T("identity.imageFailed"),
+          "erro",
+        );
+        return;
+      }
+      serverIdentity = data;
+      renderIdentity({ syncName: false });
+      setIdentityStatus(T("identity.imageSaved"), "ok");
+    } catch {
+      setIdentityStatus(T("identity.imageFailed"), "erro");
+    }
+  }
+  async function removeIdentityIcon() {
+    if (!serverIdentity?.icon) return;
+    if (!confirm(T("identity.removeConfirm"))) return;
+    try {
+      const response = await fetch("/api/server/identity/icon", {
+        method: "DELETE",
+        headers: HEADERS,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setIdentityStatus(
+          translateServerError(data.erro, data.codigo) || T("identity.imageFailed"),
+          "erro",
+        );
+        return;
+      }
+      serverIdentity = data;
+      renderIdentity({ syncName: false });
+      setIdentityStatus(T("identity.imageRemoved"), "ok");
+    } catch {
+      setIdentityStatus(T("identity.imageFailed"), "erro");
+    }
+  }
+  $("identity-save").onclick = saveIdentityName;
+  $("identity-remove").onclick = removeIdentityIcon;
+  $("identity-avatar").onkeydown = (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      $("identity-file").click();
+    }
+  };
+  $("identity-file").onchange = async () => {
+    const file = $("identity-file").files?.[0];
+    $("identity-file").value = "";
+    if (file) await uploadIdentityIcon(file);
+  };
+  $("identity-icon").onerror = () => {
+    $("identity-icon").hidden = true;
+    $("identity-initials").hidden = false;
+  };
+
   // ---- server update
   let serverInfo = null;
   let serverPoll = null;
@@ -2375,14 +2623,38 @@ export const PAGE = `<!doctype html>
     status.textContent = text;
     status.className = kind ? "aviso " + kind : "aviso";
   }
+  function renderUpdateAvailability(atualizacao) {
+    const badge = $("server-update-available");
+    if (!atualizacao?.habilitada) {
+      badge.hidden = true;
+      badge.textContent = "";
+      return;
+    }
+    badge.hidden = false;
+    if (atualizacao.disponivel === true) {
+      badge.className = "aviso ok";
+      badge.textContent = atualizacao.versaoDisponivel
+        ? T("serverUpdate.availableVersion", { versao: atualizacao.versaoDisponivel })
+        : T("serverUpdate.available");
+    } else if (atualizacao.disponivel === false) {
+      badge.className = "aviso";
+      badge.textContent = T("serverUpdate.upToDate");
+    } else {
+      badge.className = "aviso";
+      badge.textContent = T("serverUpdate.checkUnavailable");
+    }
+  }
   async function loadServer() {
     try {
       const response = await fetch("/api/server");
       if (!response.ok) throw new Error("server");
       serverInfo = await response.json();
+      serverIdentity = serverInfo.identidade ?? { name: "", icon: null };
+      renderIdentity();
       $("server-version").textContent = serverInfo.versao || "?";
       const enabled = Boolean(serverInfo.atualizacao?.habilitada);
       $("server-update").disabled = !enabled;
+      renderUpdateAvailability(serverInfo.atualizacao);
       if (!enabled) setServerStatus(T("serverUpdate.disabled"));
       else if (!serverPoll) setServerStatus("");
       const activeRooms = Number(serverInfo.salasAtivas) || 0;
@@ -2423,6 +2695,7 @@ export const PAGE = `<!doctype html>
             $("server-version").textContent = info.versao || "?";
             $("server-rooms").textContent = "";
             $("server-update").disabled = !info.atualizacao?.habilitada;
+            renderUpdateAvailability(info.atualizacao);
             setServerStatus(T("serverUpdate.updated", { versao: info.versao }), "ok");
             load();
             return;
@@ -2443,6 +2716,9 @@ export const PAGE = `<!doctype html>
     }
   }
   $("server-update").onclick = requestServerUpdate;
+  setInterval(() => {
+    if (!serverPoll && !$("server-tab").hidden) loadServer();
+  }, 60_000);
 
   function reloadAll() {
     load();

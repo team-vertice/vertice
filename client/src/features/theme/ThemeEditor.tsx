@@ -3,10 +3,8 @@ import { useTranslation } from "react-i18next";
 import { previewSound } from "@/lib/audio/notices";
 import { BUILTIN_SOUND_PACK } from "@/lib/theme/presets";
 import { resolvePalette, useTheme } from "@/stores/theme";
+import { validateImage, validateSound } from "@/lib/theme/validation";
 import {
-  MAX_GIF_BYTES,
-  MAX_IMAGE_BYTES,
-  MAX_SOUND_BYTES,
   SOUND_SLOTS,
   type SoundSlot,
   type SoundSource,
@@ -15,47 +13,13 @@ import {
 } from "@/types/theme";
 import { ThemePreview } from "./ThemePreview";
 
-const IMAGE_TYPES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/avif",
-  "image/gif",
-]);
-const SOUND_TYPES = new Set([
-  "audio/mpeg",
-  "audio/mp3",
-  "audio/ogg",
-  "audio/wav",
-  "audio/x-wav",
-  "audio/webm",
-  "audio/mp4",
-]);
-
-function isGif(file: File): boolean {
-  return file.type === "image/gif" || /\.gif$/i.test(file.name);
-}
-
-function validateImage(file: File): string | null {
-  if (!IMAGE_TYPES.has(file.type) && !/\.(png|jpe?g|webp|avif|gif)$/i.test(file.name))
-    return "invalid";
-  if (file.size > (isGif(file) ? MAX_GIF_BYTES : MAX_IMAGE_BYTES))
-    return "too-large";
-  return null;
-}
-
-function validateSound(file: File): string | null {
-  if (!SOUND_TYPES.has(file.type) && !/\.(mp3|ogg|wav|webm|m4a)$/i.test(file.name))
-    return "invalid";
-  if (file.size > MAX_SOUND_BYTES) return "too-large";
-  return null;
-}
-
 export function ThemeEditor({
   theme,
+  canPublish = false,
   onClose,
 }: {
   theme?: Theme | null;
+  canPublish?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -517,15 +481,19 @@ export function ThemeEditor({
           </div>
         </fieldset>
 
-        <label className="theme-check">
-          <input
-            type="checkbox"
-            checked={published}
-            onChange={(event) => setPublished(event.target.checked)}
-          />
-          <span>{t("theme.editor.publish")}</span>
-        </label>
-        <p className="theme-hint">{t("theme.editor.publishHint")}</p>
+        {canPublish && (
+          <>
+            <label className="theme-check">
+              <input
+                type="checkbox"
+                checked={published}
+                onChange={(event) => setPublished(event.target.checked)}
+              />
+              <span>{t("theme.editor.publish")}</span>
+            </label>
+            <p className="theme-hint">{t("theme.editor.publishHint")}</p>
+          </>
+        )}
 
         {error && (
           <p className="theme-error" role="alert">

@@ -111,6 +111,11 @@ export const LazyLocalAccountsModal = lazyWithPreload(() =>
     default: module.LocalAccountsModal,
   })),
 );
+export const LazyWhatsNewModal = lazyWithPreload(() =>
+  import("@/features/whats-new/WhatsNewModal").then((module) => ({
+    default: module.WhatsNewModal,
+  })),
+);
 
 /** Warm the features the next screen is likely to need. */
 export const preloadChat = () =>

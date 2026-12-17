@@ -56,7 +56,7 @@ sysvinit). `postrm` removes everything only on `remove`/`purge`; an upgrade keep
 the service and the token.
 
 ```bash
-sudo dpkg -i Vertice-2.9.2-amd64.deb   # or ...-arm64.deb
+sudo dpkg -i Vertice-X.Y.Z-amd64.deb   # or ...-arm64.deb
 ```
 
 ### AppImage or development checkout
@@ -155,9 +155,10 @@ through `pkexec` (Linux). `/dev/net/tun` must exist on the host/container.
 
 ## Relay and network
 
-- The VPN uses the Nuuvia relay (`167.234.237.6:8443`, HTTP + UDP). A network
-  that blocks 8443/UDP, inspects TLS or only allows 443 cannot connect to the
-  default relay.
+- The VPN uses a Nuuvia relay (HTTP + UDP, default port `8443`; the endpoint is
+  configured by the server). A network that blocks 8443/UDP, inspects TLS or
+  only allows 443 cannot connect to the default relay unless `VERTICE_VPN_RELAY`
+  and `VERTICE_VPN_UDP` are overridden.
 - The relay is configurable **on the server** and travels in the credentials:
 
   ```bash
@@ -212,31 +213,39 @@ creates a Nuuvia room directly on the mesh.
 
 ## Updating the binaries
 
-The binaries are pinned in the Nuuvia repository (`crates/nuvia-agent` and
-`crates/vertice-helper`) and copied to `desktop/vpn/bin/<platform>/<arch>/`.
+The Vértice-owned sources live in the private repository
+`team-vertice/vertice-nuuvia-vpn`:
 
-Linux binaries are **static (musl)**: they do not depend on the build machine's
-glibc or the user's. This covers Debian 10, Ubuntu 18.04 and any distro with
-glibc >= 2.25 (Electron's floor), plus ARM64.
+- `crates/nuvia-agent` — headless agent (`nuvia-agent` / `Vertice Agent.exe`)
+- `crates/vertice-helper` — privileged helper (`vertice-helper`)
+- `crates/vertice-session` — Windows Job Object helper (`Vertice Session.exe`)
+
+That repository depends on `nuvia-core` and `nuvia-protocol` from the public
+Nuuvia repository (`cesarzxk/nuuvia-vpn`), pinned to the `vertice-support`
+branch commit `86f5146` (custom TAP/firewall, `TapHub::unregister`,
+`nuvia_core::apps` and `NUVIA_MESH_BASE`).
+
+Linux binaries are **static (musl)** so they do not depend on the build
+machine's glibc or the user's. This covers Debian 10, Ubuntu 18.04 and any
+distro with glibc >= 2.25 (Electron's floor), plus ARM64.
+
+Build from a checkout of `vertice-nuuvia-vpn`:
 
 ```bash
-# Linux x86_64 (static, musl)
-CC_x86_64_unknown_linux_musl=musl-gcc AR_x86_64_unknown_linux_musl=ar \
-  cargo build --release --locked --target x86_64-unknown-linux-musl \
-  -p nuvia-agent -p vertice-helper
-
-# Linux ARM64 (static, musl; cross toolchain in a container)
-docker run --rm -v "$PWD":/src -w /src -v /tmp/nuvia-arm64:/target \
-  -e CARGO_TARGET_DIR=/target messense/rust-musl-cross:aarch64-musl \
-  cargo build --release --locked -p nuvia-agent -p vertice-helper
-
-# Windows x64 (host with mingw)
-cargo build --release --locked -p nuvia-agent -p vertice-helper \
-  --target x86_64-pc-windows-gnu
+scripts/build-binaries.sh linux-x64     # nuvia-agent + vertice-helper
+scripts/build-binaries.sh linux-arm64   # Docker musl cross build
+scripts/build-binaries.sh windows-x64   # nuvia-agent + vertice-helper + vertice-session
+scripts/build-binaries.sh all
 ```
 
-Copy the executables to `desktop/vpn/bin/linux/{x64,arm64}/` or
-`desktop/vpn/bin/win32/`, run `npm run check` and build the installers with
+The outputs under `dist/` replace the binaries in `desktop/vpn/bin/`:
+
+- `dist/linux/{x64,arm64}/{nuvia-agent,vertice-helper}` →
+  `desktop/vpn/bin/linux/{x64,arm64}/`
+- `dist/win32/{Vertice Agent.exe,vertice-helper.exe,Vertice Session.exe}` →
+  `desktop/vpn/bin/win32/`
+
+Run `npm run check`, `npm run test:desktop`, and build the installers with
 `npm run build:linux` (x64 + arm64) and `npm run build:windows`.
 
 The agent accepts `--server=`, `--server-udp=`, `--subnet=` and `--identity=`;

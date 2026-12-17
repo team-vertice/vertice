@@ -1,15 +1,17 @@
 // When a chat message becomes a notification. Room participants only
 // notify: anyone who only reads or writes from outside does not trigger anything, not even with a mention.
 // Pure function, without React or browser, to test alone.
-
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+import { escapeRegExp } from "@/lib/regex";
 
 /**
  * `@name` as a whole word: "@anabela" and "email@ana.com" do not count.
  */
 export function mentionsYou(text: string, myName: string): boolean {
   if (!myName) return false;
-  const pattern = new RegExp(`(^|[^\\w@])@${escape(myName)}(?![\\w.-])`, "i");
+  const pattern = new RegExp(
+    `(^|[^\\w@])@${escapeRegExp(myName)}(?![\\w.-])`,
+    "i",
+  );
   return pattern.test(text);
 }
 

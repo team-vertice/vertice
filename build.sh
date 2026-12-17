@@ -14,7 +14,7 @@ sudo docker buildx build \
   --tag vertice-server:latest \
   --label "org.opencontainers.image.version=${VERSION}" \
   --label "org.opencontainers.image.revision=${REVISION}" \
-  --label "org.vertice.admin-build=2026-12-01-server1" \
+  --label "org.vertice.admin-build=2026-12-02-server2" \
   .
 
 sudo chown "$(id -u):$(id -g)" "${OUT}"
@@ -28,4 +28,4 @@ echo "  docker load -i ${OUT}"
 echo "  docker compose up -d --force-recreate"
 echo
 echo "Check the admin build:"
-echo "  curl -I http://<host>:<admin-port>/   # expect X-Vertice-Admin-Build: 2026-12-01-server1"
+echo "  curl -I http://<host>:<admin-port>/   # expect X-Vertice-Admin-Build: 2026-12-02-server2"
