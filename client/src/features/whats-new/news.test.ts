@@ -153,6 +153,32 @@ describe("what's new release selection", () => {
     expect(JSON.stringify(data)).not.toContain("Errada");
   });
 
+  it("uses the connected server release feed instead of the GitHub API", async () => {
+    const calls: string[] = [];
+    mockFetch((url) => {
+      calls.push(url);
+      if (url === "/api/releases")
+        return {
+          releases: [
+            {
+              tag_name: "v2.15.4",
+              name: "Vértice v2.15.4",
+              published_at: "2026-12-17T16:06:29Z",
+              html_url: "https://example.test/v2.15.4",
+              info_release: `version: 2.15.4\npt:\n  - Nota vinda do servidor\n`,
+            },
+          ],
+        };
+      return undefined;
+    });
+    const data = await fetchWhatsNew("2.15.4", "pt");
+    expect(data.current?.version).toBe("2.15.4");
+    expect(data.current?.sections[0]?.items).toEqual([
+      "Nota vinda do servidor",
+    ]);
+    expect(calls).toEqual(["/api/releases"]);
+  });
+
   it("falls back to the bundled notes when GitHub is unavailable", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
     const data = await fetchWhatsNew("2.15.2", "pt");

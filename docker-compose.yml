@@ -90,6 +90,9 @@ services:
       # over the internal Docker network; the token never leaves the stack.
       VERTICE_UPDATE_URL: ${VERTICE_UPDATE_URL:-http://updater:8080}
       VERTICE_UPDATE_TOKEN: ${VERTICE_UPDATE_TOKEN:-}
+      # Optional token for the cached release notes proxy (/api/releases).
+      # Without it the server still caches the public list in memory.
+      VERTICE_GITHUB_TOKEN: ${VERTICE_GITHUB_TOKEN:-}
       # The panel stores its event history in the same Postgres (DATABASE_URL)
       # or in SQLite in the volume.
       # How many days of logs are kept in the database.

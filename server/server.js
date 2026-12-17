@@ -42,6 +42,7 @@ import { createThemeStorage } from "./themes/storage.js";
 import { createHomeStore } from "./home/store.js";
 import { createHomeStorage } from "./home/storage.js";
 import { createHomeRoutes } from "./home/http.js";
+import { createReleaseFeed, createReleaseRoutes } from "./releases.js";
 import { createThemeRoutes } from "./themes/http.js";
 import { createOfficialThemes } from "./themes/official.js";
 import { createDiskStorage } from "./chat/storage.js";
@@ -640,6 +641,7 @@ let accountThemes = null;
 let themeRoutes = null;
 let homeStore = null;
 let homeRoutes = null;
+let releaseRoutes = null;
 let bans = createBans();
 let panelPersistence = null;
 let logPruning = null;
@@ -4965,6 +4967,8 @@ const requestHandler = async (request, response) => {
       return removeLocalAccount(request, response, match[1]);
   }
   if (homeRoutes && (await homeRoutes(request, response, requestUrl))) return;
+  if (releaseRoutes && (await releaseRoutes(request, response, requestUrl)))
+    return;
   if (themeRoutes && (await themeRoutes(request, response, requestUrl))) return;
   const requestPath = requestUrl.pathname;
   // Runtime config: the client reads the instance's default language without a rebuild.
@@ -5983,6 +5987,7 @@ export async function startVerticeServer({
     allowLocal: resolvedConfig.mode === "local" ? isHostMachine : null,
     onChange: () => broadcastToClients({ type: "home:changed" }, "home"),
   });
+  releaseRoutes = createReleaseRoutes(createReleaseFeed());
   if (resolvedConfig.mode === "local")
     log.info("contas", "local mode: in-memory accounts; roles disabled");
   // Before chat: chat orphan cleanup uses the room list.

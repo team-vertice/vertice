@@ -27,6 +27,7 @@ export interface WhatsNewData {
   previous: WhatsNewEntry[];
 }
 
+const SERVER_RELEASES_URL = "/api/releases";
 const RELEASES_URL =
   "https://api.github.com/repos/team-vertice/vertice-releases/releases?per_page=20";
 
@@ -269,6 +270,7 @@ interface GitHubRelease {
   draft?: boolean;
   prerelease?: boolean;
   assets?: GitHubReleaseAsset[];
+  info_release?: string | null;
 }
 
 export function parseGitHubRelease(raw: GitHubRelease): WhatsNewEntry | null {
@@ -302,12 +304,33 @@ async function bundledEntry(
   return bundled ? entryFromRelease(bundled, language) : null;
 }
 
+function infoEntry(
+  infoText: string,
+  base: WhatsNewEntry,
+  language: string | null | undefined,
+): WhatsNewEntry | null {
+  try {
+    const info = parseReleaseInfo(infoText);
+    if (!info.version || compareVersions(info.version, base.version) === 0) {
+      const items = releaseInfoItems(info, language);
+      if (items.length) return { ...base, sections: [{ items }] };
+    }
+  } catch {
+    /* fall back to the next source */
+  }
+  return null;
+}
+
 async function enrichRelease(
   raw: GitHubRelease,
   base: WhatsNewEntry,
   language: string | null | undefined,
   signal?: AbortSignal,
 ): Promise<WhatsNewEntry> {
+  if (typeof raw.info_release === "string" && raw.info_release.trim()) {
+    const embedded = infoEntry(raw.info_release, base, language);
+    if (embedded) return embedded;
+  }
   const infoUrl = infoAssetUrl(raw);
   if (infoUrl) {
     try {
@@ -333,6 +356,45 @@ async function enrichRelease(
   return (await bundledEntry(base.version, language)) ?? base;
 }
 
+async function fetchReleaseList(
+  signal?: AbortSignal,
+): Promise<unknown[] | null> {
+  // Prefer the connected Vértice server: it caches the GitHub list and embeds
+  // the notes, avoiding the GitHub API rate limit on every client.
+  try {
+    const response = await fetch(SERVER_RELEASES_URL, {
+      headers: { Accept: "application/json" },
+      signal: signal ?? null,
+      cache: "no-store",
+    });
+    if (response.ok) {
+      const payload = (await response.json()) as
+        | { releases?: unknown }
+        | unknown[];
+      const list = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.releases)
+          ? payload.releases
+          : null;
+      if (list?.length) return list;
+    }
+  } catch {
+    /* old server or offline: try GitHub directly */
+  }
+  try {
+    const response = await fetch(RELEASES_URL, {
+      headers: { Accept: "application/vnd.github+json" },
+      signal: signal ?? null,
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const raw = (await response.json()) as unknown;
+    return Array.isArray(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Fetches the public release list, reads each release's `info-release.yml`
  * asset (human-friendly text) and falls back to bundled notes when needed.
@@ -344,39 +406,32 @@ export async function fetchWhatsNew(
   signal?: AbortSignal,
 ): Promise<WhatsNewData> {
   const fallback = fallbackWhatsNew(installedVersion, language);
-  try {
-    const response = await fetch(RELEASES_URL, {
-      headers: { Accept: "application/vnd.github+json" },
-      signal: signal ?? null,
-      cache: "no-store",
-    });
-    if (!response.ok) return fallback;
-    const raw = (await response.json()) as unknown;
-    if (!Array.isArray(raw)) return fallback;
-    const releases = raw
-      .filter(
-        (item): item is GitHubRelease =>
-          Boolean(item) &&
-          typeof item === "object" &&
-          !(item as GitHubRelease).draft &&
-          !(item as GitHubRelease).prerelease,
-      )
-      .map((item) => ({ raw: item, base: parseGitHubRelease(item) }))
-      .filter(
-        (entry): entry is { raw: GitHubRelease; base: WhatsNewEntry } =>
-          Boolean(entry.base),
-      )
-      .sort((a, b) => compareVersions(b.base.version, a.base.version));
-    if (!releases.length) return fallback;
+  const raw = await fetchReleaseList(signal);
+  if (!Array.isArray(raw)) return fallback;
+  const releases = raw
+    .filter(
+      (item): item is GitHubRelease =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        !(item as GitHubRelease).draft &&
+        !(item as GitHubRelease).prerelease,
+    )
+    .map((item) => ({ raw: item, base: parseGitHubRelease(item) }))
+    .filter(
+      (entry): entry is { raw: GitHubRelease; base: WhatsNewEntry } =>
+        Boolean(entry.base),
+    )
+    .sort((a, b) => compareVersions(b.base.version, a.base.version));
+  if (!releases.length) return fallback;
 
-    const load = (
-      list: Array<{ raw: GitHubRelease; base: WhatsNewEntry }>,
-    ) =>
-      Promise.all(
-        list.map((item) =>
-          enrichRelease(item.raw, item.base, language, signal),
-        ),
-      );
+  const load = (
+    list: Array<{ raw: GitHubRelease; base: WhatsNewEntry }>,
+  ) =>
+    Promise.all(
+      list.map((item) =>
+        enrichRelease(item.raw, item.base, language, signal),
+      ),
+    );
 
     const exactIndex = releases.findIndex(
       (item) => compareVersions(item.base.version, installedVersion) === 0,
@@ -429,7 +484,4 @@ export async function fetchWhatsNew(
       ...(await load(previousItems)),
     ]);
     return { current, previous };
-  } catch {
-    return fallback;
-  }
 }

@@ -21,6 +21,7 @@ describe("HTTP routes", () => {
     assert.equal(httpPolicy("GET", "/efeitos/abc").acesso, "publico");
     assert.equal(httpPolicy("GET", "/").acesso, "publico");
     assert.equal(httpPolicy("GET", "/api/home").acesso, "publico");
+    assert.equal(httpPolicy("GET", "/api/releases").acesso, "publico");
     assert.equal(httpPolicy("PUT", "/api/home").acesso, "jwt");
     assert.equal(httpPolicy("POST", "/api/home/asset").acesso, "jwt");
   });

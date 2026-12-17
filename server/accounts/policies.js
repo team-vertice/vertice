@@ -33,6 +33,7 @@ export const HTTP_ROUTES = [
   // name and the room list entry screen. Editing requires an account JWT; the
   // handler also checks the administrator permission.
   { metodo: "GET", padrao: /^\/api\/home$/, acesso: "publico" },
+  { metodo: "GET", padrao: /^\/api\/releases$/, acesso: "publico" },
   { metodo: "PUT", padrao: /^\/api\/home$/, acesso: "jwt" },
   { metodo: "POST", padrao: /^\/api\/home\/asset$/, acesso: "jwt" },
   { metodo: "POST", padrao: /^\/chat\/arquivos$/, acesso: "jwt" },
@@ -52,11 +53,13 @@ export function httpPolicy(method, pathname) {
     pathname === "/api/themes" || pathname.startsWith("/api/themes/");
   const homeRoute =
     pathname === "/api/home" || pathname === "/api/home/asset";
+  const releaseRoute = pathname === "/api/releases";
   if (
     pathname === "/api" ||
     (pathname.startsWith("/api/") &&
       !themeRoute &&
       !homeRoute &&
+      !releaseRoute &&
       !pathname.startsWith("/api/bots/"))
   )
     return { acesso: "inexistente" };
