@@ -84,12 +84,11 @@ servidor → session, ice-config, rooms               solo después de esto
 ```
 
 Protocolos distintos se rechazan en ambos lados con `incompativel`, diciendo las
-dos versiones. El número vive en **tres** lugares y sube junto cuando un cambio
-rompe la conversación:
-
-- `server/server.js` → `PROTOCOLO`
-- `client/src/config/index.ts` → `PROTOCOLO`
-- `desktop/electron-main.js` → `PROTOCOLO`
+dos versiones. El número de protocolo está en `shared/version.js` (`PROTOCOL`) y
+lo importan cliente, servidor y escritorio; sube cuando un cambio rompe la
+conversación. Cliente/Electron toman la versión del `package.json` raíz; el
+servidor empaquetado usa `server/package.json` (ambos suben juntos en el
+release). `minimumVersion` en los package.json es el cliente más antiguo aceptado.
 
 Es este handshake el que valida la dirección en la pantalla de configuración:
 responder a una petición no prueba nada (cualquier sitio responde); hablar el
@@ -229,25 +228,32 @@ gráfica (`xvfb-run -a pnpm test` en CI) y PipeWire/PulseAudio con `paplay`.
 | Prueba | Lo que demuestra |
 | --- | --- |
 | `test:signaling` | salas, presencia, autenticación, handshake |
-| `test:salas` | salas con contraseña, por la interfaz, con dos clientes |
-| `test:batimento` | el canal sobrevive a proxies silenciosos |
-| `test:reconexao` | una caída de la señalización no tumba la llamada |
+| `node scripts/test-rooms.mjs` | salas con contraseña, por la interfaz, con dos clientes |
+| `node scripts/test-heartbeat.mjs` | el canal sobrevive a proxies silenciosos |
+| `node scripts/test-reconnect.mjs` | una caída de la señalización no tumba la llamada |
 | `test:sons` | cada aviso sonoro sale por la salida de la app |
 | `test:setup` | la pantalla de configuración rechaza direcciones inválidas y sitios cualquiera |
 | `test:hosted` | app de escritorio como cliente de un servidor externo |
+| `test:deeplink` | enlaces `vertice://`, salas VPN e invitaciones |
 | `test:audio` | el audio del sistema llega a la app con señal |
-| `test:echo` (+`:portao`) | el propio sonido no va con la transmisión |
-| `test:retorno` (+`:portao`) | la voz de quien escucha no vuelve en la transmisión |
-| `test:voz` | calidad de voz: claridad, continuidad, ganancia |
-| `test:fala` | la marca de "hablando" se enciende y apaga con la voz |
+| `test:echo` (`test:echo:gate`) | el propio sonido no va con la transmisión |
+| `test:return` (`test:return:gate`) | la voz de quien escucha no vuelve en la transmisión |
+| `node scripts/test-voice.mjs` | calidad de voz: claridad, continuidad, ganancia |
+| `node scripts/test-speech.mjs` | la marca de "hablando" se enciende y apaga con la voz |
 | `test:call` | el segundo participante oye y ve al primero |
-| `test:efeitos` | el panel de efectos: crear, reproducir, quitar (con el audio llegando) |
+| `node scripts/test-effects.mjs` | el panel de efectos: crear, reproducir, quitar (con el audio llegando) |
 | `test:chat` | chat por sala entre dos clientes: enviar, adjuntar imagen y fijar |
 | `node scripts/test-groups.mjs` | cuatro personas en dos salas (guion antiguo, de la era del SFU — ver Pendientes) |
 | `test:controls` | volúmenes, micrófono, sordera, calidad, modos, vista previa |
-| `test:varredura` | abre pantalla por pantalla y falla si alguna lanza un error |
+| `test:theme-local` | biblioteca de temas local, publicación y entrega de medios |
+| `node scripts/test-sweep.mjs` | abre pantalla por pantalla y falla si alguna lanza un error |
 | `test:mobile` | encaje de la interfaz en pantalla de teléfono |
 | `test:turn` | el TURN retransmite de verdad (se omite sin `TURN_URL`) |
+
+Ejecuta `pnpm test:desktop` para las pruebas del shell/proceso principal de
+Electron. Algunos scripts (`test-rooms.mjs`, `test-heartbeat.mjs`,
+`test-reconnect.mjs`, `test-effects.mjs`, `test-voice.mjs`, `test-speech.mjs`,
+`test-sweep.mjs`) los lanza directamente `pnpm test:e2e`, sin alias en package.
 
 ### Cómo las pruebas dirigen la app
 
@@ -765,15 +771,29 @@ partir de `bot.comandos`.
 ## Publicar una versión
 
 ```bash
-# 1. versión en package.json Y server/package.json (los dos juntos)
-# 2. suite completa
+# 1. versión en package.json Y server/package.json (los dos juntos),
+#    info-release.yml y notas de fallback en WHATS_NEW_RELEASES
+# 2. validar
+pnpm check
+pnpm check:release-info
 pnpm test
-# 3. paquetes
-pnpm build:linux      # .deb + AppImage (x64 y arm64)
+# 3. paquetes (builds locales)
+pnpm build:linux      # .deb + AppImage x64/arm64
 pnpm build:windows    # .exe (usa Wine fuera de Windows)
-pnpm build:server     # tar.gz de alojamiento
-docker build -t vertice-server .
+pnpm build:server     # tar.gz de alojamiento (server/ + shared/ + client/dist)
+VITE_SERVIDOR=https://tu-servidor.ejemplo pnpm build:android
+# 4. tag e imagen GHCR
+git tag vX.Y.Z && git push origin vX.Y.Z   # docker.yml genera amd64+arm64
 ```
+
+El tag dispara los workflows (`main.yml`/`release.yml` publican la release en
+`team-vertice/vertice-releases`; `docker.yml` publica la imagen multiarquitectura
+en GHCR). Como los artefactos de CI pueden no estar disponibles, el flujo manual
+usa los builds locales como fuente de verdad y adjunta el tarball del servidor y
+el APK a la misma release. El actualizador de escritorio lee el feed fijo
+`latest*.yml` del repositorio público; el modal "Novedades" lee el
+`info-release.yml` mediante la caché `/api/releases` del servidor (con fallback a
+la API de GitHub).
 
 **Revisa los artefactos, no solo la suite.** Tres defectos se escaparon de las
 pruebas y solo aparecieron al ejecutar lo empaquetado: el paquete de alojamiento
@@ -794,9 +814,10 @@ Honestamente, lo que está abierto:
 2. **Retorno en Linux.** Reportado, pero no reproducido: con exclusión en el
    origen ni el cancelador ni la puerta actúan. Si ocurre, la hipótesis es que la
    exclusión falla — engranaje → Transmisión dice qué modo está activo.
-3. **Inestabilidad ocasional en las pruebas.** `test:varredura` ya dio 2/3 una vez
-   y 3/3 en las siguientes, sin causa identificada. `test:reconexao` ya falló
-   porque el segundo cliente no reportó a tiempo.
+3. **Inestabilidad ocasional en las pruebas.** `scripts/test-sweep.mjs` ya dio
+   2/3 una vez y 3/3 en las siguientes, sin causa identificada.
+   `scripts/test-reconnect.mjs` ya falló porque el segundo cliente no reportó a
+   tiempo.
 4. **Layout de móvil solo verificado por el navegador.** La ventana de Electron
    tiene mínimo de 900×620; `pnpm test:mobile` usa el camino del navegador para
    medir 390×780 y 780×390.
