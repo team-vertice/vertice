@@ -28,6 +28,12 @@ import {
 import { accountsConfig } from "./config/accounts.js";
 import { instanceLanguage, normalizeLanguage } from "./config/language.js";
 import {
+  centralBaseUrl,
+  centralIssuerAllowed,
+  isOfficialServer,
+  officialThemesBaseUrl,
+} from "./config/official-provider.js";
+import {
   daysUntil,
   cleanDisplayName,
   nextUsernameChange,
@@ -3910,21 +3916,6 @@ function centralJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-const DEFAULT_CENTRAL_URL = "https://vertice.devcesar.com";
-
-/**
- * Provider configured for this deployment. The runtime variable wins; the
- * build-time Vite value is accepted for development, and the temporary default
- * keeps the current official deployment working. The URL is never supplied by
- * the client: a malicious page must not be able to redirect the link window.
- */
-function centralBaseUrl() {
-  const raw = String(
-    process.env.VERTICE_CENTRAL_URL || process.env.VITE_CENTRAL_URL || "",
-  ).trim();
-  return (raw || DEFAULT_CENTRAL_URL).replace(/\/$/, "");
-}
-
 /** Local account from an HTTP request: JWT in server mode, seat token in local mode. */
 async function localAccountFromRequest(request) {
   if (accounts) {
@@ -3950,35 +3941,6 @@ function serveCentralPage(response) {
       "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob: https: http:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   });
   response.end(centralPageHtml());
-}
-
-/**
- * The link endpoint makes the server fetch the issuer's public document. That
- * is a server-side request, so it only runs for origins explicitly allowed by
- * the deployment. Loopback is allowed in development; production must list the
- * official issuer in VERTICE_CENTRAL_ISSUERS.
- */
-function centralIssuerAllowed(issuerUrl) {
-  let origin;
-  try {
-    origin = new URL(issuerUrl).origin;
-  } catch {
-    return false;
-  }
-  const allowed = String(process.env.VERTICE_CENTRAL_ISSUERS ?? "")
-    .split(",")
-    .map((item) => item.trim().replace(/\/$/, ""))
-    .filter(Boolean);
-  if (allowed.length) return allowed.includes(origin);
-  // Temporary default for the current official deployment. Deployments that
-  // do not want it must set VERTICE_CENTRAL_ISSUERS explicitly.
-  if (origin === "https://vertice.devcesar.com") return true;
-  try {
-    const host = new URL(origin).hostname;
-    return host === "localhost" || host === "127.0.0.1" || host === "::1";
-  } catch {
-    return false;
-  }
 }
 
 async function centralLogin(request, response) {
@@ -4809,8 +4771,11 @@ const requestHandler = async (request, response) => {
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
     });
+    const url = publicServerUrl(request);
     return response.end(
-      JSON.stringify(hostIdentity.doc(publicServerUrl(request))),
+      JSON.stringify(
+        hostIdentity.doc(url, { official: isOfficialServer(url) }),
+      ),
     );
   }
   if (
@@ -4978,13 +4943,13 @@ const requestHandler = async (request, response) => {
       "Content-Type": "application/javascript; charset=utf-8",
       "Cache-Control": "no-store",
     });
-    const centralUrl = process.env.VERTICE_CENTRAL_URL || "";
-    const officialThemesUrl = process.env.VERTICE_OFICIAL_TEMAS_URL || "";
+    const centralUrl = centralBaseUrl();
+    const officialThemesUrl = officialThemesBaseUrl();
     return response.end(
       [
         `window.__VERTICE_IDIOMA__ = ${JSON.stringify(instanceLanguage())};`,
         `window.__VERTICE_CENTRAL_URL__ = ${JSON.stringify(centralUrl)};`,
-        `window.__VERTICE_OFICIAL_TEMAS_URL__ = ${JSON.stringify(officialThemesUrl)};`,
+        `window.__VERTICE_OFFICIAL_THEMES_URL__ = ${JSON.stringify(officialThemesUrl)};`,
       ].join("\n"),
     );
   }
@@ -5974,7 +5939,6 @@ export async function startVerticeServer({
   hostIdentity = createHostIdentity({
     folder: dataFolder(chatOptions?.dataDir),
     name: process.env.VERTICE_NOME || serverIdentity?.get?.().name || "Vértice",
-    official: process.env.VERTICE_OFICIAL === "1",
   });
   centralLinks = createCentralLinks({
     folder: dataFolder(chatOptions?.dataDir),
@@ -5989,7 +5953,8 @@ export async function startVerticeServer({
     themes: themeStore,
     accountThemes,
     official: createOfficialThemes(),
-    officialServer: hostIdentity.official,
+    officialServer: (request) =>
+      isOfficialServer(publicServerUrl(request)),
     accounts,
     log,
   });

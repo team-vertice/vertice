@@ -41,6 +41,7 @@ export function centralUrl(): string | null {
   const configured =
     (typeof runtime === "string" && runtime.trim()) ||
     import.meta.env.VITE_CENTRAL_URL ||
+    import.meta.env.VITE_OFFICIAL_PROVIDER_URL ||
     DEFAULT_CENTRAL_URL;
   if (typeof configured !== "string") return null;
   const value = configured.trim().replace(/\/$/, "");

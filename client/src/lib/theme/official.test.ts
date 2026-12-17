@@ -2,17 +2,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchOfficialCatalog } from "./official";
 
 const runtime = globalThis as typeof globalThis & {
-  __VERTICE_OFICIAL_TEMAS_URL__?: string;
+  __VERTICE_OFFICIAL_THEMES_URL__?: string;
 };
 
 describe("official theme catalog", () => {
   afterEach(() => {
-    delete runtime.__VERTICE_OFICIAL_TEMAS_URL__;
+    delete runtime.__VERTICE_OFFICIAL_THEMES_URL__;
     vi.unstubAllGlobals();
   });
 
   it("loads the official server catalog and resolves media against it", async () => {
-    runtime.__VERTICE_OFICIAL_TEMAS_URL__ = "https://oficial.test/";
+    runtime.__VERTICE_OFFICIAL_THEMES_URL__ = "https://oficial.test/";
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({
@@ -85,7 +85,7 @@ describe("official theme catalog", () => {
   });
 
   it("keeps absolute asset URLs unchanged", async () => {
-    runtime.__VERTICE_OFICIAL_TEMAS_URL__ = "https://oficial.test";
+    runtime.__VERTICE_OFFICIAL_THEMES_URL__ = "https://oficial.test";
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({

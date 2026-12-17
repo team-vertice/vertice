@@ -13,26 +13,28 @@ delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VERTICE_CONVIDADOS;
 delete process.env.VERTICE_DONO;
 delete process.env.VERTICE_CENTRAL_ISSUERS;
+delete process.env.VERTICE_CENTRAL_URL;
+delete process.env.VERTICE_OFFICIAL_THEMES_URL;
+delete process.env.VERTICE_OFFICIAL_PROVIDER_URL;
+delete process.env.VERTICE_IS_OFFICIAL_SERVER;
 const folder = mkdtempSync(join(tmpdir(), "vertice-central-server-"));
 process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
-process.env.VERTICE_OFICIAL = "1";
 const { startVerticeServer } = await import("./server.js");
 
 let server;
 
 before(async () => {
   server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
-  process.env.VERTICE_CENTRAL_ISSUERS = server.url;
+  process.env.VERTICE_OFFICIAL_PROVIDER_URL = server.url;
 });
 
 after(async () => {
   await server.close();
   delete process.env.VERTICE_AUTH;
   delete process.env.VERTICE_JWT_SEGREDO;
-  delete process.env.VERTICE_OFICIAL;
-  delete process.env.VERTICE_CENTRAL_ISSUERS;
+  delete process.env.VERTICE_OFFICIAL_PROVIDER_URL;
   rmSync(folder, { recursive: true, force: true });
 });
 

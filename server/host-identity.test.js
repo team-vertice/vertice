@@ -42,6 +42,23 @@ test("generates a stable server id, key and signed document", () => {
   }
 });
 
+test("doc can override the official flag per request", () => {
+  const dir = folder();
+  try {
+    const identity = createHostIdentity({ folder: dir });
+    const community = identity.doc("https://community.example.com");
+    const official = identity.doc("https://provider.example.com", {
+      official: true,
+    });
+    assert.equal(community.official, false);
+    assert.equal(official.official, true);
+    assert.equal(verifyHostDocument(community), true);
+    assert.equal(verifyHostDocument(official), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("stores the private key with owner-only permissions", () => {
   const dir = folder();
   try {

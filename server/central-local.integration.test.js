@@ -15,6 +15,10 @@ delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VERTICE_CONVIDADOS;
 delete process.env.VERTICE_DONO;
 delete process.env.VERTICE_CENTRAL_ISSUERS;
+delete process.env.VERTICE_CENTRAL_URL;
+delete process.env.VERTICE_OFFICIAL_THEMES_URL;
+delete process.env.VERTICE_OFFICIAL_PROVIDER_URL;
+delete process.env.VERTICE_IS_OFFICIAL_SERVER;
 const folder = mkdtempSync(join(tmpdir(), "vertice-central-local-"));
 process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "local";
@@ -74,8 +78,7 @@ before(async () => {
   });
   await new Promise((resolve) => issuer.listen(0, "127.0.0.1", resolve));
   issuerUrl = `http://127.0.0.1:${issuer.address().port}`;
-  process.env.VERTICE_CENTRAL_URL = issuerUrl;
-  process.env.VERTICE_CENTRAL_ISSUERS = issuerUrl;
+  process.env.VERTICE_OFFICIAL_PROVIDER_URL = issuerUrl;
 });
 
 after(async () => {
@@ -83,8 +86,7 @@ after(async () => {
   await server.close();
   await new Promise((resolve) => issuer.close(resolve));
   delete process.env.VERTICE_AUTH;
-  delete process.env.VERTICE_CENTRAL_URL;
-  delete process.env.VERTICE_CENTRAL_ISSUERS;
+  delete process.env.VERTICE_OFFICIAL_PROVIDER_URL;
   rmSync(folder, { recursive: true, force: true });
 });
 

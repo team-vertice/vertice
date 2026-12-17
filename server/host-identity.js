@@ -75,8 +75,8 @@ function publicPayload(record, { name, official, url, now }) {
  * Loads the key pair, generating it on first boot.
  *
  * `folder` is the server data folder. `name` and `official` are presentation /
- * policy fields: the official server of a build sets `official: true` so the
- * client can avoid showing a second "official themes" catalog there.
+ * policy fields. The caller can pass `official` to `doc()` to decide the role
+ * from the request's public URL; the default is used when no override is given.
  */
 export function createHostIdentity({
   folder,
@@ -119,8 +119,15 @@ export function createHostIdentity({
   const publicKey = record.public_key;
   const privateKey = record.private_key;
 
-  function doc(url = null) {
-    const payload = publicPayload(record, { name, official, url, now });
+  function doc(url = null, { official: officialOverride } = {}) {
+    const isOfficial =
+      officialOverride === undefined ? official : officialOverride;
+    const payload = publicPayload(record, {
+      name,
+      official: Boolean(isOfficial),
+      url,
+      now,
+    });
     const signature = sign(null, canonical(payload), privateKey).toString(
       "base64url",
     );

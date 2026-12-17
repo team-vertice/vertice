@@ -9,6 +9,18 @@ interface ImportMetaEnv {
  * Default build language, when the server does not inject VERTICE_IDIOMA.
  */
   readonly VITE_IDIOMA?: string;
+  /**
+ * Build-time fallback for central account and official themes URLs.
+ */
+  readonly VITE_OFFICIAL_PROVIDER_URL?: string;
+  /**
+ * Advanced build-time overrides for a custom central account provider.
+ */
+  readonly VITE_CENTRAL_URL?: string;
+  /**
+ * Advanced build-time override for a custom official themes catalog.
+ */
+  readonly VITE_OFFICIAL_THEMES_URL?: string;
 }
 
 interface ImportMeta {
@@ -20,6 +32,14 @@ interface Window {
  * Default language of the instance, served at /config.js by the server.
  */
   __VERTICE_IDIOMA__?: string;
+  /**
+ * Runtime central account provider URL, served at /config.js.
+ */
+  __VERTICE_CENTRAL_URL__?: string;
+  /**
+ * Runtime official themes catalog URL, served at /config.js.
+ */
+  __VERTICE_OFFICIAL_THEMES_URL__?: string;
 }
 
 /**

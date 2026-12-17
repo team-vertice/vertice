@@ -701,7 +701,8 @@ The complete commented list is in [`.env.example`](.env.example). The main ones:
 | `VERTICE_UPDATE_URL` / `VERTICE_UPDATE_TOKEN`                                                                                  | Watchtower sidecar API and shared token; enables the server update button/availability check.    |
 | `VERTICE_IMAGE_TAG`                                                                                                            | Image tag pulled by Watchtower (`latest` follows new images; pin a version to reproduce).        |
 | `VERTICE_GITHUB_TOKEN` / `VERTICE_RELEASES_TTL_MS`                                                                             | Optional token/TTL cache for the `/api/releases` notes proxy (avoids GitHub API rate limits).    |
-| `VERTICE_OFICIAL` / `VERTICE_CENTRAL_URL` / `VERTICE_OFICIAL_TEMAS_URL` / `VERTICE_CENTRAL_ISSUERS`                            | Official server/central account and official themes catalogue settings.                          |
+| `VERTICE_OFFICIAL_PROVIDER_URL` / `VERTICE_IS_OFFICIAL_SERVER`                                                                  | Official provider base URL (central account, official themes, trusted issuer) and optional role override (`1`/`0`; empty = auto). |
+| `VERTICE_CENTRAL_URL` / `VERTICE_OFFICIAL_THEMES_URL` / `VERTICE_CENTRAL_ISSUERS`                                               | Advanced overrides when those services live on different origins.                               |
 | `VERTICE_NOME`                                                                                                                 | Server display name (also editable in Admin → Servidor → identity).                             |
 
 ### Running with Docker and TURN

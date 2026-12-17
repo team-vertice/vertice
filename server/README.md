@@ -99,9 +99,11 @@ Most-used variables (the full commented list is in `../.env.example`):
 | `VERTICE_UPDATE_URL`, `VERTICE_UPDATE_TOKEN`, `VERTICE_IMAGE_TAG` | Watchtower sidecar update check/button and pulled image tag |
 | `VERTICE_GITHUB_TOKEN`, `VERTICE_RELEASES_TTL_MS` | optional token/TTL for the `/api/releases` proxy cache |
 | `VERTICE_VPN_SECRET`, `VERTICE_VPN_RELAY`, `VERTICE_VPN_UDP`, `VERTICE_VPN_SUBNET` | virtual LAN: server key, relay URL, relay UDP endpoint and mesh /16 |
-| `VERTICE_NOME`, `VERTICE_OFICIAL` | name shown in the signed host identity; `1` marks this as the build's official server |
-| `VERTICE_CENTRAL_ISSUERS` | comma-separated origins allowed to issue central account links (loopback is allowed in development) |
-| `VERTICE_CENTRAL_URL`, `VERTICE_OFICIAL_TEMAS_URL` | runtime URLs served to the client at `/config.js` (override the build-time Vite values) |
+| `VERTICE_NOME` | name shown in the signed host identity |
+| `VERTICE_OFFICIAL_PROVIDER_URL` | official provider base URL used for central account login/linking, the official themes catalog and the trusted issuer origin (default `https://vertice.devcesar.com`) |
+| `VERTICE_IS_OFFICIAL_SERVER` | `1`/`0` forces the official-server role; empty derives it by matching the request's public origin with `VERTICE_OFFICIAL_PROVIDER_URL` |
+| `VERTICE_CENTRAL_URL`, `VERTICE_OFFICIAL_THEMES_URL` | advanced overrides when those services live on different origins |
+| `VERTICE_CENTRAL_ISSUERS` | comma-separated origins allowed to issue central account links; empty trusts only the central provider origin |
 
 ## Tests
 

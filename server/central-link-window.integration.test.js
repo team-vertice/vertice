@@ -14,13 +14,17 @@ delete process.env.VERTICE_ADMIN_PORT;
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VERTICE_CONVIDADOS;
 delete process.env.VERTICE_DONO;
+delete process.env.VERTICE_CENTRAL_ISSUERS;
+delete process.env.VERTICE_CENTRAL_URL;
+delete process.env.VERTICE_OFFICIAL_THEMES_URL;
+delete process.env.VERTICE_OFFICIAL_PROVIDER_URL;
+delete process.env.VERTICE_IS_OFFICIAL_SERVER;
 const folder = mkdtempSync(join(tmpdir(), "vertice-central-window-"));
 process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 
 let fakeUrl = "";
-process.env.VERTICE_CENTRAL_ISSUERS = "";
 const { startVerticeServer } = await import("./server.js");
 
 let server;
@@ -74,8 +78,7 @@ before(async () => {
   });
   await new Promise((resolve) => issuer.listen(0, "127.0.0.1", resolve));
   fakeUrl = `http://127.0.0.1:${issuer.address().port}`;
-  process.env.VERTICE_CENTRAL_URL = fakeUrl;
-  process.env.VERTICE_CENTRAL_ISSUERS = fakeUrl;
+  process.env.VERTICE_OFFICIAL_PROVIDER_URL = fakeUrl;
   server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
 });
 
@@ -85,8 +88,7 @@ after(async () => {
   await new Promise((resolve) => issuer.close(resolve));
   delete process.env.VERTICE_AUTH;
   delete process.env.VERTICE_JWT_SEGREDO;
-  delete process.env.VERTICE_CENTRAL_URL;
-  delete process.env.VERTICE_CENTRAL_ISSUERS;
+  delete process.env.VERTICE_OFFICIAL_PROVIDER_URL;
   rmSync(folder, { recursive: true, force: true });
 });
 

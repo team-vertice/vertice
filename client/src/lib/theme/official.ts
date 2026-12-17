@@ -13,12 +13,13 @@ const DEFAULT_OFFICIAL_THEMES_URL = "https://vertice.devcesar.com";
 function baseUrl(): string {
   const runtime = (
     globalThis as typeof globalThis & {
-      __VERTICE_OFICIAL_TEMAS_URL__?: string;
+      __VERTICE_OFFICIAL_THEMES_URL__?: string;
     }
-  ).__VERTICE_OFICIAL_TEMAS_URL__;
+  ).__VERTICE_OFFICIAL_THEMES_URL__;
   const configured =
     (typeof runtime === "string" && runtime.trim()) ||
-    import.meta.env.VITE_OFICIAL_TEMAS_URL ||
+    import.meta.env.VITE_OFFICIAL_THEMES_URL ||
+    import.meta.env.VITE_OFFICIAL_PROVIDER_URL ||
     DEFAULT_OFFICIAL_THEMES_URL;
   if (typeof configured === "string" && configured.trim())
     return configured.trim().replace(/\/$/, "");

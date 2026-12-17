@@ -617,7 +617,8 @@ principais:
 | `VERTICE_UPDATE_URL` / `VERTICE_UPDATE_TOKEN` | API do sidecar Watchtower e token compartilhado; habilita o botão e a checagem de atualização. |
 | `VERTICE_IMAGE_TAG` | Tag da imagem que o Watchtower puxa (`latest` acompanha builds; fixe para reproduzir). |
 | `VERTICE_GITHUB_TOKEN` / `VERTICE_RELEASES_TTL_MS` | Token/TTL opcionais do cache `/api/releases` de novidades (evita limite da API do GitHub). |
-| `VERTICE_OFICIAL` / `VERTICE_CENTRAL_URL` / `VERTICE_OFICIAL_TEMAS_URL` / `VERTICE_CENTRAL_ISSUERS` | Configuração de servidor oficial, conta central e catálogo de temas oficiais. |
+| `VERTICE_OFFICIAL_PROVIDER_URL` / `VERTICE_IS_OFFICIAL_SERVER` | URL base do provedor oficial (conta central, temas oficiais e emissor confiável) e papel de servidor oficial (`1`/`0`; vazio = automático). |
+| `VERTICE_CENTRAL_URL` / `VERTICE_OFFICIAL_THEMES_URL` / `VERTICE_CENTRAL_ISSUERS` | Substituições avançadas quando esses serviços ficam em origens diferentes. |
 | `VERTICE_NOME` | Nome exibido do servidor (também editável em Admin → Servidor → identidade). |
 
 ### Subir com Docker, junto com o TURN

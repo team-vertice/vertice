@@ -1,5 +1,6 @@
 // HTTP surface for server event themes and private account themes.
 import { parseByteRange } from "../byte-range.js";
+import { officialThemesBaseUrl } from "../config/official-provider.js";
 import { ThemeError } from "./store.js";
 
 const CORS = {
@@ -149,6 +150,11 @@ export function createThemeRoutes({
   accounts = null,
   log = null,
 } = {}) {
+  const isOfficialRequest = (request) =>
+    typeof officialServer === "function"
+      ? Boolean(officialServer(request))
+      : Boolean(officialServer);
+
   async function accountId(request) {
     if (!accounts || !accountThemes) return null;
     const token = String(request.headers.authorization ?? "").split(" ")[1];
@@ -163,11 +169,11 @@ export function createThemeRoutes({
    * catalog wins; the build baseline is the fallback while nothing was
    * published yet.
    */
-  async function serverCatalog() {
+  async function serverCatalog(request) {
     const published = themes
       ? await themes.publicList()
       : { version: 1, revision: 0, themes: [], packs: [], forced: null };
-    if (!officialServer || !official) return published;
+    if (!isOfficialRequest(request) || !official) return published;
     if (published.themes.length || published.packs.length) return published;
     return { ...official.catalog(), forced: published.forced ?? null };
   }
@@ -180,22 +186,22 @@ export function createThemeRoutes({
       return true;
     }
     if (path === "/api/themes" && request.method === "GET") {
-      return json(response, 200, await serverCatalog());
+      return json(response, 200, await serverCatalog(request));
     }
 
     if (path === "/api/themes/official" && request.method === "GET") {
       // On the provider's own server there is only one catalog: the server
       // catalog. Clients on other servers fetch this same list as the official
       // catalog, so nobody has to keep two separate selections in sync.
-      if (officialServer) {
-        const base =
-          String(process.env.VERTICE_OFICIAL_TEMAS_URL ?? "")
-            .trim()
-            .replace(/\/$/, "") || requestOrigin(request);
+      if (isOfficialRequest(request)) {
+        const base = officialThemesBaseUrl(
+          process.env,
+          requestOrigin(request),
+        );
         return json(
           response,
           200,
-          absoluteCatalog(await serverCatalog(), base),
+          absoluteCatalog(await serverCatalog(request), base),
         );
       }
       return json(
