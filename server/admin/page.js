@@ -156,6 +156,7 @@ export const PAGE = `<!doctype html>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="serverUpdate.intro">Atualize a imagem do container do servidor. O volume de dados e o banco continuam intactos; as pessoas conectadas caem por alguns segundos.</p>
     <div class="bar">
       <span><span data-i18n="serverUpdate.version">Versão atual</span>: <strong id="server-version">—</strong></span>
+      <span id="server-update-available" class="aviso" style="margin:0" hidden></span>
       <button class="action" type="button" id="server-update" data-i18n="serverUpdate.update">Atualizar servidor</button>
     </div>
     <p id="server-rooms" class="aviso"></p>
@@ -621,6 +622,10 @@ export const PAGE = `<!doctype html>
       "serverUpdate.intro": "Atualize a imagem do container do servidor. O volume de dados e o banco continuam intactos; as pessoas conectadas caem por alguns segundos.",
       "serverUpdate.version": "Versão atual",
       "serverUpdate.update": "Atualizar servidor",
+      "serverUpdate.available": "Atualização disponível",
+      "serverUpdate.availableVersion": "Atualização disponível: {{versao}}",
+      "serverUpdate.upToDate": "Servidor já está na versão mais recente.",
+      "serverUpdate.checkUnavailable": "Não consegui verificar se há atualização.",
       "serverUpdate.confirm": "Atualizar o servidor agora? As pessoas conectadas serão desconectadas por alguns segundos.",
       "serverUpdate.disabled": "Atualização pelo painel não está configurada neste servidor.",
       "serverUpdate.rooms": "{{count}} sala(s) com pessoas conectadas. Atualizar agora vai derrubar essas conexões.",
@@ -912,6 +917,10 @@ export const PAGE = `<!doctype html>
       "serverUpdate.intro": "Update the server container image. The data volume and database are preserved; connected people drop for a few seconds.",
       "serverUpdate.version": "Current version",
       "serverUpdate.update": "Update server",
+      "serverUpdate.available": "Update available",
+      "serverUpdate.availableVersion": "Update available: {{versao}}",
+      "serverUpdate.upToDate": "Server is already on the latest version.",
+      "serverUpdate.checkUnavailable": "Could not check for updates.",
       "serverUpdate.confirm": "Update the server now? Connected people will be disconnected for a few seconds.",
       "serverUpdate.disabled": "Panel updates are not configured on this server.",
       "serverUpdate.rooms": "{{count}} room(s) with connected people. Updating now will drop those connections.",
@@ -1200,6 +1209,10 @@ export const PAGE = `<!doctype html>
       "serverUpdate.intro": "Actualiza la imagen del contenedor del servidor. El volumen de datos y la base de datos se conservan; las personas conectadas se caen unos segundos.",
       "serverUpdate.version": "Versión actual",
       "serverUpdate.update": "Actualizar servidor",
+      "serverUpdate.available": "Actualización disponible",
+      "serverUpdate.availableVersion": "Actualización disponible: {{versao}}",
+      "serverUpdate.upToDate": "El servidor ya está en la versión más reciente.",
+      "serverUpdate.checkUnavailable": "No pude comprobar si hay actualización.",
       "serverUpdate.confirm": "¿Actualizar el servidor ahora? Las personas conectadas se desconectarán unos segundos.",
       "serverUpdate.disabled": "La actualización desde el panel no está configurada en este servidor.",
       "serverUpdate.rooms": "{{count}} sala(s) con personas conectadas. Actualizar ahora cortará esas conexiones.",
@@ -2610,6 +2623,27 @@ export const PAGE = `<!doctype html>
     status.textContent = text;
     status.className = kind ? "aviso " + kind : "aviso";
   }
+  function renderUpdateAvailability(atualizacao) {
+    const badge = $("server-update-available");
+    if (!atualizacao?.habilitada) {
+      badge.hidden = true;
+      badge.textContent = "";
+      return;
+    }
+    badge.hidden = false;
+    if (atualizacao.disponivel === true) {
+      badge.className = "aviso ok";
+      badge.textContent = atualizacao.versaoDisponivel
+        ? T("serverUpdate.availableVersion", { versao: atualizacao.versaoDisponivel })
+        : T("serverUpdate.available");
+    } else if (atualizacao.disponivel === false) {
+      badge.className = "aviso";
+      badge.textContent = T("serverUpdate.upToDate");
+    } else {
+      badge.className = "aviso";
+      badge.textContent = T("serverUpdate.checkUnavailable");
+    }
+  }
   async function loadServer() {
     try {
       const response = await fetch("/api/server");
@@ -2620,6 +2654,7 @@ export const PAGE = `<!doctype html>
       $("server-version").textContent = serverInfo.versao || "?";
       const enabled = Boolean(serverInfo.atualizacao?.habilitada);
       $("server-update").disabled = !enabled;
+      renderUpdateAvailability(serverInfo.atualizacao);
       if (!enabled) setServerStatus(T("serverUpdate.disabled"));
       else if (!serverPoll) setServerStatus("");
       const activeRooms = Number(serverInfo.salasAtivas) || 0;
@@ -2660,6 +2695,7 @@ export const PAGE = `<!doctype html>
             $("server-version").textContent = info.versao || "?";
             $("server-rooms").textContent = "";
             $("server-update").disabled = !info.atualizacao?.habilitada;
+            renderUpdateAvailability(info.atualizacao);
             setServerStatus(T("serverUpdate.updated", { versao: info.versao }), "ok");
             load();
             return;
@@ -2680,6 +2716,9 @@ export const PAGE = `<!doctype html>
     }
   }
   $("server-update").onclick = requestServerUpdate;
+  setInterval(() => {
+    if (!serverPoll && !$("server-tab").hidden) loadServer();
+  }, 60_000);
 
   function reloadAll() {
     load();

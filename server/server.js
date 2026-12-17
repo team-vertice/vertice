@@ -62,7 +62,7 @@ import { AVATAR_EXT, AVATAR_MIME } from "../shared/avatars.js";
 import { createPreviewFetcher } from "./chat/preview.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
-import { PROTOCOL, versionAtLeast } from "../shared/version.js";
+import { PROTOCOL, compareVersions, versionAtLeast } from "../shared/version.js";
 
 // Containers often get IPv6 records from DNS without a working IPv6 route.
 // Node's fetch then fails before trying IPv4; this makes IPv4 come first.
@@ -641,6 +641,7 @@ let accountThemes = null;
 let themeRoutes = null;
 let homeStore = null;
 let homeRoutes = null;
+let releaseFeed = null;
 let releaseRoutes = null;
 let bans = createBans();
 let panelPersistence = null;
@@ -5903,6 +5904,18 @@ async function startAdmin() {
     // Without both values the button reports that updates are not configured.
     update:
       updateUrl && updateToken ? { url: updateUrl, token: updateToken } : null,
+    // Fallback when the updater does not expose /v1/check: compare the running
+    // server version with the latest published release.
+    latestVersion: async () => {
+      if (!releaseFeed) return null;
+      const data = await releaseFeed.get();
+      const versions = (data?.releases ?? [])
+        .map((item) => String(item?.tag_name ?? "").trim().replace(/^v/i, ""))
+        .filter((value) => compareVersions(value, "0.0.0") !== null);
+      if (!versions.length) return null;
+      versions.sort((a, b) => compareVersions(b, a));
+      return versions[0];
+    },
     activeRooms: () =>
       [...rooms.values()].filter((room) => room.members.size > 0).length,
     themes: themeStore,
@@ -5987,7 +6000,8 @@ export async function startVerticeServer({
     allowLocal: resolvedConfig.mode === "local" ? isHostMachine : null,
     onChange: () => broadcastToClients({ type: "home:changed" }, "home"),
   });
-  releaseRoutes = createReleaseRoutes(createReleaseFeed());
+  releaseFeed = createReleaseFeed();
+  releaseRoutes = createReleaseRoutes(releaseFeed);
   if (resolvedConfig.mode === "local")
     log.info("contas", "local mode: in-memory accounts; roles disabled");
   // Before chat: chat orphan cleanup uses the room list.
