@@ -15,9 +15,10 @@ touching audio or video. Almost all of it was written after a production bug.
 
 ```
 client/     React + TypeScript front end (Vite). Build in client/dist.
-server/     server.js — WebSocket signaling and static file delivery.
-desktop/    Electron: window, screen capture, system audio, configuration.
-scripts/    end-to-end tests and utilities.
+server/     server.js — WebSocket signaling, HTTP APIs and static file delivery.
+desktop/    Electron: window, screen capture, system audio, configuration, updater.
+shared/     version/protocol constants and helpers shared by client/server.
+scripts/    end-to-end tests, builds and utilities.
 ```
 
 The client is **the same** in the browser and in the desktop app. The difference
@@ -84,12 +85,11 @@ server → session, ice-config, rooms               only after this
 ```
 
 Different protocols are refused on both sides with `incompativel`, stating both
-versions. The number lives in **three** places and goes up together when a change
-breaks communication:
-
-- `server/server.js` → `PROTOCOLO`
-- `client/src/config/index.ts` → `PROTOCOLO`
-- `desktop/electron-main.js` → `PROTOCOLO`
+versions. The protocol number lives in `shared/version.js` (`PROTOCOL`) and is
+imported by client, server and desktop; it goes up together when a change breaks
+communication. Client/Electron take the version from the root `package.json`;
+the packaged server uses `server/package.json` (both are bumped together on
+releases). `minimumVersion` in the package files is the oldest accepted client.
 
 This handshake is what validates the address on the settings screen: replying to
 a request proves nothing (any website replies), speaking the protocol proves it.
@@ -226,25 +226,32 @@ session (`xvfb-run -a pnpm test` in CI) and PipeWire/PulseAudio with `paplay`.
 | Test | What it proves |
 | --- | --- |
 | `test:signaling` | rooms, presence, authentication, handshake |
-| `test:salas` | password-protected rooms, through the interface, with two clients |
-| `test:batimento` | the channel survives silent proxies |
-| `test:reconexao` | a signaling drop does not end the call |
+| `node scripts/test-rooms.mjs` | password-protected rooms, through the interface, with two clients |
+| `node scripts/test-heartbeat.mjs` | the channel survives silent proxies |
+| `node scripts/test-reconnect.mjs` | a signaling drop does not end the call |
 | `test:sons` | every notification sound comes out through the app output |
 | `test:setup` | settings screen refuses invalid addresses and random websites |
 | `test:hosted` | desktop app as a client of an external server |
+| `test:deeplink` | `vertice://` links, VPN rooms and invitations |
 | `test:audio` | system audio reaches the app with signal |
-| `test:echo` (+`:portao`) | the app's own sound does not go with the stream |
-| `test:retorno` (+`:portao`) | the listener's voice does not return in the stream |
-| `test:voz` | voice quality: clarity, continuity, gain |
-| `test:fala` | the "speaking" mark turns on and off with the voice |
+| `test:echo` (`test:echo:gate`) | the app's own sound does not go with the stream |
+| `test:return` (`test:return:gate`) | the listener's voice does not return in the stream |
+| `node scripts/test-voice.mjs` | voice quality: clarity, continuity, gain |
+| `node scripts/test-speech.mjs` | the "speaking" mark turns on and off with the voice |
 | `test:call` | the second participant hears and sees the first |
-| `test:efeitos` | the effects panel: create, play, remove (with audio arriving) |
+| `node scripts/test-effects.mjs` | the effects panel: create, play, remove (with audio arriving) |
 | `test:chat` | per-room chat between two clients: send, attach an image and pin |
 | `node scripts/test-groups.mjs` | four people in two rooms (old SFU-era script — see Open issues) |
 | `test:controls` | volumes, microphone, deafen, quality, modes, preview |
-| `test:varredura` | opens every screen and fails if one throws |
+| `test:theme-local` | local theme store, publishing and media serving |
+| `node scripts/test-sweep.mjs` | opens every screen and fails if one throws |
 | `test:mobile` | interface fit on a phone screen |
 | `test:turn` | TURN actually relays (skipped without `TURN_URL`) |
+
+Run `pnpm test:desktop` for the Electron shell/main-process unit tests. A few
+scripts (`test-rooms.mjs`, `test-heartbeat.mjs`, `test-reconnect.mjs`,
+`test-effects.mjs`, `test-voice.mjs`, `test-speech.mjs`, `test-sweep.mjs`) are
+invoked directly by `pnpm test:e2e` rather than through a package alias.
 
 ### How the tests drive the app
 
@@ -363,9 +370,9 @@ The mode is resolved once in `server/config/accounts.js`:
   and roles. `VERTICE_AUTH=local` disables it; `VERTICE_AUTH=servidor` enables it
   even on SQLite. The desktop passes `auth: "local"` and never turns it on by
   itself.
-- without `DATABASE_URL` → **local**: accounts in `contas-locais.json` (hashed
-  passwords), without JWT and roles. The machine hosting the server (loopback or a local address)
-  administers the others.
+- without `DATABASE_URL` → **local**: the in-memory `users` from `server.js`,
+  without JWT and without roles. This is the historical behavior and must not
+  change.
 
 The `server/accounts/` module receives only the `conexoes` port from the server
 (`enviar`, `todos`, `aoDeslogar`, `aoTrocarNome`, `anunciarSalas`,
@@ -754,18 +761,58 @@ on an allowed channel and a `bot.ajuda()` that builds the message from
 
 ---
 
+## Database migration script
+
+The server applies pending migrations on startup, but a database can also be
+migrated explicitly, without starting the server:
+
+```bash
+# Local logical backup (schema + one JSON file per table)
+DATABASE_URL=postgres://… npm run db:backup
+
+# Lists what would run
+DATABASE_URL=postgres://… npm run db:migrate:dry
+
+# Applies every module (chat, accounts, rooms, bots, admin, effects)
+DATABASE_URL=postgres://… npm run db:migrate -- --yes
+
+# Optional Postgres backup before touching anything
+DATABASE_URL=postgres://… npm run db:migrate -- --yes --backup backup.sql
+
+# Only some modules
+DATABASE_URL=postgres://… npm run db:migrate -- --yes --only chat,accounts
+```
+
+The control tables keep their historical names (`chat_migracoes`,
+`contas_migracoes`, `salas_migracoes`, …), so the script is idempotent and an
+already-migrated database only gets verified. `--dry-run` never writes.
+
 ## Publishing a version
 
 ```bash
-# 1. version in package.json AND server/package.json (both together)
-# 2. full suite
+# 1. version in package.json AND server/package.json (both together),
+#    info-release.yml and WHATS_NEW_RELEASES fallback notes
+# 2. validate
+pnpm check
+pnpm check:release-info
 pnpm test
-# 3. packages
-pnpm build:linux      # .deb + AppImage (x64 and arm64)
+# 3. packages (local builds)
+pnpm build:linux      # .deb + AppImage x64/arm64
 pnpm build:windows    # .exe (uses Wine outside Windows)
-pnpm build:server     # hosting tar.gz
-docker build -t vertice-server .
+pnpm build:server     # hosting tar.gz (server/ + shared/ + client/dist)
+VITE_SERVIDOR=https://your-server.example pnpm build:android
+# 4. tag and GHCR image
+git tag vX.Y.Z && git push origin vX.Y.Z   # docker.yml builds amd64+arm64
 ```
+
+The tag triggers the CI workflows (`main.yml` / `release.yml` publish the
+release in `team-vertice/vertice-releases`; `docker.yml` publishes the
+multi-arch server image to GHCR). Because CI artifacts can be unavailable, the
+manual release flow keeps local builds as the source of truth and attaches the
+server tarball and Android APK to the same release. The desktop updater reads
+the fixed `latest*.yml` feed from the public release repository; the "What's
+new" modal reads `info-release.yml` via the server's `/api/releases` cache (with
+GitHub API fallback).
 
 **Check the artifacts, not just the suite.** Three defects have escaped the tests
 and only appeared when running what was packaged: the hosting package carrying
@@ -786,9 +833,10 @@ Honestly, what is open:
 2. **Return on Linux.** Reported but not reproduced: with exclusion at the source
    neither the canceller nor the gate acts. If it happens, the hypothesis is that
    exclusion is failing — gear → Stream says which mode is active.
-3. **Occasional test instability.** `test:varredura` once gave 2/3 and 3/3 on the
-   following runs, with no identified cause. `test:reconexao` has failed because
-   the second client did not report in time.
+3. **Occasional test instability.** `scripts/test-sweep.mjs` once gave 2/3 and
+   3/3 on the following runs, with no identified cause.
+   `scripts/test-reconnect.mjs` has failed because the second client did not
+   report in time.
 4. **Mobile layout only verified through the browser.** The Electron window has a
    minimum of 900×620; `pnpm test:mobile` uses the browser path to measure
    390×780 and 780×390.
