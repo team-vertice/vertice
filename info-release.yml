@@ -7,16 +7,22 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.15.6
+version: 2.15.7
 
 pt:
-  - A aba Servidor do painel administrativo agora mostra quando há uma atualização disponível e qual é a nova versão.
-  - No aplicativo para desktop, a versão exibida na barra lateral agora corresponde à versão do servidor, igual ao navegador, em vez de mudar conforme a versão do Electron.
+  - A aba Bots do painel administrativo agora tem um editor em janela com interruptores para permissões e canais, e permite editar bots já existentes.
+  - A edição de usuários no painel administrativo agora abre em uma janela separada, sem rolar a página.
+  - Corrigido o bloqueio temporário na aba Rede do painel administrativo, que antes podia virar banimento permanente e ignorar o motivo informado.
+  - A configuração do provedor oficial do servidor ficou mais simples: uma única URL define a conta central, os temas oficiais e os emissores confiáveis.
 
 en:
-  - The Server tab in the admin panel now shows when an update is available and which version is available.
-  - In the desktop app, the version shown in the sidebar now matches the server version, just like in the browser, instead of changing with the Electron app version.
+  - The Bots tab in the admin panel now has a window editor with switches for permissions and channels, and lets you edit existing bots.
+  - Editing users in the admin panel now opens in a separate window without scrolling the page.
+  - Fixed temporary timeouts in the admin panel Network tab, which could become permanent bans and ignore the reason entered.
+  - Configuring the server's official provider is now simpler: one URL defines the central account, official themes and trusted issuers.
 
 es:
-  - La pestaña Servidor del panel administrativo ahora muestra cuándo hay una actualización disponible y cuál es la nueva versión.
-  - En la aplicación de escritorio, la versión que aparece en la barra lateral ahora corresponde a la versión del servidor, igual que en el navegador, en lugar de cambiar con la versión de Electron.
+  - La pestaña Bots del panel administrativo ahora tiene un editor en ventana con interruptores para permisos y canales, y permite editar bots existentes.
+  - La edición de usuarios en el panel administrativo ahora se abre en una ventana separada, sin desplazar la página.
+  - Corregido el bloqueo temporal en la pestaña Red del panel administrativo, que antes podía convertirse en un bloqueo permanente e ignorar el motivo indicado.
+  - La configuración del proveedor oficial del servidor ahora es más simple: una sola URL define la cuenta central, los temas oficiales y los emisores confiables.

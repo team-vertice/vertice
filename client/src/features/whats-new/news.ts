@@ -38,6 +38,29 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.15.7",
+    items: {
+      pt: [
+        "A aba Bots do painel administrativo agora tem um editor em janela com interruptores para permissões e canais, e permite editar bots já existentes.",
+        "A edição de usuários no painel administrativo agora abre em uma janela separada, sem rolar a página.",
+        "Corrigido o bloqueio temporário na aba Rede do painel administrativo, que antes podia virar banimento permanente e ignorar o motivo informado.",
+        "A configuração do provedor oficial do servidor ficou mais simples: uma única URL define a conta central, os temas oficiais e os emissores confiáveis.",
+      ],
+      en: [
+        "The Bots tab in the admin panel now has a window editor with switches for permissions and channels, and lets you edit existing bots.",
+        "Editing users in the admin panel now opens in a separate window without scrolling the page.",
+        "Fixed temporary timeouts in the admin panel Network tab, which could become permanent bans and ignore the reason entered.",
+        "Configuring the server's official provider is now simpler: one URL defines the central account, official themes and trusted issuers.",
+      ],
+      es: [
+        "La pestaña Bots del panel administrativo ahora tiene un editor en ventana con interruptores para permisos y canales, y permite editar bots existentes.",
+        "La edición de usuarios en el panel administrativo ahora se abre en una ventana separada, sin desplazar la página.",
+        "Corregido el bloqueo temporal en la pestaña Red del panel administrativo, que antes podía convertirse en un bloqueo permanente e ignorar el motivo indicado.",
+        "La configuración del proveedor oficial del servidor ahora es más simple: una sola URL define la cuenta central, los temas oficiales y los emisores confiables.",
+      ],
+    },
+  },
+  {
     version: "2.15.6",
     items: {
       pt: [
