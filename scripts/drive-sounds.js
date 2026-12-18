@@ -9,9 +9,16 @@
   await waitFor(() => ui.elemento("room-PATIO"));
   ui.clicar("room-PATIO");
   await waitFor(() => state.room);
+  // Entering a room already plays the automatic "joined" notice. Let it
+  // finish before attaching the meter and measuring the explicit notices.
+  await wait(2500);
 
   const ctx = playback.context;
   await ctx.resume();
+  for (let i = 0; i < 100 && ctx.state !== "running"; i++) {
+    await ctx.resume().catch(() => {});
+    await wait(50);
+  }
   const medidor = ctx.createAnalyser();
   medidor.fftSize = 2048;
   playback.master.connect(medidor);
