@@ -98,6 +98,89 @@ export const PAGE = `<!doctype html>
   .theme-editor__footer { display:flex; align-items:center; gap:8px; padding:12px 18px; border-top:1px solid var(--line); background:var(--panel); }
   .theme-editor__footer .action:last-child { background:var(--lime); color:var(--on-accent); border-color:var(--lime); font-weight:700; }
   @media (max-width: 760px) { .theme-editor__body { grid-template-columns:1fr; } .theme-editor__preview-col { position:static; } .theme-sound { grid-template-columns:1fr 1fr; } .theme-sound__value { grid-column:1 / -1; } }
+  .action.primary { background:var(--lime); border-color:var(--lime); color:var(--canvas); font-weight:600; }
+  .action.primary:hover { filter:brightness(1.06); border-color:var(--lime); }
+  .bots-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:12px; }
+  .bots-head__copy { min-width:0; }
+  .bots-head__copy p { margin:0; color:var(--muted); font-size:12px; max-width:960px; }
+  .bots-links { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; font-size:12px; }
+  .bots-links a { color:var(--lime); text-decoration:none; }
+  .bots-links a:hover { text-decoration:underline; }
+  .bot-output { margin:0 0 14px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  .bot-output.ok { border-color:color-mix(in srgb,var(--lime) 45%,var(--line)); }
+  .bot-output.erro { border-color:color-mix(in srgb,var(--erro) 45%,var(--line)); }
+  .bot-output__title { margin-bottom:6px; font-size:13px; }
+  .bot-output code { display:block; margin:6px 0 8px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; background:var(--canvas); overflow-wrap:anywhere; font:12px/1.5 ui-monospace,Menlo,monospace; }
+  .bot-output__hint { margin-top:8px; color:var(--muted); font-size:12px; }
+  .bots-table-wrap { border:1px solid var(--line); border-radius:12px; background:var(--panel); margin-bottom:20px; }
+  .bots-table-wrap table { margin:0; }
+  .bots-table-wrap th { padding:10px 12px; }
+  .bots-table-wrap td { padding:11px 12px; vertical-align:middle; }
+  .bots-table-wrap tbody tr:last-child td { border-bottom:0; }
+  .users-table-wrap { border:1px solid var(--line); border-radius:12px; background:var(--panel); margin-bottom:20px; }
+  .users-table-wrap table { margin:0; }
+  .users-table-wrap th { padding:10px 12px; }
+  .users-table-wrap td { padding:11px 12px; vertical-align:middle; }
+  .users-table-wrap tbody tr:last-child td { border-bottom:0; }
+  .bot-modal.user-modal { width:min(100%, 560px); }
+  .bot-hint { margin-top:8px; color:var(--muted); font-size:12px; }
+  .bot-cell__copy { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .bot-handle { color:var(--muted); font-size:12px; }
+  .bot-badge { display:inline-flex; align-self:flex-start; margin-top:2px; padding:1px 6px; border-radius:999px; color:var(--erro); background:color-mix(in srgb,var(--erro) 14%,transparent); font-size:10px; font-weight:600; }
+  .bot-row--off .bot-avatar, .bot-row--off .bot-cell__copy { opacity:.65; }
+  .bot-chip-row { display:flex; flex-wrap:wrap; gap:4px; }
+  .bot-chip { display:inline-flex; align-items:center; padding:2px 7px; border:1px solid var(--line); border-radius:999px; background:var(--canvas); color:var(--ink); font-size:11px; line-height:1.3; }
+  .bot-chip--all { border-color:color-mix(in srgb,var(--lime) 45%,var(--line)); color:var(--lime); }
+  .bot-chip--intent { color:var(--muted); }
+  .bot-muted { color:var(--muted); }
+  .bot-actions { position:relative; display:flex; align-items:center; justify-content:flex-end; gap:6px; white-space:nowrap; }
+  .bot-edit, .user-edit { border-color:var(--lime); color:var(--lime); }
+  .bot-menu { position:relative; }
+  .bot-menu summary { list-style:none; padding:6px 10px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); cursor:pointer; line-height:1.2; }
+  .bot-menu summary::-webkit-details-marker { display:none; }
+  .bot-menu summary:hover, .bot-menu[open] summary { border-color:var(--lime); color:var(--lime); }
+  .bot-menu__list { position:absolute; right:0; top:calc(100% + 6px); z-index:30; display:flex; flex-direction:column; gap:2px; min-width:190px; padding:6px; border:1px solid var(--line); border-radius:10px; background:var(--panel); box-shadow:0 14px 35px rgba(0,0,0,.35); }
+  .bot-menu__item { padding:7px 9px; border:0; border-radius:6px; color:var(--ink); background:transparent; font:inherit; text-align:left; cursor:pointer; }
+  .bot-menu__item:hover { background:color-mix(in srgb,var(--lime) 10%,transparent); }
+  .bot-menu__item.danger { color:var(--erro); }
+  .bot-menu__item.danger:hover { background:color-mix(in srgb,var(--erro) 12%,transparent); }
+  .bot-modal-backdrop { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:18px; background:rgba(4,6,5,.76); backdrop-filter:blur(8px); overflow-y:auto; }
+  .bot-modal { display:flex; flex-direction:column; width:min(100%, 760px); max-height:92vh; border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--ink); box-shadow:0 30px 100px rgba(0,0,0,.55); overflow:hidden; }
+  .bot-modal__header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 20px 14px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#1c201e,var(--panel)); }
+  .bot-modal__header h2 { margin:4px 0 0; font-size:20px; }
+  .bot-modal__eyebrow { color:var(--lime); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .bot-modal__close { width:32px; height:32px; border:1px solid var(--line); border-radius:8px; color:var(--muted); background:transparent; font-size:18px; cursor:pointer; }
+  .bot-modal__close:hover { color:var(--ink); border-color:var(--lime); }
+  .bot-modal__body { display:flex; flex-direction:column; gap:14px; padding:18px; overflow-y:auto; }
+  .bot-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .bot-field { display:flex; flex-direction:column; gap:5px; min-width:0; font-size:12px; color:var(--muted); }
+  .bot-field input { width:100%; padding:8px 10px; }
+  .bot-field--prefix { max-width:180px; }
+  .bot-section { margin:0; padding:12px 14px 14px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb,var(--canvas) 50%,var(--panel)); }
+  .bot-section legend { padding:0 6px; color:var(--lime); font-size:11px; font-weight:700; }
+  .bot-switch-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .bot-channel-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .bot-channel-list.is-disabled { opacity:.5; }
+  .bot-switch-card, .bot-channel-row, .bot-switch-row { position:relative; display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); cursor:pointer; }
+  .bot-switch-card:hover, .bot-channel-row:hover, .bot-switch-row:hover { border-color:color-mix(in srgb,var(--lime) 48%,var(--line)); }
+  .bot-switch-row--all { margin-bottom:8px; border-color:color-mix(in srgb,var(--lime) 30%,var(--line)); }
+  .bot-switch { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  .bot-switch__track { position:relative; flex:none; width:34px; height:20px; border:1px solid var(--line); border-radius:999px; background:var(--canvas); transition:background .15s ease, border-color .15s ease; }
+  .bot-switch__track::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--muted); transition:transform .15s ease, background .15s ease; }
+  .bot-switch:checked + .bot-switch__track { background:var(--lime); border-color:var(--lime); }
+  .bot-switch:checked + .bot-switch__track::after { transform:translateX(14px); background:var(--canvas); }
+  .bot-switch:focus-visible + .bot-switch__track { outline:2px solid var(--lime); outline-offset:2px; }
+  .bot-switch:disabled + .bot-switch__track { opacity:.45; }
+  .bot-switch-card:has(.bot-switch:checked), .bot-channel-row:has(.bot-switch:checked) { border-color:color-mix(in srgb,var(--lime) 45%,var(--line)); background:color-mix(in srgb,var(--lime) 5%,var(--panel)); }
+  .bot-switch__text, .bot-channel-row__text { display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .bot-switch__text strong { font-size:13px; font-weight:600; color:var(--ink); }
+  .bot-switch__text small, .bot-channel-row__text small { color:var(--muted); font-size:11px; }
+  .bot-channel-row__text strong { font-size:13px; font-weight:600; color:var(--ink); }
+  .bot-empty { grid-column:1 / -1; padding:8px 2px; color:var(--muted); font-size:12px; }
+  .bot-modal__footer { display:flex; align-items:center; gap:10px; padding:12px 18px; border-top:1px solid var(--line); background:var(--panel); }
+  .bot-modal__footer .aviso { margin:0 auto 0 0; }
+  .bot-modal__actions { display:flex; gap:8px; }
+  @media (max-width: 640px) { .bots-head { flex-direction:column; } .bot-form-grid, .bot-switch-grid, .bot-channel-list { grid-template-columns:1fr; } .bot-field--prefix { max-width:none; } .bot-modal__footer { flex-wrap:wrap; } }
 </style>
 </head>
 <body data-admin-build="2026-12-14-server3">
@@ -358,31 +441,52 @@ export const PAGE = `<!doctype html>
   <section id="users-tab" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="users.intro">Contas desta instância. Edite o nome de exibição, o login ou defina uma nova senha. Redefinir a senha encerra as sessões abertas da conta.</p>
     <div id="users-notice" class="aviso"></div>
-    <table>
-      <thead><tr>
-        <th data-i18n="users.login">Login</th>
-        <th data-i18n="users.display">Nome de exibição</th>
-        <th data-i18n="users.email">E-mail</th>
-        <th data-i18n="users.role">Cargo</th>
-        <th data-i18n="users.password">Senha</th>
-        <th data-i18n="users.online">Online</th>
-        <th data-i18n="users.created">Criada</th>
-        <th></th>
-      </tr></thead>
-      <tbody id="users-list"></tbody>
-    </table>
-    <fieldset id="user-editor" hidden>
-      <legend><span data-i18n="users.editTitle">Editar usuário</span> <span id="u-title" style="color:var(--lime)"></span></legend>
-      <label><span data-i18n="users.login">Login</span> <input id="u-username" size="22" autocomplete="off"></label>
-      <label><span data-i18n="users.display">Nome de exibição</span> <input id="u-display" size="22"></label>
-      <label><span data-i18n="users.newPassword">Nova senha (deixe em branco para manter)</span> <input id="u-password" type="password" size="22" autocomplete="new-password"></label>
-      <div style="color:var(--muted);font-size:12px;margin:-4px 0 10px" data-i18n="users.passwordHint">Ao definir uma nova senha, as sessões abertas desta conta serão encerradas.</div>
-      <div class="bar">
-        <button class="action" id="u-save" data-i18n="users.save">Salvar</button>
-        <button class="action" id="u-cancel" data-i18n="users.cancel">Cancelar</button>
-        <span id="u-notice" class="aviso"></span>
-      </div>
-    </fieldset>
+    <div class="users-table-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="users.login">Login</th>
+          <th data-i18n="users.display">Nome de exibição</th>
+          <th data-i18n="users.email">E-mail</th>
+          <th data-i18n="users.role">Cargo</th>
+          <th data-i18n="users.password">Senha</th>
+          <th data-i18n="users.online">Online</th>
+          <th data-i18n="users.created">Criada</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="users-list"></tbody>
+      </table>
+    </div>
+
+    <div id="user-editor-background" class="bot-modal-backdrop" hidden>
+      <section class="bot-modal user-modal" role="dialog" aria-modal="true" aria-labelledby="user-editor-title">
+        <header class="bot-modal__header">
+          <div>
+            <span class="bot-modal__eyebrow" data-i18n="tabs.users">Usuários</span>
+            <h2 id="user-editor-title" data-i18n="users.editTitle">Editar usuário</h2>
+            <div id="u-title" style="color:var(--lime);font-size:12px;margin-top:4px"></div>
+          </div>
+          <button type="button" class="bot-modal__close" id="user-editor-close" aria-label="Fechar" data-i18n-aria-label="users.close">×</button>
+        </header>
+        <div class="bot-modal__body">
+          <div class="bot-form-grid">
+            <label class="bot-field"><span data-i18n="users.login">Login</span><input id="u-username" size="22" autocomplete="off"></label>
+            <label class="bot-field"><span data-i18n="users.display">Nome de exibição</span><input id="u-display" size="22"></label>
+          </div>
+          <fieldset class="bot-section">
+            <legend data-i18n="users.password">Senha</legend>
+            <label class="bot-field"><span data-i18n="users.newPassword">Nova senha (deixe em branco para manter)</span><input id="u-password" type="password" size="22" autocomplete="new-password"></label>
+            <div class="bot-hint" data-i18n="users.passwordHint">Ao definir uma nova senha, as sessões abertas desta conta serão encerradas.</div>
+          </fieldset>
+        </div>
+        <footer class="bot-modal__footer">
+          <span id="u-notice" class="aviso"></span>
+          <div class="bot-modal__actions">
+            <button type="button" class="action" id="u-cancel" data-i18n="users.cancel">Cancelar</button>
+            <button type="button" class="action primary" id="u-save" data-i18n="users.save">Salvar</button>
+          </div>
+        </footer>
+      </section>
+    </div>
   </section>
   <section id="network-tab" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="network.intro">Bloqueie um IP ou aplique um timeout temporário. A lista fica no banco e vale para o servidor principal.</p>
@@ -421,46 +525,79 @@ export const PAGE = `<!doctype html>
     </fieldset>
   </section>
   <section id="bots-tab" hidden>
-    <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="bots.intro">Um bot é um programa seu (o SDK @vertice/bot-sdk cuida do gateway). Ele não é uma conta: não entra na gestão de membros, não recebe cargo e só vê os canais marcados aqui. O token aparece uma vez; quem perdeu, gira de novo.</p>
-    <div id="bots-notice" style="min-height:18px;margin-bottom:8px"></div>
-    <p style="margin:0 0 10px;font-size:12px">
-      <span data-i18n="bots.contract">Contrato para o SDK:</span>
-      <a href="/api/bots/docs" target="_blank" rel="noopener" style="color:var(--lime)" data-i18n="bots.reference">referência</a> ·
-      <a href="/api/bots/openapi.json" download style="color:var(--lime)">openapi.json</a> ·
-      <a href="/api/bots/asyncapi.json" download style="color:var(--lime)">asyncapi.json</a>
-    </p>
-    <table>
-      <thead><tr>
-        <th data-i18n="bots.bot">Bot</th>
-        <th data-i18n="bots.login">Login</th>
-        <th data-i18n="bots.text">Texto</th>
-        <th data-i18n="bots.voice">Voz</th>
-        <th>Intents</th>
-        <th data-i18n="bots.lastUse">Último uso</th>
-        <th></th>
-      </tr></thead>
-      <tbody id="bots-list"></tbody>
-    </table>
-    <fieldset>
-      <legend data-i18n="bots.newBot">Novo bot</legend>
-      <label><span data-i18n="bots.name">Nome</span> <input id="b-name" size="18" placeholder="Música" data-i18n-placeholder="bots.namePlaceholder"></label>
-      <label><span data-i18n="bots.display">Exibição</span> <input id="b-display" size="14" placeholder="(o nome)" data-i18n-placeholder="bots.displayPlaceholder"></label>
-      <label><span data-i18n="bots.login">Login</span> <input id="b-username" size="14" placeholder="(do nome)" data-i18n-placeholder="bots.loginPlaceholder"></label>
-      <label><span data-i18n="bots.prefix">Prefixo</span> <input id="b-prefix" size="4" placeholder="!"></label>
-      <div style="margin-bottom:10px">
-        <span style="color:var(--muted);font-size:12px">Intents:</span>
-        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MESSAGES" checked> <span data-i18n="bots.intentMessages">mensagens</span></label>
-        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="ROOMS" checked> <span data-i18n="bots.intentRooms">salas</span></label>
-        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MEMBERS"> <span data-i18n="bots.intentMembers">membros</span></label>
-        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="PRESENCE"> <span data-i18n="bots.intentPresence">presença</span></label>
+    <div class="bots-head">
+      <div class="bots-head__copy">
+        <p data-i18n="bots.intro">Um bot é um programa seu (o SDK @vertice/bot-sdk cuida do gateway). Ele não é uma conta: não entra na gestão de membros, não recebe cargo e só vê os canais marcados aqui. O token aparece uma vez; quem perdeu, gira de novo.</p>
+        <div class="bots-links">
+          <span data-i18n="bots.contract">Contrato para o SDK:</span>
+          <a href="/api/bots/docs" target="_blank" rel="noopener" data-i18n="bots.reference">referência</a> ·
+          <a href="/api/bots/openapi.json" download>openapi.json</a> ·
+          <a href="/api/bots/asyncapi.json" download>asyncapi.json</a>
+        </div>
       </div>
-      <div><span style="color:var(--muted);font-size:12px" data-i18n="bots.textChannels">Canais de texto:</span> <span id="b-text" style="font-size:12px"></span></div>
-      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-text-all"> <span data-i18n="bots.allText">todos os canais de texto (inclusive os criados depois)</span></label></div>
-      <div style="margin-top:6px"><span style="color:var(--muted);font-size:12px" data-i18n="bots.voiceChannels">Canais de voz:</span> <span id="b-voice" style="font-size:12px"></span></div>
-      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-voice-all"> <span data-i18n="bots.allVoice">todos os canais de voz (inclusive os criados depois)</span></label></div>
-      <div style="margin-top:12px"><button class="action" id="b-create" data-i18n="bots.create">Criar bot</button></div>
-      <div id="b-output" style="margin-top:10px"></div>
-    </fieldset>
+      <button type="button" class="action primary" id="bots-new" data-i18n="bots.newBot">Novo bot</button>
+    </div>
+    <div id="bots-notice" class="aviso"></div>
+    <div id="b-output" class="bot-output" hidden></div>
+    <div class="bots-table-wrap">
+      <table class="bots-table">
+        <thead><tr>
+          <th data-i18n="bots.bot">Bot</th>
+          <th data-i18n="bots.text">Texto</th>
+          <th data-i18n="bots.voice">Voz</th>
+          <th data-i18n="bots.intents">Intents</th>
+          <th data-i18n="bots.lastUse">Último uso</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="bots-list"></tbody>
+      </table>
+    </div>
+
+    <div id="bot-editor-background" class="bot-modal-backdrop" hidden>
+      <section class="bot-modal" role="dialog" aria-modal="true" aria-labelledby="bot-editor-title">
+        <header class="bot-modal__header">
+          <div>
+            <span class="bot-modal__eyebrow" data-i18n="tabs.bots">Bots</span>
+            <h2 id="bot-editor-title" data-i18n="bots.newBot">Novo bot</h2>
+          </div>
+          <button type="button" class="bot-modal__close" id="bot-editor-close" aria-label="Fechar" data-i18n-aria-label="bots.close">×</button>
+        </header>
+        <div class="bot-modal__body">
+          <div class="bot-form-grid">
+            <label class="bot-field"><span data-i18n="bots.name">Nome</span><input id="b-name" size="18" placeholder="Música" data-i18n-placeholder="bots.namePlaceholder"></label>
+            <label class="bot-field"><span data-i18n="bots.display">Exibição</span><input id="b-display" size="14" placeholder="(o nome)" data-i18n-placeholder="bots.displayPlaceholder"></label>
+            <label class="bot-field"><span data-i18n="bots.login">Login</span><input id="b-username" size="14" placeholder="(do nome)" data-i18n-placeholder="bots.loginPlaceholder"></label>
+            <label class="bot-field bot-field--prefix"><span data-i18n="bots.prefix">Prefixo</span><input id="b-prefix" size="4" maxlength="4" placeholder="!"></label>
+          </div>
+          <fieldset class="bot-section">
+            <legend data-i18n="bots.intents">Intents</legend>
+            <div class="bot-switch-grid">
+              <label class="bot-switch-card"><input type="checkbox" class="bot-switch b-intent" value="MESSAGES" checked><span class="bot-switch__track" aria-hidden="true"></span><span class="bot-switch__text"><strong data-i18n="bots.intentMessages">mensagens</strong><small data-i18n="bots.intentMessagesHint">Ler e responder mensagens</small></span></label>
+              <label class="bot-switch-card"><input type="checkbox" class="bot-switch b-intent" value="ROOMS" checked><span class="bot-switch__track" aria-hidden="true"></span><span class="bot-switch__text"><strong data-i18n="bots.intentRooms">salas</strong><small data-i18n="bots.intentRoomsHint">Entrar e acompanhar salas</small></span></label>
+              <label class="bot-switch-card"><input type="checkbox" class="bot-switch b-intent" value="MEMBERS"><span class="bot-switch__track" aria-hidden="true"></span><span class="bot-switch__text"><strong data-i18n="bots.intentMembers">membros</strong><small data-i18n="bots.intentMembersHint">Ver membros e cargos</small></span></label>
+              <label class="bot-switch-card"><input type="checkbox" class="bot-switch b-intent" value="PRESENCE"><span class="bot-switch__track" aria-hidden="true"></span><span class="bot-switch__text"><strong data-i18n="bots.intentPresence">presença</strong><small data-i18n="bots.intentPresenceHint">Receber presença e status</small></span></label>
+            </div>
+          </fieldset>
+          <fieldset class="bot-section">
+            <legend data-i18n="bots.textChannelsTitle">Canais de texto</legend>
+            <label class="bot-switch-row bot-switch-row--all"><input type="checkbox" class="bot-switch" id="b-text-all"><span class="bot-switch__track" aria-hidden="true"></span><span data-i18n="bots.allText">todos os canais de texto (inclusive os criados depois)</span></label>
+            <div id="b-text" class="bot-channel-list"></div>
+          </fieldset>
+          <fieldset class="bot-section">
+            <legend data-i18n="bots.voiceChannelsTitle">Canais de voz</legend>
+            <label class="bot-switch-row bot-switch-row--all"><input type="checkbox" class="bot-switch" id="b-voice-all"><span class="bot-switch__track" aria-hidden="true"></span><span data-i18n="bots.allVoice">todos os canais de voz (inclusive os criados depois)</span></label>
+            <div id="b-voice" class="bot-channel-list"></div>
+          </fieldset>
+        </div>
+        <footer class="bot-modal__footer">
+          <span id="bot-editor-notice" class="aviso"></span>
+          <div class="bot-modal__actions">
+            <button type="button" class="action" id="b-cancel" data-i18n="bots.cancel">Cancelar</button>
+            <button type="button" class="action primary" id="b-save" data-i18n="bots.create">Criar bot</button>
+          </div>
+        </footer>
+      </section>
+    </div>
   </section>
 </main>
 <script>
@@ -669,6 +806,7 @@ export const PAGE = `<!doctype html>
       "users.passwordHint": "Ao definir uma nova senha, as sessões abertas desta conta serão encerradas.",
       "users.save": "Salvar",
       "users.cancel": "Cancelar",
+      "users.close": "Fechar",
       "users.saved": "Usuário atualizado.",
       "users.nothing": "Nada para alterar.",
       "users.failed": "Não foi possível atualizar o usuário.",
@@ -696,7 +834,7 @@ export const PAGE = `<!doctype html>
       "network.apply": "Aplicar",
       "network.remove": "Liberar",
       "network.confirmRemove": "Liberar {{alvo}}?",
-      "network.empty": "Nenhum IP ou tag bannedEntry.",
+      "network.empty": "Nenhum IP ou tag bloqueado.",
       "network.needTarget": "Informe um IP ou uma tag válida.",
       "network.saved": "Alvo bloqueado.",
       "network.error": "Não consegui concluir.",
@@ -726,6 +864,22 @@ export const PAGE = `<!doctype html>
       "bots.voice": "Voz",
       "bots.lastUse": "Último uso",
       "bots.newBot": "Novo bot",
+      "bots.editBot": "Editar bot",
+      "bots.save": "Salvar alterações",
+      "bots.cancel": "Cancelar",
+      "bots.close": "Fechar",
+      "bots.edit": "Editar",
+      "bots.more": "Mais ações",
+      "bots.updated": "Bot atualizado.",
+      "bots.saveFailed": "Não consegui salvar as alterações.",
+      "bots.inactive": "Desativado",
+      "bots.intents": "Intents",
+      "bots.intentMessagesHint": "Ler e responder mensagens",
+      "bots.intentRoomsHint": "Entrar e acompanhar salas",
+      "bots.intentMembersHint": "Ver membros e cargos",
+      "bots.intentPresenceHint": "Receber presença e status",
+      "bots.textChannelsTitle": "Canais de texto",
+      "bots.voiceChannelsTitle": "Canais de voz",
       "bots.name": "Nome",
       "bots.namePlaceholder": "Música",
       "bots.display": "Exibição",
@@ -964,6 +1118,7 @@ export const PAGE = `<!doctype html>
       "users.passwordHint": "Setting a new password ends this account's open sessions.",
       "users.save": "Save",
       "users.cancel": "Cancel",
+      "users.close": "Close",
       "users.saved": "User updated.",
       "users.nothing": "Nothing to change.",
       "users.failed": "Could not update the user.",
@@ -1021,6 +1176,22 @@ export const PAGE = `<!doctype html>
       "bots.voice": "Voice",
       "bots.lastUse": "Last used",
       "bots.newBot": "New bot",
+      "bots.editBot": "Edit bot",
+      "bots.save": "Save changes",
+      "bots.cancel": "Cancel",
+      "bots.close": "Close",
+      "bots.edit": "Edit",
+      "bots.more": "More actions",
+      "bots.updated": "Bot updated.",
+      "bots.saveFailed": "Couldn't save the changes.",
+      "bots.inactive": "Disabled",
+      "bots.intents": "Intents",
+      "bots.intentMessagesHint": "Read and reply to messages",
+      "bots.intentRoomsHint": "Join and follow rooms",
+      "bots.intentMembersHint": "See members and roles",
+      "bots.intentPresenceHint": "Receive presence and status",
+      "bots.textChannelsTitle": "Text channels",
+      "bots.voiceChannelsTitle": "Voice channels",
       "bots.name": "Name",
       "bots.namePlaceholder": "Music",
       "bots.display": "Display",
@@ -1256,6 +1427,7 @@ export const PAGE = `<!doctype html>
       "users.passwordHint": "Al definir una nueva contraseña, se cierran las sesiones abiertas de esta cuenta.",
       "users.save": "Guardar",
       "users.cancel": "Cancelar",
+      "users.close": "Cerrar",
       "users.saved": "Usuario actualizado.",
       "users.nothing": "Nada que cambiar.",
       "users.failed": "No se pudo actualizar el usuario.",
@@ -1313,6 +1485,22 @@ export const PAGE = `<!doctype html>
       "bots.voice": "Voz",
       "bots.lastUse": "Último uso",
       "bots.newBot": "Nuevo bot",
+      "bots.editBot": "Editar bot",
+      "bots.save": "Guardar cambios",
+      "bots.cancel": "Cancelar",
+      "bots.close": "Cerrar",
+      "bots.edit": "Editar",
+      "bots.more": "Más acciones",
+      "bots.updated": "Bot actualizado.",
+      "bots.saveFailed": "No pude guardar los cambios.",
+      "bots.inactive": "Desactivado",
+      "bots.intents": "Intents",
+      "bots.intentMessagesHint": "Leer y responder mensajes",
+      "bots.intentRoomsHint": "Entrar y seguir salas",
+      "bots.intentMembersHint": "Ver miembros y cargos",
+      "bots.intentPresenceHint": "Recibir presencia y estado",
+      "bots.textChannelsTitle": "Canales de texto",
+      "bots.voiceChannelsTitle": "Canales de voz",
       "bots.name": "Nombre",
       "bots.namePlaceholder": "Música",
       "bots.display": "Exhibición",
@@ -1612,11 +1800,11 @@ export const PAGE = `<!doctype html>
         method: "POST",
         headers: { "Content-Type": "application/json", ...HEADERS },
         body: JSON.stringify({
+          alvoTipo: targetType,
           ...(targetType === "tag" ? { tag: targetValue } : { ip: targetValue }),
-          targetType,
-          reason,
-          kind,
-          minutes,
+          motivo: reason,
+          tipo: kind,
+          minutos: minutes,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -2204,7 +2392,8 @@ export const PAGE = `<!doctype html>
       );
       const td = document.createElement("td");
       const editButton = document.createElement("button");
-      editButton.className = "action";
+      editButton.type = "button";
+      editButton.className = "action user-edit";
       editButton.textContent = T("users.edit");
       editButton.onclick = () => openUser(accountUser.id);
       td.append(editButton);
@@ -2223,13 +2412,13 @@ export const PAGE = `<!doctype html>
     $("u-password").value = "";
     $("u-notice").textContent = "";
     $("u-notice").className = "aviso";
-    $("user-editor").hidden = false;
-    $("user-editor").scrollIntoView({ block: "nearest" });
+    $("user-editor-background").hidden = false;
+    $("u-username").focus();
   }
 
   function closeUser() {
     editingUser = null;
-    $("user-editor").hidden = true;
+    $("user-editor-background").hidden = true;
     $("u-password").value = "";
     $("u-notice").textContent = "";
     $("u-notice").className = "aviso";
@@ -2281,156 +2470,416 @@ export const PAGE = `<!doctype html>
 
   $("u-save").onclick = saveUser;
   $("u-cancel").onclick = closeUser;
+  $("user-editor-close").onclick = closeUser;
+  $("user-editor-background").onclick = (event) => {
+    if (event.target === $("user-editor-background")) closeUser();
+  };
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("user-editor-background").hidden) closeUser();
+  });
 
   // ---- bots
-  const mark = (box, values, onChange) => {
-    box.replaceChildren();
-    if (!values.length) { box.textContent = T("bots.noChannels"); return; }
-    for (const room of values) {
-      const labelInput = document.createElement("label");
-      labelInput.style.cssText = "flex-direction:row;align-items:center;gap:4px;margin:0 10px 4px 0";
-      const entry = document.createElement("input");
-      entry.type = "checkbox"; entry.value = room.code;
-      if (onChange) entry.checked = onChange(room);
-      const text = document.createElement("span");
-      text.textContent = room.name + " (" + room.code + ")";
-      labelInput.append(entry, text); box.append(labelInput);
-    }
-  };
-  const selected = (box) => [...box.querySelectorAll("input:checked")].map((i) => i.value);
-  /** "All": clears individual selections (the asterisk already covers them) and disables the list. */
-  const toggleAll = (boxId, allId) => {
-    $(allId).onchange = () => {
-      const allChecked = $(allId).checked;
-      const box = $(boxId);
-      box.style.opacity = allChecked ? "0.45" : "";
-      for (const fileInput of box.querySelectorAll("input")) {
-        fileInput.disabled = allChecked;
-        if (allChecked) fileInput.checked = false;
-      }
-    };
-  };
-  toggleAll("b-text", "b-text-all");
-  toggleAll("b-voice", "b-voice-all");
-  /** Channels to send to: the asterisk when "all" is checked. */
-  const selectedChannels = (boxId, allId) =>
-    $(allId).checked ? ["*"] : selected($(boxId));
   let panelRooms = [];
   let panelBots = [];
+  let botsLoaded = false;
+  let editingBot = null;
+  let botExistingText = {};
+  let botExistingVoice = new Set();
+  const INTENT_LABELS = {
+    MESSAGES: "bots.intentMessages",
+    ROOMS: "bots.intentRooms",
+    MEMBERS: "bots.intentMembers",
+    PRESENCE: "bots.intentPresence",
+  };
+
+  function setBotsNotice(text, kind) {
+    const box = $("bots-notice");
+    box.textContent = text || "";
+    box.className = kind ? "aviso " + kind : "aviso";
+  }
+
+  function setBotEditorNotice(text, kind) {
+    const box = $("bot-editor-notice");
+    box.textContent = text || "";
+    box.className = kind ? "aviso " + kind : "aviso";
+  }
+
+  function syncBotChannelGroup(type) {
+    const all = $(type === "text" ? "b-text-all" : "b-voice-all");
+    const box = $(type === "text" ? "b-text" : "b-voice");
+    box.classList.toggle("is-disabled", all.checked);
+    for (const input of box.querySelectorAll("input")) input.disabled = all.checked;
+  }
+
+  $("b-text-all").onchange = () => syncBotChannelGroup("text");
+  $("b-voice-all").onchange = () => syncBotChannelGroup("voice");
+
+  function channelSwitchRow(room, type, checked) {
+    const label = document.createElement("label");
+    label.className = "bot-channel-row";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.className = "bot-switch " + (type === "text" ? "b-text-channel" : "b-voice-channel");
+    input.value = room.code;
+    input.checked = checked;
+    const track = document.createElement("span");
+    track.className = "bot-switch__track";
+    track.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "bot-channel-row__text";
+    const title = document.createElement("strong");
+    title.textContent = room.name || room.code;
+    const code = document.createElement("small");
+    code.textContent = room.code;
+    text.append(title, code);
+    label.append(input, track, text);
+    return label;
+  }
+
+  function renderBotChannels() {
+    const textBox = $("b-text");
+    const voiceBox = $("b-voice");
+    textBox.replaceChildren();
+    voiceBox.replaceChildren();
+    const textRooms = panelRooms.filter((room) => room.tipo === "texto");
+    const voiceRooms = panelRooms.filter((room) => room.tipo !== "texto");
+    const knownText = new Set(textRooms.map((room) => room.code));
+    const knownVoice = new Set(voiceRooms.map((room) => room.code));
+    for (const code of Object.keys(botExistingText)) {
+      if (code !== "*" && !knownText.has(code)) {
+        textRooms.push({ code, name: code, tipo: "texto" });
+        knownText.add(code);
+      }
+    }
+    for (const code of botExistingVoice) {
+      if (code !== "*" && !knownVoice.has(code)) {
+        voiceRooms.push({ code, name: code, tipo: "voz" });
+        knownVoice.add(code);
+      }
+    }
+    const textSelected = new Set(Object.keys(botExistingText).filter((code) => code !== "*"));
+    const voiceSelected = new Set([...botExistingVoice].filter((code) => code !== "*"));
+    if (!textRooms.length) {
+      const empty = document.createElement("div");
+      empty.className = "bot-empty";
+      empty.textContent = T("bots.noChannels");
+      textBox.append(empty);
+    } else {
+      for (const room of textRooms) textBox.append(channelSwitchRow(room, "text", textSelected.has(room.code)));
+    }
+    if (!voiceRooms.length) {
+      const empty = document.createElement("div");
+      empty.className = "bot-empty";
+      empty.textContent = T("bots.noChannels");
+      voiceBox.append(empty);
+    } else {
+      for (const room of voiceRooms) voiceBox.append(channelSwitchRow(room, "voice", voiceSelected.has(room.code)));
+    }
+    syncBotChannelGroup("text");
+    syncBotChannelGroup("voice");
+  }
+
+  function openBotEditor(bot = null) {
+    editingBot = bot;
+    botExistingText = {};
+    for (const channel of bot?.canaisTexto ?? []) botExistingText[channel.code] = channel;
+    botExistingVoice = new Set(bot?.canaisVoz ?? []);
+    const editing = Boolean(bot);
+    $("bot-editor-title").dataset.i18n = editing ? "bots.editBot" : "bots.newBot";
+    $("bot-editor-title").textContent = T(editing ? "bots.editBot" : "bots.newBot");
+    $("b-save").dataset.i18n = editing ? "bots.save" : "bots.create";
+    $("b-save").textContent = T(editing ? "bots.save" : "bots.create");
+    $("b-name").value = bot?.nome ?? "";
+    $("b-display").value = bot?.exibicao ?? "";
+    $("b-username").value = bot?.usuario ?? "";
+    $("b-prefix").value = bot?.prefix ?? "";
+    const intents = new Set(bot?.intents ?? ["MESSAGES", "ROOMS"]);
+    for (const input of document.querySelectorAll(".b-intent")) input.checked = intents.has(input.value);
+    $("b-text-all").checked = Boolean(botExistingText["*"]);
+    $("b-voice-all").checked = botExistingVoice.has("*");
+    setBotEditorNotice("");
+    renderBotChannels();
+    $("bot-editor-background").hidden = false;
+    $("b-name").focus();
+  }
+
+  function closeBotEditor() {
+    $("bot-editor-background").hidden = true;
+    editingBot = null;
+  }
+
+  function botFormBody() {
+    const intents = [...document.querySelectorAll(".b-intent:checked")].map((input) => input.value);
+    const prefixValue = $("b-prefix").value.trim();
+    const prefixUnchanged = prefixValue === String(editingBot?.prefix ?? "");
+    const textAll = $("b-text-all").checked;
+    const textCodes = textAll
+      ? ["*"]
+      : [...document.querySelectorAll(".b-text-channel:checked")].map((input) => input.value);
+    const canaisTexto = textCodes.map((code) => {
+      const existing = botExistingText[code];
+      return {
+        code,
+        escutar: existing?.escutar ?? true,
+        falar: existing?.falar ?? true,
+        prefix: existing && prefixUnchanged ? (existing.prefix ?? null) : (prefixValue || null),
+      };
+    });
+    const voiceAll = $("b-voice-all").checked;
+    const canaisVoz = voiceAll
+      ? ["*"]
+      : [...document.querySelectorAll(".b-voice-channel:checked")].map((input) => input.value);
+    return {
+      nome: $("b-name").value,
+      exibicao: $("b-display").value,
+      usuario: $("b-username").value,
+      prefix: $("b-prefix").value,
+      intents,
+      canaisTexto,
+      canaisVoz,
+    };
+  }
+
+  function chipRow(items, className) {
+    const row = document.createElement("div");
+    row.className = "bot-chip-row";
+    if (!items.length) {
+      const empty = document.createElement("span");
+      empty.className = "bot-muted";
+      empty.textContent = "—";
+      row.append(empty);
+      return row;
+    }
+    for (const item of items) {
+      const chip = document.createElement("span");
+      chip.className = "bot-chip" + (className ? " " + className : "");
+      if (typeof item === "string") {
+        chip.textContent = item;
+      } else {
+        chip.textContent = item.text;
+        if (item.all) chip.classList.add("bot-chip--all");
+        if (item.title) chip.title = item.title;
+      }
+      row.append(chip);
+    }
+    return row;
+  }
 
   async function listBots() {
-    const r = await fetch("/api/bots");
-    const body = await r.json();
-    const noticeBox = $("bots-notice");
-    if (!r.ok) { noticeBox.textContent = translateServerError(body.erro, body.codigo) || T("bots.listFailed"); noticeBox.className = "erro"; return; }
-    noticeBox.textContent = ""; noticeBox.className = "";
-    panelBots = body.bots; panelRooms = body.salas;
-    mark($("b-text"), panelRooms.filter((s) => s.tipo === "texto"));
-    mark($("b-voice"), panelRooms.filter((s) => s.tipo !== "texto"));
-
-    const tableBody = $("bots-list"); tableBody.replaceChildren();
+    const response = await fetch("/api/bots");
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setBotsNotice(translateServerError(body.erro, body.codigo) || T("bots.listFailed"), "erro");
+      return;
+    }
+    setBotsNotice("");
+    panelBots = body.bots || [];
+    panelRooms = body.salas || [];
+    botsLoaded = true;
+    const tableBody = $("bots-list");
+    tableBody.replaceChildren();
     if (!panelBots.length) {
-      const tr = document.createElement("tr"); const td = document.createElement("td");
-      td.colSpan = 7; td.className = "empty"; td.textContent = T("bots.empty");
-      tr.append(td); tableBody.append(tr); return;
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6;
+      td.className = "empty";
+      td.textContent = T("bots.empty");
+      tr.append(td);
+      tableBody.append(tr);
+      return;
     }
     const botCell = (bot) => {
       const td = document.createElement("td");
-      const box = document.createElement("div"); box.className = "bot-cell";
-      const labelInput = document.createElement("label"); labelInput.className = "bot-avatar"; labelInput.title = T("bots.changeAvatar"); labelInput.setAttribute("aria-label", T("bots.changeAvatar")); labelInput.tabIndex = 0;
+      const box = document.createElement("div");
+      box.className = "bot-cell";
+      const labelInput = document.createElement("label");
+      labelInput.className = "bot-avatar";
+      labelInput.title = T("bots.changeAvatar");
+      labelInput.setAttribute("aria-label", T("bots.changeAvatar"));
+      labelInput.tabIndex = 0;
       if (bot.avatar) {
-        const image = document.createElement("img"); image.src = bot.avatar; image.alt = ""; labelInput.append(image);
+        const image = document.createElement("img");
+        image.src = bot.avatar;
+        image.alt = "";
+        labelInput.append(image);
       } else {
-        const initial = document.createElement("span"); initial.textContent = (bot.exibicao || bot.usuario || "?").slice(0, 1).toUpperCase(); labelInput.append(initial);
+        const initial = document.createElement("span");
+        initial.textContent = (bot.exibicao || bot.usuario || "?").slice(0, 1).toUpperCase();
+        labelInput.append(initial);
       }
-      const pencil = document.createElement("span"); pencil.className = "bot-avatar-edit"; pencil.textContent = "✎"; labelInput.append(pencil);
-      const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "image/png,image/jpeg,image/gif,image/webp"; fileInput.hidden = true;
+      const pencil = document.createElement("span");
+      pencil.className = "bot-avatar-edit";
+      pencil.textContent = "✎";
+      labelInput.append(pencil);
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/png,image/jpeg,image/gif,image/webp";
+      fileInput.hidden = true;
       fileInput.onchange = async () => {
-        const file = fileInput.files?.[0]; fileInput.value = "";
+        const file = fileInput.files?.[0];
+        fileInput.value = "";
         if (!file) return;
-        const noticeBox = $("bots-notice");
-        const response = await fetch("/api/bots/" + bot.id + "/avatar", {
+        const reply = await fetch("/api/bots/" + bot.id + "/avatar", {
           method: "POST",
           headers: { "Content-Type": file.type, ...HEADERS },
           body: file,
         });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          noticeBox.textContent = translateServerError(data.erro, data.codigo) || T("bots.avatarFailed"); noticeBox.className = "erro";
+        const data = await reply.json().catch(() => ({}));
+        if (!reply.ok) {
+          setBotsNotice(translateServerError(data.erro, data.codigo) || T("bots.avatarFailed"), "erro");
           return;
         }
         listBots();
       };
       labelInput.append(fileInput);
-      labelInput.onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileInput.click(); } };
-      const displayName = document.createElement("span"); displayName.className = "bot-name"; displayName.textContent = bot.exibicao + (bot.desativadoEm ? T("bots.disabled") : "");
-      box.append(labelInput, displayName); td.append(box);
+      labelInput.onkeydown = (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          fileInput.click();
+        }
+      };
+      const copy = document.createElement("div");
+      copy.className = "bot-cell__copy";
+      const displayName = document.createElement("span");
+      displayName.className = "bot-name";
+      displayName.textContent = bot.exibicao;
+      if (bot.nome) displayName.title = bot.nome;
+      const handle = document.createElement("span");
+      handle.className = "bot-handle";
+      handle.textContent = "@" + bot.usuario;
+      copy.append(displayName, handle);
+      if (bot.desativadoEm) {
+        const badge = document.createElement("span");
+        badge.className = "bot-badge";
+        badge.textContent = T("bots.inactive");
+        copy.append(badge);
+      }
+      box.append(labelInput, copy);
+      td.append(box);
       return td;
     };
     for (const bot of panelBots) {
       const tr = document.createElement("tr");
-      const cell = (text, className) => { const td = document.createElement("td"); td.textContent = text; if (className) td.className = className; tr.append(td); };
+      if (bot.desativadoEm) tr.className = "bot-row--off";
       tr.append(botCell(bot));
-      cell("@" + bot.usuario);
-      cell(bot.canaisTexto.map((c) => (c.code === "*" ? T("bots.all") : c.code) + (c.escutar ? "" : T("bots.speakOnly")) + (c.falar ? "" : T("bots.listenOnly")) + (c.prefix ? " " + c.prefix : "")).join(", ") || "—");
-      cell(bot.canaisVoz.map((code) => (code === "*" ? T("bots.all") : code)).join(", ") || "—");
-      cell(bot.intents.join(", "));
-      cell(bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString(locale()) : T("bots.never"));
-      const td = document.createElement("td");
-      const button = (text, className, onClick) => {
-        const b = document.createElement("button"); b.className = "action " + (className || ""); b.textContent = text;
-        b.style.marginRight = "6px"; b.onclick = onClick; td.append(b);
+
+      const textItems = (bot.canaisTexto ?? []).map((channel) => {
+        const label = (channel.code === "*" ? T("bots.all") : channel.code)
+          + (channel.escutar ? "" : T("bots.speakOnly"))
+          + (channel.falar ? "" : T("bots.listenOnly"))
+          + (channel.prefix ? " " + channel.prefix : "");
+        return { text: label, all: channel.code === "*" };
+      });
+      const textTd = document.createElement("td");
+      textTd.append(chipRow(textItems));
+      tr.append(textTd);
+
+      const voiceItems = (bot.canaisVoz ?? []).map((code) => ({ text: code === "*" ? T("bots.all") : code, all: code === "*" }));
+      const voiceTd = document.createElement("td");
+      voiceTd.append(chipRow(voiceItems));
+      tr.append(voiceTd);
+
+      const intentItems = (bot.intents ?? []).map((intent) => T(INTENT_LABELS[intent] || intent));
+      const intentTd = document.createElement("td");
+      intentTd.append(chipRow(intentItems, "bot-chip--intent"));
+      tr.append(intentTd);
+
+      const lastUseTd = document.createElement("td");
+      lastUseTd.className = "bot-muted";
+      lastUseTd.textContent = bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString(locale()) : T("bots.never");
+      tr.append(lastUseTd);
+
+      const actionsTd = document.createElement("td");
+      const actions = document.createElement("div");
+      actions.className = "bot-actions";
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "action bot-edit";
+      editButton.textContent = T("bots.edit");
+      editButton.onclick = () => openBotEditor(bot);
+      actions.append(editButton);
+      const menu = document.createElement("details");
+      menu.className = "bot-menu";
+      const summary = document.createElement("summary");
+      summary.title = T("bots.more");
+      summary.setAttribute("aria-label", T("bots.more"));
+      summary.textContent = "⋯";
+      const menuList = document.createElement("div");
+      menuList.className = "bot-menu__list";
+      const addAction = (text, danger, handler) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "bot-menu__item" + (danger ? " danger" : "");
+        item.textContent = text;
+        item.onclick = async () => {
+          menu.removeAttribute("open");
+          await handler();
+        };
+        menuList.append(item);
       };
-      button(T("bots.rotate"), "", async () => {
+      addAction(T("bots.rotate"), false, async () => {
         if (!confirm(T("bots.rotateConfirm", { usuario: bot.usuario }))) return;
-        const response = await fetch("/api/bots/" + bot.id + "/token", { method: "POST", headers: HEADERS });
-        const data = await response.json();
-        if (!response.ok) return showToken(translateServerError(data.erro, data.codigo) || T("bots.failed"), null);
+        const reply = await fetch("/api/bots/" + bot.id + "/token", { method: "POST", headers: HEADERS });
+        const data = await reply.json().catch(() => ({}));
+        if (!reply.ok) return showToken(translateServerError(data.erro, data.codigo) || T("bots.failed"), null);
         showToken(T("bots.tokenNew", { usuario: bot.usuario }), data.token);
         listBots();
       });
-      button(bot.webhook ? T("bots.webhook") : T("bots.createWebhook"), "", async () => {
+      addAction(bot.webhook ? T("bots.webhook") : T("bots.createWebhook"), false, async () => {
         if (bot.webhook && !confirm(T("bots.webhookConfirm", { usuario: bot.usuario }))) return;
-        const response = await fetch("/api/bots/" + bot.id + "/webhook", { method: "POST", headers: HEADERS });
-        const data = await response.json();
-        if (!response.ok) return showToken(translateServerError(data.erro, data.codigo) || T("bots.failed"), null);
+        const reply = await fetch("/api/bots/" + bot.id + "/webhook", { method: "POST", headers: HEADERS });
+        const data = await reply.json().catch(() => ({}));
+        if (!reply.ok) return showToken(translateServerError(data.erro, data.codigo) || T("bots.failed"), null);
         showWebhook(data);
         listBots();
       });
-      if (bot.webhook)
-        button(T("bots.removeWebhook"), "perigo", async () => {
-          if (!confirm(T("bots.removeWebhookConfirm", { usuario: bot.usuario }))) return;
-          await fetch("/api/bots/" + bot.id + "/webhook", { method: "DELETE", headers: HEADERS });
-          listBots();
-        });
-      button(T("bots.revoke"), "perigo", async () => {
+      if (bot.webhook) addAction(T("bots.removeWebhook"), true, async () => {
+        if (!confirm(T("bots.removeWebhookConfirm", { usuario: bot.usuario }))) return;
+        await fetch("/api/bots/" + bot.id + "/webhook", { method: "DELETE", headers: HEADERS });
+        listBots();
+      });
+      addAction(T("bots.revoke"), true, async () => {
         if (!confirm(T("bots.revokeConfirm", { usuario: bot.usuario }))) return;
         await fetch("/api/bots/" + bot.id + "/token", { method: "DELETE", headers: HEADERS });
         listBots();
       });
-      button(bot.desativadoEm ? T("bots.activate") : T("bots.deactivate"), "", async () => {
+      addAction(bot.desativadoEm ? T("bots.activate") : T("bots.deactivate"), false, async () => {
         await fetch("/api/bots/" + bot.id + "/" + (bot.desativadoEm ? "ativar" : "desativar"), { method: "POST", headers: HEADERS });
         listBots();
       });
-      button(T("bots.delete"), "perigo", async () => {
+      addAction(T("bots.delete"), true, async () => {
         if (!confirm(T("bots.deleteConfirm", { usuario: bot.usuario }))) return;
         await fetch("/api/bots/" + bot.id, { method: "DELETE", headers: HEADERS });
         listBots();
       });
-      tr.append(td); tableBody.append(tr);
+      menu.append(summary, menuList);
+      actions.append(menu);
+      actionsTd.append(actions);
+      tr.append(actionsTd);
+      tableBody.append(tr);
     }
   }
 
   function showToken(titleText, token) {
-    const box = $("b-output"); box.replaceChildren();
-    const titleElement = document.createElement("div"); titleElement.textContent = titleText; box.append(titleElement);
-    if (!token) { box.className = "erro"; return; }
-    box.className = "ok";
+    const box = $("b-output");
+    box.replaceChildren();
+    box.hidden = false;
+    box.className = "bot-output " + (token ? "ok" : "erro");
+    const titleElement = document.createElement("div");
+    titleElement.className = "bot-output__title";
+    titleElement.textContent = titleText;
+    box.append(titleElement);
+    if (!token) return;
     const codeElement = document.createElement("code");
     codeElement.textContent = token;
-    codeElement.style.cssText = "display:block;padding:8px;margin:6px 0;background:var(--canvas);border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere";
-    const copyButton = document.createElement("button"); copyButton.className = "action"; copyButton.textContent = T("bots.copy");
-    copyButton.onclick = () => navigator.clipboard.writeText(token).then(() => { copyButton.textContent = T("bots.copied"); setTimeout(() => { copyButton.textContent = T("bots.copy"); }, 1500); });
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.className = "action";
+    copyButton.textContent = T("bots.copy");
+    copyButton.onclick = () => navigator.clipboard.writeText(token).then(() => {
+      copyButton.textContent = T("bots.copied");
+      setTimeout(() => { copyButton.textContent = T("bots.copy"); }, 1500);
+    });
     box.append(codeElement, copyButton);
   }
 
@@ -2442,24 +2891,56 @@ export const PAGE = `<!doctype html>
       location.origin + webhookPath + "?canal=PATIO",
     );
     const hint = document.createElement("div");
-    hint.style.cssText = "margin-top:8px;color:var(--muted);font-size:12px";
+    hint.className = "bot-output__hint";
     hint.textContent = T("bots.webhookHint");
     box.append(hint);
   }
 
-  $("b-create").onclick = async () => {
-    const intents = [...document.querySelectorAll(".b-intent:checked")].map((i) => i.value);
-    const textChannels = selectedChannels("b-text", "b-text-all").map((code) => ({ code, escutar: true, falar: true, prefix: $("b-prefix").value.trim() || null }));
-    const body = {
-      nome: $("b-name").value, exibicao: $("b-display").value, usuario: $("b-username").value,
-      prefix: $("b-prefix").value, intents, canaisTexto: textChannels, canaisVoz: selectedChannels("b-voice", "b-voice-all"),
-    };
-    const response = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...HEADERS }, body: JSON.stringify(body) });
-    const data = await response.json();
-    if (!response.ok) return showToken(translateServerError(data.erro, data.codigo) || T("bots.createFailed"), null);
-    showToken(T("bots.created"), data.token);
-    $("b-name").value = ""; $("b-display").value = ""; $("b-username").value = "";
-    listBots();
+  $("bots-new").onclick = async () => {
+    if (!botsLoaded) await listBots();
+    openBotEditor(null);
+  };
+  $("bot-editor-close").onclick = closeBotEditor;
+  $("b-cancel").onclick = closeBotEditor;
+  $("bot-editor-background").onclick = (event) => {
+    if (event.target === $("bot-editor-background")) closeBotEditor();
+  };
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("bot-editor-background").hidden) closeBotEditor();
+  });
+  document.addEventListener("click", (event) => {
+    for (const menu of document.querySelectorAll(".bot-menu[open]")) {
+      if (!menu.contains(event.target)) menu.removeAttribute("open");
+    }
+  });
+  $("b-save").onclick = async () => {
+    const editing = Boolean(editingBot);
+    const button = $("b-save");
+    button.disabled = true;
+    try {
+      const reply = await fetch(editing ? "/api/bots/" + editingBot.id : "/api/bots", {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json", ...HEADERS },
+        body: JSON.stringify(botFormBody()),
+      });
+      const data = await reply.json().catch(() => ({}));
+      if (!reply.ok) {
+        setBotEditorNotice(translateServerError(data.erro, data.codigo) || T(editing ? "bots.saveFailed" : "bots.createFailed"), "erro");
+        return;
+      }
+      closeBotEditor();
+      if (editing) {
+        await listBots();
+        setBotsNotice(T("bots.updated"), "ok");
+      } else {
+        showToken(T("bots.created"), data.token);
+        await listBots();
+      }
+    } catch {
+      setBotEditorNotice(T(editing ? "bots.saveFailed" : "bots.createFailed"), "erro");
+    } finally {
+      button.disabled = false;
+    }
   };
 
   // ---- server identity

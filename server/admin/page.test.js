@@ -30,13 +30,17 @@ describe("admin page", () => {
     assert.match(PAGE, /function renderIdentity\(/);
   });
 
-  it("has a Users tab to edit names and reset passwords", () => {
+  it("has a Users tab to edit names and reset passwords in a modal", () => {
     assert.match(PAGE, /id="tab-users"/);
     assert.match(PAGE, /id="users-list"/);
+    assert.match(PAGE, /id="user-editor-background"/);
+    assert.match(PAGE, /id="user-editor-close"/);
     assert.match(PAGE, /id="u-username"/);
     assert.match(PAGE, /id="u-display"/);
     assert.match(PAGE, /id="u-password"/);
+    assert.match(PAGE, /function openUser\(id\)/);
     assert.match(PAGE, /\/api\/usuarios/);
+    assert.doesNotMatch(PAGE, /scrollIntoView/);
   });
 
   it("updates the theme preview while colors or wallpaper change", () => {
@@ -74,6 +78,27 @@ describe("admin page", () => {
     assert.match(PAGE, /function openEditor\(item\)/);
     assert.match(PAGE, /function saveEditor\(\)/);
     assert.match(PAGE, /\/api\/themes\/.*\/asset/);
+  });
+
+  it("edits bots in a modal with switches and a compact actions menu", () => {
+    assert.match(PAGE, /id="bots-new"/);
+    assert.match(PAGE, /id="bot-editor-background"/);
+    assert.match(PAGE, /id="bot-editor-title"/);
+    assert.match(PAGE, /class="bot-switch b-intent"/);
+    assert.match(PAGE, /id="b-text-all"/);
+    assert.match(PAGE, /id="b-voice-all"/);
+    assert.match(PAGE, /function openBotEditor\(bot = null\)/);
+    assert.match(PAGE, /function botFormBody\(\)/);
+    assert.match(PAGE, /editing \? "PATCH" : "POST"/);
+    assert.match(PAGE, /className = "bot-menu"/);
+    assert.match(PAGE, /editButton\.textContent = T\("bots\.edit"\)/);
+  });
+
+  it("sends network bans using the server field names", () => {
+    assert.match(PAGE, /alvoTipo: targetType/);
+    assert.match(PAGE, /motivo: reason/);
+    assert.match(PAGE, /tipo: kind/);
+    assert.match(PAGE, /minutos: minutes/);
   });
 
   it("deduplicates events that arrive from both load and the live stream", () => {
