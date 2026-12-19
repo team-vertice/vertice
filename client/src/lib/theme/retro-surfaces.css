@@ -365,3 +365,50 @@ html[data-theme-profile="retro95"]
 html[data-theme-profile] .text-room__icon {
   border-style: solid;
 }
+
+/*
+ * The call dock and its round buttons follow each profile's own corner radius,
+ * so square themes no longer keep the default pill and circle shapes.
+ */
+html[data-theme-profile="retro95"] {
+  --retro-btn-radius: 0px;
+  --retro-dock-radius: 0px;
+}
+html[data-theme-profile="mac-classic"] {
+  --retro-btn-radius: 3px;
+  --retro-dock-radius: 3px;
+}
+html[data-theme-profile="xp"] {
+  --retro-btn-radius: 5px;
+  --retro-dock-radius: 8px;
+}
+html[data-theme-profile="snow"] {
+  --retro-btn-radius: 10px;
+  --retro-dock-radius: 14px;
+}
+html[data-theme-profile="vista"] {
+  --retro-btn-radius: 9px;
+  --retro-dock-radius: 14px;
+}
+html[data-theme-profile="aeroglass"] {
+  --retro-btn-radius: 13px;
+  --retro-dock-radius: 18px;
+}
+html[data-theme-profile="aero7"] {
+  --retro-btn-radius: 50%;
+  --retro-dock-radius: 999px;
+}
+html[data-theme-profile] body:not(.layout-mobile) .control-actions {
+  border-radius: var(--retro-dock-radius);
+}
+html[data-theme-profile] .control-button.round {
+  border-radius: var(--retro-btn-radius);
+}
+html[data-theme-profile] .audio-drawer-pull {
+  border-radius:
+    min(var(--retro-dock-radius), 12px) min(var(--retro-dock-radius), 12px) 0
+    0;
+}
+html[data-theme-profile] :is(.whats-new-button, .notification-bell) {
+  border-radius: var(--retro-btn-radius);
+}
