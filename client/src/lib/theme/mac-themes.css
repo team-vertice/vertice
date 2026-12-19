@@ -1,0 +1,131 @@
+html[data-theme-profile="snow"] {
+  --retro-type: "Lucida Grande", "Liberation Sans", sans-serif;
+  --retro-wallpaper:
+    radial-gradient(
+        circle at 19px 37px,
+        #fff 0 0.5px,
+        #a4b7ff 1px,
+        transparent 1.7px
+      )
+      0 0 / 109px 97px,
+    radial-gradient(circle at 34px 61px, #f4d8ff 0 0.7px, transparent 1.4px)
+      11px 8px / 83px 113px,
+    radial-gradient(circle at 3px 9px, #ffffff9c 0 0.5px, transparent 1px) 6px
+      13px / 63px 53px,
+    radial-gradient(ellipse at 55% 74%, #dba4edb5, transparent 28%),
+    linear-gradient(
+      142deg,
+      transparent 25%,
+      #7855cf83 51%,
+      #be82e08a 57%,
+      transparent 76%
+    ),
+    radial-gradient(ellipse at 90% 78%, #6f3173, transparent 55%),
+    linear-gradient(155deg, #130f30, #302758 50%, #261638);
+  --retro-panel: linear-gradient(163deg, #f5f5f8, #e1e3e9 70%, #d3d5db);
+  --retro-bar:
+    repeating-linear-gradient(0deg, #ffffff0d 0 1px, #333e4b0a 1px 2px),
+    linear-gradient(#fafafa, #e4e5e7 37%, #b7bac1);
+  --retro-edge: #838893;
+  --retro-stroke: #ffffff;
+  --retro-shadow: #17142670;
+  --retro-ink: #232935;
+  --retro-button: linear-gradient(#fff, #f5f5f6 46%, #d7d9de 51%, #ededef);
+  --retro-active: linear-gradient(#d9f4ff, #a7d6ff 44%, #66a5ee 52%, #a7dfff);
+  --retro-radius: 8px;
+  --retro-blur: none;
+  --retro-mic: url("./retro-assets/icons/snow/mic.png");
+  --retro-headphones: url("./retro-assets/icons/snow/headphones.png");
+  --retro-camera: url("./retro-assets/icons/snow/camera.png");
+  --retro-screen: url("./retro-assets/icons/snow/screen.png");
+  --retro-leave: url("./retro-assets/icons/snow/leave.png");
+  --retro-voice: url("./retro-assets/icons/snow/voice.png");
+  --retro-chat: url("./retro-assets/icons/snow/chat.png");
+  --retro-themes: url("./retro-assets/icons/snow/themes.png");
+  --retro-effects: url("./retro-assets/icons/snow/effects.png");
+}
+
+html[data-theme-profile="mac-classic"] {
+  --retro-type: "Chicago", "Geneva", "Courier New", monospace;
+  --retro-wallpaper: repeating-conic-gradient(#929292 0% 25%, #d4d4d4 0% 50%) 0
+    0 / 4px 4px;
+  --retro-panel: #fff;
+  --retro-bar: #fff;
+  --retro-edge: #111;
+  --retro-stroke: #fff;
+  --retro-shadow: #151515;
+  --retro-ink: #151515;
+  --retro-button: #fff;
+  --retro-active: #e5e5e5;
+  --retro-radius: 0px;
+  --retro-blur: none;
+  --retro-mic: url("./retro-assets/icons/mac-classic/mic.png");
+  --retro-headphones: url("./retro-assets/icons/mac-classic/headphones.png");
+  --retro-camera: url("./retro-assets/icons/mac-classic/camera.png");
+  --retro-screen: url("./retro-assets/icons/mac-classic/screen.png");
+  --retro-leave: url("./retro-assets/icons/mac-classic/leave.png");
+  --retro-voice: url("./retro-assets/icons/mac-classic/voice.png");
+  --retro-chat: url("./retro-assets/icons/mac-classic/chat.png");
+  --retro-themes: url("./retro-assets/icons/mac-classic/themes.png");
+}
+
+html[data-theme-profile="snow"] .sidebar {
+  background: linear-gradient(156deg, #f2f5f9, #d9e2ef);
+}
+html[data-theme-profile="snow"]
+  :is(.call-controls .control-button.round, .sidebar .sidebar-store) {
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px #fff,
+    inset 0 -1px #a3a5ad,
+    0 2px 4px #222c4652;
+}
+html[data-theme-profile="snow"] .sidebar .sidebar-store {
+  background: var(--retro-active);
+  border-color: #588bc9;
+}
+html[data-theme-profile="snow"] .room-row:is(.active, .is-reading) {
+  border-color: #8fabd2;
+  box-shadow: inset 0 0 0 1px #87abe2;
+}
+
+html[data-theme-profile="mac-classic"] :is(.topbar, .titlebar) {
+  border-bottom: 2px solid #151515;
+  background: repeating-linear-gradient(0deg, #171717 0 1px, #fff 1px 3px)
+    bottom / 100% 9px no-repeat #fff;
+  box-shadow: none;
+}
+html[data-theme-profile="mac-classic"]
+  :is(.room-notes, .text-room, .chat-window, .home-topic) {
+  border: 2px solid #151515;
+  box-shadow: 4px 4px #151515;
+}
+html[data-theme-profile="mac-classic"] .sidebar {
+  box-shadow: inset -2px 0 #151515;
+}
+html[data-theme-profile="mac-classic"] .call-controls {
+  border-top: 2px solid #151515;
+}
+html[data-theme-profile="mac-classic"]
+  :is(
+    .call-controls .control-button.round,
+    .sidebar .sidebar-store,
+    .topbar .icon-button
+  ) {
+  border: 2px solid #151515;
+  border-radius: 3px;
+  box-shadow: 2px 2px #151515;
+}
+html[data-theme-profile="mac-classic"] .room-row.active {
+  color: #fff;
+  background: #191919;
+}
+html[data-theme-profile="mac-classic"]
+  .room-row.active
+  :is(.room-name, .room-count) {
+  color: #fff;
+}
+html[data-theme-profile="mac-classic"]
+  :is(.room-glyph, .control-icon, .sidebar-store > svg) {
+  image-rendering: pixelated;
+}

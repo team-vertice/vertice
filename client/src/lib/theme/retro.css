@@ -1,0 +1,476 @@
+html[data-theme-profile="aero7"] {
+  --retro-type: "Segoe UI", Tahoma, sans-serif;
+  --retro-wallpaper:
+    radial-gradient(ellipse at 93% 85%, #a1e451d9, transparent 48%),
+    radial-gradient(ellipse at 47% 95%, #04b9bcb3, transparent 68%),
+    radial-gradient(ellipse at 82% -22%, #c1fcff9c, transparent 61%),
+    repeating-radial-gradient(
+      ellipse at 118% 105%,
+      transparent 0 70px,
+      #aaf4ff38 71px 72px,
+      transparent 77px 93px
+    ),
+    linear-gradient(135deg, #0a3e72, #1089c3 48%, #206e89);
+  --retro-panel: linear-gradient(167deg, #f0fcffed, #daeffce8 45%, #a4d8f3df);
+  --retro-bar: linear-gradient(
+    #fbfeffed,
+    #d3efffed 48%,
+    #aacfeaad 49%,
+    #c8edf9ea
+  );
+  --retro-edge: #6b9eb9;
+  --retro-stroke: #ffffffb5;
+  --retro-shadow: #06366d6b;
+  --retro-ink: #163e5b;
+  --retro-button: linear-gradient(#fbfeff, #e5f5ff 46%, #a7d4ef 50%, #cbeeff);
+  --retro-active: linear-gradient(#f5fdff, #bdeaff 48%, #79c6ed 51%, #c1f5ff);
+  --retro-radius: 10px;
+  --retro-blur: blur(18px) saturate(1.1);
+  --retro-mic: url("./retro-assets/icons/aero7/mic.png");
+  --retro-headphones: url("./retro-assets/icons/aero7/headphones.png");
+  --retro-camera: url("./retro-assets/icons/aero7/camera.png");
+  --retro-screen: url("./retro-assets/icons/aero7/screen.png");
+  --retro-leave: url("./retro-assets/icons/aero7/leave.png");
+  --retro-voice: url("./retro-assets/icons/aero7/voice.png");
+  --retro-chat: url("./retro-assets/icons/aero7/chat.png");
+  --retro-themes: url("./retro-assets/icons/aero7/themes.png");
+  --retro-effects: url("./retro-assets/icons/aero7/effects.png");
+}
+
+html[data-theme-profile="vista"] {
+  --retro-type: "Segoe UI", Tahoma, sans-serif;
+  --retro-wallpaper:
+    radial-gradient(ellipse at 14% 112%, #1a85b2d6, transparent 55%),
+    radial-gradient(ellipse at 75% 105%, #a4dc4cc4, transparent 49%),
+    radial-gradient(ellipse at 68% 0%, #056463bb, transparent 60%),
+    repeating-radial-gradient(
+      ellipse at 115% 119%,
+      transparent 0 102px,
+      #b7f66b40 104px,
+      #4cf4bb37 110px,
+      transparent 135px
+    ),
+    linear-gradient(145deg, #0a1530, #122530 48%, #12574d);
+  --retro-panel: linear-gradient(163deg, #324958ed, #192c36ef 52%, #183926ed);
+  --retro-bar: linear-gradient(
+    #768c8be6,
+    #394c52ee 46%,
+    #18232bee 49%,
+    #223b38ee
+  );
+  --retro-edge: #71938b;
+  --retro-stroke: #e7fff43d;
+  --retro-shadow: #020b19a6;
+  --retro-ink: #f2faed;
+  --retro-button: linear-gradient(#627975, #405650 47%, #1a2a2b 51%, #314b43);
+  --retro-active: linear-gradient(#728d60, #536c4a 47%, #283d28 51%, #426640);
+  --retro-radius: 8px;
+  --retro-blur: blur(14px) saturate(1.16);
+  --retro-mic: url("./retro-assets/icons/vista/mic.png");
+  --retro-headphones: url("./retro-assets/icons/vista/headphones.png");
+  --retro-camera: url("./retro-assets/icons/vista/camera.png");
+  --retro-screen: url("./retro-assets/icons/vista/screen.png");
+  --retro-leave: url("./retro-assets/icons/vista/leave.png");
+  --retro-voice: url("./retro-assets/icons/vista/voice.png");
+  --retro-chat: url("./retro-assets/icons/vista/chat.png");
+  --retro-themes: url("./retro-assets/icons/vista/themes.png");
+  --retro-effects: url("./retro-assets/icons/vista/effects.png");
+}
+
+html[data-theme-profile="retro95"] {
+  --retro-type: Tahoma, "Liberation Sans", sans-serif;
+  --retro-wallpaper: #087e80;
+  --retro-panel: #d4d0c8;
+  --retro-bar: #d4d0c8;
+  --retro-edge: #383833;
+  --retro-stroke: #fffefa;
+  --retro-shadow: #36332c8c;
+  --retro-ink: #181717;
+  --retro-button: #d4d0c8;
+  --retro-active: #e8e7e3;
+  --retro-radius: 0px;
+  --retro-blur: none;
+  --retro-mic: url("./retro-assets/icons/retro95/mic.png");
+  --retro-headphones: url("./retro-assets/icons/retro95/headphones.png");
+  --retro-camera: url("./retro-assets/icons/retro95/camera.png");
+  --retro-screen: url("./retro-assets/icons/retro95/screen.png");
+  --retro-leave: url("./retro-assets/icons/retro95/leave.png");
+  --retro-voice: url("./retro-assets/icons/retro95/voice.png");
+  --retro-chat: url("./retro-assets/icons/retro95/chat.png");
+  --retro-themes: url("./retro-assets/icons/retro95/themes.png");
+}
+
+html[data-theme-profile="xp"] {
+  --retro-type: Tahoma, "Liberation Sans", sans-serif;
+  --xp-photo: url("./retro-assets/wallpapers/xp.webp");
+  --retro-wallpaper: #236ec0 var(--xp-photo) center 52% / cover no-repeat;
+  --retro-panel: linear-gradient(145deg, #fdfbef, #f2efdc 72%, #e6e2cb);
+  --retro-bar: linear-gradient(
+    #91bcff 0%,
+    #4e92fa 6%,
+    #2673ec 18%,
+    #0758d0 50%,
+    #064aba 77%,
+    #1664dd 95%,
+    #0341ab
+  );
+  --retro-edge: #547db7;
+  --retro-stroke: #fffef3;
+  --retro-shadow: #183f8b60;
+  --retro-ink: #15264a;
+  --retro-button: linear-gradient(
+    #fffefd 0%,
+    #fbf9ee 42%,
+    #eee9d5 75%,
+    #ded8ba 100%
+  );
+  --retro-active: linear-gradient(#fff8e0, #f7cc6a);
+  --retro-radius: 7px;
+  --retro-blur: none;
+  --retro-mic: url("./retro-assets/icons/xp/mic.png");
+  --retro-headphones: url("./retro-assets/icons/xp/headphones.png");
+  --retro-camera: url("./retro-assets/icons/xp/camera.png");
+  --retro-screen: url("./retro-assets/icons/xp/screen.png");
+  --retro-leave: url("./retro-assets/icons/xp/leave.png");
+  --retro-voice: url("./retro-assets/icons/xp/voice.png");
+  --retro-chat: url("./retro-assets/icons/xp/chat.png");
+  --retro-themes: url("./retro-assets/icons/xp/themes.png");
+  --retro-effects: url("./retro-assets/icons/xp/effects.png");
+}
+
+html[data-theme-profile="aeroglass"] {
+  --retro-type: "Segoe UI", Tahoma, sans-serif;
+  --retro-wallpaper:
+    radial-gradient(ellipse at 3% 101%, #37b5dfa8, transparent 54%),
+    radial-gradient(ellipse at 104% 67%, #a68cfbe0, transparent 43%),
+    radial-gradient(ellipse at 37% -16%, #527ae7a6, transparent 58%),
+    linear-gradient(
+      119deg,
+      transparent 18%,
+      #c5ebff60 19%,
+      #5caef534 30%,
+      transparent 43%,
+      #b4c8fc64 60%,
+      transparent 67%
+    ),
+    linear-gradient(153deg, #070f27 9%, #16355d 53%, #473882 76%, #15345c 99%);
+  --retro-panel: linear-gradient(150deg, #264361bf, #172541d9 62%, #253557b6);
+  --retro-bar: linear-gradient(
+    #6da3c7a8,
+    #3f6796c2 35%,
+    #253858cf 52%,
+    #283e68ca
+  );
+  --retro-edge: #addbffad;
+  --retro-stroke: #e6fbff97;
+  --retro-shadow: #040c2b80;
+  --retro-ink: #f3faff;
+  --retro-button: linear-gradient(
+    #b0d7ff6b,
+    #718fde60 45%,
+    #243d6578 51%,
+    #426ca77a
+  );
+  --retro-active: linear-gradient(#bdecff9f, #6482bf97 53%, #40567cb8);
+  --retro-radius: 15px;
+  --retro-blur: blur(10px) saturate(1.34);
+  --retro-mic: url("./retro-assets/icons/aeroglass/mic.png");
+  --retro-headphones: url("./retro-assets/icons/aeroglass/headphones.png");
+  --retro-camera: url("./retro-assets/icons/aeroglass/camera.png");
+  --retro-screen: url("./retro-assets/icons/aeroglass/screen.png");
+  --retro-leave: url("./retro-assets/icons/aeroglass/leave.png");
+  --retro-voice: url("./retro-assets/icons/aeroglass/voice.png");
+  --retro-chat: url("./retro-assets/icons/aeroglass/chat.png");
+  --retro-themes: url("./retro-assets/icons/aeroglass/themes.png");
+  --retro-effects: url("./retro-assets/icons/aeroglass/effects.png");
+}
+
+html[data-theme-profile] .app-shell {
+  font-family: var(--retro-type);
+  color: var(--retro-ink);
+}
+.app-background[data-theme-wallpaper] {
+  background: var(--retro-wallpaper);
+}
+.app-background[data-theme-wallpaper] > .app-background__image {
+  background: transparent !important;
+}
+html[data-theme-profile]
+  :is(.sidebar, .room-notes, .text-room, .chat-window, .home-topic) {
+  border-color: var(--retro-edge);
+  background: var(--retro-panel);
+  color: var(--retro-ink);
+  backdrop-filter: var(--retro-blur);
+  box-shadow:
+    inset 0 1px var(--retro-stroke),
+    0 5px 18px var(--retro-shadow);
+}
+html[data-theme-profile] :is(.titlebar, .topbar, .call-controls) {
+  color: var(--retro-ink);
+  background: var(--retro-bar);
+  border-color: var(--retro-edge);
+  box-shadow: inset 0 1px var(--retro-stroke);
+}
+html[data-theme-profile]
+  :is(.room-notes, .text-room, .chat-window, .room-row, .home-topic) {
+  border-radius: var(--retro-radius);
+}
+html[data-theme-profile]
+  :is(.control-button.round, .sidebar-store, .topbar .icon-button) {
+  color: var(--retro-ink);
+  background: var(--retro-button);
+  border: 1px solid var(--retro-edge);
+  box-shadow:
+    inset 0 1px var(--retro-stroke),
+    0 2px 4px var(--retro-shadow);
+}
+html[data-theme-profile]
+  :is(.control-button.round, .sidebar-store, .topbar .icon-button):is(
+    :hover,
+    .active
+  ),
+html[data-theme-profile] .room-row:is(:hover, .active, .is-reading) {
+  background: var(--retro-active);
+  color: var(--retro-ink);
+}
+html[data-theme-profile] .control-button.round.danger {
+  background: var(--retro-button);
+  color: var(--coral, #ad322a);
+}
+html[data-theme-profile] .control-button.is-off .control-icon {
+  opacity: 0.64;
+}
+html[data-theme-profile] .control-button.is-off .control-icon::before {
+  content: "";
+  position: absolute;
+  width: 90%;
+  height: 2px;
+  top: 48%;
+  left: 5%;
+  background: var(--coral, #ad322a);
+  transform: rotate(-42deg);
+  box-shadow: 0 0 1px var(--retro-ink);
+}
+html[data-theme-profile] [data-testid="microphone-button"] {
+  --retro-glyph: var(--retro-mic);
+}
+html[data-theme-profile] [data-testid="deafen-button"] {
+  --retro-glyph: var(--retro-headphones);
+}
+html[data-theme-profile] [data-testid="camera-button"] {
+  --retro-glyph: var(--retro-camera);
+}
+html[data-theme-profile] [data-testid="screen-button"] {
+  --retro-glyph: var(--retro-screen);
+}
+html[data-theme-profile] [data-testid="leave-button"] {
+  --retro-glyph: var(--retro-leave);
+}
+html[data-theme-profile] .room-glyph {
+  --retro-glyph: var(--retro-voice);
+}
+html[data-theme-profile] .room-glyph.is-text {
+  --retro-glyph: var(--retro-chat);
+}
+html[data-theme-profile]
+  :is(
+    [data-testid="microphone-button"],
+    [data-testid="deafen-button"],
+    [data-testid="camera-button"],
+    [data-testid="screen-button"],
+    [data-testid="leave-button"]
+  )
+  .control-icon,
+html[data-theme-profile] .room-glyph {
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  background: center / contain no-repeat var(--retro-glyph);
+  font-size: 0;
+  color: transparent;
+}
+html[data-theme-profile] :is(.control-button .control-icon, .room-glyph) > svg {
+  visibility: hidden;
+}
+html[data-theme-profile] .sidebar-store > svg {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  background: center / contain no-repeat var(--retro-themes);
+}
+html[data-theme-profile] .sidebar-store > svg > * {
+  visibility: hidden;
+}
+
+html:is(
+    [data-theme-profile="aero7"],
+    [data-theme-profile="vista"],
+    [data-theme-profile="xp"],
+    [data-theme-profile="aeroglass"],
+    [data-theme-profile="snow"]
+  )
+  [data-testid="effects-button"]
+  > svg {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  background: center / contain no-repeat var(--retro-effects);
+}
+html:is(
+    [data-theme-profile="aero7"],
+    [data-theme-profile="vista"],
+    [data-theme-profile="xp"],
+    [data-theme-profile="aeroglass"],
+    [data-theme-profile="snow"]
+  )
+  [data-testid="effects-button"]
+  > svg
+  > * {
+  visibility: hidden;
+}
+
+html[data-theme-profile="aero7"] .control-button.round {
+  border-radius: 50%;
+}
+html[data-theme-profile="vista"] .control-button.round {
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px #eaffda83,
+    0 3px 8px #0b241e90;
+}
+html[data-theme-profile="retro95"] .topbar {
+  border: 2px solid #d4d0c8;
+  background: linear-gradient(90deg, #112268, #245393);
+  color: white;
+  box-shadow: none;
+}
+html[data-theme-profile="retro95"]
+  .topbar
+  .room-heading
+  :is(h1, p, small, .room-symbol) {
+  color: white;
+}
+html[data-theme-profile="retro95"]
+  :is(
+    .sidebar,
+    .room-notes,
+    .call-controls,
+    .control-button.round,
+    .sidebar-store
+  ) {
+  border: 1px solid;
+  border-color: #fff #4b4a45 #4b4a45 #fff;
+  border-radius: 0;
+  box-shadow:
+    inset 1px 1px #f4f3f1,
+    inset -1px -1px #898780;
+}
+html[data-theme-profile="retro95"]
+  :is(.control-button.round, .sidebar-store):active {
+  border-color: #4b4a45 #fff #fff #4b4a45;
+  box-shadow: inset 1px 1px #898780;
+}
+html[data-theme-profile="retro95"] .room-row.active {
+  background: #142978;
+  color: #fff;
+}
+html[data-theme-profile="retro95"]
+  .room-row.active
+  :is(.room-name, .room-count) {
+  color: inherit;
+}
+html[data-theme-profile="retro95"] :is(.room-glyph, .control-icon) {
+  image-rendering: pixelated;
+}
+
+html[data-theme-profile="xp"] :is(.titlebar, .topbar, .call-controls) {
+  color: white;
+  border-color: #08368e;
+  box-shadow:
+    inset 0 1px #b4d7ff,
+    inset 0 -1px #183baf;
+}
+html[data-theme-profile="xp"]
+  .topbar
+  .room-heading
+  :is(h1, h2, p, small, .room-symbol) {
+  color: white;
+  text-shadow: 0 1px #103c9c;
+}
+html[data-theme-profile="xp"]
+  :is(.call-controls .control-button.round, .topbar .icon-button) {
+  border-radius: 5px;
+  border-color: #1c4486;
+  box-shadow:
+    inset 0 1px #fff,
+    inset 0 -2px #b5bb9b,
+    0 1px 2px #052c8694;
+}
+html[data-theme-profile="xp"] .call-controls .control-button.round.danger {
+  background: linear-gradient(#ffc37f, #ec7040 43%, #cb4329 67%, #ab3526);
+  border-color: #8d3325;
+  box-shadow:
+    inset 0 1px #ffedbd,
+    inset 0 -2px #8b3028,
+    0 1px 2px #06296899;
+}
+html[data-theme-profile="xp"] .sidebar .sidebar-store {
+  background: linear-gradient(#b8e791, #6cba39 46%, #4c9625 53%, #77bd4a);
+  border-color: #386a22;
+  color: #132c0d;
+  box-shadow:
+    inset 0 1px #e9fdb8,
+    inset 0 -1px #377021,
+    0 2px 3px #385b3847;
+}
+html[data-theme-profile="xp"]
+  .sidebar
+  :is(.room-group-title, .sidebar-section-heading, .section-label) {
+  background: linear-gradient(90deg, #fffefa, #d8e6f9);
+  color: #234d93;
+  border: 1px solid #b1c4e4;
+  border-radius: 4px 4px 2px 2px;
+  padding: 4px 7px;
+}
+html[data-theme-profile="xp"] .room-row:is(.active, .is-reading) {
+  background: linear-gradient(#eaf5ff, #d4e7ff 49%, #b4d1f9 51%, #dceaff);
+  box-shadow:
+    inset 0 0 0 1px #4f83c7,
+    inset 0 2px #fff;
+}
+html[data-theme-profile="xp"] .room-notes {
+  border: 1px solid #15499f;
+  border-top: 6px solid #286de3;
+  border-radius: 8px 8px 4px 4px;
+  box-shadow:
+    inset 0 1px #fff,
+    0 3px 12px #12376d64;
+}
+html[data-theme-profile="xp"] .call-controls .voice-status {
+  color: white;
+  text-shadow: 0 1px #143a81;
+}
+
+html[data-theme-profile="aeroglass"]
+  :is(.sidebar, .room-notes, .text-room, .chat-window, .home-topic) {
+  box-shadow:
+    inset 0 1px var(--retro-stroke),
+    inset 0 0 24px #b4d8ff1b,
+    0 12px 32px var(--retro-shadow);
+}
+html[data-theme-profile="aeroglass"] :is(.topbar, .call-controls) {
+  backdrop-filter: var(--retro-blur);
+}
+html[data-theme-profile="aeroglass"] .control-button.round {
+  border-radius: 13px;
+  box-shadow:
+    inset 0 1px var(--retro-stroke),
+    0 2px 10px #101631b0;
+}
+html[data-theme-profile="aeroglass"] .control-button.round:focus-visible,
+html[data-theme-profile="aeroglass"] .control-button.round:hover {
+  box-shadow:
+    inset 0 1px var(--retro-stroke),
+    0 0 10px #b5e8ffad;
+}

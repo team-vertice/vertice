@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { previewSound } from "@/lib/audio/notices";
 import {
   BUILTIN_SOUND_PACK,
-  BUILTIN_THEMES,
+  BUILTIN_THEME_CATALOG,
   DEFAULT_PALETTE,
 } from "@/lib/theme/presets";
+import { normalizeLanguage } from "@/i18n/languages";
+import { themeChoices } from "@/lib/theme/variants";
 import { useTheme } from "@/stores/theme";
 import { useCall } from "@/stores/call";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
@@ -18,6 +20,10 @@ import {
   type SoundPack,
   type Theme,
 } from "@/types/theme";
+import {
+  AdvancedThemeEditor,
+  useAdvancedThemeCopy,
+} from "./AdvancedThemeEditor";
 import { ThemeEditor } from "./ThemeEditor";
 import { SoundPackEditor } from "./SoundPackEditor";
 import { ThemePreview } from "./ThemePreview";
@@ -53,10 +59,13 @@ function originLabel(origin: Theme["origin"], t: (key: string) => string): strin
 
 function ThemeCard({
   theme,
+  title = theme.name,
+  variantPicker,
   active,
   busy,
   onApply,
   onEdit,
+  onAdvanced,
   onDuplicate,
   onDelete,
   onUpload,
@@ -70,10 +79,13 @@ function ThemeCard({
   accountLinked,
 }: {
   theme: Theme;
+  title?: string;
+  variantPicker?: ReactNode;
   active: boolean;
   busy?: boolean;
   onApply: () => void;
   onEdit?: () => void;
+  onAdvanced?: () => void;
   onDuplicate?: () => void;
   onDelete?: () => void;
   onUpload?: () => void;
@@ -88,6 +100,7 @@ function ThemeCard({
 }) {
   const { t, i18n } = useTranslation();
   const translate = t as (key: string) => string;
+  const advancedLabels = useAdvancedThemeCopy();
   const palette = { ...DEFAULT_PALETTE, ...(theme.palette ?? {}) };
   const until =
     theme.endsAt && theme.endsAt > Date.now()
@@ -100,7 +113,7 @@ function ThemeCard({
       <ThemePreview theme={theme} className="theme-preview--card" />
       <div className="theme-card__body">
         <div className="theme-card__title">
-          <strong>{theme.name}</strong>
+          <strong>{title}</strong>
           {active && <span className="theme-badge is-on">{t("theme.store.active")}</span>}
         </div>
         <div className="theme-card__badges">
@@ -141,6 +154,7 @@ function ThemeCard({
             ),
           )}
         </div>
+        {variantPicker}
         <div className="theme-card__actions">
           <button
             type="button"
@@ -158,6 +172,16 @@ function ThemeCard({
               onClick={onEdit}
             >
               {t("theme.store.edit")}
+            </button>
+          )}
+          {onAdvanced && (
+            <button
+              type="button"
+              className="theme-button"
+              disabled={busy}
+              onClick={onAdvanced}
+            >
+              {advancedLabels.title}
             </button>
           )}
           {onDuplicate && (
@@ -278,6 +302,57 @@ function ThemeCard({
   );
 }
 
+function PresetThemeCard({
+  base,
+  activeId,
+  busy,
+  onApply,
+  onDuplicate,
+}: {
+  base: Theme;
+  activeId: string;
+  busy: boolean;
+  onApply: (id: string) => void;
+  onDuplicate: (theme: Theme) => void;
+}) {
+  const { i18n } = useTranslation();
+  const language =
+    normalizeLanguage(i18n.resolvedLanguage ?? i18n.language) ?? "pt";
+  const choices = themeChoices(base, language);
+  const [selection, setSelection] = useState<string>();
+  const selected =
+    choices.find(({ theme }) => theme.id === (selection ?? activeId)) ??
+    choices[0]!;
+  const title = { pt: "Variante", en: "Variant", es: "Variante" }[language];
+  return (
+    <ThemeCard
+      theme={selected.theme}
+      title={base.name}
+      active={activeId === selected.theme.id}
+      busy={busy}
+      onApply={() => onApply(selected.theme.id)}
+      onDuplicate={() => onDuplicate(selected.theme)}
+      variantPicker={choices.length > 1 && (
+        <label className="theme-variant-picker">
+          <span>{title}</span>
+          <select
+            aria-label={`${base.name} · ${title}`}
+            disabled={busy}
+            value={selected.theme.id}
+            onChange={(event) => setSelection(event.target.value)}
+          >
+            {choices.map(({ theme, label }) => (
+              <option value={theme.id} key={theme.id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    />
+  );
+}
+
 function PackCard({
   pack,
   selected,
@@ -387,6 +462,10 @@ export function ThemeStore({
 }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>("mine");
+  const advancedLabels = useAdvancedThemeCopy();
+  const [editingAdvanced, setEditingAdvanced] = useState<
+    Theme | null | undefined
+  >();
   const [editingTheme, setEditingTheme] = useState<Theme | null | undefined>();
   const [editingPack, setEditingPack] = useState<SoundPack | null | undefined>();
   const localThemes = useTheme((state) => state.themes);
@@ -731,6 +810,14 @@ export function ThemeStore({
                 >
                   {t("theme.store.newTheme")}
                 </button>
+                <button
+                  type="button"
+                  className="theme-button"
+                  data-testid="theme-new-advanced"
+                  onClick={() => setEditingAdvanced(null)}
+                >
+                  {advancedLabels.create}
+                </button>
                 <label className="theme-button">
                   <input
                     type="file"
@@ -762,6 +849,7 @@ export function ThemeStore({
                         busy={runningAction !== null}
                         onApply={() => applyTheme(theme.id)}
                         onEdit={() => setEditingTheme(theme)}
+                        onAdvanced={() => setEditingAdvanced(theme)}
                         onDuplicate={() => duplicate(theme)}
                         onDelete={() => confirmDeleteTheme(theme)}
                         accountLinked={linked}
@@ -1028,20 +1116,28 @@ export function ThemeStore({
 
           {tab === "presets" && (
             <div className="theme-grid">
-              {BUILTIN_THEMES.map((theme) => (
-                <ThemeCard
+              {BUILTIN_THEME_CATALOG.map((theme) => (
+                <PresetThemeCard
                   key={theme.id}
-                  theme={theme}
-                  active={activeId === theme.id}
+                  base={theme}
+                  activeId={activeId}
                   busy={runningAction !== null}
-                  onApply={() => applyTheme(theme.id)}
-                  onDuplicate={() => duplicate(theme)}
+                  onApply={applyTheme}
+                  onDuplicate={duplicate}
                 />
               ))}
             </div>
           )}
         </div>
 
+        {editingAdvanced !== undefined && (
+          <div className="theme-editor-backdrop">
+            <AdvancedThemeEditor
+              theme={editingAdvanced}
+              onClose={() => setEditingAdvanced(undefined)}
+            />
+          </div>
+        )}
         {editingTheme !== undefined && (
           <div className="theme-editor-backdrop">
             <ThemeEditor

@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { BUILTIN_THEMES, findBuiltinTheme } from "@/lib/theme/presets";
+import {
+  BUILTIN_THEMES,
+  findBuiltinTheme,
+  hasPresetWallpaper,
+} from "@/lib/theme/presets";
 import { themeAssetUrl } from "@/lib/theme/local-library";
 import { useTheme } from "@/stores/theme";
 import type { Theme } from "@/types/theme";
@@ -53,6 +57,9 @@ function useMediaUrl(theme: Theme): string | null {
 export function AppBackground() {
   const theme = useActiveTheme();
   const mediaUrl = useMediaUrl(theme);
+  const wallpaperProfile = hasPresetWallpaper(theme)
+    ? theme.advanced?.profile
+    : undefined;
 
   const backgroundStyle = useMemo(() => {
     if (theme.background.kind === "solid")
@@ -74,7 +81,12 @@ export function AppBackground() {
   }, [mediaUrl, theme]);
 
   return (
-    <div className="app-background" aria-hidden="true" data-theme-id={theme.id}>
+    <div
+      className="app-background"
+      aria-hidden="true"
+      data-theme-id={theme.id}
+      data-theme-wallpaper={wallpaperProfile}
+    >
       <div className="app-background__image" style={backgroundStyle} />
       <div
         className="app-background__overlay"

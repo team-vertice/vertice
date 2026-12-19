@@ -98,6 +98,42 @@ export interface ResolvedThemePalette extends ThemePalette {
   preview: string;
 }
 
+export const ADVANCED_THEME_MOTIONS = [
+  "none",
+  "fade",
+  "lift",
+  "snap",
+  "glide",
+  "bloom",
+  "reveal",
+  "glint",
+] as const;
+
+export const ADVANCED_THEME_PROFILES = [
+  "aero7",
+  "vista",
+  "retro95",
+  "xp",
+  "aeroglass",
+  "snow",
+  "mac-classic",
+] as const;
+
+export const ADVANCED_THEME_COLORWAYS = [
+  "pink",
+  "white",
+  "graphite",
+  "metal",
+  "black",
+] as const;
+
+export interface AdvancedTheme {
+  css: string;
+  profile?: (typeof ADVANCED_THEME_PROFILES)[number];
+  colorway?: (typeof ADVANCED_THEME_COLORWAYS)[number];
+  motion: (typeof ADVANCED_THEME_MOTIONS)[number];
+}
+
 export interface Theme {
   id: string;
   name: string;
@@ -110,6 +146,8 @@ export interface Theme {
   fit: "cover" | "contain";
   position: string;
   palette?: Partial<ThemePalette>;
+  /** Advanced presentation is applied only on this device. */
+  advanced?: AdvancedTheme;
   soundPackId?: string | null;
   soundOverrides?: Partial<Record<SoundSlot, SoundSource>>;
   sync?: ThemeSync;

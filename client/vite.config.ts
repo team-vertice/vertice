@@ -42,6 +42,8 @@ export default defineConfig({
         // turn into a second monolithic chunk. Feature code is split by its
         // own dynamic imports.
         manualChunks(id) {
+          if (/\/lib\/theme\/(presets|retro-presets|variants)\.ts$/.test(id))
+            return "theme-presets";
           if (!id.includes("node_modules")) return undefined;
           if (
             id.includes("/react-dom/") ||

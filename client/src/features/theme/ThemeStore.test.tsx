@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PALETTE } from "@/lib/theme/presets";
@@ -112,6 +112,27 @@ describe("theme store modal", () => {
     expect(first).toBeTruthy();
     if (first) fireEvent.click(first);
     expect(useTheme.getState().activeId).toBe("preset-nuuvia");
+  });
+
+  it("applies the selected preset variant and restores the selection on reopen", async () => {
+    const view = render(<ThemeStore open onClose={() => {}} />);
+    await userEvent.click(screen.getByTestId("theme-tab-presets"));
+    const variant = screen.getByRole("combobox", { name: /Aero 7/ });
+    await userEvent.selectOptions(variant, "preset-aero7--pink");
+    expect(useTheme.getState().activeId).toBe("preset-vertice");
+    const card = variant.closest("article")!;
+    await userEvent.click(
+      within(card).getByRole("button", { name: /aplicar|apply/i }),
+    );
+    expect(useTheme.getState().activeId).toBe("preset-aero7--pink");
+    expect(document.documentElement.dataset.themeColorway).toBe("pink");
+
+    view.unmount();
+    render(<ThemeStore open onClose={() => {}} />);
+    await userEvent.click(screen.getByTestId("theme-tab-presets"));
+    expect(screen.getByRole("combobox", { name: /Aero 7/ })).toHaveValue(
+      "preset-aero7--pink",
+    );
   });
 
   it("confirms when a theme is duplicated", async () => {
