@@ -6,6 +6,8 @@ import {
   type ThemePalette,
 } from "@/types/theme";
 import "./retro.css";
+import "./retro-surfaces.css";
+import "./retro-icons.css";
 import "./mac-themes.css";
 
 function retroTheme(

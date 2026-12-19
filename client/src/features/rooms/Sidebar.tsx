@@ -530,7 +530,7 @@ export function Sidebar({
             data-testid={`group-permissions-${groupId}`}
             onClick={() => onManageGroup({ id: groupId, name: groupName })}
           >
-            <IoSettingsOutline />
+            <IoSettingsOutline data-theme-icon="gear" />
           </button>
           <button
             type="button"
@@ -738,7 +738,7 @@ export function Sidebar({
             data-testid="open-account"
             onClick={onOpenAccount}
           >
-            <IoSettingsOutline />
+            <IoSettingsOutline data-theme-icon="gear" />
           </button>
         </div>
       </div>

@@ -340,7 +340,7 @@ export function RoomRow({
               data-testid={`room-permissions-${item.code}`}
               onClick={() => onManage(item.code)}
             >
-              <IoSettingsOutline />
+              <IoSettingsOutline data-theme-icon="gear" />
             </button>
           )}
 

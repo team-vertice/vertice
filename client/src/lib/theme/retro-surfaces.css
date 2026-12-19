@@ -1,0 +1,367 @@
+html[data-theme-profile] {
+  --retro-control-radius: min(var(--retro-radius), 6px);
+  --retro-window-bar: var(--retro-bar);
+  --retro-window-ink: var(--retro-ink);
+  --retro-control-shadow: inset 0 1px var(--retro-stroke);
+  --retro-inset-shadow: inset 0 1px 2px var(--retro-shadow);
+}
+
+html[data-theme-profile="retro95"] {
+  --retro-window-bar: linear-gradient(
+    90deg,
+    var(--variant-accent, #112268),
+    #245393
+  );
+  --retro-window-ink: #fff;
+  --retro-control-shadow: inset 1px 1px #fff, inset -1px -1px #77766d;
+  --retro-inset-shadow: inset 1px 1px #74736b, inset -1px -1px #fff;
+}
+
+html[data-theme-profile="mac-classic"] {
+  --retro-control-shadow: 1px 1px #151515;
+  --retro-inset-shadow: inset 1px 1px #151515;
+}
+
+html[data-theme-profile="xp"] {
+  --retro-window-ink: #fff;
+  --retro-control-shadow: inset 0 1px #fff9, inset 0 -1px #4153846b;
+}
+html[data-theme-profile="xp"][data-theme-colorway="metal"] {
+  --retro-window-ink: #152840;
+}
+
+html[data-theme-profile="aeroglass"] {
+  --retro-control-radius: 4px;
+}
+
+/* These surfaces can also be rendered beside the app shell in a portal. */
+html[data-theme-profile]
+  :is(
+    .chat-drawer,
+    .text-room,
+    .audio-drawer,
+    .floating-panel,
+    .modal,
+    .theme-store,
+    .theme-editor,
+    .whats-new-modal,
+    .status-picker__menu,
+    .user-card,
+    .moderation-menu
+  ) {
+  color: var(--retro-ink);
+  border-color: var(--retro-edge);
+  background: var(--retro-panel);
+  border-radius: var(--retro-radius);
+  box-shadow:
+    var(--retro-control-shadow),
+    0 8px 26px var(--retro-shadow);
+  font-family: var(--retro-type);
+}
+html[data-theme-profile] .chat-drawer {
+  border-radius: 0;
+}
+html[data-theme-profile] body:not(.layout-mobile) .audio-drawer,
+html[data-theme-profile] .audio-drawer,
+html[data-theme-profile] .audio-drawer-pull {
+  border-radius: var(--retro-radius) var(--retro-radius) 0 0;
+}
+html[data-theme-profile] .audio-drawer-pull {
+  background: var(--retro-button);
+  border-color: var(--retro-edge);
+  color: var(--retro-ink);
+}
+html[data-theme-profile] .audio-drawer .call-controls {
+  background: transparent;
+}
+html[data-theme-profile]
+  :is(
+    .chat-header,
+    .text-room__top,
+    .modal__header,
+    .theme-store__header,
+    .theme-editor__header,
+    .audio-drawer-controls,
+    .whats-new-modal__header,
+    .notifications-header
+  ) {
+  background: var(--retro-window-bar);
+  color: var(--retro-window-ink);
+  border-color: var(--retro-edge);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile]
+  :is(
+    .chat-header,
+    .text-room__top,
+    .modal__header,
+    .theme-store__header,
+    .theme-editor__header,
+    .whats-new-modal__header
+  )
+  :is(
+    h2,
+    h3,
+    strong,
+    small,
+    code,
+    .eyebrow,
+    .modal__eyebrow,
+    .modal__description,
+    .theme-hint
+  ) {
+  color: inherit;
+}
+html[data-theme-profile]
+  :is(.modal, .theme-store, .theme-editor, .whats-new-modal) {
+  --ink-panel: var(--retro-ink);
+}
+html[data-theme-profile] .modal::before {
+  display: none;
+}
+html[data-theme-profile]
+  :is(
+    .modal__footer,
+    .theme-editor__footer,
+    .chat-composer,
+    .chat-outside,
+    .text-room__tabs
+  ) {
+  background: var(--retro-panel);
+  border-color: var(--retro-edge);
+}
+html[data-theme-profile]
+  :is(
+    .chat-item,
+    .chat-file,
+    .chat-pending,
+    .chat-mentions,
+    .panel-group,
+    .theme-card,
+    .theme-preview
+  ) {
+  border-radius: var(--retro-control-radius);
+  border-color: var(--retro-edge);
+}
+html[data-theme-profile]
+  :is(.chat-item:not(.is-mention, .is-deleted), .chat-mentions, .panel-group) {
+  background: var(--panel-soft);
+  color: var(--ink-panel-soft);
+}
+html[data-theme-profile] .chat-item.is-pinned {
+  border-color: var(--lime);
+}
+html[data-theme-profile]
+  :is(
+    .chat-composer__field,
+    .panel-select select,
+    .modal
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="color"],
+        [type="file"]
+      ),
+    .modal select,
+    .modal textarea,
+    .theme-field input:not([type="color"], [type="file"], [type="range"]),
+    .theme-field select,
+    .theme-field textarea,
+    .join-room-form input
+  ) {
+  border-color: var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--field);
+  color: var(--ink-field);
+  box-shadow: var(--retro-inset-shadow);
+}
+html[data-theme-profile] .chat-composer__field textarea {
+  border-radius: inherit;
+}
+
+html[data-theme-profile]
+  :is(
+    .icon-button,
+    .chat-icon-button,
+    .chat-fab,
+    .people-fab,
+    .mobile-action,
+    .whats-new-button,
+    .notification-bell,
+    .modal-close,
+    .modal__close,
+    .theme-store__icon,
+    .chat-join,
+    .chat-send,
+    .chat-more,
+    .theme-button,
+    .effects-button,
+    .room-actions > button,
+    .participant-camera-settings
+  ),
+html[data-theme-profile]
+  :is(.modal, .audio-drawer, .floating-panel)
+  :is(.primary-button, .secondary-button) {
+  border-radius: var(--retro-control-radius);
+  border-color: var(--retro-edge);
+  background: var(--retro-button);
+  color: var(--retro-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile]
+  :is(
+    .icon-button,
+    .chat-icon-button,
+    .chat-fab,
+    .people-fab,
+    .mobile-action,
+    .chat-join,
+    .chat-send,
+    .chat-more,
+    .theme-button,
+    .effects-button
+  ):is(
+    :hover:not(:disabled),
+    [aria-pressed="true"],
+    [aria-expanded="true"],
+    .is-primary,
+    .theme-button--primary
+  ) {
+  background: var(--retro-active);
+  color: var(--retro-ink);
+}
+html[data-theme-profile]
+  :is(
+    .chat-delete,
+    .chat-pin,
+    .tabs,
+    .tabs .tab,
+    .noise-modes,
+    .noise-mode,
+    .theme-card,
+    .theme-badge,
+    .hotkey-keys
+  ),
+html[data-theme-profile]
+  :is(.modal, .audio-drawer)
+  :is(.panel-check, .option-row, input[type="checkbox"]) {
+  border-radius: var(--retro-control-radius);
+}
+html[data-theme-profile] :is(.tabs .tab.active, .noise-mode.is-active) {
+  background: var(--retro-active);
+  color: var(--retro-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile]
+  :is(
+    .chat-image img,
+    .chat-video,
+    .chat-drop,
+    .chat-preview,
+    .chat-preview img,
+    .chat-code-inline,
+    .chat-code-block,
+    .status-picker__option,
+    .user-card__remove,
+    .user-card__add-button,
+    .moderation-menu button,
+    .avatar,
+    .avatar > img,
+    .chat-mention__avatar,
+    .participant,
+    .room-glyph,
+    .room-symbol,
+    .ping-meter
+  ) {
+  border-radius: var(--retro-control-radius);
+}
+html[data-theme-profile] .text-room__icon {
+  border-radius: var(--retro-control-radius);
+  background:
+    center / 22px no-repeat var(--retro-chat),
+    var(--retro-button);
+  font-size: 0;
+}
+html[data-theme-profile="mac-classic"]
+  :is(.modal__header, .chat-header, .text-room__top) {
+  border-bottom: 3px double #151515;
+}
+html[data-theme-profile="retro95"]
+  :is(.modal, .text-room, .theme-store, .theme-editor) {
+  border-color: #fff #4b4a45 #4b4a45 #fff;
+}
+
+html[data-theme-profile]
+  :is(
+    .chat-header,
+    .text-room__top,
+    .modal,
+    .theme-store,
+    .theme-editor,
+    .whats-new-modal
+  )
+  :is(h2, h3) {
+  font-family: var(--retro-type);
+}
+html[data-theme-profile] .text-room__icon {
+  border-color: var(--retro-edge);
+}
+
+html[data-theme-profile] .auth-modal-header {
+  position: relative;
+  display: block;
+  padding: 8px 42px 9px 10px;
+  margin-bottom: 14px;
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--retro-window-bar);
+  color: var(--retro-window-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile] .auth-modal-header .eyebrow {
+  color: inherit;
+}
+html[data-theme-profile] .auth-modal-header h2 {
+  margin: 3px 0 0;
+  color: inherit;
+  font: 700 18px/1.2 var(--retro-type);
+  letter-spacing: normal;
+}
+html[data-theme-profile] .auth-modal-header .modal-close {
+  top: 7px;
+  right: 7px;
+}
+html[data-theme-profile] .hotkey-row {
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--panel-soft);
+  box-shadow: var(--retro-control-shadow);
+  color: var(--ink-panel-soft);
+}
+html:is([data-theme-profile="retro95"], [data-theme-profile="mac-classic"])
+  .modal-backdrop {
+  backdrop-filter: none;
+}
+
+html[data-theme-profile]
+  :is(
+    .join-room-form > button,
+    .app-notice-select,
+    .app-notice-button,
+    .app-notice-close
+  ) {
+  border-radius: var(--retro-control-radius);
+  border-color: var(--retro-edge);
+  background: var(--retro-button);
+  color: var(--retro-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile="retro95"]
+  .room-row:is(.active, .is-reading)
+  :is(.room-name, .room-count) {
+  color: #fff;
+}
+html[data-theme-profile] .text-room__icon {
+  border-style: solid;
+}

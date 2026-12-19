@@ -1,0 +1,121 @@
+html[data-theme-profile="aero7"] {
+  --retro-gear: url("./retro-assets/icons/aero7/gear.png");
+  --retro-paperclip: url("./retro-assets/icons/aero7/paperclip.png");
+  --retro-send: url("./retro-assets/icons/aero7/send.png");
+  --retro-people: url("./retro-assets/icons/aero7/people.png");
+  --retro-bell: url("./retro-assets/icons/aero7/bell.png");
+}
+
+html[data-theme-profile="vista"] {
+  --retro-gear: url("./retro-assets/icons/vista/gear.png");
+  --retro-paperclip: url("./retro-assets/icons/vista/paperclip.png");
+  --retro-send: url("./retro-assets/icons/vista/send.png");
+  --retro-people: url("./retro-assets/icons/vista/people.png");
+  --retro-bell: url("./retro-assets/icons/vista/bell.png");
+}
+
+html[data-theme-profile="retro95"] {
+  --retro-gear: url("./retro-assets/icons/retro95/gear.png");
+  --retro-paperclip: url("./retro-assets/icons/retro95/paperclip.png");
+  --retro-send: url("./retro-assets/icons/retro95/send.png");
+  --retro-people: url("./retro-assets/icons/retro95/people.png");
+  --retro-bell: url("./retro-assets/icons/retro95/bell.png");
+}
+
+html[data-theme-profile="xp"] {
+  --retro-gear: url("./retro-assets/icons/xp/gear.png");
+  --retro-paperclip: url("./retro-assets/icons/xp/paperclip.png");
+  --retro-send: url("./retro-assets/icons/xp/send.png");
+  --retro-people: url("./retro-assets/icons/xp/people.png");
+  --retro-bell: url("./retro-assets/icons/xp/bell.png");
+}
+
+html[data-theme-profile="aeroglass"] {
+  --retro-gear: url("./retro-assets/icons/aeroglass/gear.png");
+  --retro-paperclip: url("./retro-assets/icons/aeroglass/paperclip.png");
+  --retro-send: url("./retro-assets/icons/aeroglass/send.png");
+  --retro-people: url("./retro-assets/icons/aeroglass/people.png");
+  --retro-bell: url("./retro-assets/icons/aeroglass/bell.png");
+}
+
+html[data-theme-profile="snow"] {
+  --retro-gear: url("./retro-assets/icons/snow/gear.png");
+  --retro-paperclip: url("./retro-assets/icons/snow/paperclip.png");
+  --retro-send: url("./retro-assets/icons/snow/send.png");
+  --retro-people: url("./retro-assets/icons/snow/people.png");
+  --retro-bell: url("./retro-assets/icons/snow/bell.png");
+}
+
+html[data-theme-profile="mac-classic"] {
+  --retro-gear: url("./retro-assets/icons/mac-classic/gear.png");
+  --retro-paperclip: url("./retro-assets/icons/mac-classic/paperclip.png");
+  --retro-send: url("./retro-assets/icons/mac-classic/send.png");
+  --retro-people: url("./retro-assets/icons/mac-classic/people.png");
+  --retro-bell: url("./retro-assets/icons/mac-classic/bell.png");
+}
+
+[data-theme-icon="gear"] {
+  --retro-context-icon: var(--retro-gear);
+}
+[data-theme-icon="paperclip"] {
+  --retro-context-icon: var(--retro-paperclip);
+}
+[data-theme-icon="send"] {
+  --retro-context-icon: var(--retro-send);
+}
+[data-theme-icon="people"] {
+  --retro-context-icon: var(--retro-people);
+}
+[data-theme-icon="bell"] {
+  --retro-context-icon: var(--retro-bell);
+}
+[data-theme-icon="chat"] {
+  --retro-context-icon: var(--retro-chat);
+}
+[data-theme-icon="microphone"] {
+  --retro-context-icon: var(--retro-mic);
+}
+[data-theme-icon="headphones"] {
+  --retro-context-icon: var(--retro-headphones);
+}
+[data-theme-icon="screen"] {
+  --retro-context-icon: var(--retro-screen);
+}
+[data-theme-icon="leave"] {
+  --retro-context-icon: var(--retro-leave);
+}
+
+html[data-theme-profile] svg[data-theme-icon] {
+  background: center / contain no-repeat var(--retro-context-icon, none);
+  filter: drop-shadow(0 1px var(--retro-stroke));
+}
+html[data-theme-profile]
+  svg:is(
+    [data-theme-icon="gear"],
+    [data-theme-icon="paperclip"],
+    [data-theme-icon="send"],
+    [data-theme-icon="people"],
+    [data-theme-icon="bell"],
+    [data-theme-icon="chat"],
+    [data-theme-icon="microphone"],
+    [data-theme-icon="headphones"],
+    [data-theme-icon="screen"],
+    [data-theme-icon="leave"]
+  )
+  > * {
+  visibility: hidden;
+}
+html:is([data-theme-profile="retro95"], [data-theme-profile="mac-classic"])
+  svg[data-theme-icon] {
+  image-rendering: pixelated;
+  filter: none;
+}
+@media (forced-colors: active) {
+  html[data-theme-profile] svg[data-theme-icon] {
+    background-image: none;
+    filter: none;
+  }
+  html[data-theme-profile] svg[data-theme-icon] > * {
+    visibility: visible;
+  }
+}

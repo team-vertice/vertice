@@ -69,6 +69,7 @@ export function Icon({ name, size = 20 }: Props) {
       width={size}
       height={size}
       viewBox="0 0 24 24"
+      data-theme-icon={name}
       fill="currentColor"
       aria-hidden="true"
       focusable="false"

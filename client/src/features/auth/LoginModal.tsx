@@ -270,33 +270,35 @@ export function LoginModal({
         data-testid="login-modal"
       >
         <form className="modal" onSubmit={send}>
-          {canClose && (
-            <button
-              type="button"
-              className="modal-close"
-              aria-label={t("auth.close")}
-              data-testid="close-login"
-              onClick={onClose}
-            >
-              ×
-            </button>
-          )}
-          <span className="eyebrow">
-            {ownAccount
-              ? t("auth.eyebrow.account")
-              : authenticated && profile?.guest
-                ? t("auth.eyebrow.guest")
-                : server
-                  ? t("auth.eyebrow.serverAccount")
-                  : t("auth.eyebrow.enter")}
-          </span>
-          <h2>
-            {ownAccount
-              ? t("auth.title.account")
-              : authenticated && profile?.guest
-                ? t("auth.title.guest")
-                : t("auth.title.login")}
-          </h2>
+          <header className="auth-modal-header">
+            {canClose && (
+              <button
+                type="button"
+                className="modal-close"
+                aria-label={t("auth.close")}
+                data-testid="close-login"
+                onClick={onClose}
+              >
+                ×
+              </button>
+            )}
+            <span className="eyebrow">
+              {ownAccount
+                ? t("auth.eyebrow.account")
+                : authenticated && profile?.guest
+                  ? t("auth.eyebrow.guest")
+                  : server
+                    ? t("auth.eyebrow.serverAccount")
+                    : t("auth.eyebrow.enter")}
+            </span>
+            <h2>
+              {ownAccount
+                ? t("auth.title.account")
+                : authenticated && profile?.guest
+                  ? t("auth.title.guest")
+                  : t("auth.title.login")}
+            </h2>
+          </header>
 
           {sessionExpired && (
             <p
