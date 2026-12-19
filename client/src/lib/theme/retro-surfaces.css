@@ -412,3 +412,27 @@ html[data-theme-profile] .audio-drawer-pull {
 html[data-theme-profile] :is(.whats-new-button, .notification-bell) {
   border-radius: var(--retro-btn-radius);
 }
+
+/* Top bar texts follow the bar's ink, which is light on the dark bars. */
+html[data-theme-profile] .topbar :is(.code-button, .secure-label) {
+  color: var(--retro-window-ink);
+  border-color: color-mix(in srgb, var(--retro-window-ink) 45%, transparent);
+}
+html[data-theme-profile] .topbar .code-button strong {
+  color: inherit;
+}
+html[data-theme-profile] .topbar .ping {
+  color: var(--retro-window-ink);
+}
+html[data-theme-profile] .topbar .ping i {
+  background: var(--status-online);
+}
+html[data-theme-profile] .topbar .ping--medium i {
+  background: var(--status-away);
+}
+html[data-theme-profile] .topbar .ping--bad i {
+  background: var(--status-busy);
+}
+html[data-theme-profile] .topbar .ping--sem-medida i {
+  background: var(--status-offline);
+}
