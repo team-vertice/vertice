@@ -38,6 +38,26 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.16.1",
+    items: {
+      pt: [
+        "A barra de abas da Lojinha de temas agora fica estável, sem encolher nem cortar o texto, e se adapta melhor em telas estreitas.",
+        "As ações de cada tema foram organizadas: Aplicar e Editar ficam à vista, e o restante abre no menu de mais ações.",
+        "O menu reúne edição avançada, duplicar, enviar ou mover para a conta, exportar e excluir, com a exclusão destacada à parte.",
+      ],
+      en: [
+        "The tab bar in the theme store is now stable, no longer squeezing or clipping text, and fits better on narrow screens.",
+        "Theme actions are now organized: Apply and Edit stay visible, and the rest open in the more actions menu.",
+        "The menu gathers advanced editing, duplicate, send or move to account, export and delete, with delete highlighted separately.",
+      ],
+      es: [
+        "La barra de pestañas de la tienda de temas ahora es estable, sin encoger ni cortar el texto, y se adapta mejor a pantallas estrechas.",
+        "Las acciones de cada tema se organizaron: Aplicar y Editar quedan visibles, y el resto se abre en el menú de más acciones.",
+        "El menú reúne edición avanzada, duplicar, enviar o mover a la cuenta, exportar y eliminar, con eliminar destacado aparte.",
+      ],
+    },
+  },
+  {
     version: "2.16.0",
     items: {
       pt: [
