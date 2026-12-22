@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { previewSound } from "@/lib/audio/notices";
@@ -101,6 +108,149 @@ function ThemeCard({
   const { t, i18n } = useTranslation();
   const translate = t as (key: string) => string;
   const advancedLabels = useAdvancedThemeCopy();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<
+    { top?: number; bottom?: number; right: number } | null
+  >(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (menuRef.current?.contains(target) || menuButtonRef.current?.contains(target))
+        return;
+      setMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopImmediatePropagation();
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    const closeOnScroll = (event: Event) => {
+      if (
+        event.type === "scroll" &&
+        event.target instanceof Node &&
+        menuRef.current?.contains(event.target)
+      )
+        return;
+      setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape, true);
+    document.addEventListener("scroll", closeOnScroll, true);
+    window.addEventListener("resize", closeOnScroll);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape, true);
+      document.removeEventListener("scroll", closeOnScroll, true);
+      window.removeEventListener("resize", closeOnScroll);
+    };
+  }, [menuOpen]);
+
+  const toggleMenu = () => {
+    if (menuOpen) {
+      setMenuOpen(false);
+      return;
+    }
+    const button = menuButtonRef.current;
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    const margin = 8;
+    const right = Math.max(margin, window.innerWidth - rect.right);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < 300 && rect.top > spaceBelow;
+    setMenuPosition(
+      openUp
+        ? { bottom: Math.max(margin, window.innerHeight - rect.top + 6), right }
+        : { top: rect.bottom + 6, right },
+    );
+    setMenuOpen(true);
+  };
+
+  const closeMenuAnd = (action: () => void) => {
+    setMenuOpen(false);
+    action();
+  };
+
+  const choose = (action?: () => void) => {
+    if (action) closeMenuAnd(action);
+  };
+
+  const duplicateInMenu = Boolean(onDuplicate && onEdit);
+  const sections: {
+    key: string;
+    label: string;
+    onSelect: () => void;
+    danger?: boolean;
+  }[][] = [
+    [
+      ...(onAdvanced
+        ? [{ key: "advanced", label: advancedLabels.title, onSelect: onAdvanced }]
+        : []),
+      ...(duplicateInMenu && onDuplicate
+        ? [{ key: "duplicate", label: t("theme.store.duplicate"), onSelect: onDuplicate }]
+        : []),
+    ],
+    [
+      ...(onUpload
+        ? [
+            {
+              key: "upload",
+              label: t(accountLinked ? "theme.store.updateAccount" : "theme.account.send"),
+              onSelect: onUpload,
+            },
+          ]
+        : []),
+      ...(onMoveToAccount
+        ? [{ key: "move-account", label: t("theme.store.moveToAccount"), onSelect: onMoveToAccount }]
+        : []),
+      ...(onCopyToDevice
+        ? [{ key: "copy-device", label: t("theme.store.copyToDevice"), onSelect: onCopyToDevice }]
+        : []),
+      ...(onMoveToDevice
+        ? [{ key: "move-device", label: t("theme.store.moveToDevice"), onSelect: onMoveToDevice }]
+        : []),
+      ...(onRemoveAccount
+        ? [{ key: "remove-account", label: t("theme.account.remove"), onSelect: onRemoveAccount }]
+        : []),
+      ...(onPublish
+        ? [
+            { key: "publish", label: t("theme.host.publish"), onSelect: () => onPublish(false) },
+            { key: "publish-force", label: t("theme.host.force"), onSelect: () => onPublish(true) },
+          ]
+        : []),
+      ...(onUnpublish
+        ? [{ key: "unpublish", label: t("theme.host.unpublish"), onSelect: onUnpublish }]
+        : []),
+      ...(onExport
+        ? [{ key: "export", label: t("theme.store.export"), onSelect: onExport }]
+        : []),
+    ],
+    [
+      ...(onDelete
+        ? [
+            {
+              key: "delete",
+              label: t("theme.store.delete"),
+              onSelect: onDelete,
+              danger: true,
+            },
+          ]
+        : []),
+    ],
+  ].filter((section) => section.length > 0);
+  const menuItems = sections.flatMap((section, sectionIndex) =>
+    section.map((item, index) => ({
+      ...item,
+      dividerBefore: sectionIndex > 0 && index === 0,
+    })),
+  );
+  const hasMenu = menuItems.length > 0;
   const palette = { ...DEFAULT_PALETTE, ...(theme.palette ?? {}) };
   const until =
     theme.endsAt && theme.endsAt > Date.now()
@@ -174,17 +324,7 @@ function ThemeCard({
               {t("theme.store.edit")}
             </button>
           )}
-          {onAdvanced && (
-            <button
-              type="button"
-              className="theme-button"
-              disabled={busy}
-              onClick={onAdvanced}
-            >
-              {advancedLabels.title}
-            </button>
-          )}
-          {onDuplicate && (
+          {!onEdit && onDuplicate && (
             <button
               type="button"
               className="theme-button"
@@ -194,110 +334,53 @@ function ThemeCard({
               {t("theme.store.duplicate")}
             </button>
           )}
-          {onUpload && (
+          {hasMenu && (
             <button
+              ref={menuButtonRef}
               type="button"
-              className="theme-button"
+              className="theme-button theme-more-button"
+              aria-label={t("theme.store.moreActions")}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-controls={menuOpen ? menuId : undefined}
+              title={t("theme.store.moreActions")}
               disabled={busy}
-              onClick={onUpload}
+              onClick={toggleMenu}
             >
-              {accountLinked
-                ? t("theme.store.updateAccount")
-                : t("theme.account.send")}
-            </button>
-          )}
-          {onMoveToAccount && (
-            <button
-              type="button"
-              className="theme-button"
-              disabled={busy}
-              onClick={onMoveToAccount}
-            >
-              {t("theme.store.moveToAccount")}
-            </button>
-          )}
-          {onCopyToDevice && (
-            <button
-              type="button"
-              className="theme-button"
-              disabled={busy}
-              onClick={onCopyToDevice}
-            >
-              {t("theme.store.copyToDevice")}
-            </button>
-          )}
-          {onMoveToDevice && (
-            <button
-              type="button"
-              className="theme-button"
-              disabled={busy}
-              onClick={onMoveToDevice}
-            >
-              {t("theme.store.moveToDevice")}
-            </button>
-          )}
-          {onRemoveAccount && (
-            <button
-              type="button"
-              className="theme-button"
-              disabled={busy}
-              onClick={onRemoveAccount}
-            >
-              {t("theme.account.remove")}
-            </button>
-          )}
-          {onPublish && (
-            <>
-              <button
-                type="button"
-                className="theme-button"
-                disabled={busy}
-                onClick={() => onPublish(false)}
-              >
-                {t("theme.host.publish")}
-              </button>
-              <button
-                type="button"
-                className="theme-button"
-                disabled={busy}
-                onClick={() => onPublish(true)}
-              >
-                {t("theme.host.force")}
-              </button>
-            </>
-          )}
-          {onUnpublish && (
-            <button
-              type="button"
-              className="theme-button"
-              disabled={busy}
-              onClick={onUnpublish}
-            >
-              {t("theme.host.unpublish")}
-            </button>
-          )}
-          {onExport && (
-            <button
-              type="button"
-              className="theme-button"
-              disabled={busy}
-              onClick={onExport}
-            >
-              {t("theme.store.export")}
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              className="theme-button theme-button--danger"
-              disabled={busy}
-              onClick={onDelete}
-            >
-              {t("theme.store.delete")}
+              ⋯
             </button>
           )}
         </div>
       </div>
+      {menuOpen &&
+        menuPosition &&
+        hasMenu &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            className="theme-menu"
+            role="menu"
+            aria-label={t("theme.store.moreActions")}
+            style={menuPosition}
+          >
+            {menuItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="menuitem"
+                className={`theme-menu__item${
+                  item.dividerBefore ? " has-divider" : ""
+                }${item.danger ? " is-danger" : ""}`}
+                disabled={busy}
+                onClick={() => choose(item.onSelect)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </article>
   );
 }
@@ -586,7 +669,8 @@ export function ThemeStore({
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !document.querySelector(".theme-menu"))
+        onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

@@ -138,9 +138,15 @@ describe("theme store modal", () => {
   it("confirms when a theme is duplicated", async () => {
     await useTheme.getState().saveTheme({ ...draft, name: "Blue" });
     render(<ThemeStore open onClose={() => {}} />);
+    const card = screen.getByText("Blue").closest("article")!;
 
     await userEvent.click(
-      screen.getByRole("button", { name: /duplicar|duplicate/i }),
+      within(card).getByRole("button", {
+        name: /mais ações|more actions|más acciones/i,
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: /duplicar|duplicate/i }),
     );
 
     expect(await screen.findByTestId("theme-notice")).toHaveTextContent(
@@ -188,9 +194,15 @@ describe("theme store modal", () => {
       }),
     );
     render(<ThemeStore open onClose={() => {}} />);
+    const card = screen.getByText("Blue").closest("article")!;
 
-    fireEvent.click(
-      screen.getByRole("button", {
+    await userEvent.click(
+      within(card).getByRole("button", {
+        name: /mais ações|more actions|más acciones/i,
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitem", {
         name: /enviar para a conta|save to account|guardar en la cuenta/i,
       }),
     );

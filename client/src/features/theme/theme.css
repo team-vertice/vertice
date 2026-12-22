@@ -442,6 +442,119 @@ label.theme-button {
   cursor: default;
 }
 
+.theme-more-button {
+  margin-left: auto;
+  min-width: 34px;
+  padding: 6px 9px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.theme-menu {
+  position: fixed;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 220px;
+  max-width: min(280px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.48);
+  overflow-y: auto;
+}
+
+.theme-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.theme-menu__item:hover,
+.theme-menu__item:focus-visible {
+  color: var(--lime-text);
+  background: var(--field);
+  outline: none;
+}
+
+.theme-menu__item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.theme-menu__item.has-divider {
+  position: relative;
+  margin-top: 7px;
+}
+
+.theme-menu__item.has-divider::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: 6px;
+  left: 6px;
+  height: 1px;
+  background: var(--line);
+}
+
+.theme-menu__item.is-danger {
+  color: var(--erro);
+}
+
+.theme-menu__item.is-danger:hover,
+.theme-menu__item.is-danger:focus-visible {
+  color: var(--erro);
+  background: color-mix(in srgb, var(--erro) 10%, transparent);
+}
+
+html[data-theme-profile] .theme-menu {
+  color: var(--retro-ink);
+  border-color: var(--retro-edge);
+  border-radius: var(--retro-control-radius, 6px);
+  background: var(--retro-panel);
+  background-color: var(--panel);
+  backdrop-filter: var(--retro-blur, none);
+  box-shadow:
+    var(--retro-control-shadow),
+    0 8px 26px var(--retro-shadow);
+  font-family: var(--retro-type);
+}
+
+html[data-theme-profile] .theme-menu__item {
+  color: var(--retro-ink);
+}
+
+html[data-theme-profile] .theme-menu__item:hover,
+html[data-theme-profile] .theme-menu__item:focus-visible {
+  color: var(--retro-ink);
+  background: var(--retro-button);
+}
+
+html[data-theme-profile] .theme-menu__item.is-danger {
+  color: var(--erro);
+}
+
+html[data-theme-profile] .theme-menu__item.is-danger:hover,
+html[data-theme-profile] .theme-menu__item.is-danger:focus-visible {
+  color: var(--erro);
+  background: color-mix(in srgb, var(--erro) 12%, transparent);
+}
+
 .theme-empty {
   padding: 42px 20px;
   border: 1px dashed var(--line);
