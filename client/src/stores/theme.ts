@@ -3,7 +3,7 @@ import { serverHttpAddress } from "@/lib/signaling/client";
 import { signalingChannel } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { activeSeason } from "@shared/seasons.js";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { getDesktopBridge, type ShellPalette } from "@/lib/desktop/bridge";
 import {
   brandIconDataUrls,
   type BrandIconDataUrls,
@@ -575,7 +575,46 @@ function publishBrandIcons(accent: string, canvas: string): void {
 export function refreshBrandSeason(): void {
   const state = useTheme.getState();
   const theme = findThemeIn(state, state.activeId);
-  if (theme) applyPalette(theme);
+  if (theme) {
+    applyPalette(theme);
+    publishShellRetro();
+  }
+}
+
+let lastShellPalette: ShellPalette | null = null;
+const SHELL_RETRO_VARS = [
+  "bar",
+  "window-bar",
+  "window-ink",
+  "panel",
+  "button",
+  "active",
+  "edge",
+  "ink",
+  "stroke",
+  "radius",
+  "control-radius",
+] as const;
+
+/**
+ * The shell is another renderer, so era themes (gradient bars, square or
+ * rounded corners) reach it as resolved values once the profile is applied.
+ */
+function publishShellRetro(): void {
+  if (typeof document === "undefined" || !lastShellPalette) return;
+  const root = document.documentElement;
+  if (!root.dataset.themeProfile) {
+    getDesktopBridge()?.shell?.theme(lastShellPalette);
+    return;
+  }
+  const style = getComputedStyle(root);
+  const retro: Record<string, string> = {};
+  for (const name of SHELL_RETRO_VARS) {
+    const value = style.getPropertyValue(`--retro-${name}`).trim();
+    if (value && value.length <= 800 && !/url\(|[;{}<>]/i.test(value))
+      retro[name] = value;
+  }
+  getDesktopBridge()?.shell?.theme({ ...lastShellPalette, retro });
 }
 
 function applyPalette(theme: Theme | undefined): void {
@@ -655,7 +694,7 @@ function applyPalette(theme: Theme | undefined): void {
   root.setProperty("--preview", palette.preview);
   // The shell is a separate renderer. It follows the resolved palette, so the
   // top bar and rail match the active theme (including a forced server theme).
-  getDesktopBridge()?.shell?.theme({
+  lastShellPalette = {
     accent,
     canvas,
     panel,
@@ -665,7 +704,8 @@ function applyPalette(theme: Theme | undefined): void {
     inkCanvas,
     muted,
     danger,
-  });
+  };
+  getDesktopBridge()?.shell?.theme(lastShellPalette);
   publishBrandIcons(accent, canvas);
 }
 
@@ -748,6 +788,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
     const theme = findThemeIn(state, state.activeId);
     applyPalette(theme);
     applyAdvancedTheme(theme);
+    publishShellRetro();
     const selected = findPackIn(state, state.selectedPackId);
     const embedded = findPackIn(state, theme?.soundPackId ?? null);
     setActiveSoundPack(

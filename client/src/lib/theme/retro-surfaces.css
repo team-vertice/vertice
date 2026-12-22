@@ -613,3 +613,27 @@ html[data-theme-profile]
   ) {
   border-radius: var(--retro-control-radius);
 }
+
+/* ---- phone layout ---- */
+html[data-theme-profile] body.layout-mobile .topbar {
+  background: var(--retro-window-bar);
+  color: var(--retro-window-ink);
+  border-color: var(--retro-edge);
+}
+html[data-theme-profile]
+  body.layout-mobile
+  .topbar
+  :is(h1, h2, p, small, .room-heading-copy) {
+  color: var(--retro-window-ink);
+}
+html[data-theme-profile] body.layout-mobile .control-actions {
+  border-radius: var(--retro-dock-radius);
+}
+html[data-theme-profile] body.layout-mobile :is(.mobile-brand, .mobile-action, .sidebar-close-mobile) {
+  border-radius: var(--retro-btn-radius);
+}
+html[data-theme-profile] body.layout-mobile .sidebar {
+  background: var(--retro-panel);
+  color: var(--retro-ink);
+  border-color: var(--retro-edge);
+}

@@ -630,6 +630,50 @@
           padding-left: 10px;
         }
       }
+
+      /* Era themes (Retrô 95, Luna XP, Aero, Mac...): bars and rail follow the
+         client's surfaces, and the corners follow the theme radius. */
+      html[data-retro] .topbar {
+        background: var(--shell-retro-window-bar, var(--shell-topbar));
+        color: var(--shell-retro-window-ink, var(--shell-topbar-ink));
+        border-bottom-color: var(--shell-retro-edge, var(--shell-line));
+      }
+      html[data-retro] .topbar :is(.brand-name, .brand-version, .topbar-room) {
+        color: inherit;
+      }
+      html[data-retro] .window-button {
+        color: var(--shell-retro-window-ink, var(--shell-topbar-ink));
+        border-radius: var(--shell-retro-control-radius, 0);
+      }
+      html[data-retro] .rail {
+        background: var(--shell-retro-panel, var(--shell-rail));
+        border-right-color: var(--shell-retro-edge, var(--shell-line));
+        --shell-ink: var(--shell-retro-ink, var(--shell-ink));
+      }
+      html[data-retro] :is(.server, .server-icon, .add-server) {
+        border-radius: var(--shell-retro-radius, 12px);
+      }
+      html[data-retro] .server:hover .server-icon,
+      html[data-retro] .server:focus-visible .server-icon,
+      html[data-retro] .server.is-selected .server-icon {
+        border-radius: var(--shell-retro-radius, 12px);
+      }
+      html[data-retro] .server-icon {
+        border: 1px solid var(--shell-retro-edge, transparent);
+        background: var(--shell-retro-button, var(--shell-soft));
+        color: var(--shell-retro-ink, var(--shell-ink));
+      }
+      html[data-retro] :is(.server.is-selected .server-icon, .server-icon.is-local) {
+        background: var(--shell-retro-active, var(--shell-accent));
+        color: var(--shell-retro-ink, var(--shell-on-accent));
+      }
+      html[data-retro] .server::before {
+        border-radius: 0;
+      }
+      html[data-retro] .add-server {
+        border-color: var(--shell-retro-edge, var(--shell-muted));
+        color: var(--shell-retro-ink, var(--shell-accent));
+      }
     </style>
   </head>
   <body>
@@ -1272,6 +1316,43 @@
             "--shell-soft",
             "color-mix(in srgb, var(--shell-ink) 7%, transparent)",
           );
+          applyRetro(palette?.retro);
+        }
+
+        const RETRO_KEYS = [
+          "bar",
+          "window-bar",
+          "window-ink",
+          "panel",
+          "button",
+          "active",
+          "edge",
+          "ink",
+          "stroke",
+          "radius",
+          "control-radius",
+        ];
+
+        // Era themes: gradient bars, edges and corner radius from the client.
+        function applyRetro(retro) {
+          const rootEl = document.documentElement;
+          for (const key of RETRO_KEYS)
+            rootEl.style.removeProperty(`--shell-retro-${key}`);
+          delete rootEl.dataset.retro;
+          if (!retro || typeof retro !== "object") return;
+          let any = false;
+          for (const key of RETRO_KEYS) {
+            const value = retro[key];
+            if (
+              typeof value !== "string" ||
+              value.length > 800 ||
+              /url\(|[;{}<>@\\]/i.test(value)
+            )
+              continue;
+            rootEl.style.setProperty(`--shell-retro-${key}`, value);
+            any = true;
+          }
+          if (any) rootEl.dataset.retro = "on";
         }
 
         function selectedId() {

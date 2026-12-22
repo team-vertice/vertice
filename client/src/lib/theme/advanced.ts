@@ -49,6 +49,62 @@ export function scopedThemeCss(input: string): string {
   return rules[0]!.cssText;
 }
 
+// Theme profiles style the app with selectors such as
+// `html[data-theme-profile] .sidebar .x`. Without extra weight, a user's
+// `.sidebar { ... }` would lose to them, so the saved CSS could not edit a
+// duplicated preset. The boost keeps every rule inside `.app-shell`.
+const BOOST = ":root:root:root:root:root:root:root:root";
+
+function splitSelectors(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const char = list[i];
+    if (char === "(" || char === "[") depth += 1;
+    else if (char === ")" || char === "]") depth -= 1;
+    else if (char === "," && depth === 0) {
+      parts.push(list.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(list.slice(start));
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+function boostSelector(selector: string): string {
+  const rest = selector.replace(/^(?:html|:root)(?![\w-])\s*/i, "");
+  if (rest !== selector) return `${BOOST} ${rest}`.trim();
+  if (/^\.app-shell(?![\w-])/.test(selector)) return `${BOOST} ${selector}`;
+  return `${BOOST} .app-shell ${selector}`;
+}
+
+function boostRules(rules: CSSRuleList): string {
+  let out = "";
+  for (const rule of Array.from(rules)) {
+    if (rule instanceof CSSStyleRule) {
+      const selectors = splitSelectors(rule.selectorText).map(boostSelector);
+      out += `${selectors.join(",")}{${rule.style.cssText}}`;
+    } else if (rule instanceof CSSMediaRule) {
+      out += `@media ${rule.media.mediaText}{${boostRules(rule.cssRules)}}`;
+    } else if (rule instanceof CSSSupportsRule) {
+      out += `@supports ${rule.conditionText}{${boostRules(rule.cssRules)}}`;
+    } else if (rule instanceof CSSKeyframesRule) {
+      out += rule.cssText;
+    }
+  }
+  return out;
+}
+
+export function boostedThemeCss(input: string): string {
+  scopedThemeCss(input);
+  const css = input.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  if (!css) return "";
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(css);
+  return boostRules(sheet.cssRules);
+}
+
 export function normalizeAdvancedTheme(
   input: unknown,
 ): AdvancedTheme | undefined {
@@ -86,7 +142,7 @@ export function applyAdvancedTheme(theme?: Theme): void {
   delete root.dataset.themeColorway;
   if (!advanced) return;
   try {
-    const css = scopedThemeCss(advanced.css);
+    const css = boostedThemeCss(advanced.css);
     if (css) {
       const style = document.createElement("style");
       style.id = id;
