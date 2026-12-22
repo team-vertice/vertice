@@ -30,7 +30,6 @@ const shards = {
     ["scripts/test-hosted.mjs"],
   ],
   5: [
-    ["scripts/test-sweep.mjs"],
     ["scripts/test-signaling.mjs"],
     ["scripts/test-rooms.mjs"],
     ["scripts/test-call.mjs"],
@@ -39,6 +38,9 @@ const shards = {
     ["scripts/test-heartbeat.mjs"],
     ["scripts/test-deeplink.mjs"],
     ["scripts/test-setup.mjs"],
+    // Last: screen sweep changes audio settings and is killed with SIGKILL, so it
+    // must not leave PulseAudio modules for audio tests that come after it.
+    ["scripts/test-sweep.mjs"],
   ],
 };
 

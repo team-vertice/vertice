@@ -30,6 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-project
+      - run: pnpm build:client
       - name: Run server test shard ${{ matrix.shard }}/3
         run: >-
           node --test
