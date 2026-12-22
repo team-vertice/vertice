@@ -7,11 +7,50 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  static:
     runs-on: ubuntu-24.04
-    # The end-to-end suite starts Electron once per script. A stuck test
-    # cannot consume the job's default six hours.
-    timeout-minutes: 60
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-project
+      - run: pnpm check
+      - run: pnpm build:client
+      - run: pnpm check:bundle
+      - run: pnpm test:unit
+      - run: pnpm test:desktop
+      - run: pnpm test:admin
+
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-project
+      - name: Run server test shard ${{ matrix.shard }}/3
+        run: >-
+          node --test
+          --test-shard=${{ matrix.shard }}/3
+          server/chat/*.test.js
+          server/effects/*.test.js
+          server/bots/*.test.js
+          server/accounts/*.test.js
+          server/config/*.test.js
+          server/rooms/*.test.js
+          server/themes/*.test.js
+          server/uploads/*.test.js
+          server/*.test.js
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-project
@@ -56,10 +95,8 @@ jobs:
             echo "::warning::no virtual microphone: the microphone test will be skipped"
             echo "PULSE_SOURCE=ci_null.monitor" >> "$GITHUB_ENV"
           fi
-      - run: pnpm check
       - run: pnpm build:client
-      - run: pnpm check:bundle
-      - name: Run test suite
+      - name: Run E2E shard ${{ matrix.shard }}/5
         env:
           VERTICE_TEST_NO_SANDBOX: "1"
-        run: xvfb-run -a --server-args="-screen 0 1280x1024x24" pnpm test
+        run: xvfb-run -a --server-args="-screen 0 1280x1024x24" node scripts/test-e2e-shard.mjs ${{ matrix.shard }}
