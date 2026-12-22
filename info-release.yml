@@ -7,22 +7,22 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.15.7
+version: 2.16.0
 
 pt:
-  - A aba Bots do painel administrativo agora tem um editor em janela com interruptores para permissões e canais, e permite editar bots já existentes.
-  - A edição de usuários no painel administrativo agora abre em uma janela separada, sem rolar a página.
-  - Corrigido o bloqueio temporário na aba Rede do painel administrativo, que antes podia virar banimento permanente e ignorar o motivo informado.
-  - A configuração do provedor oficial do servidor ficou mais simples: uma única URL define a conta central, os temas oficiais e os emissores confiáveis.
+  - O Vértice ganhou temas de época inspirados em clássicos do computador: Aero 7, Aurora Vista, Retrô 95, Luna XP, AeroGlass, Snow Leopard e Macintosh Clássico.
+  - Os temas agora podem ser personalizados no editor avançado com CSS local, animações e sons próprios para cada detalhe da interface.
+  - Temas de época podem ser duplicados e editados, e o visual escolhido acompanha o app, a barra de chamada e o celular.
+  - O papel de parede do Luna XP voltou a aparecer corretamente.
 
 en:
-  - The Bots tab in the admin panel now has a window editor with switches for permissions and channels, and lets you edit existing bots.
-  - Editing users in the admin panel now opens in a separate window without scrolling the page.
-  - Fixed temporary timeouts in the admin panel Network tab, which could become permanent bans and ignore the reason entered.
-  - Configuring the server's official provider is now simpler: one URL defines the central account, official themes and trusted issuers.
+  - Vértice now includes era themes inspired by desktop classics: Aero 7, Aurora Vista, Retro 95, Luna XP, AeroGlass, Snow Leopard and Macintosh Classic.
+  - Themes can now be customized in the advanced editor with local CSS, animations and custom sounds for each interface detail.
+  - Era themes can be duplicated and edited, and the chosen look follows the app, the call bar and mobile.
+  - The Luna XP wallpaper is back and displays correctly.
 
 es:
-  - La pestaña Bots del panel administrativo ahora tiene un editor en ventana con interruptores para permisos y canales, y permite editar bots existentes.
-  - La edición de usuarios en el panel administrativo ahora se abre en una ventana separada, sin desplazar la página.
-  - Corregido el bloqueo temporal en la pestaña Red del panel administrativo, que antes podía convertirse en un bloqueo permanente e ignorar el motivo indicado.
-  - La configuración del proveedor oficial del servidor ahora es más simple: una sola URL define la cuenta central, los temas oficiales y los emisores confiables.
+  - Vértice ahora incluye temas de época inspirados en clásicos del escritorio: Aero 7, Aurora Vista, Retro 95, Luna XP, AeroGlass, Snow Leopard y Macintosh Clásico.
+  - Los temas ahora se pueden personalizar en el editor avanzado con CSS local, animaciones y sonidos propios para cada detalle de la interfaz.
+  - Los temas de época se pueden duplicar y editar, y el aspecto elegido acompaña la app, la barra de llamada y el móvil.
+  - El fondo de pantalla de Luna XP volvió a aparecer correctamente.

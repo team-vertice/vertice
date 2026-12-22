@@ -38,6 +38,29 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.16.0",
+    items: {
+      pt: [
+        "O Vértice ganhou temas de época inspirados em clássicos do computador: Aero 7, Aurora Vista, Retrô 95, Luna XP, AeroGlass, Snow Leopard e Macintosh Clássico.",
+        "Os temas agora podem ser personalizados no editor avançado com CSS local, animações e sons próprios para cada detalhe da interface.",
+        "Temas de época podem ser duplicados e editados, e o visual escolhido acompanha o app, a barra de chamada e o celular.",
+        "O papel de parede do Luna XP voltou a aparecer corretamente.",
+      ],
+      en: [
+        "Vértice now includes era themes inspired by desktop classics: Aero 7, Aurora Vista, Retro 95, Luna XP, AeroGlass, Snow Leopard and Macintosh Classic.",
+        "Themes can now be customized in the advanced editor with local CSS, animations and custom sounds for each interface detail.",
+        "Era themes can be duplicated and edited, and the chosen look follows the app, the call bar and mobile.",
+        "The Luna XP wallpaper is back and displays correctly.",
+      ],
+      es: [
+        "Vértice ahora incluye temas de época inspirados en clásicos del escritorio: Aero 7, Aurora Vista, Retro 95, Luna XP, AeroGlass, Snow Leopard y Macintosh Clásico.",
+        "Los temas ahora se pueden personalizar en el editor avanzado con CSS local, animaciones y sonidos propios para cada detalle de la interfaz.",
+        "Los temas de época se pueden duplicar y editar, y el aspecto elegido acompaña la app, la barra de llamada y el móvil.",
+        "El fondo de pantalla de Luna XP volvió a aparecer correctamente.",
+      ],
+    },
+  },
+  {
     version: "2.15.7",
     items: {
       pt: [
