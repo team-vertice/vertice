@@ -1,3 +1,5 @@
+import { themeChoices } from "./variants";
+import { RETRO_THEMES } from "./retro-presets";
 import type {
   SoundPack,
   SoundSlot,
@@ -35,7 +37,7 @@ export const DEFAULT_PALETTE: ThemePalette = {
   preview: "#c7f277",
 };
 
-export const BUILTIN_THEMES: Theme[] = [
+export const BUILTIN_THEME_CATALOG: Theme[] = [
   {
     id: DEFAULT_THEME_ID,
     name: "Vértice",
@@ -206,7 +208,27 @@ export const BUILTIN_THEMES: Theme[] = [
       preview: "#f9a8d4",
     },
   },
+  ...RETRO_THEMES.map((theme) => ({
+    ...theme,
+    palette: { ...DEFAULT_PALETTE, ...theme.palette },
+  })),
 ];
+
+export const BUILTIN_THEMES = BUILTIN_THEME_CATALOG.flatMap((theme) =>
+  themeChoices(theme).map((choice) => choice.theme),
+);
+
+export function hasPresetWallpaper(theme: Theme): boolean {
+  const { advanced, background, origin } = theme;
+  if (!advanced?.profile || (origin !== "device" && origin !== "builtin"))
+    return false;
+  return BUILTIN_THEMES.some(
+    (preset) =>
+      preset.advanced?.profile === advanced.profile &&
+      preset.advanced?.colorway === advanced.colorway &&
+      JSON.stringify(preset.background) === JSON.stringify(background),
+  );
+}
 
 const BUILTIN_SOUND_FILES: Record<SoundSlot, string> = {
   join: "connect.wav",

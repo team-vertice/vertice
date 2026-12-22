@@ -68,6 +68,8 @@ export interface ShellPalette {
   inkCanvas?: string;
   muted: string;
   danger: string;
+  /** Era theme surfaces (gradients, edges, radius) when a profile is active. */
+  retro?: Record<string, string>;
 }
 
 export interface ShellBridge {

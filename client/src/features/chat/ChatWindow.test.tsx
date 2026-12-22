@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useChat } from "@/stores/chat";
 import { ChatWindow } from "./ChatWindow";
@@ -49,6 +49,33 @@ describe("chat window highlighted", () => {
     expect(filha.document.querySelector('[data-testid="chat-drawer"]')).toBeTruthy();
     expect(filha.document.head.querySelector("style")?.textContent).toBe(".x{}");
     style.remove();
+  });
+
+  it("mirrors the current theme and follows changes in an open window", async () => {
+    const root = document.documentElement;
+    const style = root.getAttribute("style");
+    const profile = root.getAttribute("data-theme-profile");
+    try {
+      root.dataset.themeProfile = "retro95";
+      root.style.setProperty("--panel", "#ddeedd");
+      render(<ChatWindow />);
+      const childRoot = filha.document.documentElement;
+      expect(childRoot.dataset.themeProfile).toBe("retro95");
+      expect(childRoot.style.getPropertyValue("--panel")).toBe("#ddeedd");
+
+      root.dataset.themeProfile = "mac-classic";
+      root.style.setProperty("--panel", "#eeeeee");
+      await waitFor(() => expect(childRoot.dataset.themeProfile).toBe("mac-classic"));
+      expect(childRoot.style.getPropertyValue("--panel")).toBe("#eeeeee");
+
+      delete root.dataset.themeProfile;
+      await waitFor(() => expect(childRoot.dataset.themeProfile).toBeUndefined());
+    } finally {
+      if (profile === null) root.removeAttribute("data-theme-profile");
+      else root.setAttribute("data-theme-profile", profile);
+      if (style === null) root.removeAttribute("style");
+      else root.setAttribute("style", style);
+    }
   });
 
   it("closing the window returns the chat to the app", () => {

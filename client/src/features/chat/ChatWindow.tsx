@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useChat } from "@/stores/chat";
+import { followPopupTheme } from "@/lib/theme/popup";
 import { ChatDrawer } from "./ChatDrawer";
 
 const WINDOW_NAME = "vertice-chat";
@@ -49,15 +50,7 @@ export function ChatWindow() {
     appWindow.current = popup;
     const doc = popup.document;
     doc.title = t("chat.drawer.windowTitle");
-    // The app's styles go with it. `href` is already absolute, so the page in
-    // white finds the same files.
-    doc.head.replaceChildren(
-      ...[...document.querySelectorAll('link[rel="stylesheet"], style')].map((original) => {
-        const copy = original.cloneNode(true) as HTMLElement;
-        if (original instanceof HTMLLinkElement) (copy as HTMLLinkElement).href = original.href;
-        return copy;
-      }),
-    );
+    const stopTheme = followPopupTheme(doc);
     doc.body.className = "chat-window";
     const root = doc.createElement("div");
     doc.body.replaceChildren(root);
@@ -69,6 +62,7 @@ export function ChatWindow() {
     popup.addEventListener("pagehide", onClose);
     return () => {
       popup.removeEventListener("pagehide", onClose);
+      stopTheme();
       setTarget(null);
       appWindow.current = null;
       if (!popup.closed) popup.close();

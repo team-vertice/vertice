@@ -3,12 +3,14 @@ import { serverHttpAddress } from "@/lib/signaling/client";
 import { signalingChannel } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { activeSeason } from "@shared/seasons.js";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { getDesktopBridge, type ShellPalette } from "@/lib/desktop/bridge";
 import {
   brandIconDataUrls,
   type BrandIconDataUrls,
 } from "@/lib/brand/icons";
 import { brandStops } from "@/lib/brand/mark";
+import { applyAdvancedTheme, normalizeAdvancedTheme } from "@/lib/theme/advanced";
+import { validateSound } from "@/lib/theme/validation";
 import { exportThemePackage, readThemePackage } from "@/lib/theme/package";
 import { absoluteThemeUrl } from "@/lib/theme/url";
 import {
@@ -50,6 +52,7 @@ import {
 } from "@/lib/theme/storage";
 import type {
   AccountThemeCache,
+  AdvancedTheme,
   AccountThemeLink,
   DeviceThemeLibraryState,
   ForcedTheme,
@@ -145,6 +148,10 @@ interface ThemeStore {
   exportTheme: (id: string) => Promise<Blob>;
   importTheme: (file: File) => Promise<Theme>;
   applyTheme: (id: string) => void;
+  saveAdvancedTheme: (
+    draft: { id?: string; name: string; advanced: AdvancedTheme },
+    sounds: NonNullable<ThemeAssetFiles["sounds"]>,
+  ) => Promise<Theme>;
   saveTheme: (draft: ThemeDraft, files?: ThemeAssetFiles) => Promise<Theme>;
   deleteTheme: (id: string) => Promise<void>;
   duplicateTheme: (id: string) => Promise<Theme | null>;
@@ -568,7 +575,46 @@ function publishBrandIcons(accent: string, canvas: string): void {
 export function refreshBrandSeason(): void {
   const state = useTheme.getState();
   const theme = findThemeIn(state, state.activeId);
-  if (theme) applyPalette(theme);
+  if (theme) {
+    applyPalette(theme);
+    publishShellRetro();
+  }
+}
+
+let lastShellPalette: ShellPalette | null = null;
+const SHELL_RETRO_VARS = [
+  "bar",
+  "window-bar",
+  "window-ink",
+  "panel",
+  "button",
+  "active",
+  "edge",
+  "ink",
+  "stroke",
+  "radius",
+  "control-radius",
+] as const;
+
+/**
+ * The shell is another renderer, so era themes (gradient bars, square or
+ * rounded corners) reach it as resolved values once the profile is applied.
+ */
+function publishShellRetro(): void {
+  if (typeof document === "undefined" || !lastShellPalette) return;
+  const root = document.documentElement;
+  if (!root.dataset.themeProfile) {
+    getDesktopBridge()?.shell?.theme(lastShellPalette);
+    return;
+  }
+  const style = getComputedStyle(root);
+  const retro: Record<string, string> = {};
+  for (const name of SHELL_RETRO_VARS) {
+    const value = style.getPropertyValue(`--retro-${name}`).trim();
+    if (value && value.length <= 800 && !/url\(|[;{}<>]/i.test(value))
+      retro[name] = value;
+  }
+  getDesktopBridge()?.shell?.theme({ ...lastShellPalette, retro });
 }
 
 function applyPalette(theme: Theme | undefined): void {
@@ -648,7 +694,7 @@ function applyPalette(theme: Theme | undefined): void {
   root.setProperty("--preview", palette.preview);
   // The shell is a separate renderer. It follows the resolved palette, so the
   // top bar and rail match the active theme (including a forced server theme).
-  getDesktopBridge()?.shell?.theme({
+  lastShellPalette = {
     accent,
     canvas,
     panel,
@@ -658,7 +704,8 @@ function applyPalette(theme: Theme | undefined): void {
     inkCanvas,
     muted,
     danger,
-  });
+  };
+  getDesktopBridge()?.shell?.theme(lastShellPalette);
   publishBrandIcons(accent, canvas);
 }
 
@@ -705,11 +752,12 @@ export const useTheme = create<ThemeStore>((set, get) => {
     const serverThemes = cachedServer?.themes ?? [];
     const serverPacks = cachedServer?.packs ?? [];
     for (const theme of serverThemes) knownIds.add(theme.id);
-    const activeId = !knownIds.has(preferences.activeId)
-      ? preferences.forced?.baselineId ||
-        preferences.baselineId ||
-        DEFAULT_THEME_ID
-      : preferences.activeId;
+    const activeId =
+      [
+        preferences.activeId,
+        preferences.forced?.baselineId,
+        preferences.baselineId,
+      ].find((id) => id && knownIds.has(id)) ?? DEFAULT_THEME_ID;
     set({
       ready: true,
       ownerId,
@@ -739,6 +787,8 @@ export const useTheme = create<ThemeStore>((set, get) => {
     const state = get();
     const theme = findThemeIn(state, state.activeId);
     applyPalette(theme);
+    applyAdvancedTheme(theme);
+    publishShellRetro();
     const selected = findPackIn(state, state.selectedPackId);
     const embedded = findPackIn(state, theme?.soundPackId ?? null);
     setActiveSoundPack(
@@ -845,6 +895,10 @@ export const useTheme = create<ThemeStore>((set, get) => {
 
     const theme: Theme = {
       ...source,
+      advanced:
+        source.origin === "builtin" || source.origin === "device"
+          ? source.advanced
+          : undefined,
       id: newId("theme"),
       name,
       origin: "device",
@@ -1388,6 +1442,57 @@ export const useTheme = create<ThemeStore>((set, get) => {
       void savePreferences(get());
     },
 
+    saveAdvancedTheme: async ({ id, name, advanced }, sounds) => {
+      const config = normalizeAdvancedTheme(advanced);
+      const title = name.trim();
+      if (!title) throw new Error("nameRequired");
+      for (const slot of SOUND_SLOTS) {
+        const file = sounds[slot];
+        if (!file) continue;
+        const failure = validateSound(file);
+        if (failure) throw new Error(failure);
+      }
+
+      const changes: Partial<Record<SoundSlot, SoundSource | null>> = {};
+      for (const slot of SOUND_SLOTS) {
+        const file = sounds[slot];
+        if (file !== undefined)
+          changes[slot] = file ? await fileToSource(file) : null;
+      }
+
+      const state = get();
+      const existing = state.themes.find((theme) => theme.id === id);
+      if (id && !existing) throw new Error("Theme not found.");
+      const soundOverrides = { ...existing?.soundOverrides };
+      for (const slot of SOUND_SLOTS) {
+        const source = changes[slot];
+        if (source === null) delete soundOverrides[slot];
+        else if (source) soundOverrides[slot] = source;
+      }
+      const theme: Theme = {
+        ...(existing ?? BUILTIN_THEMES[0]!),
+        id: existing?.id ?? newId("theme"),
+        name: title,
+        origin: "device",
+        advanced: config,
+        soundOverrides,
+      };
+      const link = state.accountLinks[theme.id];
+      set({
+        themes: existing
+          ? state.themes.map((item) => (item.id === theme.id ? theme : item))
+          : [...state.themes, theme],
+        accountLinks: link
+          ? { ...state.accountLinks, [theme.id]: { ...link, state: "dirty" } }
+          : state.accountLinks,
+      });
+      if (get().activeId === theme.id) applySounds();
+      await saveDevice(get());
+      if (link) await savePreferences(get());
+      await pruneLocalAssets(get());
+      return theme;
+    },
+
     saveTheme: async (draft, files = {}) => {
       const state = get();
       const id = draft.id ?? newId("theme");
@@ -1426,6 +1531,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
         fit: draft.fit,
         position: draft.position,
         palette: draft.palette,
+        advanced: existing?.advanced,
         soundPackId: draft.soundPackId,
         soundOverrides,
         published: wantsPublished,

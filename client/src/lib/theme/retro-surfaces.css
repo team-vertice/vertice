@@ -1,0 +1,639 @@
+html[data-theme-profile] {
+  --retro-control-radius: min(var(--retro-radius), 6px);
+  --retro-window-bar: var(--retro-bar);
+  --retro-window-ink: var(--retro-ink);
+  --retro-control-shadow: inset 0 1px var(--retro-stroke);
+  --retro-inset-shadow: inset 0 1px 2px var(--retro-shadow);
+}
+
+html[data-theme-profile="retro95"] {
+  --retro-window-bar: linear-gradient(
+    90deg,
+    var(--variant-accent, #112268),
+    #245393
+  );
+  --retro-window-ink: #fff;
+  --retro-control-shadow: inset 1px 1px #fff, inset -1px -1px #77766d;
+  --retro-inset-shadow: inset 1px 1px #74736b, inset -1px -1px #fff;
+}
+
+html[data-theme-profile="mac-classic"] {
+  --retro-control-shadow: 1px 1px #151515;
+  --retro-inset-shadow: inset 1px 1px #151515;
+}
+
+html[data-theme-profile="xp"] {
+  --retro-window-ink: #fff;
+  --retro-control-shadow: inset 0 1px #fff9, inset 0 -1px #4153846b;
+}
+html[data-theme-profile="xp"][data-theme-colorway="metal"] {
+  --retro-window-ink: #152840;
+}
+
+html[data-theme-profile="aeroglass"] {
+  --retro-control-radius: 4px;
+}
+
+/* These surfaces can also be rendered beside the app shell in a portal. */
+html[data-theme-profile]
+  :is(
+    .chat-drawer,
+    .text-room,
+    .audio-drawer,
+    .floating-panel,
+    .modal,
+    .theme-store,
+    .theme-editor,
+    .whats-new-modal,
+    .status-picker__menu,
+    .user-card,
+    .moderation-menu
+  ) {
+  color: var(--retro-ink);
+  border-color: var(--retro-edge);
+  background: var(--retro-panel);
+  border-radius: var(--retro-radius);
+  box-shadow:
+    var(--retro-control-shadow),
+    0 8px 26px var(--retro-shadow);
+  font-family: var(--retro-type);
+}
+html[data-theme-profile] .chat-drawer {
+  border-radius: 0;
+}
+html[data-theme-profile] body:not(.layout-mobile) .audio-drawer,
+html[data-theme-profile] .audio-drawer,
+html[data-theme-profile] .audio-drawer-pull {
+  border-radius: var(--retro-radius) var(--retro-radius) 0 0;
+}
+html[data-theme-profile] .audio-drawer-pull {
+  background: var(--retro-button);
+  border-color: var(--retro-edge);
+  color: var(--retro-ink);
+}
+html[data-theme-profile] .audio-drawer .call-controls {
+  background: transparent;
+}
+html[data-theme-profile]
+  :is(
+    .chat-header,
+    .text-room__top,
+    .modal__header,
+    .theme-store__header,
+    .theme-editor__header,
+    .audio-drawer-controls,
+    .whats-new-modal__header,
+    .notifications-header
+  ) {
+  background: var(--retro-window-bar);
+  color: var(--retro-window-ink);
+  border-color: var(--retro-edge);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile]
+  :is(
+    .chat-header,
+    .text-room__top,
+    .modal__header,
+    .theme-store__header,
+    .theme-editor__header,
+    .whats-new-modal__header
+  )
+  :is(
+    h2,
+    h3,
+    strong,
+    small,
+    code,
+    .eyebrow,
+    .modal__eyebrow,
+    .modal__description,
+    .theme-hint
+  ) {
+  color: inherit;
+}
+html[data-theme-profile]
+  :is(.modal, .theme-store, .theme-editor, .whats-new-modal) {
+  --ink-panel: var(--retro-ink);
+}
+html[data-theme-profile] .modal::before {
+  display: none;
+}
+html[data-theme-profile]
+  :is(
+    .modal__footer,
+    .theme-editor__footer,
+    .chat-composer,
+    .chat-outside,
+    .text-room__tabs
+  ) {
+  background: var(--retro-panel);
+  border-color: var(--retro-edge);
+}
+html[data-theme-profile]
+  :is(
+    .chat-item,
+    .chat-file,
+    .chat-pending,
+    .chat-mentions,
+    .panel-group,
+    .theme-card,
+    .theme-preview
+  ) {
+  border-radius: var(--retro-control-radius);
+  border-color: var(--retro-edge);
+}
+html[data-theme-profile]
+  :is(.chat-item:not(.is-mention, .is-deleted), .chat-mentions, .panel-group) {
+  background: var(--panel-soft);
+  color: var(--ink-panel-soft);
+}
+html[data-theme-profile] .chat-item.is-pinned {
+  border-color: var(--lime);
+}
+html[data-theme-profile]
+  :is(
+    .chat-composer__field,
+    .panel-select select,
+    .modal
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="color"],
+        [type="file"]
+      ),
+    .modal select,
+    .modal textarea,
+    .theme-field input:not([type="color"], [type="file"], [type="range"]),
+    .theme-field select,
+    .theme-field textarea,
+    .join-room-form input
+  ) {
+  border-color: var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--field);
+  color: var(--ink-field);
+  box-shadow: var(--retro-inset-shadow);
+}
+html[data-theme-profile] .chat-composer__field textarea {
+  border-radius: inherit;
+}
+
+html[data-theme-profile]
+  :is(
+    .icon-button,
+    .chat-icon-button,
+    .chat-fab,
+    .people-fab,
+    .mobile-action,
+    .whats-new-button,
+    .notification-bell,
+    .modal-close,
+    .modal__close,
+    .theme-store__icon,
+    .chat-join,
+    .chat-send,
+    .chat-more,
+    .theme-button,
+    .effects-button,
+    .room-actions > button,
+    .participant-camera-settings
+  ),
+html[data-theme-profile]
+  :is(.modal, .audio-drawer, .floating-panel)
+  :is(.primary-button, .secondary-button) {
+  border-radius: var(--retro-control-radius);
+  border-color: var(--retro-edge);
+  background: var(--retro-button);
+  color: var(--retro-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile]
+  :is(
+    .icon-button,
+    .chat-icon-button,
+    .chat-fab,
+    .people-fab,
+    .mobile-action,
+    .chat-join,
+    .chat-send,
+    .chat-more,
+    .theme-button,
+    .effects-button
+  ):is(
+    :hover:not(:disabled),
+    [aria-pressed="true"],
+    [aria-expanded="true"],
+    .is-primary,
+    .theme-button--primary
+  ) {
+  background: var(--retro-active);
+  color: var(--retro-ink);
+}
+html[data-theme-profile]
+  :is(
+    .chat-delete,
+    .chat-pin,
+    .tabs,
+    .tabs .tab,
+    .noise-modes,
+    .noise-mode,
+    .theme-card,
+    .theme-badge,
+    .hotkey-keys
+  ),
+html[data-theme-profile]
+  :is(.modal, .audio-drawer)
+  :is(.panel-check, .option-row, input[type="checkbox"]) {
+  border-radius: var(--retro-control-radius);
+}
+html[data-theme-profile] :is(.tabs .tab.active, .noise-mode.is-active) {
+  background: var(--retro-active);
+  color: var(--retro-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile]
+  :is(
+    .chat-image img,
+    .chat-video,
+    .chat-drop,
+    .chat-preview,
+    .chat-preview img,
+    .chat-code-inline,
+    .chat-code-block,
+    .status-picker__option,
+    .user-card__remove,
+    .user-card__add-button,
+    .moderation-menu button,
+    .avatar,
+    .avatar > img,
+    .chat-mention__avatar,
+    .participant,
+    .room-glyph,
+    .room-symbol,
+    .ping-meter
+  ) {
+  border-radius: var(--retro-control-radius);
+}
+html[data-theme-profile] .text-room__icon {
+  border-radius: var(--retro-control-radius);
+  background:
+    center / 22px no-repeat var(--retro-chat),
+    var(--retro-button);
+  font-size: 0;
+}
+html[data-theme-profile="mac-classic"]
+  :is(.modal__header, .chat-header, .text-room__top) {
+  border-bottom: 3px double #151515;
+}
+html[data-theme-profile="retro95"]
+  :is(.modal, .text-room, .theme-store, .theme-editor) {
+  border-color: #fff #4b4a45 #4b4a45 #fff;
+}
+
+html[data-theme-profile]
+  :is(
+    .chat-header,
+    .text-room__top,
+    .modal,
+    .theme-store,
+    .theme-editor,
+    .whats-new-modal
+  )
+  :is(h2, h3) {
+  font-family: var(--retro-type);
+}
+html[data-theme-profile] .text-room__icon {
+  border-color: var(--retro-edge);
+}
+
+html[data-theme-profile] .auth-modal-header {
+  position: relative;
+  display: block;
+  padding: 8px 42px 9px 10px;
+  margin-bottom: 14px;
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--retro-window-bar);
+  color: var(--retro-window-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile] .auth-modal-header .eyebrow {
+  color: inherit;
+}
+html[data-theme-profile] .auth-modal-header h2 {
+  margin: 3px 0 0;
+  color: inherit;
+  font: 700 18px/1.2 var(--retro-type);
+  letter-spacing: normal;
+}
+html[data-theme-profile] .auth-modal-header .modal-close {
+  top: 7px;
+  right: 7px;
+}
+html[data-theme-profile] .hotkey-row {
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--panel-soft);
+  box-shadow: var(--retro-control-shadow);
+  color: var(--ink-panel-soft);
+}
+html:is([data-theme-profile="retro95"], [data-theme-profile="mac-classic"])
+  .modal-backdrop {
+  backdrop-filter: none;
+}
+
+html[data-theme-profile]
+  :is(
+    .join-room-form > button,
+    .app-notice-select,
+    .app-notice-button,
+    .app-notice-close
+  ) {
+  border-radius: var(--retro-control-radius);
+  border-color: var(--retro-edge);
+  background: var(--retro-button);
+  color: var(--retro-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile="retro95"]
+  .room-row:is(.active, .is-reading)
+  :is(.room-name, .room-count) {
+  color: #fff;
+}
+html[data-theme-profile] .text-room__icon {
+  border-style: solid;
+}
+
+/*
+ * The call dock and its round buttons follow each profile's own corner radius,
+ * so square themes no longer keep the default pill and circle shapes.
+ */
+html[data-theme-profile="retro95"] {
+  --retro-btn-radius: 0px;
+  --retro-dock-radius: 0px;
+}
+html[data-theme-profile="mac-classic"] {
+  --retro-btn-radius: 3px;
+  --retro-dock-radius: 3px;
+}
+html[data-theme-profile="xp"] {
+  --retro-btn-radius: 5px;
+  --retro-dock-radius: 8px;
+}
+html[data-theme-profile="snow"] {
+  --retro-btn-radius: 10px;
+  --retro-dock-radius: 14px;
+}
+html[data-theme-profile="vista"] {
+  --retro-btn-radius: 9px;
+  --retro-dock-radius: 14px;
+}
+html[data-theme-profile="aeroglass"] {
+  --retro-btn-radius: 13px;
+  --retro-dock-radius: 18px;
+}
+html[data-theme-profile="aero7"] {
+  --retro-btn-radius: 50%;
+  --retro-dock-radius: 999px;
+}
+html[data-theme-profile] body:not(.layout-mobile) .control-actions {
+  border-radius: var(--retro-dock-radius);
+}
+html[data-theme-profile] .control-button.round {
+  border-radius: var(--retro-btn-radius);
+}
+html[data-theme-profile] .audio-drawer-pull {
+  border-radius:
+    min(var(--retro-dock-radius), 12px) min(var(--retro-dock-radius), 12px) 0
+    0;
+}
+html[data-theme-profile] :is(.whats-new-button, .notification-bell) {
+  border-radius: var(--retro-btn-radius);
+}
+
+/* Top bar texts follow the bar's ink, which is light on the dark bars. */
+html[data-theme-profile] .topbar :is(.code-button, .secure-label) {
+  color: var(--retro-window-ink);
+  border-color: color-mix(in srgb, var(--retro-window-ink) 45%, transparent);
+}
+html[data-theme-profile] .topbar .code-button strong {
+  color: inherit;
+}
+html[data-theme-profile] .topbar .ping {
+  color: var(--retro-window-ink);
+}
+html[data-theme-profile] .topbar .ping i {
+  background: var(--status-online);
+}
+html[data-theme-profile] .topbar .ping--medium i {
+  background: var(--status-away);
+}
+html[data-theme-profile] .topbar .ping--bad i {
+  background: var(--status-busy);
+}
+html[data-theme-profile] .topbar .ping--sem-medida i {
+  background: var(--status-offline);
+}
+
+/* ---- audio drawer content ---- */
+html[data-theme-profile] .audio-drawer-body {
+  gap: 0;
+  padding: 10px 14px 14px;
+  background: transparent;
+  color: var(--retro-ink);
+  font-family: var(--retro-type);
+}
+html[data-theme-profile] .audio-drawer-body .panel-group {
+  gap: 8px;
+  padding: 10px 2px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--retro-ink);
+}
+html[data-theme-profile] .audio-drawer-body .panel-group + .panel-group {
+  border-top: 1px solid var(--retro-edge);
+}
+html[data-theme-profile] .audio-drawer-body h3 {
+  margin: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--retro-button);
+  color: var(--retro-ink);
+  font: 700 12px/1.3 var(--retro-type);
+  letter-spacing: 0.02em;
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile] .audio-drawer-body :is(.panel-note, .panel-slider) {
+  color: color-mix(in srgb, var(--retro-ink) 78%, transparent);
+}
+html[data-theme-profile] .audio-drawer-body .panel-slider b,
+html[data-theme-profile] .audio-drawer-body .panel-check {
+  color: var(--retro-ink);
+}
+html[data-theme-profile] .audio-drawer-body .panel-slider input[type="range"] {
+  height: 8px;
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--field);
+  box-shadow: var(--retro-inset-shadow);
+}
+html[data-theme-profile]
+  .audio-drawer-body
+  .panel-slider
+  input[type="range"]::-webkit-slider-thumb {
+  width: 12px;
+  height: 20px;
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--retro-button);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile] .audio-drawer-body .noise-modes {
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--field);
+  box-shadow: var(--retro-inset-shadow);
+  overflow: hidden;
+}
+html[data-theme-profile] .audio-drawer-body .noise-mode {
+  color: var(--retro-ink);
+  border-radius: var(--retro-control-radius);
+}
+html[data-theme-profile] .audio-drawer-body .noise-mode.is-active {
+  background: var(--retro-active);
+  color: var(--retro-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile] .audio-drawer-body :is(select, input[type="text"]) {
+  color: var(--ink-field);
+  background: var(--field);
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  box-shadow: var(--retro-inset-shadow);
+}
+
+/* ---- stage tools and corner actions ---- */
+html[data-theme-profile] .view-switch {
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--retro-panel);
+  box-shadow: var(--retro-inset-shadow);
+}
+html[data-theme-profile] .view-button {
+  border-radius: var(--retro-control-radius);
+  color: var(--retro-ink);
+}
+html[data-theme-profile] .view-button.active {
+  background: var(--retro-active);
+  color: var(--retro-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile] :is(.shake-all, .stage-action) {
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--retro-button);
+  color: var(--retro-ink);
+  box-shadow: var(--retro-control-shadow);
+}
+html[data-theme-profile] :is(.shake-all:hover:not(:disabled), .stage-action:hover, .stage-action:focus-visible) {
+  background: var(--retro-active);
+  color: var(--retro-ink);
+  border-color: var(--retro-edge);
+}
+html[data-theme-profile] .live-pill {
+  border: 1px solid var(--retro-edge);
+  border-radius: var(--retro-control-radius);
+  background: var(--retro-button);
+  color: var(--retro-ink);
+}
+
+/* ---- corners that used fixed radii ---- */
+html[data-theme-profile]
+  .modal
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(
+    [type="range"]
+  ):not([type="file"]) {
+  border-radius: var(--retro-control-radius);
+}
+html[data-theme-profile]
+  :is(
+    .welcome-block,
+    .home-topic,
+    .home-hero__media,
+    .home-topic__media,
+    .home-admin-bar button,
+    .home-admin-edit,
+    .home-insert__button,
+    .participant,
+    .remote-media-card,
+    .participant-buttons-popover,
+    .share-tabs,
+    .share-tab,
+    .share-source,
+    .share-audio,
+    .share-audio .share-output select,
+    .effects-large,
+    .effect-play,
+    .local-account,
+    .user-card,
+    .status-picker__menu,
+    .reconnecting-banner,
+    .auth-modal-header,
+    .chat-item,
+    .chat-composer,
+    .theme-card,
+    .theme-preview
+  ) {
+  border-radius: var(--retro-radius);
+}
+html[data-theme-profile]
+  :is(
+    .participant-volume,
+    .participant-shake,
+    .participant-camera-settings,
+    .participant-button,
+    .participant-button-label,
+    .participant-button-key,
+    .participant-button-action,
+    .effect-remove,
+    .notification-badge,
+    .room-count,
+    .room-vpn,
+    .mic-meter,
+    .mic-meter i,
+    .share-switch-track,
+    .share-switch-track i,
+    .code-button,
+    .link-button,
+    .home-admin-bar button
+  ) {
+  border-radius: var(--retro-control-radius);
+}
+
+/* ---- phone layout ---- */
+html[data-theme-profile] body.layout-mobile .topbar {
+  background: var(--retro-window-bar);
+  color: var(--retro-window-ink);
+  border-color: var(--retro-edge);
+}
+html[data-theme-profile]
+  body.layout-mobile
+  .topbar
+  :is(h1, h2, p, small, .room-heading-copy) {
+  color: var(--retro-window-ink);
+}
+html[data-theme-profile] body.layout-mobile .control-actions {
+  border-radius: var(--retro-dock-radius);
+}
+html[data-theme-profile] body.layout-mobile :is(.mobile-brand, .mobile-action, .sidebar-close-mobile) {
+  border-radius: var(--retro-btn-radius);
+}
+html[data-theme-profile] body.layout-mobile .sidebar {
+  background: var(--retro-panel);
+  color: var(--retro-ink);
+  border-color: var(--retro-edge);
+}

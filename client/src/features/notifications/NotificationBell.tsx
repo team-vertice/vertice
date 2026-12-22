@@ -57,7 +57,7 @@ export function NotificationBell({
         data-testid="notification-bell"
         onClick={toggle}
       >
-        <IoNotificationsOutline size={20} />
+        <IoNotificationsOutline size={20} data-theme-icon="bell" />
         {total > 0 && (
           <span className="notification-badge" data-testid="notification-unread">
             {total > 99 ? "99+" : total}

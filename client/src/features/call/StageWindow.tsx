@@ -1,3 +1,4 @@
+import { followPopupTheme } from "@/lib/theme/popup";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStreaming } from "@/stores/streaming";
@@ -35,22 +36,7 @@ export function StageWindow({ onOpenVolume }: Props) {
 
     const doc = popup.document;
     doc.title = "Stage — Vértice";
-    // Theme variables are inline on the main document; the popup needs them
-    // to render the same palette.
-    doc.documentElement.style.cssText = document.documentElement.style.cssText;
-
-    // The app's styles go with it. `href` is already absolute, so the page in
-    // white finds the same files.
-    doc.head.replaceChildren(
-      ...[...document.querySelectorAll('link[rel="stylesheet"], style')].map(
-        (original) => {
-          const copy = original.cloneNode(true) as HTMLElement;
-          if (original instanceof HTMLLinkElement)
-            (copy as HTMLLinkElement).href = original.href;
-          return copy;
-        },
-      ),
-    );
+    const stopTheme = followPopupTheme(doc);
 
     // The layout classes live on the app's <body>; mirror the ones that govern
     // the stage so the same CSS rules keep working in the new window.
@@ -91,6 +77,7 @@ export function StageWindow({ onOpenVolume }: Props) {
     return () => {
       popup.removeEventListener("pagehide", onClose);
       observer.disconnect();
+      stopTheme();
       registerDetachedStageRoot(null);
       setTarget(null);
       if (!popup.closed) popup.close();

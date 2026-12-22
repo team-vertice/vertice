@@ -75,7 +75,7 @@ export function CameraSettings() {
         data-testid="camera-settings"
         onClick={toggle}
       >
-        <IoSettingsOutline size="14px" />
+        <IoSettingsOutline size="14px" data-theme-icon="gear" />
       </button>
       {anchor ? (
         <CameraPopover

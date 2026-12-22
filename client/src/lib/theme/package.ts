@@ -1,3 +1,4 @@
+import { normalizeAdvancedTheme } from "./advanced";
 import { readThemeAsset, saveThemeAsset } from "./local-library";
 import type {
   SoundSlot,
@@ -23,6 +24,7 @@ interface ThemePackage {
     fit: "cover" | "contain";
     position: string;
     palette?: Theme["palette"];
+    advanced?: Theme["advanced"];
     soundPackId?: string | null;
     soundOverrides?: Partial<Record<SoundSlot, SoundSource>>;
   };
@@ -64,6 +66,7 @@ export async function exportThemePackage(theme: Theme): Promise<Blob> {
       fit: theme.fit,
       position: theme.position,
       palette: theme.palette,
+      advanced: theme.advanced,
       soundPackId: theme.soundPackId ?? null,
       soundOverrides: {},
     },
@@ -112,6 +115,7 @@ export async function readThemePackage(file: File): Promise<ImportedTheme> {
   const parsed = JSON.parse(await file.text()) as Partial<ThemePackage>;
   if (parsed.format !== "vertice-theme" || !parsed.theme)
     throw new Error("This file is not a Vértice theme.");
+  const advanced = normalizeAdvancedTheme(parsed.theme.advanced);
   const soundOverrides: Partial<Record<SoundSlot, SoundSource>> = {
     ...(parsed.theme.soundOverrides ?? {}),
   };
@@ -154,6 +158,7 @@ export async function readThemePackage(file: File): Promise<ImportedTheme> {
       fit: parsed.theme.fit ?? "cover",
       position: parsed.theme.position ?? "center",
       palette: parsed.theme.palette,
+      advanced,
       soundPackId: parsed.theme.soundPackId ?? null,
       soundOverrides,
       sync: { state: "local" },

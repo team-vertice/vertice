@@ -302,3 +302,8 @@
   padding-top: 0;
   border-top: 0;
 }
+
+
+.auth-modal-header {
+  display: contents;
+}
