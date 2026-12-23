@@ -25,6 +25,13 @@ await new Promise((r) => setTimeout(r, 1500));
 // Standing and lying down: both have their own rules and break them in different ways.
 const sizes = ["390x780", "780x390"];
 const measurements = {};
+const stopServer = () => {
+  try {
+    process.kill(-server.pid, "SIGKILL");
+  } catch {
+    server.kill("SIGKILL");
+  }
+};
 for (const size of sizes) {
   const appWindow = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
     env: {
@@ -40,16 +47,34 @@ for (const size of sizes) {
   let output = "";
   appWindow.stdout.on("data", (c) => (output += c));
   appWindow.stderr.on("data", (c) => (output += c));
-  await new Promise((r) => appWindow.on("exit", r));
+  const exited = await new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => {
+      try {
+        appWindow.kill("SIGKILL");
+      } catch {
+        /* already gone */
+      }
+      finish(false);
+    }, 60000);
+    appWindow.once("exit", () => finish(true));
+  });
+  if (!exited) {
+    console.error(`Failed: mobile measurement ${size} timed out.`);
+    stopServer();
+    process.exit(1);
+  }
   const line = output.split("\n").find((l) => l.includes("LISTENER "));
   measurements[size] = line ? JSON.parse(line.split("LISTENER ")[1]) : null;
 }
 
-try {
-  process.kill(-server.pid, "SIGKILL");
-} catch {
-  server.kill("SIGKILL");
-}
+stopServer();
 
 console.log("\n" + JSON.stringify(measurements, null, 2));
 
