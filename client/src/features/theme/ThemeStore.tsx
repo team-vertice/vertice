@@ -36,6 +36,9 @@ import { SoundPackEditor } from "./SoundPackEditor";
 import { ThemePreview } from "./ThemePreview";
 import "./theme.css";
 
+const VSCODE_EXTENSION_DOWNLOAD_URL =
+  "https://github.com/team-vertice/vertice-releases/releases/latest/download/vertice-themes-1.0.0.vsix";
+
 type Tab = "mine" | "official" | "account" | "server" | "packs" | "presets";
 
 type Notice = { kind: "busy" | "ok" | "error"; text: string };
@@ -884,6 +887,30 @@ export function ThemeStore({
             )}
           </div>
         )}
+
+        <div className="theme-store__vscode" data-testid="theme-store-vscode">
+          <span className="theme-store__vscode-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path
+                fill="currentColor"
+                d="M23.15 2.587 18.21.216a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.371a1.499 1.499 0 0 0 .849-1.35V3.936a1.5 1.5 0 0 0-.849-1.349zm-5.146 14.695L10.677 12l7.327-5.282v10.564z"
+              />
+            </svg>
+          </span>
+          <div className="theme-store__vscode-copy">
+            <strong>{t("theme.store.vscodeTitle")}</strong>
+            <p>{t("theme.store.vscodeHint")}</p>
+          </div>
+          <a
+            className="theme-button theme-button--primary theme-store__vscode-download"
+            href={VSCODE_EXTENSION_DOWNLOAD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="theme-store-vscode-download"
+          >
+            {t("theme.store.vscodeDownload")}
+          </a>
+        </div>
 
         <nav className="theme-store__tabs" role="tablist">
           {tabs.map((item) => (

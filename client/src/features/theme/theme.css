@@ -102,6 +102,74 @@
   margin-bottom: 16px;
 }
 
+.theme-store__vscode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  margin: 12px 24px 0;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--lime) 34%, var(--line));
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      circle at 0 0,
+      color-mix(in srgb, var(--lime) 16%, transparent),
+      transparent 58%
+    ),
+    color-mix(in srgb, var(--lime) 5%, var(--panel));
+}
+.theme-store__vscode-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--lime) 35%, var(--line));
+  border-radius: 10px;
+  color: var(--lime);
+  background: var(--canvas);
+}
+.theme-store__vscode-icon svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.theme-store__vscode-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.theme-store__vscode-copy strong {
+  color: var(--ink-panel);
+  font-size: 13px;
+}
+.theme-store__vscode-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.theme-store__vscode-download {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .theme-store__vscode {
+    flex-wrap: wrap;
+  }
+  .theme-store__vscode-download {
+    justify-content: center;
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
 .theme-store__forced {
   display: flex;
   align-items: center;

@@ -77,6 +77,21 @@ describe("theme store modal", () => {
   });
 
 
+  it("highlights the VS Code extension download", () => {
+    render(<ThemeStore open onClose={() => {}} />);
+    const banner = screen.getByTestId("theme-store-vscode");
+    expect(banner).toBeInTheDocument();
+    expect(
+      within(banner).getByText("Extensão para VS Code"),
+    ).toBeInTheDocument();
+    const link = screen.getByTestId("theme-store-vscode-download");
+    expect(link).toHaveAttribute(
+      "href",
+      "https://github.com/team-vertice/vertice-releases/releases/latest/download/vertice-themes-1.0.0.vsix",
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
   it("keeps account themes in their own tab", async () => {
     useCall.setState({ profile: { id: "user-a" } as never, mode: "local" });
     useTheme.setState({
