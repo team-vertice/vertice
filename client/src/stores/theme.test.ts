@@ -576,6 +576,357 @@ describe("theme store", () => {
     }
   });
 
+  it("builds an editor snapshot with CSS, images, sounds and defaults", async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+    const assetId = await saveThemeAsset(
+      new File([png], "fundo.png", { type: "image/png" }),
+      { name: "fundo.png", mime: "image/png" },
+    );
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      {
+        name: "Snap",
+        advanced: {
+          css: ".sidebar { background-image: url([0]); }",
+          motion: "fade",
+          assets: [
+            { id: assetId, name: "fundo.png", mime: "image/png", size: 3 },
+          ],
+        },
+      },
+      {
+        join: new File([new Uint8Array([1, 2, 3, 4])], "join.wav", {
+          type: "audio/wav",
+        }),
+      },
+    );
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      const extension = url.split(".").pop()?.split(/[?#]/)[0] ?? "mp3";
+      const mime = extension === "wav" ? "audio/wav" : "audio/mpeg";
+      return {
+        ok: true,
+        status: 200,
+        blob: async () => new Blob([new Uint8Array([9, 9])], { type: mime }),
+      };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const snapshot = await useTheme.getState().buildEditorSnapshot(theme.id);
+      expect(snapshot).toBeTruthy();
+      expect(snapshot?.themeId).toBe(theme.id);
+      expect(snapshot?.css).toContain("url([0])");
+      expect(snapshot?.images).toHaveLength(1);
+      expect(snapshot?.images[0]).toMatchObject({
+        index: 0,
+        assetId,
+        name: "fundo.png",
+        mime: "image/png",
+      });
+      expect(
+        [...Buffer.from(snapshot!.images[0]!.dataBase64!, "base64")],
+      ).toEqual([...png]);
+      expect(snapshot?.sounds).toHaveLength(10);
+      const join = snapshot?.sounds.find((sound) => sound.slot === "join");
+      expect(join?.kind).toBe("custom");
+      expect(join?.assetId).toBeTruthy();
+      expect(join?.mime).toBe("audio/wav");
+      expect(
+        [...Buffer.from(join!.dataBase64!, "base64")],
+      ).toEqual([1, 2, 3, 4]);
+      const leave = snapshot?.sounds.find((sound) => sound.slot === "leave");
+      expect(leave?.kind).toBe("default");
+      expect(snapshot?.soundDefaults).toHaveLength(10);
+      expect(
+        snapshot?.soundDefaults.every((sound) => sound.kind === "default"),
+      ).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("stages, commits and discards editor changes with asset mapping", async () => {
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      { name: "Editor", advanced: { css: "", motion: "fade" } },
+      {},
+    );
+    const base = JSON.parse(JSON.stringify(useTheme.getState().themes[0]));
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 7, 7]);
+    const audio = new Uint8Array([1, 2, 3, 4, 5]);
+    const payload = {
+      css: ".sidebar { background-image: url([0]); }",
+      images: [
+        {
+          index: 0,
+          assetId: "repo-image-id",
+          name: "novo.png",
+          mime: "image/png",
+          size: png.length,
+          dataBase64: Buffer.from(png).toString("base64"),
+        },
+      ],
+      sounds: [
+        {
+          slot: "join" as const,
+          kind: "custom" as const,
+          assetId: "repo-sound-id",
+          name: "join.wav",
+          mime: "audio/wav",
+          size: audio.length,
+          dataBase64: Buffer.from(audio).toString("base64"),
+        },
+        {
+          slot: "leave" as const,
+          kind: "default" as const,
+          name: "leave.mp3",
+          mime: "audio/mpeg",
+        },
+      ],
+    };
+
+    const staged = await useTheme.getState().stageEditorTheme(theme.id, payload);
+    expect(staged.ok).toBe(true);
+    expect(staged.imageAssetIds?.[0]).toBeTruthy();
+    expect(staged.imageAssetIds?.[0]).not.toBe("repo-image-id");
+    expect(staged.soundAssetIds?.join).toBeTruthy();
+    expect(useTheme.getState().themes[0]?.advanced?.css).toContain("url([0])");
+    expect(useTheme.getState().themes[0]?.soundOverrides?.join).toEqual({
+      kind: "asset",
+      assetId: staged.soundAssetIds!.join,
+    });
+    expect(useTheme.getState().themes[0]?.soundOverrides?.leave).toBeUndefined();
+    // Staging does not persist the library.
+    const storedBeforeCommit = JSON.parse(
+      localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}",
+    );
+    expect(storedBeforeCommit.themes?.[0]?.advanced?.css ?? "").toBe("");
+
+    await useTheme.getState().restoreEditorTheme(base as never);
+    expect(useTheme.getState().themes[0]?.advanced?.css ?? "").toBe("");
+    expect(useTheme.getState().themes[0]?.soundOverrides?.join).toBeUndefined();
+
+    const committed = await useTheme
+      .getState()
+      .commitEditorTheme(theme.id, payload);
+    expect(committed.ok).toBe(true);
+    expect(committed.imageAssetIds?.[0]).toBeTruthy();
+    const stored = JSON.parse(localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}");
+    expect(stored.themes?.[0]?.advanced?.css).toContain("url([0])");
+    expect(stored.themes?.[0]?.advanced?.assets?.[0]?.id).toBe(
+      committed.imageAssetIds?.[0],
+    );
+    expect(stored.themes?.[0]?.soundOverrides?.join?.assetId).toBe(
+      committed.soundAssetIds?.join,
+    );
+    expect(stored.themes?.[0]?.soundOverrides?.leave).toBeUndefined();
+
+    const invalid = await useTheme.getState().commitEditorTheme(theme.id, {
+      ...payload,
+      css: ".sidebar { color: red !important; }",
+    });
+    expect(invalid.ok).toBe(false);
+    expect(invalid.code).toBe("invalid-css");
+    const invalidStructure = await useTheme.getState().commitEditorTheme(theme.id, {
+      ...payload,
+      css: ".sidebar { color: red;",
+    });
+    expect(invalidStructure.ok).toBe(false);
+    expect(invalidStructure.code).toBe("invalid-css");
+    expect(invalidStructure.diagnostics?.[0]?.message).toContain(
+      "Bloco CSS não fechado",
+    );
+    // The failed commit did not alter the saved theme.
+    const storedAfterFailure = JSON.parse(
+      localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}",
+    );
+    expect(storedAfterFailure.themes?.[0]?.advanced?.css).toContain("url([0])");
+  });
+
+  it("previews valid CSS in memory and rejects invalid CSS", async () => {
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      { name: "Preview", advanced: { css: ".a { color: red; }", motion: "fade" } },
+      {},
+    );
+    const storedBefore = localStorage.getItem(DEVICE_LIBRARY_KEY);
+    const ok = useTheme.getState().previewEditorCss(theme.id, ".a { color: blue; }");
+    expect(ok.ok).toBe(true);
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    expect(localStorage.getItem(DEVICE_LIBRARY_KEY)).toBe(storedBefore);
+    const invalid = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: blue !important; }",
+    );
+    expect(invalid.ok).toBe(false);
+    expect(invalid.code).toBe("invalid-css");
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const invalidVar = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: var(#ff0000, red); }",
+    );
+    expect(invalidVar.ok).toBe(false);
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const missingBrace = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: blue;",
+    );
+    expect(missingBrace.ok).toBe(false);
+    expect(missingBrace.code).toBe("invalid-css");
+    expect(missingBrace.diagnostics?.[0]?.message).toContain(
+      "Bloco CSS não fechado",
+    );
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const missingColon = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a {\n  color blue;\n}",
+    );
+    expect(missingColon.ok).toBe(false);
+    expect(missingColon.diagnostics?.[0]?.line).toBe(2);
+    expect(missingColon.diagnostics?.[0]?.message).toContain('falta ":"');
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const badHex = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: #12345; }",
+    );
+    expect(badHex.ok).toBe(false);
+    expect(badHex.diagnostics?.[0]?.message).toContain("Cor hexadecimal");
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const emptyValue = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: ; background-color: blue; }",
+    );
+    expect(emptyValue.ok).toBe(true);
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: ; background-color: blue; }",
+    );
+  });
+
+  it("synchronizes previews and committed changes between server views", async () => {
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      { name: "Sync", advanced: { css: ".a { color: red; }", motion: "fade" } },
+      {},
+    );
+    useTheme.getState().syncEditorPreview(theme.id, ".a { color: green; }");
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: green; }",
+    );
+    // A live preview stays in memory until another view commits it.
+    const stored = JSON.parse(localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}");
+    expect(stored.themes?.[0]?.advanced?.css).toBe(".a { color: red; }");
+    stored.themes[0].advanced.css = ".a { color: purple; }";
+    localStorage.setItem(DEVICE_LIBRARY_KEY, JSON.stringify(stored));
+    await useTheme.getState().syncLocalLibrary();
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: purple; }",
+    );
+  });
+
+  it("creates new, predefined and duplicated themes through the editor request", async () => {
+    const created = await useTheme.getState().createEditorTheme({
+      kind: "new",
+      name: "Criado no VS Code",
+    });
+    expect(created.name).toBe("Criado no VS Code");
+    expect(created.origin).toBe("device");
+    expect(useTheme.getState().themes.some((theme) => theme.id === created.id)).toBe(true);
+
+    const fromBase = await useTheme.getState().createEditorTheme({
+      kind: "new",
+      name: "Base Azul",
+      baseThemeId: "preset-nuuvia",
+    });
+    expect(fromBase.id).not.toBe("preset-nuuvia");
+    expect(fromBase.name).toBe("Base Azul");
+    expect(fromBase.origin).toBe("device");
+    expect(fromBase.background).toEqual(
+      BUILTIN_THEMES.find((item) => item.id === "preset-nuuvia")?.background,
+    );
+    expect(fromBase.palette).toEqual(
+      BUILTIN_THEMES.find((item) => item.id === "preset-nuuvia")?.palette,
+    );
+    expect(fromBase.advanced?.css).toContain(".app-shell");
+
+    const fromLocal = await useTheme.getState().createEditorTheme({
+      kind: "new",
+      name: "Cópia com base local",
+      baseThemeId: created.id,
+    });
+    expect(fromLocal.id).not.toBe(created.id);
+    expect(fromLocal.name).toBe("Cópia com base local");
+    expect(fromLocal.background).toEqual(created.background);
+    expect(fromLocal.palette).toEqual(created.palette);
+    await expect(
+      useTheme.getState().createEditorTheme({
+        kind: "new",
+        name: "Base inexistente",
+        baseThemeId: "nao-existe",
+      }),
+    ).rejects.toThrow("base-not-found");
+
+    const preset = await useTheme.getState().createEditorTheme({
+      kind: "predefined",
+      presetId: "preset-aero7--pink",
+    });
+    expect(preset.origin).toBe("device");
+    expect(preset.advanced?.profile).toBe("aero7");
+    expect(preset.advanced?.colorway).toBe("pink");
+    expect(preset.name).toContain("Aero 7");
+
+    const duplicate = await useTheme.getState().createEditorTheme({
+      kind: "duplicate",
+      sourceThemeId: created.id,
+    });
+    expect(duplicate.id).not.toBe(created.id);
+    expect(duplicate.origin).toBe("device");
+    expect(duplicate.name).toContain("Criado no VS Code");
+
+    await expect(
+      useTheme.getState().createEditorTheme({
+        kind: "predefined",
+        presetId: "nao-existe",
+      }),
+    ).rejects.toThrow("preset-not-found");
+    await expect(
+      useTheme.getState().createEditorTheme({
+        kind: "duplicate",
+        sourceThemeId: "nao-existe",
+      }),
+    ).rejects.toThrow("theme-not-found");
+  });
+
+  it("renames and deletes a local theme directly from the editor", async () => {
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      { name: "Nome antigo", advanced: { css: "", motion: "fade" } },
+      {},
+    );
+    const renamed = await useTheme.getState().renameTheme(
+      theme.id,
+      "Nome escolhido depois",
+    );
+    expect(renamed.name).toBe("Nome escolhido depois");
+    expect(useTheme.getState().themes[0]?.name).toBe("Nome escolhido depois");
+    const library = JSON.parse(localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}");
+    expect(library.themes?.[0]?.name).toBe("Nome escolhido depois");
+    await expect(
+      useTheme.getState().renameTheme(theme.id, "   "),
+    ).rejects.toThrow("nameRequired");
+
+    await useTheme.getState().deleteTheme(theme.id);
+    expect(useTheme.getState().themes).toHaveLength(0);
+    const afterDelete = JSON.parse(localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}");
+    expect(afterDelete.themes).toHaveLength(0);
+  });
+
   it("keeps the preset profile and motion when duplicating a predefined theme", async () => {
     const preset = BUILTIN_THEMES.find((item) => item.id === "preset-aero7");
     expect(preset).toBeTruthy();
