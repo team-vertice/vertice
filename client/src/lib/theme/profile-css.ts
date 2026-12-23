@@ -83,6 +83,48 @@ async function assetDataUrl(url: string): Promise<string> {
   return `data:${mime};base64,${toBase64(bytes)}`;
 }
 
+function cleanCssStyleText(input: string): string {
+  const out: string[] = [];
+  let start = 0;
+  let depth = 0;
+  let quote = "";
+  const push = (end: number) => {
+    const part = input.slice(start, end);
+    const colon = part.indexOf(":");
+    if (colon <= 0) return;
+    const property = part.slice(0, colon).trim();
+    const value = part.slice(colon + 1).trim();
+    if (!property || (!value && !property.startsWith("--"))) return;
+    out.push(part.trim());
+  };
+  for (let index = 0; index < input.length; index += 1) {
+    const ch = input[index];
+    if (quote) {
+      if (ch === "\\") index += 1;
+      else if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "(") {
+      depth += 1;
+      continue;
+    }
+    if (ch === ")") {
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
+    if (ch === ";" && depth === 0) {
+      push(index);
+      start = index + 1;
+    }
+  }
+  push(input.length);
+  return out.length ? `${out.join("; ")};` : "";
+}
+
 async function buildProfileCss(
   profile: Profile,
   colorway?: Colorway,
@@ -135,7 +177,8 @@ async function buildProfileCss(
       if (typeof CSSStyleRule !== "undefined" && rule instanceof CSSStyleRule) {
         const selectors = selectorsFor(rule.selectorText);
         if (!selectors.length) continue;
-        const style = rule.style.cssText;
+        const style = cleanCssStyleText(rule.style.cssText);
+        if (!style) continue;
         collectUrls(style, href);
         pieces.push({ selectors, style, media, href });
       } else if (
