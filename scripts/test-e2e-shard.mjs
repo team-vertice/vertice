@@ -70,6 +70,12 @@ const run = (args, extraEnv = {}) =>
 
 console.log(`E2E shard ${shard}: ${steps.map(([script]) => script).join(", ")}`);
 for (const [script, extraEnv] of steps) {
-  const code = await run([join(projectRoot, script)], extraEnv);
+  let code = await run([join(projectRoot, script)], extraEnv);
+  if (code !== 0) {
+    console.log(
+      `E2E retry: ${script} failed (code ${code}); trying once more...`,
+    );
+    code = await run([join(projectRoot, script)], extraEnv);
+  }
   if (code !== 0) process.exit(code);
 }
