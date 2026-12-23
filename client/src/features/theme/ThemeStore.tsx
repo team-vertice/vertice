@@ -73,6 +73,7 @@ function ThemeCard({
   onApply,
   onEdit,
   onAdvanced,
+  onOpenCode,
   onDuplicate,
   onDelete,
   onUpload,
@@ -93,6 +94,7 @@ function ThemeCard({
   onApply: () => void;
   onEdit?: () => void;
   onAdvanced?: () => void;
+  onOpenCode?: () => void;
   onDuplicate?: () => void;
   onDelete?: () => void;
   onUpload?: () => void;
@@ -260,6 +262,23 @@ function ThemeCard({
       : null;
   return (
     <article className={`theme-card${active ? " is-active" : ""}`}>
+      {onOpenCode && (
+        <button
+          type="button"
+          className="theme-card__vscode"
+          disabled={busy}
+          aria-label={t("theme.store.openInVsCode")}
+          title={t("theme.store.openInVsCode")}
+          onClick={onOpenCode}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              fill="currentColor"
+              d="M23.15 2.587 18.21.216a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.371a1.499 1.499 0 0 0 .849-1.35V3.936a1.5 1.5 0 0 0-.849-1.349zm-5.146 14.695L10.677 12l7.327-5.282v10.564z"
+            />
+          </svg>
+        </button>
+      )}
       <ThemePreview theme={theme} className="theme-preview--card" />
       <div className="theme-card__body">
         <div className="theme-card__title">
@@ -758,7 +777,7 @@ export function ThemeStore({
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
         anchor.href = url;
-        anchor.download = `${theme.name.replace(/[^\w .-]+/g, "_")}.vertice-theme`;
+        anchor.download = `${theme.name.replace(/[^\w .-]+/g, "_")}.zip`;
         anchor.click();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
       },
@@ -905,7 +924,7 @@ export function ThemeStore({
                 <label className="theme-button">
                   <input
                     type="file"
-                    accept=".vertice-theme,application/vnd.vertice.theme+json"
+                    accept=".zip,.vertice-theme,application/zip,application/vnd.vertice.theme+json"
                     hidden
                     data-testid="theme-import"
                     onChange={(event) => {
@@ -934,6 +953,21 @@ export function ThemeStore({
                         onApply={() => applyTheme(theme.id)}
                         onEdit={() => setEditingTheme(theme)}
                         onAdvanced={() => setEditingAdvanced(theme)}
+                        onOpenCode={() => {
+                          void runAction(
+                            `vscode:${theme.id}`,
+                            async () => {
+                              const { openThemeInVsCode } = await import(
+                                "@/lib/editor/bridge"
+                              );
+                              await openThemeInVsCode(theme.id);
+                            },
+                            {
+                              busy: t("theme.store.openingVsCode"),
+                              done: t("theme.store.openedVsCode"),
+                            },
+                          );
+                        }}
                         onDuplicate={() => duplicate(theme)}
                         onDelete={() => confirmDeleteTheme(theme)}
                         accountLinked={linked}
