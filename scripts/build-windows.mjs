@@ -8,6 +8,19 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
+// The installer embeds client/dist: the embedded server serves it for both the
+// web client and the persistent shell (sidebar/rail). Packaging without it
+// produces an app that opens on the server's "Not found" page.
+for (const required of ["index.html", "shell.html"]) {
+  if (!existsSync(join(projectRoot, "client", "dist", required))) {
+    console.error(
+      `[windows] client build missing client/dist/${required}. ` +
+        "Run `npm run build:client` before packaging (pnpm build:windows does it).",
+    );
+    process.exit(1);
+  }
+}
+
 if (process.platform !== "win32") {
   try {
     const versao = execFileSync("wine", ["--version"], {

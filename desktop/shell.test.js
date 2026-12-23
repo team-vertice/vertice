@@ -115,4 +115,17 @@ describe("persistent shell page", () => {
     assert.ok(script, "shell has an inline script");
     assert.doesNotThrow(() => new vm.Script(script));
   });
+
+  it("builds the client before packaging the Windows installer", () => {
+    const manifest = JSON.parse(
+      readFileSync(join(root, "package.json"), "utf8"),
+    );
+    assert.match(manifest.scripts["build:windows"], /build:client/);
+    const buildScript = readFileSync(
+      join(root, "scripts", "build-windows.mjs"),
+      "utf8",
+    );
+    assert.match(buildScript, /"client",\s*"dist",\s*required/);
+    assert.match(buildScript, /shell\.html/);
+  });
 });
