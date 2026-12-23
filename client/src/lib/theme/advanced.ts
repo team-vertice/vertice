@@ -7,7 +7,6 @@ import {
 } from "@/types/theme";
 import "./advanced-motion.css";
 
-const CSS_LIMIT = 24_000;
 const functions = new Set(
   (
     "calc min max clamp var rgb rgba hsl hsla oklab oklch color-mix " +
@@ -19,7 +18,6 @@ const functions = new Set(
 );
 
 export function scopedThemeCss(input: string): string {
-  if (input.length > CSS_LIMIT) throw new Error("css");
   const css = input.replace(/\/\*[\s\S]*?\*\//g, "").trim();
   if (!css) return "";
   // Keep saved CSS self-contained and inside the app shell. The theme store

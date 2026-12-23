@@ -19,7 +19,11 @@ const json = (response, status, body, extra = {}) => {
   return response.end(JSON.stringify(body));
 };
 
-async function readJson(request, limit = 64 * 1024) {
+// Account themes carry their CSS inside the JSON; leave generous headroom
+// above the previous 24k CSS cap without allowing an unbounded request body.
+const MAX_THEME_BODY_BYTES = 4 * 1024 * 1024;
+
+async function readJson(request, limit = MAX_THEME_BODY_BYTES) {
   const parts = [];
   let total = 0;
   for await (const part of request) {

@@ -29,7 +29,7 @@ const copy = {
     glint: "Reflexo de luz",
     hint: "CSS local dos painéis, botões e ícones. Seletores: .sidebar e .room-glyph. Ícones: PNG, WebP ou JPEG em Base64. Comece os nomes de @keyframes com vt-theme-.",
     error:
-      "Revise o CSS. Use até 24 mil caracteres, seletores locais e funções sem recursos externos.",
+      "Revise o CSS. Use seletores locais e funções sem recursos externos.",
   },
   en: {
     title: "Advanced editing",
@@ -45,7 +45,7 @@ const copy = {
     glint: "Light reflection",
     hint: "Local CSS for panels, buttons and icons. Selectors: .sidebar and .room-glyph. Icons: Base64 PNG, WebP or JPEG. Start @keyframes names with vt-theme-.",
     error:
-      "Check your CSS. Use up to 24,000 characters, local selectors and functions without external resources.",
+      "Check your CSS. Use local selectors and functions without external resources.",
   },
   es: {
     title: "Edición avanzada",
@@ -61,7 +61,7 @@ const copy = {
     glint: "Reflejo de luz",
     hint: "CSS local de paneles, botones e iconos. Selectores: .sidebar y .room-glyph. Iconos: PNG, WebP o JPEG en Base64. Los nombres de @keyframes deben empezar por vt-theme-.",
     error:
-      "Revisa el CSS. Usa hasta 24.000 caracteres, selectores locales y funciones sin recursos externos.",
+      "Revisa el CSS. Usa selectores locales y funciones sin recursos externos.",
   },
 };
 
@@ -176,7 +176,6 @@ export function AdvancedThemeEditor({
             className="advanced-theme-css"
             aria-describedby="advanced-theme-css-hint"
             rows={9}
-            maxLength={24_000}
             spellCheck={false}
             value={css}
             onChange={(event) => setCss(event.target.value)}
