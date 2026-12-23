@@ -121,6 +121,27 @@ describe("server theme store", () => {
       }),
       /Invalid advanced theme/,
     );
+    await assert.rejects(
+      store.updateTheme(theme.id, {
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: { css: ".x { color: red;", motion: "fade" },
+        },
+      }),
+      /Invalid advanced theme/,
+    );
+    await assert.rejects(
+      store.updateTheme(theme.id, {
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: {
+            css: ".x {\n  color: red\n  background: blue;\n}",
+            motion: "fade",
+          },
+        },
+      }),
+      /Invalid advanced theme/,
+    );
 
     await store.updateTheme(theme.id, {
       theme: {
@@ -182,6 +203,57 @@ describe("server theme store", () => {
       }),
       /Invalid advanced theme/,
     );
+  });
+
+  it("remaps and removes stored advanced assets when the list changes", async () => {
+    const theme = await store.createTheme({
+      name: "Advanced assets",
+      theme: {
+        background: { kind: "solid", color: "#112233" },
+        advanced: {
+          css: ".a { background-image: url([0]); } .b { background-image: url([1]); }",
+          motion: "fade",
+          assets: [
+            { id: "placeholder-a", name: "a.png", mime: "image/png" },
+            { id: "placeholder-b", name: "b.png", mime: "image/png" },
+          ],
+        },
+      },
+    });
+    const first = await store.saveThemeAsset(theme.id, {
+      kind: "advanced",
+      slot: 0,
+      stream: stream("A"),
+      mime: "image/png",
+      declaredSize: 1,
+    });
+    const second = await store.saveThemeAsset(theme.id, {
+      kind: "advanced",
+      slot: 1,
+      stream: stream("B"),
+      mime: "image/png",
+      declaredSize: 1,
+    });
+    await store.updateTheme(theme.id, {
+      theme: {
+        background: { kind: "solid", color: "#112233" },
+        advanced: {
+          css: ".b { background-image: url([0]); }",
+          motion: "fade",
+          assets: [{ id: second.id, name: "b.png", mime: "image/png" }],
+        },
+      },
+    });
+    const published = (await store.publicList()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    assert.equal(published.advanced.assets.length, 1);
+    assert.equal(published.advanced.assets[0].url, second.url);
+    assert.equal(await store.openAsset(theme.id, first.id), null);
+    const opened = await store.openAsset(theme.id, second.id);
+    const chunks = [];
+    for await (const chunk of opened.stream) chunks.push(chunk);
+    assert.equal(Buffer.concat(chunks).toString(), "B");
   });
 
   it("keeps advanced settings when duplicating a theme", async () => {
