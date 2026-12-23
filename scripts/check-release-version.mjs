@@ -1,9 +1,8 @@
 // Checks the workspace version before running the test suite.
 // Usage: node scripts/check-release-version.mjs [tag]
-// Without a tag (main/PR), compares against the latest existing v* tag:
-// the version may be equal (right after a release) but never lower.
-// With a tag (vX.Y.Z), requires the tag to match package.json and the version
-// to be strictly greater than every previous v* tag.
+// The version must always be strictly greater than the last existing v* tag:
+// repeating or regressing the version is rejected before any test runs.
+// With a tag (vX.Y.Z), the tag must also match package.json.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { compareVersions } from "../shared/version.js";
@@ -43,17 +42,11 @@ for (const version of tags) {
 
 if (previous !== null) {
   const order = compareVersions(root, previous);
-  if (tag) {
-    if (order !== null && order <= 0)
-      fail(
-        `A versão ${root} precisa ser maior que a última tag (${previous}); ` +
-          "não é permitido repetir ou regredir a versão.",
-      );
-  } else if (order !== null && order < 0) {
+  if (order === null || order <= 0)
     fail(
-      `A versão ${root} do package.json é menor que a última tag (${previous}).`,
+      `A versão ${root} do package.json precisa ser maior que a última tag (${previous}); ` +
+        "não é permitido repetir ou regredir a versão.",
     );
-  }
 }
 
 console.log(
