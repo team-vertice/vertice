@@ -8,6 +8,27 @@ import { PAGE } from "./page.js";
 test("the admin page script initialises and switches every tab", async () => {
   const errors = [];
   const requests = [];
+  const advancedTheme = {
+    id: "advanced-theme",
+    name: "Avançado",
+    forced: false,
+    disabled: false,
+    assets: {},
+    theme: {
+      background: { kind: "solid", color: "#101312" },
+      overlay: 0,
+      blur: 0,
+      fit: "cover",
+      position: "center",
+      palette: {},
+      advanced: {
+        css: ".sidebar { color: red; }",
+        motion: "glide",
+        profile: "retro95",
+        colorway: "graphite",
+      },
+    },
+  };
   const console = new VirtualConsole();
   console.on("jsdomError", (error) => errors.push(error));
   const dom = new JSDOM(PAGE, {
@@ -35,7 +56,8 @@ test("the admin page script initialises and switches every tab", async () => {
                 salasAtivas: 0,
                 atualizacao: { habilitada: false },
               };
-            if (path.includes("/api/themes")) return { themes: [], packs: [] };
+            if (path.includes("/api/themes"))
+              return { themes: [advancedTheme], packs: [] };
             if (path === "/api/usuarios/u1" && options.method === "PATCH")
               return { usuario: { id: "u1" } };
             if (path.includes("/api/usuarios"))
@@ -120,10 +142,123 @@ test("the admin page script initialises and switches every tab", async () => {
     "without a configured updater there is no availability badge",
   );
 
+  const themeEditButton = dom.window.document.querySelector(
+    "#themes-list td:last-child button.action",
+  );
+  assert.ok(themeEditButton, "theme row has an edit button");
+  themeEditButton.click();
+  assert.equal(
+    dom.window.document.getElementById("theme-editor-background").hidden,
+    false,
+  );
+  assert.equal(
+    dom.window.document.getElementById("te-advanced-css").value,
+    ".sidebar { color: red; }",
+  );
+  assert.equal(
+    dom.window.document.getElementById("te-advanced-motion").value,
+    "glide",
+  );
+  assert.equal(
+    dom.window.document.getElementById("te-advanced-profile").value,
+    "retro95",
+  );
+  assert.equal(
+    dom.window.document.getElementById("te-advanced-colorway").value,
+    "graphite",
+  );
+  assert.equal(
+    dom.window.document.getElementById("te-tab-advanced").getAttribute("aria-selected"),
+    "true",
+    "editing an advanced theme opens the advanced tab",
+  );
+  assert.equal(
+    dom.window.document.getElementById("te-panel-advanced").hidden,
+    false,
+  );
+  assert.equal(dom.window.document.getElementById("te-panel-simple").hidden, true);
+  dom.window.document.getElementById("te-tab-simple").click();
+  assert.equal(
+    dom.window.document.getElementById("te-tab-simple").getAttribute("aria-selected"),
+    "true",
+  );
+  assert.equal(dom.window.document.getElementById("te-panel-simple").hidden, false);
+  assert.equal(dom.window.document.getElementById("te-panel-advanced").hidden, true);
+  dom.window.document.getElementById("te-tab-advanced").click();
+  assert.equal(
+    dom.window.document.getElementById("te-tab-advanced").getAttribute("aria-selected"),
+    "true",
+  );
+  assert.equal(dom.window.document.getElementById("te-panel-advanced").hidden, false);
+  dom.window.document.getElementById("theme-editor-close").click();
+
   dom.window.document.getElementById("theme-new").click();
   assert.equal(
     dom.window.document.getElementById("theme-editor-background").hidden,
     false,
+  );
+  assert.equal(
+    dom.window.document.getElementById("te-tab-simple").getAttribute("aria-selected"),
+    "true",
+    "a new theme starts on the simple tab",
+  );
+  assert.equal(dom.window.document.getElementById("te-panel-simple").hidden, false);
+  assert.equal(dom.window.document.getElementById("te-panel-advanced").hidden, true);
+  dom.window.document.getElementById("te-name").value = "Avançado";
+  dom.window.document.getElementById("te-tab-advanced").click();
+  assert.equal(dom.window.document.getElementById("te-panel-advanced").hidden, false);
+  dom.window.document.getElementById("te-advanced-css").value =
+    ".sidebar { color: #ff0000; }";
+  dom.window.document.getElementById("te-advanced-motion").value = "lift";
+  dom.window.document.getElementById("te-advanced-profile").value = "aero7";
+  dom.window.document
+    .getElementById("te-advanced-profile")
+    .dispatchEvent(new dom.window.Event("change"));
+  assert.equal(
+    dom.window.document.getElementById("te-advanced-colorway").disabled,
+    false,
+  );
+  dom.window.document.getElementById("te-advanced-colorway").value = "pink";
+  dom.window.document.getElementById("theme-editor-save").click();
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  const savedAdvanced = requests.find(
+    ([url, method]) => url === "/api/themes" && method === "POST",
+  );
+  assert.ok(savedAdvanced, "creating a theme sends POST /api/themes");
+  assert.deepEqual(savedAdvanced[2].theme.advanced, {
+    css: ".sidebar { color: #ff0000; }",
+    motion: "lift",
+    profile: "aero7",
+    colorway: "pink",
+  });
+  assert.equal(
+    dom.window.document.getElementById("theme-editor-background").hidden,
+    true,
+  );
+
+  dom.window.document.getElementById("theme-new").click();
+  dom.window.document.getElementById("te-name").value = "Inválido";
+  dom.window.document.getElementById("te-advanced-css").value =
+    ".sidebar { color: red !important; }";
+  dom.window.document.getElementById("te-advanced-motion").value = "fade";
+  const postsBeforeInvalid = requests.filter(
+    ([url, method]) => url === "/api/themes" && method === "POST",
+  ).length;
+  dom.window.document.getElementById("theme-editor-save").click();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(
+    dom.window.document.getElementById("theme-editor-background").hidden,
+    false,
+  );
+  assert.match(
+    dom.window.document.getElementById("theme-editor-notice").textContent,
+    /CSS/,
+  );
+  assert.equal(
+    requests.filter(
+      ([url, method]) => url === "/api/themes" && method === "POST",
+    ).length,
+    postsBeforeInvalid,
   );
   dom.window.document.getElementById("theme-editor-close").click();
 

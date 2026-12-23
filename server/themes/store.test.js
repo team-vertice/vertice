@@ -76,6 +76,201 @@ describe("server theme store", () => {
     assert.ok(second.revision > first.revision);
   });
 
+  it("stores, publishes and clears advanced theme settings", async () => {
+    const css =
+      ".sidebar { border-radius: 12px; }\n" +
+      "@keyframes vt-theme-pop { from { opacity: 0; } }\n" +
+      ".room-glyph { background-image: url(\"data:image/png;base64,AAAA\"); color: rgb(255 0 0 / 50%); }";
+    const advanced = {
+      css,
+      motion: "lift",
+      profile: "aero7",
+      colorway: "pink",
+    };
+    const theme = await store.createTheme({
+      name: "Advanced",
+      theme: {
+        background: { kind: "solid", color: "#001122" },
+        advanced,
+      },
+    });
+    assert.deepEqual(theme.theme.advanced, advanced);
+    let published = (await store.publicList()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    assert.deepEqual(published.advanced, advanced);
+
+    await assert.rejects(
+      store.updateTheme(theme.id, {
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: { css: ".x { color: red !important; }", motion: "fade" },
+        },
+      }),
+      /Invalid advanced theme/,
+    );
+    await assert.rejects(
+      store.updateTheme(theme.id, {
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: {
+            css: ".x { background: url(https://example.com/x.png); }",
+            motion: "fade",
+          },
+        },
+      }),
+      /Invalid advanced theme/,
+    );
+    await assert.rejects(
+      store.updateTheme(theme.id, {
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: { css: ".x { color: red;", motion: "fade" },
+        },
+      }),
+      /Invalid advanced theme/,
+    );
+    await assert.rejects(
+      store.updateTheme(theme.id, {
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: {
+            css: ".x {\n  color: red\n  background: blue;\n}",
+            motion: "fade",
+          },
+        },
+      }),
+      /Invalid advanced theme/,
+    );
+
+    await store.updateTheme(theme.id, {
+      theme: {
+        background: { kind: "solid", color: "#001122" },
+        advanced: {
+          css: "",
+          motion: "fade",
+          profile: "unknown",
+          colorway: "pink",
+        },
+      },
+    });
+    published = (await store.publicList()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    assert.deepEqual(published.advanced, { css: "", motion: "fade" });
+
+    await store.updateTheme(theme.id, {
+      theme: { background: { kind: "solid", color: "#001122" } },
+    });
+    published = (await store.publicList()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    assert.equal(published.advanced, undefined);
+  });
+
+  it("stores validated advanced asset indexes", async () => {
+    const asset = {
+      id: "4b8730f6-368c-4ca8-92ae-42c88e27144b",
+      name: "texture.png",
+      mime: "image/png",
+      size: 1234,
+    };
+    const theme = await store.createTheme({
+      name: "With asset",
+      theme: {
+        background: { kind: "solid", color: "#001122" },
+        advanced: {
+          css: ".sidebar { background-image: url([0]); }",
+          motion: "fade",
+          assets: [asset],
+        },
+      },
+    });
+    const published = (await store.publicList()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    assert.deepEqual(published.advanced.assets, [asset]);
+    await assert.rejects(
+      store.createTheme({
+        name: "Missing asset",
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: {
+            css: ".sidebar { background-image: url([0]); }",
+            motion: "fade",
+          },
+        },
+      }),
+      /Invalid advanced theme/,
+    );
+  });
+
+  it("remaps and removes stored advanced assets when the list changes", async () => {
+    const theme = await store.createTheme({
+      name: "Advanced assets",
+      theme: {
+        background: { kind: "solid", color: "#112233" },
+        advanced: {
+          css: ".a { background-image: url([0]); } .b { background-image: url([1]); }",
+          motion: "fade",
+          assets: [
+            { id: "placeholder-a", name: "a.png", mime: "image/png" },
+            { id: "placeholder-b", name: "b.png", mime: "image/png" },
+          ],
+        },
+      },
+    });
+    const first = await store.saveThemeAsset(theme.id, {
+      kind: "advanced",
+      slot: 0,
+      stream: stream("A"),
+      mime: "image/png",
+      declaredSize: 1,
+    });
+    const second = await store.saveThemeAsset(theme.id, {
+      kind: "advanced",
+      slot: 1,
+      stream: stream("B"),
+      mime: "image/png",
+      declaredSize: 1,
+    });
+    await store.updateTheme(theme.id, {
+      theme: {
+        background: { kind: "solid", color: "#112233" },
+        advanced: {
+          css: ".b { background-image: url([0]); }",
+          motion: "fade",
+          assets: [{ id: second.id, name: "b.png", mime: "image/png" }],
+        },
+      },
+    });
+    const published = (await store.publicList()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    assert.equal(published.advanced.assets.length, 1);
+    assert.equal(published.advanced.assets[0].url, second.url);
+    assert.equal(await store.openAsset(theme.id, first.id), null);
+    const opened = await store.openAsset(theme.id, second.id);
+    const chunks = [];
+    for await (const chunk of opened.stream) chunks.push(chunk);
+    assert.equal(Buffer.concat(chunks).toString(), "B");
+  });
+
+  it("keeps advanced settings when duplicating a theme", async () => {
+    const theme = await store.createTheme({
+      name: "Advanced copy",
+      theme: {
+        background: { kind: "solid", color: "#001122" },
+        advanced: { css: ".sidebar { color: red; }", motion: "glint" },
+      },
+    });
+    const copy = await store.duplicateTheme(theme.id, { name: "Copy" });
+    assert.deepEqual(copy.theme.advanced, {
+      css: ".sidebar { color: red; }",
+      motion: "glint",
+    });
+  });
+
   it("stores a background and exposes an immutable asset URL", async () => {
     const theme = await store.createTheme({ name: "Photo" });
     const saved = await store.saveThemeAsset(theme.id, {

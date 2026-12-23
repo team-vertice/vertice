@@ -107,6 +107,7 @@ export const ADVANCED_THEME_MOTIONS = [
   "bloom",
   "reveal",
   "glint",
+  "default",
 ] as const;
 
 export const ADVANCED_THEME_PROFILES = [
@@ -127,11 +128,22 @@ export const ADVANCED_THEME_COLORWAYS = [
   "black",
 ] as const;
 
+export interface AdvancedThemeAsset {
+  id: string;
+  name: string;
+  mime: string;
+  size?: number;
+  /** Remote URL served by the account or a server theme. */
+  url?: string;
+}
+
 export interface AdvancedTheme {
   css: string;
   profile?: (typeof ADVANCED_THEME_PROFILES)[number];
   colorway?: (typeof ADVANCED_THEME_COLORWAYS)[number];
   motion: (typeof ADVANCED_THEME_MOTIONS)[number];
+  /** Uploaded images referenced in css as url([index]), in order. */
+  assets?: AdvancedThemeAsset[];
 }
 
 export interface Theme {
@@ -253,6 +265,70 @@ export const SOUND_SLOTS: SoundSlot[] = [
   "shake",
   "notification",
 ];
+
+/** Image entry exchanged with the VS Code theme repository/extension. */
+export interface EditorImageFile {
+  index: number;
+  assetId?: string;
+  name: string;
+  mime: string;
+  size?: number;
+  file?: string;
+  dataBase64?: string;
+}
+
+/** Sound entry exchanged with the VS Code theme repository/extension. */
+export interface EditorSoundFile {
+  slot: SoundSlot;
+  kind: "default" | "custom";
+  assetId?: string;
+  name: string;
+  mime: string;
+  size?: number;
+  file?: string;
+  dataBase64?: string;
+}
+
+export interface EditorThemeSnapshot {
+  themeId: string;
+  name: string;
+  motion: AdvancedTheme["motion"];
+  profile?: AdvancedTheme["profile"];
+  colorway?: AdvancedTheme["colorway"];
+  revision: number;
+  css: string;
+  images: EditorImageFile[];
+  sounds: EditorSoundFile[];
+  /** Effective default sounds (used for "Usar padrão" and MCP reset). */
+  soundDefaults: EditorSoundFile[];
+}
+
+export interface EditorThemePayload {
+  css: string;
+  images: EditorImageFile[];
+  sounds: EditorSoundFile[];
+  revision?: number;
+}
+
+export interface EditorApplyResult {
+  ok: boolean;
+  error?: string;
+  code?: string;
+  diagnostics?: Array<{
+    line: number;
+    column: number;
+    message: string;
+    code?: string;
+    severity?: "error" | "warning";
+  }>;
+  imageAssetIds?: string[];
+  soundAssetIds?: Record<string, string>;
+}
+
+export type EditorCreateRequest =
+  | { kind: "new"; name?: string; baseThemeId?: string }
+  | { kind: "predefined"; presetId: string }
+  | { kind: "duplicate"; sourceThemeId: string };
 
 export const MAX_ACCOUNT_THEMES = 10;
 export { MAX_IMAGE_BYTES, MAX_GIF_BYTES, MAX_SOUND_BYTES } from "@shared/theme";

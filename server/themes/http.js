@@ -103,6 +103,15 @@ function absoluteCatalog(catalog, base) {
             ]),
           )
         : theme.soundOverrides,
+      advanced: theme.advanced?.assets
+        ? {
+            ...theme.advanced,
+            assets: theme.advanced.assets.map((asset) => ({
+              ...asset,
+              url: asset.url ? absoluteAssetUrl(asset.url, base) : asset.url,
+            })),
+          }
+        : theme.advanced,
     })),
     packs: (catalog.packs ?? []).map((pack) => ({
       ...pack,

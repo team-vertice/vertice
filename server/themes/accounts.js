@@ -11,6 +11,7 @@ import {
   MAX_GIF_BYTES,
   MAX_IMAGE_BYTES,
   MAX_SOUND_BYTES,
+  cleanAdvancedTheme,
 } from "../../shared/theme.js";
 
 function assetUrl(themeId, assetId) {
@@ -19,6 +20,12 @@ function assetUrl(themeId, assetId) {
 
 function cleanTheme(input = {}) {
   const background = input.background ?? { kind: "solid", color: "#101312" };
+  let advanced;
+  try {
+    advanced = cleanAdvancedTheme(input.advanced);
+  } catch {
+    throw new ThemeError("invalid", "Invalid advanced theme.");
+  }
   return {
     name: String(input.name ?? "Theme").trim().slice(0, 48) || "Theme",
     background,
@@ -27,9 +34,29 @@ function cleanTheme(input = {}) {
     fit: input.fit === "contain" ? "contain" : "cover",
     position: String(input.position ?? "center").slice(0, 24),
     palette: input.palette ?? undefined,
+    ...(advanced ? { advanced } : {}),
     soundPackId: input.soundPackId ?? null,
     soundOverrides: input.soundOverrides ?? {},
     published: false,
+  };
+}
+
+function mapAdvancedAssets(theme, themeId) {
+  const advanced = theme.advanced;
+  if (!advanced?.assets) return advanced;
+  return {
+    ...advanced,
+    assets: advanced.assets.map((asset, index) => {
+      const stored = theme.assets?.[`advanced:${index}`];
+      if (!stored) return asset;
+      return {
+        ...asset,
+        id: stored.id,
+        mime: stored.mime || asset.mime,
+        size: Number(stored.size) || asset.size,
+        url: assetUrl(themeId, stored.id),
+      };
+    }),
   };
 }
 
@@ -52,11 +79,13 @@ function fromRow(row) {
       url: assetUrl(row.id, background.assetId),
     };
   }
+  const advanced = mapAdvancedAssets(theme, row.id);
   return {
     ...theme,
     id: row.id,
     origin: "account",
     background,
+    ...(advanced ? { advanced } : {}),
     soundOverrides,
     sync: {
       state: "synced",
@@ -150,6 +179,7 @@ export function createAccountThemes({
         ...next,
         assets: current.assets ?? {},
       };
+      if (!next.advanced) delete theme.advanced;
       await db
         .updateTable("account_themes")
         .set({ json: JSON.stringify(theme), updated_at: now() })
@@ -205,6 +235,13 @@ export function createAccountThemes({
         if (!SOUND_SLOTS.includes(slot)) throw new ThemeError("invalid", "Unknown sound slot.");
         if (!AUDIO_MIME.has(cleanMime)) throw new ThemeError("invalid", "Unsupported audio type.");
         limit = MAX_SOUND_BYTES;
+      } else if (kind === "advanced") {
+        const index = Number(slot);
+        if (!Number.isInteger(index) || index < 0 || index >= 128)
+          throw new ThemeError("invalid", "Invalid advanced asset index.");
+        if (!IMAGE_MIME.has(cleanMime))
+          throw new ThemeError("invalid", "Unsupported image type.");
+        limit = cleanMime === "image/gif" ? MAX_GIF_BYTES : MAX_IMAGE_BYTES;
       } else {
         throw new ThemeError("invalid", "Unknown asset kind.");
       }
@@ -225,7 +262,13 @@ export function createAccountThemes({
       }
       const theme = JSON.parse(row.json);
       theme.assets ??= {};
-      theme.assets[kind === "background" ? "background" : `sound:${slot}`] = {
+      const key =
+        kind === "background"
+          ? "background"
+          : kind === "sound"
+            ? `sound:${slot}`
+            : `advanced:${Number(slot)}`;
+      theme.assets[key] = {
         id: saved.id,
         mime: cleanMime,
         size: saved.size,
@@ -236,9 +279,19 @@ export function createAccountThemes({
           assetId: saved.id,
           mime: cleanMime,
         };
-      } else {
+      } else if (kind === "sound") {
         theme.soundOverrides ??= {};
         theme.soundOverrides[slot] = { assetId: saved.id };
+      } else {
+        const index = Number(slot);
+        const list = theme.advanced?.assets;
+        if (Array.isArray(list) && list[index])
+          list[index] = {
+            ...list[index],
+            id: saved.id,
+            mime: cleanMime,
+            size: saved.size,
+          };
       }
       if (currentBytes + saved.size > maxBytes) {
         await storage.delete(saved.id).catch(() => undefined);

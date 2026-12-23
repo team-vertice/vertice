@@ -18,6 +18,7 @@ import {
   MAX_GIF_BYTES,
   MAX_IMAGE_BYTES,
   MAX_SOUND_BYTES,
+  cleanAdvancedTheme,
 } from "../../shared/theme.js";
 
 export const SOUND_SLOTS = [
@@ -79,6 +80,25 @@ function activeWindow(item, now) {
   return true;
 }
 
+function publicAdvanced(item, theme) {
+  const advanced = theme.advanced;
+  if (!advanced?.assets) return advanced;
+  return {
+    ...advanced,
+    assets: advanced.assets.map((asset, index) => {
+      const stored = item.assets?.[`advanced:${index}`];
+      if (!stored) return asset;
+      return {
+        ...asset,
+        id: stored.id,
+        mime: stored.mime || asset.mime,
+        size: Number(stored.size) || asset.size,
+        url: assetUrl(item.id, stored.id),
+      };
+    }),
+  };
+}
+
 function publicTheme(item) {
   const theme = item.theme ?? {};
   let background = theme.background ?? { kind: "solid", color: "#101312" };
@@ -96,8 +116,11 @@ function publicTheme(item) {
         kind: "url",
         url: assetUrl(item.id, source.assetId),
       };
+    else if (source?.kind === "builtin" && source.file)
+      soundOverrides[slot] = { kind: "builtin", file: String(source.file) };
     else if (source?.url) soundOverrides[slot] = source;
   }
+  const advanced = publicAdvanced(item, theme);
   return {
     id: item.id,
     name: item.name,
@@ -111,6 +134,7 @@ function publicTheme(item) {
     fit: theme.fit === "contain" ? "contain" : "cover",
     position: theme.position ?? "center",
     palette: theme.palette,
+    ...(advanced ? { advanced } : {}),
     soundPackId: theme.soundPackId ?? null,
     soundOverrides,
     forced: Boolean(item.forced),
@@ -160,6 +184,12 @@ export function createThemeStore({
 
   function themePayload(input) {
     const theme = input.theme ?? input;
+    let advanced;
+    try {
+      advanced = cleanAdvancedTheme(theme.advanced);
+    } catch {
+      throw invalid("Invalid advanced theme.");
+    }
     return {
       background: theme.background ?? { kind: "solid", color: "#101312" },
       overlay: Math.max(0, Math.min(80, Number(theme.overlay) || 0)),
@@ -167,6 +197,7 @@ export function createThemeStore({
       fit: theme.fit === "contain" ? "contain" : "cover",
       position: String(theme.position ?? "center").slice(0, 24),
       palette: theme.palette ?? undefined,
+      ...(advanced ? { advanced } : {}),
       soundPackId: theme.soundPackId ?? null,
       soundOverrides: theme.soundOverrides ?? {},
     };
@@ -223,7 +254,39 @@ export function createThemeStore({
       if (input.forced !== undefined) item.forced = Boolean(input.forced);
       if (input.disabled !== undefined) item.disabled = Boolean(input.disabled);
       if (input.local !== undefined) item.local = Boolean(input.local);
-      if (input.theme !== undefined) item.theme = themePayload(input);
+      if (input.theme !== undefined) {
+        const nextTheme = themePayload(input);
+        const previousAssets = item.assets ?? {};
+        const advancedById = new Map();
+        for (const [key, asset] of Object.entries(previousAssets)) {
+          if (key.startsWith("advanced:") && asset?.id)
+            advancedById.set(asset.id, asset);
+        }
+        const nextStored = {};
+        for (const [key, asset] of Object.entries(previousAssets)) {
+          if (!key.startsWith("advanced:")) nextStored[key] = asset;
+        }
+        const keptIds = new Set();
+        for (const [index, asset] of (
+          nextTheme.advanced?.assets ?? []
+        ).entries()) {
+          const stored = advancedById.get(String(asset.id ?? ""));
+          if (!stored) continue;
+          nextStored[`advanced:${index}`] = stored;
+          keptIds.add(stored.id);
+        }
+        item.assets = nextStored;
+        item.theme = nextTheme;
+        item.updatedAt = now();
+        await write(data);
+        const removed = [...advancedById.values()]
+          .map((asset) => asset.id)
+          .filter((assetId) => assetId && !keptIds.has(assetId));
+        await Promise.allSettled(
+          removed.map((assetId) => storage.delete(assetId)),
+        );
+        return item;
+      }
       item.updatedAt = now();
       await write(data);
       return item;
@@ -281,6 +344,17 @@ export function createThemeStore({
             if (copy.theme.soundOverrides[slot]) {
               copy.theme.soundOverrides[slot].assetId = saved.id;
             }
+          } else if (key.startsWith("advanced:")) {
+            const index = Number(key.slice("advanced:".length));
+            const list = copy.theme?.advanced?.assets;
+            if (Array.isArray(list) && list[index]) {
+              list[index] = {
+                ...list[index],
+                id: saved.id,
+                mime: asset.mime,
+                size: saved.size,
+              };
+            }
           }
         } catch {
           // A missing asset must not block duplicating the theme itself.
@@ -316,6 +390,12 @@ export function createThemeStore({
         if (!SOUND_SLOTS.includes(slot)) throw invalid("Unknown sound slot.");
         if (!AUDIO_MIME.has(cleanMime)) throw invalid("Unsupported audio type.");
         limit = MAX_SOUND_BYTES;
+      } else if (kind === "advanced") {
+        const index = Number(slot);
+        if (!Number.isInteger(index) || index < 0 || index >= 128)
+          throw invalid("Invalid advanced asset index.");
+        if (!IMAGE_MIME.has(cleanMime)) throw invalid("Unsupported image type.");
+        limit = cleanMime === "image/gif" ? MAX_GIF_BYTES : MAX_IMAGE_BYTES;
       } else {
         throw invalid("Unknown asset kind.");
       }
@@ -336,7 +416,13 @@ export function createThemeStore({
         const current = data.themes.find((theme) => theme.id === id);
         if (!current) throw new ThemeError("not-found", "Theme not found.");
         current.assets ??= {};
-        current.assets[kind === "background" ? "background" : `sound:${slot}`] = {
+        const key =
+          kind === "background"
+            ? "background"
+            : kind === "sound"
+              ? `sound:${slot}`
+              : `advanced:${Number(slot)}`;
+        current.assets[key] = {
           id: saved.id,
           mime: cleanMime,
           size: saved.size,
@@ -347,9 +433,20 @@ export function createThemeStore({
             assetId: saved.id,
             mime: cleanMime,
           };
-        } else {
+        } else if (kind === "sound") {
           current.theme.soundOverrides ??= {};
           current.theme.soundOverrides[slot] = { assetId: saved.id };
+        } else {
+          const index = Number(slot);
+          const list = current.theme.advanced?.assets;
+          if (Array.isArray(list) && list[index]) {
+            list[index] = {
+              ...list[index],
+              id: saved.id,
+              mime: cleanMime,
+              size: saved.size,
+            };
+          }
         }
         current.updatedAt = now();
         await write(data);

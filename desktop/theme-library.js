@@ -97,6 +97,8 @@ function referencedAssetIds(library) {
   for (const theme of library.themes) {
     if (theme.background?.kind === "media" && theme.background.assetId)
       ids.add(theme.background.assetId);
+    for (const asset of theme.advanced?.assets ?? [])
+      if (asset?.id) ids.add(String(asset.id));
     for (const source of Object.values(theme.soundOverrides ?? {}))
       if (source?.kind === "asset" && source.assetId) ids.add(source.assetId);
   }

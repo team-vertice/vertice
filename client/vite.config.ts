@@ -44,6 +44,7 @@ export default defineConfig({
         manualChunks(id) {
           if (/\/lib\/theme\/(presets|retro-presets|variants)\.ts$/.test(id))
             return "theme-presets";
+          if (/\/stores\/theme\.ts$/.test(id)) return "store-theme";
           if (!id.includes("node_modules")) return undefined;
           if (
             id.includes("/react-dom/") ||

@@ -1278,7 +1278,11 @@
           };
         }
 
+        let lastPaletteKey = "";
         function applyPalette(palette) {
+          const paletteKey = JSON.stringify(palette ?? {});
+          if (paletteKey === lastPaletteKey) return;
+          lastPaletteKey = paletteKey;
           const value = { ...DEFAULT_PALETTE, ...(palette ?? {}) };
           const accent = color(value.accent, DEFAULT_PALETTE.accent);
           const brand = brandStops(accent);

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sourceForSlot } from "@/lib/audio/sound-packs";
-import { DEFAULT_PALETTE } from "@/lib/theme/presets";
+import { BUILTIN_THEMES, DEFAULT_PALETTE } from "@/lib/theme/presets";
 import {
   DEVICE_LIBRARY_KEY,
   DEVICE_PREFERENCES_PREFIX,
 } from "@/lib/theme/local-library";
 import { saveThemeAsset as saveLegacyAsset, themeStorageKey } from "@/lib/theme/storage";
-import { readThemeAsset } from "@/lib/theme/local-library";
+import { readThemeAsset, saveThemeAsset } from "@/lib/theme/local-library";
 import { useTheme } from "./theme";
 import { useCall } from "./call";
 
@@ -190,6 +190,775 @@ describe("theme store", () => {
     } finally {
       delete window.vertice;
     }
+  });
+
+  it("keeps advanced settings when publishing a theme to the embedded server", async () => {
+    const publish = vi.fn(async (_input: unknown) => ({
+      ok: true,
+      id: "advanced-published",
+    }));
+    window.vertice = {
+      desktop: true,
+      platform: "linux",
+      themes: { publish, unpublish: vi.fn() },
+      servidor: vi.fn(async () => ({
+        emUso: "http://localhost:8081",
+        configurado: null,
+        embutido: true,
+      })),
+    } as never;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 404,
+        json: async () => ({}),
+      })),
+    );
+    try {
+      const advanced = {
+        css: "",
+        motion: "glide" as const,
+        profile: "xp" as const,
+        colorway: "pink" as const,
+      };
+      const theme = await useTheme.getState().saveAdvancedTheme(
+        { name: "Avançado", advanced },
+        {},
+      );
+      await useTheme.getState().saveTheme({
+        ...baseDraft,
+        id: theme.id,
+        name: "Avançado",
+        published: true,
+      });
+      expect(publish).toHaveBeenCalledTimes(1);
+      expect(publish.mock.calls[0]?.[0]).toMatchObject({
+        name: "Avançado",
+        theme: { advanced },
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      delete window.vertice;
+    }
+  });
+
+  it("applies advanced settings from a server theme and keeps them when duplicated", async () => {
+    const advanced = {
+      css: "",
+      motion: "lift",
+      profile: "retro95",
+      colorway: "graphite",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          version: 1,
+          forced: null,
+          themes: [
+            {
+              id: "advanced-server",
+              name: "Advanced",
+              origin: "server-event",
+              background: { kind: "solid", color: "#001122" },
+              overlay: 0,
+              blur: 0,
+              fit: "cover",
+              position: "center",
+              advanced,
+            },
+          ],
+          packs: [],
+        }),
+      })),
+    );
+    try {
+      await useTheme.getState().loadServerThemes("http://advanced.test");
+      useTheme.getState().applyTheme("advanced-server");
+      expect(document.documentElement.dataset.themeMotion).toBe("lift");
+      expect(document.documentElement.dataset.themeProfile).toBe("retro95");
+      expect(document.documentElement.dataset.themeColorway).toBe("graphite");
+
+      const copy = await useTheme.getState().duplicateTheme("advanced-server");
+      expect(copy?.origin).toBe("device");
+      expect(copy?.advanced?.profile).toBe(advanced.profile);
+      expect(copy?.advanced?.motion).toBe(advanced.motion);
+      expect(copy?.advanced?.colorway).toBe(advanced.colorway);
+      expect(copy?.advanced?.css).toContain(".app-shell");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("stores and validates sequential advanced asset references", async () => {
+    const asset = {
+      id: "4b8730f6-368c-4ca8-92ae-42c88e27144b",
+      name: "texture.png",
+      mime: "image/png",
+      size: 1234,
+    };
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      {
+        name: "Com arquivo",
+        advanced: {
+          css: ".sidebar { background-image: url([0]); }",
+          motion: "fade",
+          assets: [asset],
+        },
+      },
+      {},
+    );
+    expect(theme.advanced?.assets).toEqual([asset]);
+    expect(theme.advanced?.css).toContain("url([0])");
+    await expect(
+      useTheme.getState().saveAdvancedTheme(
+        {
+          name: "Sem arquivo",
+          advanced: {
+            css: ".sidebar { background-image: url([0]); }",
+            motion: "fade",
+          },
+        },
+        {},
+      ),
+    ).rejects.toThrow("asset");
+  });
+
+  it("converts inline Base64 images to indexed assets when saving", async () => {
+    const png =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lK3Q6wAAAABJRU5ErkJggg==";
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      {
+        name: "Base64 theme",
+        advanced: {
+          css: `.sidebar { background-image: url("data:image/png;base64,${png}"), url([0]); }`,
+          motion: "fade",
+          assets: [
+            {
+              id: "existing-asset",
+              name: "existing.png",
+              mime: "image/png",
+              size: 10,
+            },
+          ],
+        },
+      },
+      {},
+    );
+    expect(theme.advanced?.css).toBe(
+      ".sidebar { background-image: url([1]), url([0]); }",
+    );
+    expect(theme.advanced?.assets).toHaveLength(2);
+    expect(theme.advanced?.assets?.[1]).toMatchObject({
+      name: "inline-2.png",
+      mime: "image/png",
+      size: 70,
+    });
+    const asset = await readThemeAsset(theme.advanced!.assets![1]!.id);
+    expect(asset?.blob.size).toBe(70);
+  });
+
+  it("converts inline Base64 images to indexed assets when duplicating", async () => {
+    const png =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lK3Q6wAAAABJRU5ErkJggg==";
+    useTheme.setState({
+      themes: [
+        {
+          id: "base64-source",
+          name: "Base64 source",
+          origin: "device",
+          background: { kind: "solid", color: "#101312" },
+          overlay: 0,
+          blur: 0,
+          fit: "cover",
+          position: "center",
+          advanced: {
+            css: `.sidebar { background-image: url("data:image/png;base64,${png}"); }`,
+            motion: "fade",
+          },
+        },
+      ],
+    });
+    const copy = await useTheme.getState().duplicateTheme("base64-source");
+    expect(copy?.advanced?.css).toBe(
+      ".sidebar { background-image: url([0]); }",
+    );
+    expect(copy?.advanced?.assets).toHaveLength(1);
+    const asset = await readThemeAsset(copy!.advanced!.assets![0]!.id);
+    expect(asset?.blob.size).toBe(70);
+  });
+
+  it("copies a media background as an indexed asset when duplicating", async () => {
+    const source = await useTheme.getState().saveTheme(
+      { ...baseDraft, name: "Com fundo", backgroundKind: "media" },
+      {
+        background: new File([new Uint8Array([137, 80, 78, 71])], "bg.png", {
+          type: "image/png",
+        }),
+      },
+    );
+    expect(source.background.kind).toBe("media");
+    const copy = await useTheme.getState().duplicateTheme(source.id);
+    expect(copy?.background.kind).toBe("media");
+    const assetId =
+      copy?.background.kind === "media" ? copy.background.assetId : undefined;
+    expect(assetId).toBeTruthy();
+    const assets = copy?.advanced?.assets ?? [];
+    const index = assets.findIndex((asset) => asset.id === assetId);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(copy?.advanced?.css).toContain(`url([${index}])`);
+  });
+
+  it("uploads and caches advanced CSS assets when saving to the account", async () => {
+    session.token = "token";
+    useCall.setState({ profile: { id: "user-a" } as never });
+    await useTheme.getState().setOwner("user-a");
+    const localAssetId = await saveThemeAsset(
+      new File([new Uint8Array([9, 8, 7])], "tex.png", {
+        type: "image/png",
+      }),
+      { name: "tex.png", mime: "image/png" },
+    );
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      {
+        name: "Conta asset",
+        advanced: {
+          css: ".sidebar { background-image: url([0]); }",
+          motion: "fade",
+          assets: [
+            {
+              id: localAssetId,
+              name: "tex.png",
+              mime: "image/png",
+              size: 3,
+            },
+          ],
+        },
+      },
+      {},
+    );
+    const remote = {
+      id: "remote-adv",
+      name: "Conta asset",
+      origin: "account",
+      background: { kind: "solid" as const, color: "#123456" },
+      overlay: 0,
+      blur: 0,
+      fit: "cover" as const,
+      position: "center",
+      palette: DEFAULT_PALETTE,
+      advanced: {
+        css: ".sidebar { background-image: url([0]); }",
+        motion: "fade",
+        assets: [
+          {
+            id: "local-inline",
+            name: "tex.png",
+            mime: "image/png",
+            size: 3,
+          },
+        ],
+      },
+      soundOverrides: {},
+      sync: { state: "synced" as const, remoteId: "remote-adv", version: 1 },
+    };
+    const uploads: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const parsed = new URL(String(input));
+        if (parsed.pathname.endsWith("/asset")) {
+          uploads.push(parsed.search);
+          return {
+            ok: true,
+            status: 201,
+            json: async () => ({
+              asset: {
+                id: "server-adv-asset",
+                url: `${parsed.origin}${parsed.pathname}/server-adv-asset`,
+                mime: "image/png",
+                size: 3,
+              },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ theme: remote }),
+        };
+      }),
+    );
+    try {
+      await useTheme.getState().uploadTheme(theme.id);
+      expect(uploads).toEqual(["?kind=advanced&slot=0"]);
+      const account = useTheme.getState().accountThemes[0];
+      const asset = account?.advanced?.assets?.[0];
+      expect(asset?.id).toMatch(/^account-cache:/);
+      expect(asset?.url).toContain("/asset/server-adv-asset");
+      const cached = await readThemeAsset(asset!.id);
+      expect([...new Uint8Array(await cached!.blob.arrayBuffer())]).toEqual([
+        9, 8, 7,
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("sends advanced CSS assets when publishing to the host server", async () => {
+    const publish = vi.fn(async (_input: unknown) => ({
+      ok: true,
+      id: "host-adv",
+    }));
+    const unpublish = vi.fn(async (_id: string) => ({ ok: true }));
+    const servidor = vi.fn(async () => ({
+      emUso: "http://localhost:8081",
+      configurado: null,
+      embutido: true,
+    }));
+    window.vertice = {
+      desktop: true,
+      platform: "linux",
+      themes: { publish, unpublish },
+      servidor,
+    } as never;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 404,
+        json: async () => ({}),
+      })),
+    );
+    try {
+      const assetId = await saveThemeAsset(
+        new File([new Uint8Array([4, 5, 6])], "publish.png", {
+          type: "image/png",
+        }),
+        { name: "publish.png", mime: "image/png" },
+      );
+      const theme = await useTheme.getState().saveAdvancedTheme(
+        {
+          name: "Com asset",
+          advanced: {
+            css: ".sidebar { background-image: url([0]); }",
+            motion: "fade",
+            assets: [
+              {
+                id: assetId,
+                name: "publish.png",
+                mime: "image/png",
+                size: 3,
+              },
+            ],
+          },
+        },
+        {},
+      );
+      await useTheme.getState().publishTheme(theme.id, true);
+      expect(publish).toHaveBeenCalledTimes(1);
+      const payload = publish.mock.calls[0]?.[0] as {
+        advancedAssets?: Record<
+          string,
+          { bytes: Uint8Array; mime: string; name: string }
+        >;
+      };
+      expect(payload.advancedAssets?.["0"]).toMatchObject({
+        mime: "image/png",
+        name: "publish.png",
+      });
+      expect([...payload.advancedAssets!["0"]!.bytes]).toEqual([4, 5, 6]);
+    } finally {
+      vi.unstubAllGlobals();
+      delete window.vertice;
+    }
+  });
+
+  it("builds an editor snapshot with CSS, images, sounds and defaults", async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+    const assetId = await saveThemeAsset(
+      new File([png], "fundo.png", { type: "image/png" }),
+      { name: "fundo.png", mime: "image/png" },
+    );
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      {
+        name: "Snap",
+        advanced: {
+          css: ".sidebar { background-image: url([0]); }",
+          motion: "fade",
+          assets: [
+            { id: assetId, name: "fundo.png", mime: "image/png", size: 3 },
+          ],
+        },
+      },
+      {
+        join: new File([new Uint8Array([1, 2, 3, 4])], "join.wav", {
+          type: "audio/wav",
+        }),
+      },
+    );
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      const extension = url.split(".").pop()?.split(/[?#]/)[0] ?? "mp3";
+      const mime = extension === "wav" ? "audio/wav" : "audio/mpeg";
+      return {
+        ok: true,
+        status: 200,
+        blob: async () => new Blob([new Uint8Array([9, 9])], { type: mime }),
+      };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const snapshot = await useTheme.getState().buildEditorSnapshot(theme.id);
+      expect(snapshot).toBeTruthy();
+      expect(snapshot?.themeId).toBe(theme.id);
+      expect(snapshot?.css).toContain("url([0])");
+      expect(snapshot?.images).toHaveLength(1);
+      expect(snapshot?.images[0]).toMatchObject({
+        index: 0,
+        assetId,
+        name: "fundo.png",
+        mime: "image/png",
+      });
+      expect(
+        [...Buffer.from(snapshot!.images[0]!.dataBase64!, "base64")],
+      ).toEqual([...png]);
+      expect(snapshot?.sounds).toHaveLength(10);
+      const join = snapshot?.sounds.find((sound) => sound.slot === "join");
+      expect(join?.kind).toBe("custom");
+      expect(join?.assetId).toBeTruthy();
+      expect(join?.mime).toBe("audio/wav");
+      expect(
+        [...Buffer.from(join!.dataBase64!, "base64")],
+      ).toEqual([1, 2, 3, 4]);
+      const leave = snapshot?.sounds.find((sound) => sound.slot === "leave");
+      expect(leave?.kind).toBe("default");
+      expect(snapshot?.soundDefaults).toHaveLength(10);
+      expect(
+        snapshot?.soundDefaults.every((sound) => sound.kind === "default"),
+      ).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("stages, commits and discards editor changes with asset mapping", async () => {
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      { name: "Editor", advanced: { css: "", motion: "fade" } },
+      {},
+    );
+    const base = JSON.parse(JSON.stringify(useTheme.getState().themes[0]));
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 7, 7]);
+    const audio = new Uint8Array([1, 2, 3, 4, 5]);
+    const payload = {
+      css: ".sidebar { background-image: url([0]); }",
+      images: [
+        {
+          index: 0,
+          assetId: "repo-image-id",
+          name: "novo.png",
+          mime: "image/png",
+          size: png.length,
+          dataBase64: Buffer.from(png).toString("base64"),
+        },
+      ],
+      sounds: [
+        {
+          slot: "join" as const,
+          kind: "custom" as const,
+          assetId: "repo-sound-id",
+          name: "join.wav",
+          mime: "audio/wav",
+          size: audio.length,
+          dataBase64: Buffer.from(audio).toString("base64"),
+        },
+        {
+          slot: "leave" as const,
+          kind: "default" as const,
+          name: "leave.mp3",
+          mime: "audio/mpeg",
+        },
+      ],
+    };
+
+    const staged = await useTheme.getState().stageEditorTheme(theme.id, payload);
+    expect(staged.ok).toBe(true);
+    expect(staged.imageAssetIds?.[0]).toBeTruthy();
+    expect(staged.imageAssetIds?.[0]).not.toBe("repo-image-id");
+    expect(staged.soundAssetIds?.join).toBeTruthy();
+    expect(useTheme.getState().themes[0]?.advanced?.css).toContain("url([0])");
+    expect(useTheme.getState().themes[0]?.soundOverrides?.join).toEqual({
+      kind: "asset",
+      assetId: staged.soundAssetIds!.join,
+    });
+    expect(useTheme.getState().themes[0]?.soundOverrides?.leave).toBeUndefined();
+    // Staging does not persist the library.
+    const storedBeforeCommit = JSON.parse(
+      localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}",
+    );
+    expect(storedBeforeCommit.themes?.[0]?.advanced?.css ?? "").toBe("");
+
+    await useTheme.getState().restoreEditorTheme(base as never);
+    expect(useTheme.getState().themes[0]?.advanced?.css ?? "").toBe("");
+    expect(useTheme.getState().themes[0]?.soundOverrides?.join).toBeUndefined();
+
+    const committed = await useTheme
+      .getState()
+      .commitEditorTheme(theme.id, payload);
+    expect(committed.ok).toBe(true);
+    expect(committed.imageAssetIds?.[0]).toBeTruthy();
+    const stored = JSON.parse(localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}");
+    expect(stored.themes?.[0]?.advanced?.css).toContain("url([0])");
+    expect(stored.themes?.[0]?.advanced?.assets?.[0]?.id).toBe(
+      committed.imageAssetIds?.[0],
+    );
+    expect(stored.themes?.[0]?.soundOverrides?.join?.assetId).toBe(
+      committed.soundAssetIds?.join,
+    );
+    expect(stored.themes?.[0]?.soundOverrides?.leave).toBeUndefined();
+
+    const invalid = await useTheme.getState().commitEditorTheme(theme.id, {
+      ...payload,
+      css: ".sidebar { color: red !important; }",
+    });
+    expect(invalid.ok).toBe(false);
+    expect(invalid.code).toBe("invalid-css");
+    const invalidStructure = await useTheme.getState().commitEditorTheme(theme.id, {
+      ...payload,
+      css: ".sidebar { color: red;",
+    });
+    expect(invalidStructure.ok).toBe(false);
+    expect(invalidStructure.code).toBe("invalid-css");
+    expect(invalidStructure.diagnostics?.[0]?.message).toContain(
+      "Bloco CSS não fechado",
+    );
+    // The failed commit did not alter the saved theme.
+    const storedAfterFailure = JSON.parse(
+      localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}",
+    );
+    expect(storedAfterFailure.themes?.[0]?.advanced?.css).toContain("url([0])");
+  });
+
+  it("previews valid CSS in memory and rejects invalid CSS", async () => {
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      { name: "Preview", advanced: { css: ".a { color: red; }", motion: "fade" } },
+      {},
+    );
+    const storedBefore = localStorage.getItem(DEVICE_LIBRARY_KEY);
+    const ok = useTheme.getState().previewEditorCss(theme.id, ".a { color: blue; }");
+    expect(ok.ok).toBe(true);
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    expect(localStorage.getItem(DEVICE_LIBRARY_KEY)).toBe(storedBefore);
+    const invalid = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: blue !important; }",
+    );
+    expect(invalid.ok).toBe(false);
+    expect(invalid.code).toBe("invalid-css");
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const invalidVar = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: var(#ff0000, red); }",
+    );
+    expect(invalidVar.ok).toBe(false);
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const missingBrace = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: blue;",
+    );
+    expect(missingBrace.ok).toBe(false);
+    expect(missingBrace.code).toBe("invalid-css");
+    expect(missingBrace.diagnostics?.[0]?.message).toContain(
+      "Bloco CSS não fechado",
+    );
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const missingColon = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a {\n  color blue;\n}",
+    );
+    expect(missingColon.ok).toBe(false);
+    expect(missingColon.diagnostics?.[0]?.line).toBe(2);
+    expect(missingColon.diagnostics?.[0]?.message).toContain('falta ":"');
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const badHex = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: #12345; }",
+    );
+    expect(badHex.ok).toBe(false);
+    expect(badHex.diagnostics?.[0]?.message).toContain("Cor hexadecimal");
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: blue; }",
+    );
+    const emptyValue = useTheme.getState().previewEditorCss(
+      theme.id,
+      ".a { color: ; background-color: blue; }",
+    );
+    expect(emptyValue.ok).toBe(true);
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: ; background-color: blue; }",
+    );
+  });
+
+  it("synchronizes previews and committed changes between server views", async () => {
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      { name: "Sync", advanced: { css: ".a { color: red; }", motion: "fade" } },
+      {},
+    );
+    useTheme.getState().syncEditorPreview(theme.id, ".a { color: green; }");
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: green; }",
+    );
+    // A live preview stays in memory until another view commits it.
+    const stored = JSON.parse(localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}");
+    expect(stored.themes?.[0]?.advanced?.css).toBe(".a { color: red; }");
+    stored.themes[0].advanced.css = ".a { color: purple; }";
+    localStorage.setItem(DEVICE_LIBRARY_KEY, JSON.stringify(stored));
+    await useTheme.getState().syncLocalLibrary();
+    expect(useTheme.getState().themes[0]?.advanced?.css).toBe(
+      ".a { color: purple; }",
+    );
+  });
+
+  it("creates new, predefined and duplicated themes through the editor request", async () => {
+    const created = await useTheme.getState().createEditorTheme({
+      kind: "new",
+      name: "Criado no VS Code",
+    });
+    expect(created.name).toBe("Criado no VS Code");
+    expect(created.origin).toBe("device");
+    expect(useTheme.getState().themes.some((theme) => theme.id === created.id)).toBe(true);
+
+    const fromBase = await useTheme.getState().createEditorTheme({
+      kind: "new",
+      name: "Base Azul",
+      baseThemeId: "preset-nuuvia",
+    });
+    expect(fromBase.id).not.toBe("preset-nuuvia");
+    expect(fromBase.name).toBe("Base Azul");
+    expect(fromBase.origin).toBe("device");
+    expect(fromBase.background).toEqual(
+      BUILTIN_THEMES.find((item) => item.id === "preset-nuuvia")?.background,
+    );
+    expect(fromBase.palette).toEqual(
+      BUILTIN_THEMES.find((item) => item.id === "preset-nuuvia")?.palette,
+    );
+    expect(fromBase.advanced?.css).toContain(".app-shell");
+
+    const fromLocal = await useTheme.getState().createEditorTheme({
+      kind: "new",
+      name: "Cópia com base local",
+      baseThemeId: created.id,
+    });
+    expect(fromLocal.id).not.toBe(created.id);
+    expect(fromLocal.name).toBe("Cópia com base local");
+    expect(fromLocal.background).toEqual(created.background);
+    expect(fromLocal.palette).toEqual(created.palette);
+    await expect(
+      useTheme.getState().createEditorTheme({
+        kind: "new",
+        name: "Base inexistente",
+        baseThemeId: "nao-existe",
+      }),
+    ).rejects.toThrow("base-not-found");
+
+    const preset = await useTheme.getState().createEditorTheme({
+      kind: "predefined",
+      presetId: "preset-aero7--pink",
+    });
+    expect(preset.origin).toBe("device");
+    expect(preset.advanced?.profile).toBe("aero7");
+    expect(preset.advanced?.colorway).toBe("pink");
+    expect(preset.name).toContain("Aero 7");
+
+    const duplicate = await useTheme.getState().createEditorTheme({
+      kind: "duplicate",
+      sourceThemeId: created.id,
+    });
+    expect(duplicate.id).not.toBe(created.id);
+    expect(duplicate.origin).toBe("device");
+    expect(duplicate.name).toContain("Criado no VS Code");
+
+    await expect(
+      useTheme.getState().createEditorTheme({
+        kind: "predefined",
+        presetId: "nao-existe",
+      }),
+    ).rejects.toThrow("preset-not-found");
+    await expect(
+      useTheme.getState().createEditorTheme({
+        kind: "duplicate",
+        sourceThemeId: "nao-existe",
+      }),
+    ).rejects.toThrow("theme-not-found");
+  });
+
+  it("renames and deletes a local theme directly from the editor", async () => {
+    const theme = await useTheme.getState().saveAdvancedTheme(
+      { name: "Nome antigo", advanced: { css: "", motion: "fade" } },
+      {},
+    );
+    const renamed = await useTheme.getState().renameTheme(
+      theme.id,
+      "Nome escolhido depois",
+    );
+    expect(renamed.name).toBe("Nome escolhido depois");
+    expect(useTheme.getState().themes[0]?.name).toBe("Nome escolhido depois");
+    const library = JSON.parse(localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}");
+    expect(library.themes?.[0]?.name).toBe("Nome escolhido depois");
+    await expect(
+      useTheme.getState().renameTheme(theme.id, "   "),
+    ).rejects.toThrow("nameRequired");
+
+    await useTheme.getState().deleteTheme(theme.id);
+    expect(useTheme.getState().themes).toHaveLength(0);
+    const afterDelete = JSON.parse(localStorage.getItem(DEVICE_LIBRARY_KEY) ?? "{}");
+    expect(afterDelete.themes).toHaveLength(0);
+  });
+
+  it("keeps the preset profile and motion when duplicating a predefined theme", async () => {
+    const preset = BUILTIN_THEMES.find((item) => item.id === "preset-aero7");
+    expect(preset).toBeTruthy();
+    const copy = await useTheme.getState().duplicateTheme("preset-aero7");
+    expect(copy?.origin).toBe("device");
+    expect(copy?.advanced?.profile).toBe("aero7");
+    expect(copy?.advanced?.motion).toBe("lift");
+    expect(copy?.advanced?.css).toContain(".app-shell");
+    expect(copy?.background).toEqual(preset?.background);
+    expect(copy?.palette).toEqual(preset?.palette);
+  });
+
+  it("writes an editable advanced CSS representation when duplicating a normal preset", async () => {
+    const copy = await useTheme.getState().duplicateTheme("preset-nuuvia");
+    expect(copy?.origin).toBe("device");
+    expect(copy?.advanced?.motion).toBe("default");
+    const css = copy?.advanced?.css ?? "";
+    expect(css).toContain(".app-shell {");
+    expect(css).toContain("--lime: var(--theme-lime);");
+    expect(css).toContain(
+      "background-color: var(--theme-bg-color, transparent);",
+    );
+    expect(css).toContain(
+      "background-image: var(--theme-bg-overlay, none), var(--theme-bg-image, var(--theme-bg-gradient, none));",
+    );
+    expect(css).toContain("background-size: var(--theme-bg-fit, cover);");
+    expect(css).toContain(
+      "filter: var(--theme-bg-filter, none);",
+    );
+    expect(copy?.background).toEqual(
+      BUILTIN_THEMES.find((item) => item.id === "preset-nuuvia")?.background,
+    );
   });
 
   it("applies the theme palette to the whole app", async () => {

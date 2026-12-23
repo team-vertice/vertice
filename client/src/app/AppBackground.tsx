@@ -61,6 +61,23 @@ export function AppBackground() {
     ? theme.advanced?.profile
     : undefined;
 
+  // The resolved URL may be a remote asset or an object URL from the device
+  // library; expose it as a CSS variable for duplicated advanced CSS.
+  useEffect(() => {
+    const root = document.documentElement.style;
+    if (!mediaUrl) {
+      root.removeProperty("--theme-bg-image");
+      return;
+    }
+    root.setProperty(
+      "--theme-bg-image",
+      `url("${mediaUrl.replace(/"/g, '\\"')}")`,
+    );
+    return () => {
+      root.removeProperty("--theme-bg-image");
+    };
+  }, [theme.id, mediaUrl]);
+
   const backgroundStyle = useMemo(() => {
     if (theme.background.kind === "solid")
       return { backgroundColor: theme.background.color };

@@ -12,6 +12,8 @@ import { PAGE } from "./page.js";
 import { instanceLanguage } from "../config/language.js";
 import { IdentityError } from "../identity.js";
 import { ThemeError } from "../themes/store.js";
+import { parseThemePackage } from "../themes/package.js";
+import { Readable } from "node:stream";
 import { compareVersions } from "../../shared/version.js";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
@@ -31,6 +33,10 @@ const json = (response, status, body) => {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   response.end(JSON.stringify(body));
 };
+
+// Event themes can carry large advanced CSS (with embedded Base64 icons).
+const THEME_BODY_LIMIT = 4 * 1024 * 1024;
+const THEME_IMPORT_LIMIT = 256 * 1024 * 1024;
 
 async function readJson(request, limit = 32 * 1024) {
   const parts = [];
@@ -426,12 +432,86 @@ export function createAdmin({
       return json(response, 200, await themes.listAll());
     if (themes && pathname === "/api/themes" && request.method === "POST") {
       try {
-        const input = await readJson(request);
+        const input = await readJson(request, THEME_BODY_LIMIT);
         const theme = await themes.createTheme(input);
         themeChanged();
         return json(response, 201, { theme });
       } catch (error) {
         return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    if (themes && pathname === "/api/themes/import" && request.method === "POST") {
+      try {
+        const chunks = [];
+        let total = 0;
+        for await (const chunk of request) {
+          total += chunk.length;
+          if (total > THEME_IMPORT_LIMIT)
+            return json(response, 413, {
+              erro: "Arquivo de tema grande demais.",
+              codigo: "too-large",
+            });
+          chunks.push(chunk);
+        }
+        const parsed = await parseThemePackage(Buffer.concat(chunks));
+        const created = await themes.createTheme({
+          name: parsed.name,
+          theme: parsed.theme,
+        });
+        try {
+          const uploads = [];
+          if (parsed.backgroundAsset) {
+            const asset = parsed.backgroundAsset;
+            uploads.push(
+              themes.saveThemeAsset(created.id, {
+                kind: "background",
+                stream: Readable.from([Buffer.from(asset.bytes)]),
+                mime: asset.mime,
+                declaredSize: asset.bytes.length,
+              }),
+            );
+          }
+          for (const [slot, asset] of Object.entries(parsed.soundAssets ?? {})) {
+            uploads.push(
+              themes.saveThemeAsset(created.id, {
+                kind: "sound",
+                slot,
+                stream: Readable.from([Buffer.from(asset.bytes)]),
+                mime: asset.mime,
+                declaredSize: asset.bytes.length,
+              }),
+            );
+          }
+          for (const [index, asset] of (parsed.advancedAssets ?? []).entries()) {
+            if (!asset) continue;
+            uploads.push(
+              themes.saveThemeAsset(created.id, {
+                kind: "advanced",
+                slot: String(index),
+                stream: Readable.from([Buffer.from(asset.bytes)]),
+                mime: asset.mime,
+                declaredSize: asset.bytes.length,
+              }),
+            );
+          }
+          const results = await Promise.allSettled(uploads);
+          const failure = results.find((result) => result.status === "rejected");
+          if (failure) throw failure.reason;
+        } catch (error) {
+          await themes.deleteTheme(created.id).catch(() => undefined);
+          throw error;
+        }
+        themeChanged();
+        return json(response, 201, { theme: created });
+      } catch (error) {
+        const status =
+          error instanceof ThemeError && error.code === "too-large"
+            ? 413
+            : 400;
+        return json(response, status, {
+          erro: error.message || "Não consegui importar o tema.",
+          codigo: error.code ?? "invalid",
+        });
       }
     }
     const themeDuplicate = /^\/api\/themes\/([^/]+)\/duplicate$/.exec(pathname);
@@ -451,7 +531,7 @@ export function createAdmin({
     const themeMatch = /^\/api\/themes\/([^/]+)$/.exec(pathname);
     if (themes && themeMatch && request.method === "PATCH") {
       try {
-        const input = await readJson(request);
+        const input = await readJson(request, THEME_BODY_LIMIT);
         const theme = await themes.updateTheme(themeMatch[1], input);
         themeChanged();
         return json(response, 200, { theme });

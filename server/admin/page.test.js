@@ -80,6 +80,108 @@ describe("admin page", () => {
     assert.match(PAGE, /\/api\/themes\/.*\/asset/);
   });
 
+  it("edits advanced themes with CSS, motion and optional presets without a CSS limit", () => {
+    assert.match(PAGE, /id="te-advanced-css"/);
+    const textarea = /<textarea id="te-advanced-css"[^>]*>/.exec(PAGE)?.[0] ?? "";
+    assert.ok(textarea, "advanced CSS textarea exists");
+    assert.doesNotMatch(textarea, /maxlength/i);
+    assert.match(PAGE, /id="te-advanced-motion"/);
+    assert.match(PAGE, /id="te-advanced-profile"/);
+    assert.match(PAGE, /id="te-advanced-colorway"/);
+    assert.match(PAGE, /function validateAdvancedCss\(input\)/);
+    assert.match(PAGE, /validateAdvancedCss\(advancedCss\)/);
+    assert.match(PAGE, /theme\.advanced = advanced/);
+    assert.match(PAGE, /delete theme\.advanced/);
+    assert.match(PAGE, /themes\.advancedInvalid/);
+    for (const key of [
+      "themes.advanced",
+      "themes.advancedHint",
+      "themes.advancedMotion",
+      "themes.advancedProfile",
+      "themes.advancedColorway",
+    ])
+      assert.ok(
+        PAGE.split(`"${key}"`).length - 1 >= 3,
+        `${key} translated in pt, en and es`,
+      );
+  });
+
+  it("separates simple and advanced theme creation into modal tabs", () => {
+    assert.match(PAGE, /class="theme-editor__tabs" role="tablist"/);
+    assert.match(
+      PAGE,
+      /id="te-tab-simple"[^>]*role="tab"[^>]*aria-controls="te-panel-simple"/,
+    );
+    assert.match(
+      PAGE,
+      /id="te-tab-advanced"[^>]*role="tab"[^>]*aria-controls="te-panel-advanced"/,
+    );
+    assert.match(PAGE, /id="te-panel-simple"[^>]*role="tabpanel"/);
+    assert.match(
+      PAGE,
+      /id="te-panel-advanced"[^>]*role="tabpanel"[^>]*hidden/,
+    );
+    assert.match(PAGE, /function setThemeEditorTab\(tab\)/);
+    assert.match(
+      PAGE,
+      /setThemeEditorTab\(hasAdvanced \? "advanced" : "simple"\)/,
+    );
+    assert.match(PAGE, /button\.onkeydown = \(event\) =>/);
+
+    const contentStart = PAGE.indexOf('<div class="theme-editor__content">');
+    const simpleStart = PAGE.indexOf('id="te-panel-simple"');
+    const advancedStart = PAGE.indexOf('id="te-panel-advanced"');
+    const footerStart = PAGE.indexOf('<footer class="theme-editor__footer">');
+    assert.ok(
+      contentStart > 0 &&
+        simpleStart > contentStart &&
+        advancedStart > simpleStart &&
+        footerStart > advancedStart,
+      "modal has common info then simple and advanced panels",
+    );
+    const commonInfo = PAGE.slice(contentStart, simpleStart);
+    assert.match(commonInfo, /id="te-name"/);
+    assert.doesNotMatch(commonInfo, /id="te-bg-kind"/);
+    const simpleHtml = PAGE.slice(simpleStart, advancedStart);
+    assert.match(simpleHtml, /id="te-bg-kind"/);
+    assert.match(simpleHtml, /id="te-sounds"/);
+    assert.doesNotMatch(simpleHtml, /id="te-advanced-css"/);
+    assert.doesNotMatch(simpleHtml, /id="te-images"/);
+    const advancedHtml = PAGE.slice(advancedStart, footerStart);
+    assert.match(advancedHtml, /id="te-advanced-css"/);
+    assert.match(advancedHtml, /id="te-advanced-motion"/);
+    assert.match(advancedHtml, /id="te-advanced-profile"/);
+    assert.match(advancedHtml, /id="te-advanced-colorway"/);
+    assert.match(advancedHtml, /class="theme-editor__images"/);
+    assert.match(advancedHtml, /id="te-image-add"/);
+    assert.match(advancedHtml, /id="te-image-file"/);
+    assert.match(advancedHtml, /id="te-base64-convert"/);
+    assert.match(advancedHtml, /id="te-images"/);
+    assert.doesNotMatch(advancedHtml, /id="te-bg-kind"/);
+    assert.doesNotMatch(advancedHtml, /id="te-sounds"/);
+    assert.match(PAGE, /id="theme-import"/);
+    assert.match(PAGE, /accept="\.zip,\.vertice-theme,application\/zip/);
+    assert.match(PAGE, /function renderThemeImages\(\)/);
+    assert.match(PAGE, /function convertBase64ToImages\(\)/);
+    assert.match(PAGE, /function removeThemeImage\(index\)/);
+    assert.match(PAGE, /\/api\/themes\/import/);
+    for (const key of [
+      "themes.tabSimple",
+      "themes.tabAdvanced",
+      "themes.simpleTabHint",
+      "themes.advancedTabHint",
+      "themes.import",
+      "themes.images",
+      "themes.addImages",
+      "themes.base64ToImages",
+      "themes.useImage",
+    ])
+      assert.ok(
+        PAGE.split(`"${key}"`).length - 1 >= 3,
+        `${key} translated in pt, en and es`,
+      );
+  });
+
   it("edits bots in a modal with switches and a compact actions menu", () => {
     assert.match(PAGE, /id="bots-new"/);
     assert.match(PAGE, /id="bot-editor-background"/);

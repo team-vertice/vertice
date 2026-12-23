@@ -107,6 +107,94 @@ describe("account theme routes", () => {
     assert.equal(removed.status, 200);
   });
 
+  it("preserves advanced theme settings", async () => {
+    const advanced = {
+      css: ".sidebar { border-radius: 12px; }",
+      motion: "glide",
+      profile: "retro95",
+      colorway: "graphite",
+    };
+    const created = await fetch(`${base}/api/themes/account`, {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Advanced account",
+        background: { kind: "solid", color: "#123456" },
+        advanced,
+      }),
+    });
+    assert.equal(created.status, 201);
+    const theme = (await created.json()).theme;
+    assert.deepEqual(theme.advanced, advanced);
+
+    const updated = await fetch(`${base}/api/themes/account/${theme.id}`, {
+      method: "PATCH",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ advanced: null }),
+    });
+    assert.equal(updated.status, 200);
+    assert.equal((await updated.json()).theme.advanced, undefined);
+
+    const list = await fetch(`${base}/api/themes/account`, {
+      headers: authHeaders(),
+    });
+    const body = await list.json();
+    const saved = body.themes.find((item) => item.id === theme.id);
+    assert.equal(saved.advanced, undefined);
+  });
+
+  it("uploads and serves advanced CSS assets", async () => {
+    const created = await fetch(`${base}/api/themes/account`, {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Advanced files",
+        background: { kind: "solid", color: "#123456" },
+        advanced: {
+          css: ".sidebar { background-image: url([0]); }",
+          motion: "fade",
+          assets: [
+            {
+              id: "local-inline",
+              name: "texture.png",
+              mime: "image/png",
+              size: 9,
+            },
+          ],
+        },
+      }),
+    });
+    assert.equal(created.status, 201);
+    const theme = (await created.json()).theme;
+    const uploaded = await fetch(
+      `${base}/api/themes/account/${theme.id}/asset?kind=advanced&slot=0`,
+      {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "image/png" },
+        body: Buffer.from("adv-bytes"),
+      },
+    );
+    assert.equal(uploaded.status, 201);
+    const asset = (await uploaded.json()).asset;
+    assert.equal(asset.mime, "image/png");
+    assert.equal(asset.size, 9);
+
+    const list = await fetch(`${base}/api/themes/account`, {
+      headers: authHeaders(),
+    });
+    const saved = (await list.json()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    assert.equal(saved.advanced.assets[0].url, asset.url);
+    assert.equal(saved.advanced.assets[0].mime, "image/png");
+    assert.equal(saved.advanced.assets[0].size, 9);
+    const file = await fetch(`${base}${saved.advanced.assets[0].url}`, {
+      headers: authHeaders(),
+    });
+    assert.equal(file.status, 200);
+    assert.equal(Buffer.from(await file.arrayBuffer()).toString(), "adv-bytes");
+  });
+
   it("requires a real account", async () => {
     const response = await fetch(`${base}/api/themes/account`);
     assert.equal(response.status, 401);

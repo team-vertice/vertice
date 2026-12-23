@@ -71,18 +71,41 @@ export const PAGE = `<!doctype html>
   .theme-preview__preview { padding:3px 6px; border-left:2px solid transparent; border-radius:0 5px 5px 0; font-size:9px; }
   .theme-preview--editor { height:340px; margin:0; }
   .theme-editor-background { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:18px; background:rgba(4,6,5,.76); backdrop-filter:blur(8px); }
-  .theme-editor { display:flex; flex-direction:column; width:min(100%, 980px); max-height:92vh; border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--ink-panel); box-shadow:0 30px 100px rgba(0,0,0,.55); overflow:hidden; }
+  .theme-editor { display:flex; flex-direction:column; width:min(100%, 1060px); max-height:92vh; border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--ink-panel); box-shadow:0 30px 100px rgba(0,0,0,.55); overflow:hidden; }
   .theme-editor__header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 20px 14px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,var(--panel-soft),var(--panel)); }
   .theme-editor__header h2 { margin:4px 0 0; font-size:20px; }
   .theme-editor__close { width:32px; height:32px; border:1px solid var(--line); border-radius:8px; color:var(--muted); background:transparent; font-size:18px; cursor:pointer; }
   .theme-editor__close:hover { color:var(--ink-panel); border-color:var(--lime); }
-  .theme-editor__body { display:grid; grid-template-columns:minmax(260px,.9fr) minmax(360px,1.1fr); gap:18px; min-height:0; padding:18px; overflow-y:auto; }
+  .theme-editor__tabs { display:flex; align-items:center; gap:8px; padding:10px 18px; border-bottom:1px solid var(--line); background:var(--panel); }
+  .theme-editor__tab { padding:6px 14px; border:1px solid var(--line); border-radius:999px; color:var(--muted); background:transparent; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+  .theme-editor__tab:hover { color:var(--ink-panel); border-color:color-mix(in srgb,var(--lime) 45%,var(--line)); }
+  .theme-editor__tab[aria-selected="true"] { color:var(--canvas); background:var(--lime); border-color:var(--lime); }
+  .theme-editor__tab:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+  .theme-editor__body { display:grid; grid-template-columns:minmax(240px, 280px) minmax(0, 1fr); gap:18px; min-height:0; padding:18px; overflow-y:auto; }
   .theme-editor__preview-col { position:sticky; top:0; align-self:start; }
-  .theme-editor__fields { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .theme-editor__content { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .theme-editor__panel { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .theme-editor__intro { margin:0; color:var(--muted); font-size:11px; }
+  .theme-editor__images { display:flex; flex-direction:column; min-width:0; }
+  .theme-editor__images fieldset { display:flex; flex-direction:column; gap:8px; min-height:0; }
+  .theme-image-actions { display:flex; flex-wrap:wrap; gap:6px; }
+  .theme-image-actions .action { flex:1 1 110px; padding:6px 8px; font-size:11px; text-align:center; }
+  .theme-images { display:grid; grid-template-columns:repeat(auto-fill,minmax(225px,1fr)); gap:8px; }
+  .theme-image { display:grid; grid-template-columns:44px minmax(0,1fr); gap:8px; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); }
+  .theme-image__thumb { width:44px; height:44px; object-fit:contain; display:grid; place-items:center; border:1px solid var(--line); border-radius:6px; background:var(--canvas); color:var(--muted); font-size:11px; }
+  .theme-image__body { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .theme-image__head { display:flex; align-items:center; gap:5px; min-width:0; }
+  .theme-image__index { flex:none; padding:1px 5px; border:1px solid color-mix(in srgb,var(--lime) 35%,transparent); border-radius:5px; color:var(--lime); font:10px ui-monospace,Menlo,monospace; }
+  .theme-image__name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; color:var(--ink-panel); }
+  .theme-image__meta { font-size:10px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .theme-image__actions { display:flex; flex-wrap:wrap; gap:4px; margin-top:2px; }
+  .theme-image__actions .action { padding:4px 6px; font-size:10px; }
+  .theme-image__empty { grid-column:1 / -1; margin:0; padding:12px 8px; border:1px dashed var(--line); border-radius:8px; color:var(--muted); font-size:11px; text-align:center; }
   .theme-group { margin:0; padding:12px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb,var(--panel-soft) 70%,transparent); }
   .theme-group legend { padding:0 6px; color:var(--lime-text); font-size:11px; font-weight:700; }
   .theme-group label { display:flex; flex-direction:column; gap:4px; margin:0 0 8px; color:var(--muted); font-size:11px; }
   .theme-group input:not([type="checkbox"]):not([type="color"]):not([type="range"]), .theme-group select { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink-field); background:var(--field); font:inherit; }
+  .theme-group textarea { width:100%; min-height:130px; padding:8px; border:1px solid var(--line); border-radius:7px; color:var(--ink-field); background:var(--field); font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; resize:vertical; }
   .theme-group input[type="color"] { width:100%; height:30px; padding:0; border:1px solid var(--line); border-radius:7px; background:transparent; }
   .theme-group input[type="range"] { width:100%; accent-color:var(--lime); }
   .theme-group__row { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; }
@@ -97,7 +120,9 @@ export const PAGE = `<!doctype html>
   .theme-sound__value { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .theme-editor__footer { display:flex; align-items:center; gap:8px; padding:12px 18px; border-top:1px solid var(--line); background:var(--panel); }
   .theme-editor__footer .action:last-child { background:var(--lime); color:var(--on-accent); border-color:var(--lime); font-weight:700; }
-  @media (max-width: 760px) { .theme-editor__body { grid-template-columns:1fr; } .theme-editor__preview-col { position:static; } .theme-sound { grid-template-columns:1fr 1fr; } .theme-sound__value { grid-column:1 / -1; } }
+  @media (max-width: 820px) { .theme-editor__body { grid-template-columns:1fr; } .theme-editor__preview-col { position:static; } }
+  @media (max-width: 760px) { .theme-sound { grid-template-columns:1fr 1fr; } .theme-sound__value { grid-column:1 / -1; } }
+  @media (max-width: 520px) { .theme-editor__tabs { padding:10px 12px; } .theme-editor__body { padding:12px; } .theme-images { grid-template-columns:1fr; } }
   .action.primary { background:var(--lime); border-color:var(--lime); color:var(--canvas); font-weight:600; }
   .action.primary:hover { filter:brightness(1.06); border-color:var(--lime); }
   .bots-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:12px; }
@@ -249,6 +274,7 @@ export const PAGE = `<!doctype html>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="themes.intro">Temas de evento publicados pelo servidor. Eles aparecem na Lojinha dos clientes; marcar “forçar” aplica o tema ao entrar.</p>
     <div class="bar">
       <button class="action" type="button" id="theme-new" data-i18n="themes.newTheme">Novo tema</button>
+      <label class="action" title="Importar um pacote .zip ou um .vertice-theme antigo"><span data-i18n="themes.import">Importar tema</span><input id="theme-import" type="file" hidden accept=".zip,.vertice-theme,application/zip,application/vnd.vertice.theme+json"></label>
       <button class="action" type="button" id="themes-reload" data-i18n="themes.refresh">Atualizar</button>
     </div>
     <div id="themes-notice" class="aviso"></div>
@@ -288,6 +314,11 @@ export const PAGE = `<!doctype html>
           </div>
           <button type="button" class="theme-editor__close" id="theme-editor-close" aria-label="Fechar">×</button>
         </header>
+
+        <div class="theme-editor__tabs" role="tablist" aria-label="Modo de criação">
+          <button type="button" class="theme-editor__tab" id="te-tab-simple" role="tab" aria-selected="true" aria-controls="te-panel-simple" tabindex="0" data-i18n="themes.tabSimple">Simples</button>
+          <button type="button" class="theme-editor__tab" id="te-tab-advanced" role="tab" aria-selected="false" aria-controls="te-panel-advanced" tabindex="-1" data-i18n="themes.tabAdvanced">Avançado</button>
+        </div>
 
         <div class="theme-editor__body">
           <div class="theme-editor__preview-col">
@@ -332,7 +363,7 @@ export const PAGE = `<!doctype html>
             <p class="theme-hint" data-i18n="themes.previewHint">A prévia atualiza conforme você escolhe o fundo, as cores e o wallpaper.</p>
           </div>
 
-          <div class="theme-editor__fields">
+          <div class="theme-editor__content">
             <fieldset class="theme-group">
               <legend data-i18n="themes.basic">Informações</legend>
               <label><span data-i18n="themes.name">Nome do tema</span> <input id="te-name" maxlength="64"></label>
@@ -346,87 +377,154 @@ export const PAGE = `<!doctype html>
               </div>
             </fieldset>
 
-            <fieldset class="theme-group">
-              <legend data-i18n="themes.background">Fundo</legend>
-              <label><span data-i18n="themes.backgroundType">Tipo</span>
-                <select id="te-bg-kind">
-                  <option value="solid" data-i18n="themes.solid">Cor</option>
-                  <option value="gradient" data-i18n="themes.gradient">Gradiente</option>
-                  <option value="media" data-i18n="themes.media">Imagem ou GIF</option>
-                </select>
-              </label>
-              <div id="te-group-color" class="theme-group__row">
-                <label><span data-i18n="themes.color">Cor</span> <input id="te-color" type="color" value="#101312"></label>
-              </div>
-              <div id="te-group-gradient" class="theme-group__row" hidden>
-                <label><span data-i18n="themes.from">De</span> <input id="te-from" type="color" value="#112b36"></label>
-                <label><span data-i18n="themes.to">Até</span> <input id="te-to" type="color" value="#0b1018"></label>
-                <label><span data-i18n="themes.angle">Ângulo</span> <input id="te-angle" type="number" min="0" max="360" value="135"></label>
-              </div>
-              <div id="te-group-media" class="theme-group__row" hidden>
-                <button class="action" type="button" id="te-wallpaper" data-i18n="themes.wallpaper">Wallpaper</button>
-                <input id="te-wallpaper-file" type="file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
-                <span id="te-wallpaper-name" class="theme-hint"></span>
-              </div>
-            </fieldset>
+            <div id="te-panel-simple" class="theme-editor__panel" role="tabpanel" aria-labelledby="te-tab-simple">
+              <p class="theme-editor__intro" data-i18n="themes.simpleTabHint">Monte o tema com fundo, cores, ajustes e sons.</p>
 
-            <fieldset class="theme-group">
-              <legend data-i18n="themes.palette">Cores do app</legend>
-              <div class="theme-colors">
-                <label><span data-i18n="themes.accent">Destaque</span> <input id="te-accent" type="color" value="#c7f277"></label>
-                <label><span data-i18n="themes.ink">Texto</span> <input id="te-ink" type="color" value="#e9e9e2"></label>
-                <label><span data-i18n="themes.inkLight">Texto claro</span> <input id="te-ink-light" type="color" value="#101312"></label>
-                <label><span data-i18n="themes.muted">Texto secundário</span> <input id="te-muted" type="color" value="#8e938e"></label>
-                <label><span data-i18n="themes.canvas">Fundo base</span> <input id="te-canvas" type="color" value="#101312"></label>
-                <label><span data-i18n="themes.panel">Painel</span> <input id="te-panel" type="color" value="#171a19"></label>
-                <label><span data-i18n="themes.panelSoft">Painel claro</span> <input id="te-panel-soft" type="color" value="#1c201e"></label>
-                <label><span data-i18n="themes.danger">Perigo</span> <input id="te-danger" type="color" value="#ef806b"></label>
-                <label><span data-i18n="themes.warning">Aviso</span> <input id="te-warning" type="color" value="#f0c674"></label>
-                <label><span data-i18n="themes.online">Disponível</span> <input id="te-online" type="color" value="#22c55e"></label>
-                <label><span data-i18n="themes.away">Ausente</span> <input id="te-away" type="color" value="#f0c674"></label>
-                <label><span data-i18n="themes.busy">Ocupado</span> <input id="te-busy" type="color" value="#ef806b"></label>
-                <label><span data-i18n="themes.offline">Invisível</span> <input id="te-offline" type="color" value="#8e938e"></label>
-                <label><span data-i18n="themes.avatarA">Avatar 1</span> <input id="te-avatar-a" type="color" value="#c7f277"></label>
-                <label><span data-i18n="themes.avatarB">Avatar 2</span> <input id="te-avatar-b" type="color" value="#ef806b"></label>
-                <label><span data-i18n="themes.avatarC">Avatar 3</span> <input id="te-avatar-c" type="color" value="#f0c674"></label>
-                <label><span data-i18n="themes.avatarD">Avatar 4</span> <input id="te-avatar-d" type="color" value="#baa9ee"></label>
-                <label><span data-i18n="themes.bot">Bot</span> <input id="te-bot" type="color" value="#9dc0ff"></label>
-                <label><span data-i18n="themes.mention">Menção</span> <input id="te-mention" type="color" value="#c7f277"></label>
-                <label><span data-i18n="themes.link">Links</span> <input id="te-link" type="color" value="#c7f277"></label>
-                <label><span data-i18n="themes.commandPrefix">Prefixo de comando</span> <input id="te-command-prefix" type="color" value="#c7f277"></label>
-                <label><span data-i18n="themes.commandName">Nome do comando</span> <input id="te-command-name" type="color" value="#f0c674"></label>
-                <label><span data-i18n="themes.attachment">Anexos</span> <input id="te-attachment" type="color" value="#c7f277"></label>
-                <label><span data-i18n="themes.linkPreview">Prévia de link</span> <input id="te-preview" type="color" value="#c7f277"></label>
-              </div>
-            </fieldset>
-
-            <fieldset class="theme-group">
-              <legend data-i18n="themes.adjustments">Ajustes</legend>
-              <div class="theme-group__row">
-                <label><span data-i18n="themes.overlay">Escurecer</span> <input id="te-overlay" type="range" min="0" max="80" value="0"></label>
-                <label><span data-i18n="themes.blur">Desfoque</span> <input id="te-blur" type="range" min="0" max="24" value="0"></label>
-              </div>
-              <div class="theme-group__row">
-                <label><span data-i18n="themes.fit">Enquadramento</span>
-                  <select id="te-fit"><option value="cover" data-i18n="themes.cover">Preencher</option><option value="contain" data-i18n="themes.contain">Ajustar</option></select>
-                </label>
-                <label><span data-i18n="themes.position">Posição</span>
-                  <select id="te-position">
-                    <option value="center" data-i18n="themes.center">Centro</option>
-                    <option value="top" data-i18n="themes.top">Topo</option>
-                    <option value="bottom" data-i18n="themes.bottom">Base</option>
-                    <option value="left" data-i18n="themes.left">Esquerda</option>
-                    <option value="right" data-i18n="themes.right">Direita</option>
+              <fieldset class="theme-group">
+                <legend data-i18n="themes.background">Fundo</legend>
+                <label><span data-i18n="themes.backgroundType">Tipo</span>
+                  <select id="te-bg-kind">
+                    <option value="solid" data-i18n="themes.solid">Cor</option>
+                    <option value="gradient" data-i18n="themes.gradient">Gradiente</option>
+                    <option value="media" data-i18n="themes.media">Imagem ou GIF</option>
                   </select>
                 </label>
-              </div>
-            </fieldset>
+                <div id="te-group-color" class="theme-group__row">
+                  <label><span data-i18n="themes.color">Cor</span> <input id="te-color" type="color" value="#101312"></label>
+                </div>
+                <div id="te-group-gradient" class="theme-group__row" hidden>
+                  <label><span data-i18n="themes.from">De</span> <input id="te-from" type="color" value="#112b36"></label>
+                  <label><span data-i18n="themes.to">Até</span> <input id="te-to" type="color" value="#0b1018"></label>
+                  <label><span data-i18n="themes.angle">Ângulo</span> <input id="te-angle" type="number" min="0" max="360" value="135"></label>
+                </div>
+                <div id="te-group-media" class="theme-group__row" hidden>
+                  <button class="action" type="button" id="te-wallpaper" data-i18n="themes.wallpaper">Wallpaper</button>
+                  <input id="te-wallpaper-file" type="file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
+                  <span id="te-wallpaper-name" class="theme-hint"></span>
+                </div>
+              </fieldset>
 
-            <fieldset class="theme-group">
-              <legend data-i18n="themes.sounds">Sons da interface</legend>
-              <p class="theme-hint" data-i18n="themes.soundHint">Cada slot pode ter um som próprio. Use “Ouvir” para conferir antes de salvar.</p>
-              <div id="te-sounds" class="theme-sounds"></div>
-            </fieldset>
+              <fieldset class="theme-group">
+                <legend data-i18n="themes.palette">Cores do app</legend>
+                <div class="theme-colors">
+                  <label><span data-i18n="themes.accent">Destaque</span> <input id="te-accent" type="color" value="#c7f277"></label>
+                  <label><span data-i18n="themes.ink">Texto</span> <input id="te-ink" type="color" value="#e9e9e2"></label>
+                  <label><span data-i18n="themes.inkLight">Texto claro</span> <input id="te-ink-light" type="color" value="#101312"></label>
+                  <label><span data-i18n="themes.muted">Texto secundário</span> <input id="te-muted" type="color" value="#8e938e"></label>
+                  <label><span data-i18n="themes.canvas">Fundo base</span> <input id="te-canvas" type="color" value="#101312"></label>
+                  <label><span data-i18n="themes.panel">Painel</span> <input id="te-panel" type="color" value="#171a19"></label>
+                  <label><span data-i18n="themes.panelSoft">Painel claro</span> <input id="te-panel-soft" type="color" value="#1c201e"></label>
+                  <label><span data-i18n="themes.danger">Perigo</span> <input id="te-danger" type="color" value="#ef806b"></label>
+                  <label><span data-i18n="themes.warning">Aviso</span> <input id="te-warning" type="color" value="#f0c674"></label>
+                  <label><span data-i18n="themes.online">Disponível</span> <input id="te-online" type="color" value="#22c55e"></label>
+                  <label><span data-i18n="themes.away">Ausente</span> <input id="te-away" type="color" value="#f0c674"></label>
+                  <label><span data-i18n="themes.busy">Ocupado</span> <input id="te-busy" type="color" value="#ef806b"></label>
+                  <label><span data-i18n="themes.offline">Invisível</span> <input id="te-offline" type="color" value="#8e938e"></label>
+                  <label><span data-i18n="themes.avatarA">Avatar 1</span> <input id="te-avatar-a" type="color" value="#c7f277"></label>
+                  <label><span data-i18n="themes.avatarB">Avatar 2</span> <input id="te-avatar-b" type="color" value="#ef806b"></label>
+                  <label><span data-i18n="themes.avatarC">Avatar 3</span> <input id="te-avatar-c" type="color" value="#f0c674"></label>
+                  <label><span data-i18n="themes.avatarD">Avatar 4</span> <input id="te-avatar-d" type="color" value="#baa9ee"></label>
+                  <label><span data-i18n="themes.bot">Bot</span> <input id="te-bot" type="color" value="#9dc0ff"></label>
+                  <label><span data-i18n="themes.mention">Menção</span> <input id="te-mention" type="color" value="#c7f277"></label>
+                  <label><span data-i18n="themes.link">Links</span> <input id="te-link" type="color" value="#c7f277"></label>
+                  <label><span data-i18n="themes.commandPrefix">Prefixo de comando</span> <input id="te-command-prefix" type="color" value="#c7f277"></label>
+                  <label><span data-i18n="themes.commandName">Nome do comando</span> <input id="te-command-name" type="color" value="#f0c674"></label>
+                  <label><span data-i18n="themes.attachment">Anexos</span> <input id="te-attachment" type="color" value="#c7f277"></label>
+                  <label><span data-i18n="themes.linkPreview">Prévia de link</span> <input id="te-preview" type="color" value="#c7f277"></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="theme-group">
+                <legend data-i18n="themes.adjustments">Ajustes</legend>
+                <div class="theme-group__row">
+                  <label><span data-i18n="themes.overlay">Escurecer</span> <input id="te-overlay" type="range" min="0" max="80" value="0"></label>
+                  <label><span data-i18n="themes.blur">Desfoque</span> <input id="te-blur" type="range" min="0" max="24" value="0"></label>
+                </div>
+                <div class="theme-group__row">
+                  <label><span data-i18n="themes.fit">Enquadramento</span>
+                    <select id="te-fit"><option value="cover" data-i18n="themes.cover">Preencher</option><option value="contain" data-i18n="themes.contain">Ajustar</option></select>
+                  </label>
+                  <label><span data-i18n="themes.position">Posição</span>
+                    <select id="te-position">
+                      <option value="center" data-i18n="themes.center">Centro</option>
+                      <option value="top" data-i18n="themes.top">Topo</option>
+                      <option value="bottom" data-i18n="themes.bottom">Base</option>
+                      <option value="left" data-i18n="themes.left">Esquerda</option>
+                      <option value="right" data-i18n="themes.right">Direita</option>
+                    </select>
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="theme-group">
+                <legend data-i18n="themes.sounds">Sons da interface</legend>
+                <p class="theme-hint" data-i18n="themes.soundHint">Cada slot pode ter um som próprio. Use “Ouvir” para conferir antes de salvar.</p>
+                <div id="te-sounds" class="theme-sounds"></div>
+              </fieldset>
+            </div>
+
+            <div id="te-panel-advanced" class="theme-editor__panel" role="tabpanel" aria-labelledby="te-tab-advanced" hidden>
+              <p class="theme-editor__intro" data-i18n="themes.advancedTabHint">Adicione CSS local, animação, perfil visual e imagens do tema.</p>
+
+              <fieldset class="theme-group">
+                <legend data-i18n="themes.advanced">Tema avançado</legend>
+                <p class="theme-hint" data-i18n="themes.advancedHint">CSS local dos painéis, botões e ícones. Use .sidebar e .room-glyph; ícones em PNG, WebP ou JPEG no formato Base64. Comece os nomes de @keyframes com vt-theme-.</p>
+                <label><span data-i18n="themes.advancedCss">CSS</span>
+                  <textarea id="te-advanced-css" rows="8" spellcheck="false" placeholder=".sidebar { border-radius: 12px; }"></textarea>
+                </label>
+                <div class="theme-group__row">
+                  <label><span data-i18n="themes.advancedMotion">Animação</span>
+                    <select id="te-advanced-motion">
+                      <option value="none" data-i18n="themes.motion.none">Sem animação</option>
+                      <option value="fade" data-i18n="themes.motion.fade">Dissolver</option>
+                      <option value="lift" data-i18n="themes.motion.lift">Deslizar</option>
+                      <option value="snap" data-i18n="themes.motion.snap">Em passos</option>
+                      <option value="glide" data-i18n="themes.motion.glide">Deslizar de lado</option>
+                      <option value="bloom" data-i18n="themes.motion.bloom">Zoom suave</option>
+                      <option value="reveal" data-i18n="themes.motion.reveal">Abrir cortina</option>
+                      <option value="glint" data-i18n="themes.motion.glint">Reflexo de luz</option>
+                      <option value="default" data-i18n="themes.motion.default">Padrão do app</option>
+                    </select>
+                  </label>
+                  <label><span data-i18n="themes.advancedProfile">Perfil visual</span>
+                    <select id="te-advanced-profile">
+                      <option value="" data-i18n="themes.profile.none">Nenhum</option>
+                      <option value="aero7" data-i18n="themes.profile.aero7">Aero 7</option>
+                      <option value="vista" data-i18n="themes.profile.vista">Aurora Vista</option>
+                      <option value="retro95" data-i18n="themes.profile.retro95">Retrô 95</option>
+                      <option value="xp" data-i18n="themes.profile.xp">XP</option>
+                      <option value="aeroglass" data-i18n="themes.profile.aeroglass">Aero Glass</option>
+                      <option value="snow" data-i18n="themes.profile.snow">Neve</option>
+                      <option value="mac-classic" data-i18n="themes.profile.mac-classic">Mac Classic</option>
+                    </select>
+                  </label>
+                  <label><span data-i18n="themes.advancedColorway">Variante</span>
+                    <select id="te-advanced-colorway">
+                      <option value="" data-i18n="themes.colorway.none">Padrão</option>
+                      <option value="pink" data-i18n="themes.colorway.pink">Rosa</option>
+                      <option value="white" data-i18n="themes.colorway.white">Branco</option>
+                      <option value="graphite" data-i18n="themes.colorway.graphite">Grafite</option>
+                      <option value="metal" data-i18n="themes.colorway.metal">Metal</option>
+                      <option value="black" data-i18n="themes.colorway.black">Preto</option>
+                    </select>
+                  </label>
+                </div>
+                <p class="theme-hint" data-i18n="themes.advancedMotionHint">Movimento de entrada dos painéis ao aplicar o tema. “Sem animação” desliga as transições.</p>
+              </fieldset>
+
+              <div class="theme-editor__images">
+                <fieldset class="theme-group">
+                  <legend data-i18n="themes.images">Imagens</legend>
+                  <p class="theme-hint" data-i18n="themes.imagesHint">Imagens usadas no CSS avançado como url([n]). Envie arquivos ou converta Base64 do CSS.</p>
+                  <div class="theme-image-actions">
+                    <button type="button" class="action" id="te-image-add" data-i18n="themes.addImages">Adicionar imagens</button>
+                    <input id="te-image-file" type="file" multiple hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
+                    <button type="button" class="action" id="te-base64-convert" data-i18n="themes.base64ToImages">Base64 em imagens</button>
+                  </div>
+                  <div id="te-images" class="theme-images"></div>
+                </fieldset>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -680,6 +778,59 @@ export const PAGE = `<!doctype html>
       "themes.right": "Direita",
       "themes.sounds": "Sons da interface",
       "themes.soundHint": "Cada slot pode ter um som próprio. Use Ouvir para conferir antes de salvar.",
+      "themes.advanced": "Tema avançado",
+      "themes.advancedHint": "CSS local dos painéis, botões e ícones. Use .sidebar e .room-glyph; ícones em PNG, WebP ou JPEG no formato Base64. Comece os nomes de @keyframes com vt-theme-.",
+      "themes.advancedCss": "CSS",
+      "themes.advancedMotion": "Animação",
+      "themes.advancedMotionHint": "Movimento de entrada dos painéis ao aplicar o tema. “Sem animação” desliga as transições.",
+      "themes.advancedProfile": "Perfil visual",
+      "themes.advancedColorway": "Variante",
+      "themes.advancedInvalid": "Revise o CSS. Use seletores locais e funções sem recursos externos.",
+      "themes.import": "Importar tema",
+      "themes.importing": "Importando tema…",
+      "themes.imported": "Tema importado.",
+      "themes.importFailed": "Não consegui importar o tema.",
+      "themes.images": "Imagens",
+      "themes.imagesHint": "Imagens usadas no CSS avançado como url([n]). Envie arquivos ou converta Base64 do CSS.",
+      "themes.addImages": "Adicionar imagens",
+      "themes.base64ToImages": "Base64 em imagens",
+      "themes.base64None": "Nenhuma imagem Base64 encontrada no CSS.",
+      "themes.base64Converted": "{{count}} imagem(ns) Base64 convertida(s) em imagens do tema.",
+      "themes.base64Invalid": "Há uma imagem Base64 inválida ou maior que 30 MB no CSS.",
+      "themes.noImages": "Nenhuma imagem adicionada.",
+      "themes.useImage": "Usar no CSS",
+      "themes.replaceImage": "Trocar",
+      "themes.removeImage": "Remover",
+      "themes.imageInvalid": "Use PNG, JPEG, WebP, AVIF ou GIF de até 30 MB.",
+      "themes.imageTooMany": "Limite de 128 imagens por tema.",
+      "themes.advancedAssetsInvalid": "O CSS usa url([n]) de uma imagem que não está na lista.",
+      "themes.tabSimple": "Simples",
+      "themes.tabAdvanced": "Avançado",
+      "themes.simpleTabHint": "Monte o tema com fundo, cores, ajustes e sons.",
+      "themes.advancedTabHint": "Adicione CSS local, animação, perfil visual e imagens do tema.",
+      "themes.motion.none": "Sem animação",
+      "themes.motion.fade": "Dissolver",
+      "themes.motion.lift": "Deslizar",
+      "themes.motion.snap": "Em passos",
+      "themes.motion.glide": "Deslizar de lado",
+      "themes.motion.bloom": "Zoom suave",
+      "themes.motion.reveal": "Abrir cortina",
+      "themes.motion.glint": "Reflexo de luz",
+      "themes.motion.default": "Padrão do app",
+      "themes.profile.none": "Nenhum",
+      "themes.profile.aero7": "Aero 7",
+      "themes.profile.vista": "Aurora Vista",
+      "themes.profile.retro95": "Retrô 95",
+      "themes.profile.xp": "XP",
+      "themes.profile.aeroglass": "Aero Glass",
+      "themes.profile.snow": "Neve",
+      "themes.profile.mac-classic": "Mac Classic",
+      "themes.colorway.none": "Padrão",
+      "themes.colorway.pink": "Rosa",
+      "themes.colorway.white": "Branco",
+      "themes.colorway.graphite": "Grafite",
+      "themes.colorway.metal": "Metal",
+      "themes.colorway.black": "Preto",
       "themes.cancel": "Cancelar",
       "themes.save": "Salvar",
       "themes.currentWallpaper": "Wallpaper atual",
@@ -995,6 +1146,59 @@ export const PAGE = `<!doctype html>
       "themes.right": "Right",
       "themes.sounds": "Interface sounds",
       "themes.soundHint": "Each slot can have its own sound. Use Listen to check it before saving.",
+      "themes.advanced": "Advanced theme",
+      "themes.advancedHint": "Local CSS for panels, buttons and icons. Use .sidebar and .room-glyph; icons as Base64 PNG, WebP or JPEG. Start @keyframes names with vt-theme-.",
+      "themes.advancedCss": "CSS",
+      "themes.advancedMotion": "Animation",
+      "themes.advancedMotionHint": "How panels enter when the theme is applied. “No animation” turns transitions off.",
+      "themes.advancedProfile": "Visual profile",
+      "themes.advancedColorway": "Variant",
+      "themes.advancedInvalid": "Check your CSS. Use local selectors and functions without external resources.",
+      "themes.import": "Import theme",
+      "themes.importing": "Importing theme…",
+      "themes.imported": "Theme imported.",
+      "themes.importFailed": "Couldn't import the theme.",
+      "themes.images": "Images",
+      "themes.imagesHint": "Images used in the advanced CSS as url([n]). Upload files or convert Base64 from the CSS.",
+      "themes.addImages": "Add images",
+      "themes.base64ToImages": "Base64 to images",
+      "themes.base64None": "No Base64 image found in the CSS.",
+      "themes.base64Converted": "{{count}} Base64 image(s) converted to theme images.",
+      "themes.base64Invalid": "There is an invalid Base64 image or one larger than 30 MB in the CSS.",
+      "themes.noImages": "No images added.",
+      "themes.useImage": "Use in CSS",
+      "themes.replaceImage": "Replace",
+      "themes.removeImage": "Remove",
+      "themes.imageInvalid": "Use PNG, JPEG, WebP, AVIF or GIF up to 30 MB.",
+      "themes.imageTooMany": "Limit of 128 images per theme.",
+      "themes.advancedAssetsInvalid": "The CSS uses url([n]) for an image that is not in the list.",
+      "themes.tabSimple": "Simple",
+      "themes.tabAdvanced": "Advanced",
+      "themes.simpleTabHint": "Build the theme with background, colors, adjustments and sounds.",
+      "themes.advancedTabHint": "Add local CSS, animation, visual profile and theme images.",
+      "themes.motion.none": "No animation",
+      "themes.motion.fade": "Fade",
+      "themes.motion.lift": "Slide",
+      "themes.motion.snap": "Stepped",
+      "themes.motion.glide": "Side glide",
+      "themes.motion.bloom": "Soft zoom",
+      "themes.motion.reveal": "Curtain reveal",
+      "themes.motion.glint": "Light reflection",
+      "themes.motion.default": "App default",
+      "themes.profile.none": "None",
+      "themes.profile.aero7": "Aero 7",
+      "themes.profile.vista": "Aurora Vista",
+      "themes.profile.retro95": "Retro 95",
+      "themes.profile.xp": "XP",
+      "themes.profile.aeroglass": "Aero Glass",
+      "themes.profile.snow": "Snow",
+      "themes.profile.mac-classic": "Mac Classic",
+      "themes.colorway.none": "Default",
+      "themes.colorway.pink": "Pink",
+      "themes.colorway.white": "White",
+      "themes.colorway.graphite": "Graphite",
+      "themes.colorway.metal": "Metal",
+      "themes.colorway.black": "Black",
       "themes.cancel": "Cancel",
       "themes.save": "Save",
       "themes.currentWallpaper": "Current wallpaper",
@@ -1307,6 +1511,59 @@ export const PAGE = `<!doctype html>
       "themes.right": "Derecha",
       "themes.sounds": "Sonidos de la interfaz",
       "themes.soundHint": "Cada ranura puede tener su propio sonido. Usa Escuchar para comprobarlo antes de guardar.",
+      "themes.advanced": "Tema avanzado",
+      "themes.advancedHint": "CSS local de paneles, botones e iconos. Usa .sidebar y .room-glyph; iconos en PNG, WebP o JPEG en Base64. Los nombres de @keyframes deben empezar por vt-theme-.",
+      "themes.advancedCss": "CSS",
+      "themes.advancedMotion": "Animación",
+      "themes.advancedMotionHint": "Movimiento de entrada de los paneles al aplicar el tema. “Sin animación” desactiva las transiciones.",
+      "themes.advancedProfile": "Perfil visual",
+      "themes.advancedColorway": "Variante",
+      "themes.advancedInvalid": "Revisa el CSS. Usa selectores locales y funciones sin recursos externos.",
+      "themes.import": "Importar tema",
+      "themes.importing": "Importando tema…",
+      "themes.imported": "Tema importado.",
+      "themes.importFailed": "No pude importar el tema.",
+      "themes.images": "Imágenes",
+      "themes.imagesHint": "Imágenes usadas en el CSS avanzado como url([n]). Sube archivos o convierte Base64 del CSS.",
+      "themes.addImages": "Añadir imágenes",
+      "themes.base64ToImages": "Base64 a imágenes",
+      "themes.base64None": "No se encontró ninguna imagen Base64 en el CSS.",
+      "themes.base64Converted": "{{count}} imagen(es) Base64 convertida(s) en imágenes del tema.",
+      "themes.base64Invalid": "Hay una imagen Base64 inválida o mayor que 30 MB en el CSS.",
+      "themes.noImages": "Ninguna imagen añadida.",
+      "themes.useImage": "Usar en CSS",
+      "themes.replaceImage": "Cambiar",
+      "themes.removeImage": "Quitar",
+      "themes.imageInvalid": "Usa PNG, JPEG, WebP, AVIF o GIF de hasta 30 MB.",
+      "themes.imageTooMany": "Límite de 128 imágenes por tema.",
+      "themes.advancedAssetsInvalid": "El CSS usa url([n]) de una imagen que no está en la lista.",
+      "themes.tabSimple": "Simple",
+      "themes.tabAdvanced": "Avanzado",
+      "themes.simpleTabHint": "Arma el tema con fondo, colores, ajustes y sonidos.",
+      "themes.advancedTabHint": "Añade CSS local, animación, perfil visual e imágenes del tema.",
+      "themes.motion.none": "Sin animación",
+      "themes.motion.fade": "Fundido",
+      "themes.motion.lift": "Deslizar",
+      "themes.motion.snap": "En pasos",
+      "themes.motion.glide": "Deslizar de lado",
+      "themes.motion.bloom": "Zoom suave",
+      "themes.motion.reveal": "Abrir cortina",
+      "themes.motion.glint": "Reflejo de luz",
+      "themes.motion.default": "Predeterminado de la app",
+      "themes.profile.none": "Ninguno",
+      "themes.profile.aero7": "Aero 7",
+      "themes.profile.vista": "Aurora Vista",
+      "themes.profile.retro95": "Retro 95",
+      "themes.profile.xp": "XP",
+      "themes.profile.aeroglass": "Aero Glass",
+      "themes.profile.snow": "Nieve",
+      "themes.profile.mac-classic": "Mac Classic",
+      "themes.colorway.none": "Predeterminado",
+      "themes.colorway.pink": "Rosa",
+      "themes.colorway.white": "Blanco",
+      "themes.colorway.graphite": "Grafito",
+      "themes.colorway.metal": "Metal",
+      "themes.colorway.black": "Negro",
       "themes.cancel": "Cancelar",
       "themes.save": "Guardar",
       "themes.currentWallpaper": "Fondo actual",
@@ -1827,6 +2084,296 @@ export const PAGE = `<!doctype html>
   const themeSounds = {};
   const themesNotice = (text, className) => { $("themes-notice").textContent = text; $("themes-notice").className = className || ""; };
   const themeEditorNotice = (text, className) => { $("theme-editor-notice").textContent = text; $("theme-editor-notice").className = "aviso " + (className || ""); };
+  const ADVANCED_MOTIONS = ["none","fade","lift","snap","glide","bloom","reveal","glint","default"];
+  const ADVANCED_PROFILES = ["aero7","vista","retro95","xp","aeroglass","snow","mac-classic"];
+  const ADVANCED_COLORWAYS = ["pink","white","graphite","metal","black"];
+  const ADVANCED_CSS_FUNCTIONS = new Set(("calc min max clamp var rgb rgba hsl hsla oklab oklch color-mix " +
+    "linear-gradient radial-gradient repeating-radial-gradient conic-gradient repeating-linear-gradient repeating-conic-gradient " +
+    "blur brightness contrast saturate grayscale drop-shadow " +
+    "translate translatex translatey scale rotate cubic-bezier steps polygon circle inset minmax repeat " +
+    "is where not nth-child nth-of-type").split(" "));
+  function validateAdvancedCss(input) {
+    const css = String(input ?? "").replace(/\\/\\*[\\s\\S]*?\\*\\//g, "").trim();
+    if (!css) return "";
+    if (/[\\\\<]|!\\s*important/i.test(css)) throw new Error("css");
+    for (const [, rule] of css.matchAll(/@([\\w-]+)/g))
+      if (!["keyframes","media","supports"].includes(rule.toLowerCase())) throw new Error("css");
+    for (const [, name] of css.matchAll(/@keyframes\\s+([^\\s{]+)/gi))
+      if (!/^vt-theme-[\\w-]+$/.test(name)) throw new Error("css");
+    for (const _match of css.matchAll(/var\\(\\s*(?!\\s*--)/gi))
+      throw new Error("css");
+    const functionText = css
+      .replace(
+        /url\\(\\s*(["'])data:image\\/(?:png|webp|jpeg|jpg|avif|gif);base64,[a-z0-9+/]+=*\\1\\s*\\)/gi,
+        "",
+      )
+      .replace(/url\\(\\s*(["']?)\\[(\\d+)\\]\\1\\s*\\)/gi, "");
+    for (const [, name] of functionText.matchAll(/([\\w-]+)\\(/g))
+      if (!ADVANCED_CSS_FUNCTIONS.has(name.toLowerCase())) throw new Error("css");
+    return css;
+  }
+  let themeAdvancedAssets = [];
+  let themeAssetCounter = 0;
+  const THEME_IMAGE_LIMIT = 30 * 1024 * 1024;
+  const THEME_IMAGE_BY_EXT = { png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", webp:"image/webp", avif:"image/avif", gif:"image/gif" };
+  const THEME_EXT_BY_MIME = { "image/png":"png", "image/jpeg":"jpg", "image/jpg":"jpg", "image/webp":"webp", "image/avif":"avif", "image/gif":"gif" };
+  const THEME_ASSET_REF = /url\\(\\s*(["']?)\\[(\\d+)\\]\\1\\s*\\)/gi;
+  const THEME_INLINE_IMAGE = /url\\(\\s*(["']?)data:image\\/(png|jpeg|jpg|webp|avif|gif);base64,([a-z0-9+/=\\s]+?)\\1\\s*\\)/gi;
+  function themeBytes(value) {
+    const bytes = Number(value) || 0;
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+  function newThemeAssetId() {
+    themeAssetCounter += 1;
+    return "pending-" + Date.now().toString(36) + "-" + themeAssetCounter;
+  }
+  function releaseThemeAsset(asset) {
+    if (asset && asset.previewUrl) {
+      URL.revokeObjectURL(asset.previewUrl);
+      asset.previewUrl = null;
+    }
+  }
+  function clearThemeAssets() {
+    for (const asset of themeAdvancedAssets) releaseThemeAsset(asset);
+    themeAdvancedAssets = [];
+  }
+  function advancedAssetSrc(asset) {
+    if (!asset) return "";
+    if (asset.previewUrl) return asset.previewUrl;
+    if (asset.url) return asset.url;
+    if (asset.id && editingTheme && editingTheme.id)
+      return "/themes/" + encodeURIComponent(editingTheme.id) + "/" + encodeURIComponent(asset.id);
+    return "";
+  }
+  function themeImageInfo(file) {
+    const type = String(file?.type || "").split(";")[0].trim().toLowerCase();
+    let mime = THEME_EXT_BY_MIME[type]
+      ? (type === "image/jpg" ? "image/jpeg" : type)
+      : "";
+    if (!mime) {
+      const parts = String(file?.name || "").split(".");
+      const ext = parts.length > 1 ? parts.pop().toLowerCase() : "";
+      mime = THEME_IMAGE_BY_EXT[ext] || "";
+    }
+    if (!mime) return null;
+    return { mime, ext: THEME_EXT_BY_MIME[mime] || "png" };
+  }
+  function setThemeImageFile(file, replaceIndex) {
+    if (!file) return false;
+    const info = themeImageInfo(file);
+    if (!info || !file.size || file.size > THEME_IMAGE_LIMIT) {
+      themeEditorNotice(T("themes.imageInvalid"), "erro");
+      return false;
+    }
+    if (replaceIndex === null && themeAdvancedAssets.length >= 128) {
+      themeEditorNotice(T("themes.imageTooMany"), "erro");
+      return false;
+    }
+    const position = replaceIndex !== null ? replaceIndex : themeAdvancedAssets.length;
+    const entry = {
+      id: newThemeAssetId(),
+      name: String(file.name || ("imagem-" + (position + 1) + "." + info.ext)).slice(0, 160),
+      mime: info.mime,
+      size: file.size,
+      file,
+      previewUrl: URL.createObjectURL(file),
+    };
+    if (replaceIndex !== null) {
+      if (!themeAdvancedAssets[replaceIndex]) {
+        releaseThemeAsset(entry);
+        return false;
+      }
+      releaseThemeAsset(themeAdvancedAssets[replaceIndex]);
+      themeAdvancedAssets[replaceIndex] = entry;
+    } else {
+      themeAdvancedAssets.push(entry);
+    }
+    return true;
+  }
+  function insertThemeImageReference(index) {
+    const area = $("te-advanced-css");
+    const token = "url([" + index + "])";
+    const start = typeof area.selectionStart === "number" ? area.selectionStart : area.value.length;
+    const end = typeof area.selectionEnd === "number" ? area.selectionEnd : start;
+    area.value = area.value.slice(0, start) + token + area.value.slice(end);
+    const cursor = start + token.length;
+    if (typeof area.setSelectionRange === "function") area.setSelectionRange(cursor, cursor);
+    area.focus();
+  }
+  function removeThemeImage(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= themeAdvancedAssets.length) return;
+    releaseThemeAsset(themeAdvancedAssets[index]);
+    themeAdvancedAssets.splice(index, 1);
+    const area = $("te-advanced-css");
+    THEME_ASSET_REF.lastIndex = 0;
+    area.value = area.value.replace(THEME_ASSET_REF, function (full, quote, raw) {
+      const current = Number(raw);
+      if (current === index) return "none";
+      if (current > index) return "url([" + (current - 1) + "])";
+      return full;
+    });
+    renderThemeImages();
+  }
+  function renderThemeImages() {
+    const box = $("te-images");
+    if (!box) return;
+    box.replaceChildren();
+    if (!themeAdvancedAssets.length) {
+      const empty = document.createElement("p");
+      empty.className = "theme-image__empty";
+      empty.textContent = T("themes.noImages");
+      box.append(empty);
+      return;
+    }
+    themeAdvancedAssets.forEach((asset, index) => {
+      const card = document.createElement("article");
+      card.className = "theme-image";
+      const src = advancedAssetSrc(asset);
+      let thumb;
+      if (src) {
+        thumb = document.createElement("img");
+        thumb.src = src;
+        thumb.alt = asset.name || "";
+      } else {
+        thumb = document.createElement("div");
+        thumb.textContent = "?";
+      }
+      thumb.className = "theme-image__thumb";
+      const body = document.createElement("div");
+      body.className = "theme-image__body";
+      const head = document.createElement("div");
+      head.className = "theme-image__head";
+      const badge = document.createElement("span");
+      badge.className = "theme-image__index";
+      badge.textContent = "[" + index + "]";
+      const name = document.createElement("span");
+      name.className = "theme-image__name";
+      name.textContent = asset.name || ("imagem-" + (index + 1));
+      head.append(badge, name);
+      const meta = document.createElement("span");
+      meta.className = "theme-image__meta";
+      meta.textContent = (asset.mime || "image/*") + (asset.size ? " · " + themeBytes(asset.size) : "");
+      const actions = document.createElement("div");
+      actions.className = "theme-image__actions";
+      const useButton = document.createElement("button");
+      useButton.type = "button";
+      useButton.className = "action";
+      useButton.textContent = T("themes.useImage");
+      useButton.onclick = () => insertThemeImageReference(index);
+      const replaceButton = document.createElement("button");
+      replaceButton.type = "button";
+      replaceButton.className = "action";
+      replaceButton.textContent = T("themes.replaceImage");
+      const picker = document.createElement("input");
+      picker.type = "file";
+      picker.hidden = true;
+      picker.accept = "image/png,image/jpeg,image/webp,image/avif,image/gif";
+      picker.onchange = () => {
+        const file = picker.files?.[0];
+        picker.value = "";
+        if (!file) return;
+        if (setThemeImageFile(file, index)) {
+          themeEditorNotice("", "");
+          renderThemeImages();
+        }
+      };
+      replaceButton.onclick = () => picker.click();
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "action danger";
+      removeButton.textContent = T("themes.removeImage");
+      removeButton.onclick = () => removeThemeImage(index);
+      actions.append(useButton, replaceButton, removeButton, picker);
+      body.append(head, meta, actions);
+      card.append(thumb, body);
+      box.append(card);
+    });
+  }
+  function decodeThemeBase64(data) {
+    const clean = String(data || "").replace(/\\s+/g, "");
+    if (!clean) return null;
+    try {
+      const binary = atob(clean);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1)
+        bytes[index] = binary.charCodeAt(index);
+      return bytes;
+    } catch {
+      return null;
+    }
+  }
+  function convertBase64ToImages() {
+    const area = $("te-advanced-css");
+    const css = area.value;
+    THEME_INLINE_IMAGE.lastIndex = 0;
+    const matches = Array.from(css.matchAll(THEME_INLINE_IMAGE));
+    if (!matches.length) {
+      themeEditorNotice(T("themes.base64None"), "ok");
+      return;
+    }
+    const unique = [];
+    const seen = new Set();
+    for (const match of matches) {
+      const rawMime = String(match[2] || "").toLowerCase();
+      const mime = rawMime === "jpg" ? "image/jpeg" : "image/" + rawMime;
+      const data = String(match[3] || "").replace(/\\s+/g, "");
+      const key = mime + ";" + data;
+      if (seen.has(key)) continue;
+      const bytes = decodeThemeBase64(data);
+      if (!bytes || !bytes.length || bytes.length > THEME_IMAGE_LIMIT) {
+        themeEditorNotice(T("themes.base64Invalid"), "erro");
+        return;
+      }
+      if (themeAdvancedAssets.length + unique.length >= 128) {
+        themeEditorNotice(T("themes.imageTooMany"), "erro");
+        return;
+      }
+      const ext = THEME_EXT_BY_MIME[mime] || "png";
+      const name = "inline-" + (themeAdvancedAssets.length + unique.length + 1) + "." + ext;
+      const file = new File([bytes], name, { type: mime });
+      seen.add(key);
+      unique.push({ key, name, mime, size: bytes.length, file });
+    }
+    const indexes = new Map();
+    for (const item of unique) {
+      const index = themeAdvancedAssets.length;
+      themeAdvancedAssets.push({
+        id: newThemeAssetId(),
+        name: item.name,
+        mime: item.mime,
+        size: item.size,
+        file: item.file,
+        previewUrl: URL.createObjectURL(item.file),
+      });
+      indexes.set(item.key, index);
+    }
+    THEME_INLINE_IMAGE.lastIndex = 0;
+    area.value = css.replace(THEME_INLINE_IMAGE, function (full, quote, rawMime, rawData) {
+      const mime = String(rawMime || "").toLowerCase() === "jpg" ? "image/jpeg" : "image/" + String(rawMime || "").toLowerCase();
+      const index = indexes.get(mime + ";" + String(rawData || "").replace(/\\s+/g, ""));
+      return index === undefined ? full : "url([" + index + "])";
+    });
+    renderThemeImages();
+    themeEditorNotice(T("themes.base64Converted", { count: unique.length }), "ok");
+  }
+  function updateAdvancedColorway() {
+    $("te-advanced-colorway").disabled = !$("te-advanced-profile").value;
+  }
+  function setThemeEditorTab(tab) {
+    const active = tab === "advanced" ? "advanced" : "simple";
+    for (const name of ["simple", "advanced"]) {
+      const selected = name === active;
+      const button = $("te-tab-" + name);
+      const panel = $("te-panel-" + name);
+      if (button) {
+        button.setAttribute("aria-selected", selected ? "true" : "false");
+        button.tabIndex = selected ? 0 : -1;
+      }
+      if (panel) panel.hidden = !selected;
+    }
+  }
   const themeInputDate = (ms) => {
     if (!ms) return "";
     const d = new Date(Number(ms));
@@ -2009,6 +2556,7 @@ export const PAGE = `<!doctype html>
     themeBackgroundFile = null;
     $("te-wallpaper-file").value = "";
     clearSounds();
+    clearThemeAssets();
     const theme = item?.theme ?? {};
     const palette = theme.palette ?? {};
     $("theme-editor-title").textContent = item ? T("themes.edit") : T("themes.newTheme");
@@ -2052,6 +2600,26 @@ export const PAGE = `<!doctype html>
     $("te-blur").value = theme.blur ?? 0;
     $("te-fit").value = theme.fit === "contain" ? "contain" : "cover";
     $("te-position").value = theme.position ?? "center";
+    const advanced = theme.advanced ?? {};
+    $("te-advanced-css").value = typeof advanced.css === "string" ? advanced.css : "";
+    $("te-advanced-motion").value = ADVANCED_MOTIONS.includes(advanced.motion) ? advanced.motion : "none";
+    $("te-advanced-profile").value = ADVANCED_PROFILES.includes(advanced.profile) ? advanced.profile : "";
+    $("te-advanced-colorway").value = ADVANCED_COLORWAYS.includes(advanced.colorway) ? advanced.colorway : "";
+    themeAdvancedAssets = (Array.isArray(advanced.assets) ? advanced.assets : [])
+      .filter((asset) => asset && typeof asset === "object")
+      .map((asset) => ({
+        ...asset,
+        url: asset.url || (item && asset.id ? "/themes/" + encodeURIComponent(item.id) + "/" + encodeURIComponent(asset.id) : ""),
+      }));
+    const hasAdvanced = Boolean(
+      (typeof advanced.css === "string" && advanced.css.trim()) ||
+      advanced.profile ||
+      themeAdvancedAssets.length ||
+      !["none", "default", undefined].includes(advanced.motion),
+    );
+    setThemeEditorTab(hasAdvanced ? "advanced" : "simple");
+    renderThemeImages();
+    updateAdvancedColorway();
     $("te-wallpaper-name").textContent = theme.background?.kind === "media" ? T("themes.currentWallpaper") : "";
     for (const [slot, source] of Object.entries(theme.soundOverrides ?? {})) {
       const url = source?.url ?? (source?.assetId && item
@@ -2071,7 +2639,10 @@ export const PAGE = `<!doctype html>
     editingTheme = null;
     themeBackgroundFile = null;
     $("te-wallpaper-file").value = "";
+    clearThemeAssets();
+    $("te-images").replaceChildren();
     clearSounds();
+    setThemeEditorTab("simple");
     if (themePreviewUrl) { URL.revokeObjectURL(themePreviewUrl); themePreviewUrl = null; }
     if (themeAudio) { themeAudio.pause(); themeAudio = null; }
   }
@@ -2173,6 +2744,47 @@ export const PAGE = `<!doctype html>
     for (const [slot, entrada] of Object.entries(themeSounds)) {
       if (entrada.source) soundOverrides[slot] = entrada.source;
     }
+    const advancedCss = $("te-advanced-css").value;
+    const advancedMotion = $("te-advanced-motion").value;
+    const advancedProfile = $("te-advanced-profile").value;
+    const advancedColorway = $("te-advanced-colorway").value;
+    const advancedAssets = themeAdvancedAssets.map((asset, index) => {
+      const rawMime = String(asset.mime || "").trim().toLowerCase();
+      const mime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
+      const rawId = String(asset.id || "");
+      const id = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(rawId) ? rawId : newThemeAssetId();
+      const entry = {
+        id,
+        name: String(asset.name || ("imagem-" + (index + 1))).slice(0, 160),
+        mime: mime || "image/png",
+      };
+      const size = Number(asset.size);
+      if (Number.isFinite(size) && size >= 0) entry.size = size;
+      return entry;
+    });
+    let advanced;
+    if (advancedCss.trim() || advancedProfile || advancedAssets.length || !["none","default"].includes(advancedMotion)) {
+      try {
+        validateAdvancedCss(advancedCss);
+      } catch {
+        return themeEditorNotice(T("themes.advancedInvalid"), "erro");
+      }
+      THEME_ASSET_REF.lastIndex = 0;
+      for (const reference of advancedCss.matchAll(THEME_ASSET_REF)) {
+        const assetIndex = Number(reference[2]);
+        if (!Number.isInteger(assetIndex) || assetIndex < 0 || assetIndex >= advancedAssets.length)
+          return themeEditorNotice(T("themes.advancedAssetsInvalid"), "erro");
+      }
+      advanced = {
+        css: advancedCss,
+        motion: ADVANCED_MOTIONS.includes(advancedMotion) ? advancedMotion : "none",
+      };
+      if (advancedProfile) {
+        advanced.profile = advancedProfile;
+        if (advancedColorway) advanced.colorway = advancedColorway;
+      }
+      if (advancedAssets.length) advanced.assets = advancedAssets;
+    }
     const theme = {
       ...existente,
       background,
@@ -2208,6 +2820,8 @@ export const PAGE = `<!doctype html>
       },
       soundOverrides,
     };
+    if (advanced) theme.advanced = advanced;
+    else delete theme.advanced;
     const startMs = $("te-start").value ? new Date($("te-start").value).getTime() : null;
     const endMs = $("te-end").value ? new Date($("te-end").value).getTime() : null;
     if (startMs && endMs && endMs <= startMs) {
@@ -2237,6 +2851,9 @@ export const PAGE = `<!doctype html>
       if (themeBackgroundFile && id) await uploadThemeAsset(id, "background", null, themeBackgroundFile);
       for (const [slot, entrada] of Object.entries(themeSounds)) {
         if (entrada.file && id) await uploadThemeAsset(id, "sound", slot, entrada.file);
+      }
+      for (const [index, asset] of themeAdvancedAssets.entries()) {
+        if (asset.file && id) await uploadThemeAsset(id, "advanced", String(index), asset.file);
       }
     } catch (error) {
       themeEditorNotice(String(error?.message ?? error), "erro");
@@ -2296,9 +2913,67 @@ export const PAGE = `<!doctype html>
   }
   $("theme-new").onclick = () => openEditor(null);
   $("themes-reload").onclick = () => { listThemes(); listPacks(); };
+  $("theme-import").onchange = async () => {
+    const input = $("theme-import");
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    themesNotice(T("themes.importing"), "");
+    try {
+      const reply = await fetch("/api/themes/import", {
+        method: "POST",
+        headers: { "Content-Type": file.type || "application/octet-stream", ...HEADERS },
+        body: file,
+      });
+      if (!reply.ok) {
+        const problem = await reply.json().catch(() => ({}));
+        return themesNotice(problem.erro || T("themes.importFailed"), "erro");
+      }
+      themesNotice(T("themes.imported"), "ok");
+      listThemes();
+    } catch (error) {
+      themesNotice(String(error?.message || error) || T("themes.importFailed"), "erro");
+    }
+  };
+  $("te-image-add").onclick = () => $("te-image-file").click();
+  $("te-image-file").onchange = () => {
+    const input = $("te-image-file");
+    const files = Array.from(input.files || []);
+    input.value = "";
+    let added = 0;
+    for (const file of files) {
+      if (setThemeImageFile(file, null)) added += 1;
+    }
+    if (added) {
+      themeEditorNotice("", "");
+      renderThemeImages();
+    }
+  };
+  $("te-base64-convert").onclick = convertBase64ToImages;
   $("theme-editor-close").onclick = closeEditor;
   $("theme-editor-cancel").onclick = closeEditor;
   $("theme-editor-save").onclick = saveEditor;
+  for (const name of ["simple", "advanced"]) {
+    const button = $("te-tab-" + name);
+    button.onclick = () => setThemeEditorTab(name);
+    button.onkeydown = (event) => {
+      if (event.key === "Home") {
+        event.preventDefault();
+        setThemeEditorTab("simple");
+        $("te-tab-simple").focus();
+      } else if (event.key === "End") {
+        event.preventDefault();
+        setThemeEditorTab("advanced");
+        $("te-tab-advanced").focus();
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        const next = name === "simple" ? "advanced" : "simple";
+        setThemeEditorTab(next);
+        $("te-tab-" + next).focus();
+      }
+    };
+  }
+  $("te-advanced-profile").onchange = updateAdvancedColorway;
   $("te-bg-kind").onchange = () => { updateBackgroundGroups(); updateThemePreview(); };
   $("te-wallpaper").onclick = () => $("te-wallpaper-file").click();
   $("te-wallpaper-file").onchange = () => {

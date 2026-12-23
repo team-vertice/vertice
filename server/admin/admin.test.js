@@ -8,6 +8,7 @@ import { createAdmin } from "./admin.js";
 import { createLog } from "./log.js";
 import { AccountError } from "../accounts/service.js";
 import { createThemeStore } from "../themes/store.js";
+import { createZip } from "../../shared/zip.js";
 
 const folders = [];
 const openPanels = [];
@@ -111,6 +112,57 @@ describe("admin panel", () => {
     assert.equal(removed.status, 200);
   });
 
+  it("accepts large advanced theme CSS through create and update", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "admin-themes-advanced-"));
+    folders.push(folder);
+    const themes = createThemeStore({ folder });
+    const { request } = await start({ themes });
+    const css = ".sidebar { color: #123456; }\n".repeat(2500);
+    assert.ok(css.length > 32 * 1024);
+    const advanced = { css, motion: "bloom", profile: "xp", colorway: "pink" };
+
+    const created = await request("/api/themes", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({
+        name: "Advanced",
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced,
+        },
+      }),
+    });
+    assert.equal(created.status, 201);
+    const { theme } = await created.json();
+    assert.deepEqual(theme.theme.advanced, advanced);
+
+    const updatedCss = ".room-glyph { border-radius: 8px; }\n".repeat(2500);
+    const updated = await request(`/api/themes/${theme.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: { ...advanced, css: updatedCss },
+        },
+      }),
+    });
+    assert.equal(updated.status, 200);
+    assert.equal((await updated.json()).theme.theme.advanced.css, updatedCss);
+
+    const invalid = await request(`/api/themes/${theme.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: { css: "@import url(https://x.test/a.css);", motion: "fade" },
+        },
+      }),
+    });
+    assert.equal(invalid.status, 400);
+  });
+
   it("duplicates an event theme with a new id", async () => {
     const folder = mkdtempSync(join(tmpdir(), "admin-themes-copy-"));
     folders.push(folder);
@@ -137,6 +189,135 @@ describe("admin panel", () => {
     assert.notEqual(body.theme.id, theme.id);
     assert.equal(body.theme.name, "Cópia");
     assert.equal(body.theme.startsAt, startsAt);
+  });
+
+  it("imports legacy JSON and ZIP theme packages with assets", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "admin-import-"));
+    folders.push(folder);
+    const themes = createThemeStore({ folder });
+    const { request } = await start({ themes });
+
+    const legacyPayload = {
+      format: "vertice-theme",
+      version: 1,
+      theme: {
+        name: "Legado Admin",
+        background: { kind: "media", mime: "image/png" },
+        overlay: 12,
+        blur: 0,
+        fit: "cover",
+        position: "center",
+        advanced: { css: ".a { color: red; }", motion: "fade" },
+        soundOverrides: {
+          leave: { kind: "builtin", file: "leave.mp3" },
+        },
+      },
+      assets: {
+        background: {
+          mime: "image/png",
+          name: "bg.png",
+          data: Buffer.from("BG").toString("base64"),
+        },
+        sounds: {
+          join: {
+            mime: "audio/wav",
+            name: "join.wav",
+            data: Buffer.from("SND").toString("base64"),
+          },
+        },
+      },
+    };
+    const legacyReply = await request("/api/themes/import", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify(legacyPayload),
+    });
+    assert.equal(legacyReply.status, 201);
+    let list = await (await request("/api/themes")).json();
+    const legacy = list.themes.find((item) => item.name === "Legado Admin");
+    assert.ok(legacy);
+    assert.equal(legacy.theme.overlay, 12);
+    assert.equal(legacy.assets.background.mime, "image/png");
+    const legacyPublic = (await themes.publicList()).themes.find(
+      (item) => item.name === "Legado Admin",
+    );
+    assert.ok(legacyPublic);
+    assert.equal(legacyPublic.overlay, 12);
+    assert.equal(legacyPublic.background.kind, "media");
+    assert.match(legacyPublic.background.url, /^\/themes\//);
+    const backgroundReply = await request(legacyPublic.background.url);
+    assert.equal(backgroundReply.status, 200);
+    assert.equal(Buffer.from(await backgroundReply.arrayBuffer()).toString(), "BG");
+    assert.equal(legacyPublic.soundOverrides.join.kind, "url");
+    assert.deepEqual(legacyPublic.soundOverrides.leave, {
+      kind: "builtin",
+      file: "leave.mp3",
+    });
+    const soundReply = await request(legacyPublic.soundOverrides.join.url);
+    assert.equal(Buffer.from(await soundReply.arrayBuffer()).toString(), "SND");
+
+    const manifest = {
+      format: "vertice-theme",
+      version: 2,
+      theme: {
+        name: "Zip Admin",
+        background: { kind: "solid", color: "#112233" },
+        overlay: 0,
+        blur: 0,
+        fit: "cover",
+        position: "center",
+        advanced: {
+          css: ".b { background-image: url([0]); }",
+          motion: "fade",
+          assets: [{ id: "asset-0", name: "pic.png", mime: "image/png" }],
+        },
+        soundOverrides: {},
+      },
+      assets: {
+        advanced: [
+          {
+            mime: "image/png",
+            name: "pic.png",
+            file: "assets/images/000.png",
+          },
+        ],
+      },
+    };
+    const zip = createZip([
+      {
+        name: "theme.json",
+        data: Buffer.from(JSON.stringify(manifest)),
+      },
+      { name: "assets/images/000.png", data: Buffer.from("ZIPIMG") },
+    ]);
+    const zipReply = await request("/api/themes/import", {
+      method: "POST",
+      headers: { "content-type": "application/zip", ...brand },
+      body: Buffer.from(zip),
+    });
+    assert.equal(zipReply.status, 201);
+    list = await (await request("/api/themes")).json();
+    const imported = list.themes.find((item) => item.name === "Zip Admin");
+    assert.ok(imported);
+    assert.equal(imported.theme.advanced.assets.length, 1);
+    const importedPublic = (await themes.publicList()).themes.find(
+      (item) => item.name === "Zip Admin",
+    );
+    assert.ok(importedPublic);
+    assert.equal(importedPublic.advanced.assets.length, 1);
+    assert.match(importedPublic.advanced.assets[0].url, /^\/themes\//);
+    const imageReply = await request(importedPublic.advanced.assets[0].url);
+    assert.equal(
+      Buffer.from(await imageReply.arrayBuffer()).toString(),
+      "ZIPIMG",
+    );
+
+    const invalid = await request("/api/themes/import", {
+      method: "POST",
+      headers: { "content-type": "application/zip", ...brand },
+      body: "not a zip",
+    });
+    assert.equal(invalid.status, 400);
   });
 
   it("without a configured password, it does not even open", () => {

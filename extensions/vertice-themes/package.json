@@ -1,0 +1,149 @@
+{
+  "name": "vertice-themes",
+  "displayName": "Vértice Temas",
+  "description": "Repositório local de temas do Vértice: indexa imagens e sons, valida CSS, integra o painel lateral e um MCP leve.",
+  "publisher": "team-vertice",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true,
+      "description": "O repositório de temas é local e a extensão não executa scripts do workspace."
+    },
+    "virtualWorkspaces": {
+      "supported": true
+    }
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "vertice",
+    "themes",
+    "css",
+    "mcp"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onUri",
+    "onStartupFinished",
+    "workspaceContains:**/styles.vertice-theme",
+    "workspaceContains:.vertice-editor/repo.json",
+    "onCommand:verticeThemes.new",
+    "onCommand:verticeThemes.predefined",
+    "onCommand:verticeThemes.duplicate",
+    "onCommand:verticeThemes.refresh",
+    "onCommand:verticeThemes.openPanel",
+    "onCommand:verticeThemes.insertImage",
+    "onCommand:verticeThemes.rename",
+    "onCommand:verticeThemes.delete",
+    "onCommand:verticeThemes.openThemesFolder",
+    "onView:verticeThemes.panel"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "verticeThemes.new",
+        "title": "Vértice: Novo tema"
+      },
+      {
+        "command": "verticeThemes.predefined",
+        "title": "Vértice: Baixar tema predefinido"
+      },
+      {
+        "command": "verticeThemes.duplicate",
+        "title": "Vértice: Duplicar tema local"
+      },
+      {
+        "command": "verticeThemes.refresh",
+        "title": "Vértice: Atualizar repositório de temas"
+      },
+      {
+        "command": "verticeThemes.openPanel",
+        "title": "Vértice: Abrir painel de temas",
+        "icon": {
+          "light": "media/icon-light.svg",
+          "dark": "media/icon-dark.svg"
+        }
+      },
+      {
+        "command": "verticeThemes.insertImage",
+        "title": "Vértice: Inserir imagem no CSS"
+      },
+      {
+        "command": "verticeThemes.extractBase64Images",
+        "title": "Vértice: Converter imagens Base64 em arquivos"
+      },
+      {
+        "command": "verticeThemes.rename",
+        "title": "Vértice: Renomear tema"
+      },
+      {
+        "command": "verticeThemes.delete",
+        "title": "Vértice: Excluir tema"
+      },
+      {
+        "command": "verticeThemes.openThemesFolder",
+        "title": "Vértice: Abrir pasta de temas em outra janela",
+        "icon": "$(folder-opened)"
+      }
+    ],
+    "configuration": {
+      "title": "Vértice Temas",
+      "properties": {
+        "vertice.themesRepoPath": {
+          "type": "string",
+          "default": "~/VerticeThemes",
+          "description": "Pasta do repositório local de temas do Vértice."
+        },
+        "vertice.serverUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8096",
+          "description": "Endereço loopback da ponte de temas do app desktop Vértice (Electron). O app escolhe 8096–8105 se a porta estiver ocupada."
+        }
+      }
+    },
+    "menus": {
+      "editor/title": [
+        {
+          "command": "verticeThemes.openThemesFolder",
+          "group": "navigation@1000",
+          "when": "!vertice.themesWorkspace"
+        },
+        {
+          "command": "verticeThemes.openPanel",
+          "group": "navigation@1001"
+        }
+      ]
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "vertice-themes.mcp",
+        "label": "Vértice Temas"
+      }
+    ],
+    "viewsContainers": {
+      "secondarySidebar": [
+        {
+          "id": "verticeThemesSidebar",
+          "title": "Vértice Temas",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "verticeThemesSidebar": [
+        {
+          "type": "webview",
+          "id": "verticeThemes.panel",
+          "name": "Temas",
+          "contextualTitle": "Vértice Temas"
+        }
+      ]
+    }
+  }
+}

@@ -2,7 +2,11 @@
 // browser it does not exist, and it is this absence that decides between the selector
 // screen and native Chrome.
 import type { CaptureSource, AudioOutput } from "@/types/domain";
-import type { SoundPack, Theme } from "@/types/theme";
+import type {
+  EditorThemeSnapshot,
+  SoundPack,
+  Theme,
+} from "@/types/theme";
 
 interface RespostaDeFontes {
   sources?: CaptureSource[];
@@ -80,6 +84,8 @@ export interface ShellBridge {
   room(name: string): void;
   voice?(active: boolean): void;
   language?(language: string): void;
+  /** Opens external URLs/protocols (for example vscode:// theme links). */
+  openExternal?(url: string): Promise<unknown> | void;
 }
 
 export interface DiagnosticoDeAudio {
@@ -221,8 +227,63 @@ export interface DeviceThemeLibraryBridge {
   deleteAsset(id: string): Promise<boolean>;
   loadPreferences(scope: string): Promise<unknown | null>;
   savePreferences(scope: string, value: unknown): Promise<void>;
+  onChanged?(listener: (change?: unknown) => void): () => void;
   migrationState(): Promise<number>;
   markMigrated(version?: number): Promise<number>;
+}
+
+export interface EditorBridgeSessionInfo {
+  id: string;
+  token: string;
+  initiator: "app" | "extension";
+  themeId?: string | null;
+  name?: string | null;
+  request?: Record<string, unknown> | null;
+  createdAt?: number;
+  appActive?: boolean;
+}
+
+export interface EditorBridge {
+  info(): Promise<{ url?: string; error?: string }>;
+  pending(waitMs?: number): Promise<EditorBridgeSessionInfo[]>;
+  createSession(input: {
+    initiator?: "app" | "extension";
+    themeId?: string;
+    name?: string;
+    snapshot?: EditorThemeSnapshot;
+    request?: Record<string, unknown>;
+  }): Promise<EditorBridgeSessionInfo>;
+  snapshot(session: { id: string; token: string }): Promise<{
+    session?: EditorBridgeSessionInfo;
+    snapshot?: EditorThemeSnapshot;
+    appActive?: boolean;
+  }>;
+  attach(session: { id: string; token: string }): Promise<{
+    attached?: boolean;
+    session?: EditorBridgeSessionInfo;
+    snapshot?: EditorThemeSnapshot;
+  }>;
+  postEvent(
+    session: { id: string; token: string },
+    payload: Record<string, unknown>,
+  ): Promise<{ ok?: boolean; seq?: number }>;
+  events(
+    session: { id: string; token: string },
+    options?: { since?: number; waitMs?: number },
+  ): Promise<{
+    events?: Record<string, unknown>[];
+    cursor?: number;
+    closed?: boolean;
+  }>;
+  close(session: { id: string; token: string }): Promise<{ ok?: boolean }>;
+  previews?(): Promise<Array<{ themeId: string; css: string }>>;
+  sharePreview?(
+    themeId: string,
+    css: string | null,
+  ): Promise<{ ok?: boolean }>;
+  onPreview?(
+    listener: (update: { themeId: string; css: string | null }) => void,
+  ): () => void;
 }
 
 export interface LocalThemeBridge {
@@ -232,11 +293,14 @@ export interface LocalThemeBridge {
     theme: Omit<Theme, "id" | "name" | "origin">;
     background?: LocalThemeAsset | null;
     sounds?: Record<string, LocalThemeAsset | undefined>;
+    advancedAssets?: Record<string, LocalThemeAsset | undefined>;
     forced?: boolean;
     startsAt?: number;
     endsAt?: number;
   }): Promise<{ ok?: boolean; id?: string; error?: string }>;
   unpublish(id: string): Promise<{ ok?: boolean; error?: string }>;
+  /** Local VS Code editing bridge hosted by the Electron main process. */
+  editor?: EditorBridge;
   /** Device-wide library stored in userData (Electron only). */
   local?: DeviceThemeLibraryBridge;
 }

@@ -129,6 +129,26 @@ contextBridge.exposeInMainWorld("vertice", {
   themes: {
     publish: (input) => ipcRenderer.invoke("vertice:themes-publish", input),
     unpublish: (id) => ipcRenderer.invoke("vertice:themes-unpublish", id),
+    // Local bridge with the VS Code extension (Electron main process, not the
+    // Vértice server). The renderer uses IPC; the extension uses loopback HTTP.
+    editor: {
+      info: () => ipcRenderer.invoke("vertice:editor-info"),
+      pending: (waitMs) => ipcRenderer.invoke("vertice:editor-pending", waitMs),
+      createSession: (input) =>
+        ipcRenderer.invoke("vertice:editor-create", input),
+      snapshot: (session) =>
+        ipcRenderer.invoke("vertice:editor-snapshot", session),
+      attach: (session) => ipcRenderer.invoke("vertice:editor-attach", session),
+      postEvent: (session, payload) =>
+        ipcRenderer.invoke("vertice:editor-post", session, payload),
+      events: (session, options) =>
+        ipcRenderer.invoke("vertice:editor-events", session, options),
+      close: (session) => ipcRenderer.invoke("vertice:editor-close", session),
+      previews: () => ipcRenderer.invoke("vertice:editor-previews"),
+      sharePreview: (themeId, css) =>
+        ipcRenderer.invoke("vertice:editor-preview", themeId, css),
+      onPreview: (listener) => subscribe("vertice:themes-preview", listener),
+    },
     // Device-wide library, persisted in userData by the main process.
     local: {
       load: () => ipcRenderer.invoke("vertice:themes-local-load"),
@@ -148,6 +168,8 @@ contextBridge.exposeInMainWorld("vertice", {
           scope,
           value,
         ),
+      onChanged: (listener) =>
+        subscribe("vertice:themes-library-changed", listener),
       migrationState: () =>
         ipcRenderer.invoke("vertice:themes-local-migration-state"),
       markMigrated: (version) =>
@@ -214,5 +236,6 @@ contextBridge.exposeInMainWorld("vertice", {
       ipcRenderer.send("vertice:content-voice", Boolean(active)),
     language: (language) =>
       ipcRenderer.send("vertice:content-language", language),
+    openExternal: (url) => ipcRenderer.invoke("vertice:open-external", url),
   },
 });

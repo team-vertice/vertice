@@ -78,7 +78,7 @@ export interface UploadedAccountAsset {
 
 export async function uploadAccountAsset(
   themeId: string,
-  kind: "background" | "sound",
+  kind: "background" | "sound" | "advanced",
   slot: string | null,
   blob: Blob,
   mime: string,
