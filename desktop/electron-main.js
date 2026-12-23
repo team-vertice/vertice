@@ -31,6 +31,10 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
+import {
+  createEditorBridge,
+  startEditorBridgeServer,
+} from "./editor-bridge.js";
 import { activeSeason } from "../shared/seasons.js";
 import { createThemeLibrary } from "./theme-library.js";
 import { createPassiveListener, isValidGlobalShortcut } from "./shortcuts.js";
@@ -70,6 +74,12 @@ protocol.registerSchemesAsPrivileged([
 
 /** Local theme library, created once the app knows its userData folder. */
 let themeLibrary = null;
+/** Local editor bridge hosted by Electron (independent from the server). */
+let editorBridge = null;
+let editorBridgeHttp = null;
+let editorBridgeUrl = "";
+let editorBridgeIpcRegistered = false;
+let editorBridgeStopping = null;
 
 // Windows: one job object owns the VPN agent and the audio helper. It is
 // started before any of them (in `whenReady`) so neither survives the app.
@@ -570,6 +580,19 @@ function sendToContent(channel, payload) {
   sendToView(id, channel, payload);
 }
 
+/** Sends a local-theme event to every loaded server view. */
+function broadcastToContent(channel, payload, exceptWebContentsId = null) {
+  for (const view of contentViews.values()) {
+    if (!view || view.webContents.isDestroyed()) continue;
+    if (
+      exceptWebContentsId !== null &&
+      view.webContents.id === exceptWebContentsId
+    )
+      continue;
+    view.webContents.send(channel, payload);
+  }
+}
+
 function sendShortcut(action) {
   // A global mute/deafen belongs to the voice call, not to whichever server
   // happens to be visible. If there is no call, send it to the active view.
@@ -855,6 +878,15 @@ function ensureContentView(id, url) {
     }, 800);
   });
   view.webContents.on("destroyed", () => {
+    for (const [themeId, entry] of [...editorPreviews.entries()]) {
+      if (entry.ownerId !== id) continue;
+      editorPreviews.delete(themeId);
+      broadcastToContent(
+        "vertice:themes-preview",
+        { themeId, css: null },
+        view.webContents.id,
+      );
+    }
     contentIds.delete(view.webContents.id);
     contentViews.delete(id);
     contentMeta.delete(id);
@@ -1578,6 +1610,8 @@ const contentMeta = new Map();
 // Room requested by a vertice:// link while its server view is still loading.
 const pendingRoomLinks = new Map();
 const contentIds = new Map();
+/** Latest unsaved CSS preview per theme while the VS Code session is open. */
+const editorPreviews = new Map();
 const contentWindows = new Set();
 const contentOrigins = new Set();
 let activeViewId = null;
@@ -1896,6 +1930,122 @@ function fromAppWindow(event) {
  * The page talks to it through the preload bridge; rendering reads assets from
  * the `vertice-tema://asset/<id>` scheme below.
  */
+function registerEditorBridgeIpc() {
+  if (editorBridgeIpcRegistered) return;
+  editorBridgeIpcRegistered = true;
+  const handle = (channel, task) => {
+    ipcMain.handle(channel, async (event, ...args) => {
+      if (!fromAppWindow(event)) throw new Error("unauthorized origin");
+      if (!editorBridge) throw new Error("Ponte do editor indisponível.");
+      return task(event, ...args);
+    });
+  };
+  handle("vertice:editor-info", () => ({ url: editorBridgeUrl }));
+  handle("vertice:editor-pending", (event, waitMs) => {
+    // Only the currently selected server view accepts extension-initiated
+    // sessions (new, duplicate, list, rename…), avoiding races between the
+    // other background views kept alive by Electron.
+    const viewId = contentIds.get(event.sender.id);
+    if (viewId !== selectedViewId()) return Promise.resolve([]);
+    return editorBridge.waitForPending(waitMs, (finish) => {
+      event.sender.once("destroyed", finish);
+      return () => event.sender.removeListener("destroyed", finish);
+    });
+  });
+  handle("vertice:editor-previews", () =>
+    [...editorPreviews.entries()].map(([themeId, entry]) => ({
+      themeId,
+      css: entry.css,
+    })),
+  );
+  handle("vertice:editor-preview", (event, themeId, css) => {
+    const id = String(themeId ?? "").trim();
+    if (!id) return { ok: false };
+    const ownerId = contentIds.get(event.sender.id) ?? null;
+    if (css === null || css === undefined) {
+      editorPreviews.delete(id);
+      broadcastToContent(
+        "vertice:themes-preview",
+        { themeId: id, css: null },
+        event.sender.id,
+      );
+      return { ok: true };
+    }
+    const value = String(css);
+    editorPreviews.set(id, { css: value, ownerId });
+    broadcastToContent(
+      "vertice:themes-preview",
+      { themeId: id, css: value },
+      event.sender.id,
+    );
+    return { ok: true };
+  });
+  handle("vertice:editor-create", (_event, input) =>
+    editorBridge.createSession(input),
+  );
+  handle("vertice:editor-snapshot", (_event, session) =>
+    editorBridge.getSnapshot(session),
+  );
+  handle("vertice:editor-attach", (_event, session) =>
+    editorBridge.attach(session, "app"),
+  );
+  handle("vertice:editor-post", (_event, session, payload) =>
+    editorBridge.postEvent(session, { from: "app", ...(payload ?? {}) }),
+  );
+  handle("vertice:editor-events", (event, session, options = {}) =>
+    editorBridge.waitForEvents(
+      session,
+      { role: "app", ...options },
+      (finish) => {
+        event.sender.once("destroyed", finish);
+        return () => event.sender.removeListener("destroyed", finish);
+      },
+    ),
+  );
+  handle("vertice:editor-close", (_event, session) =>
+    editorBridge.close(session),
+  );
+}
+
+async function startEditorBridgeService() {
+  if (editorBridge) return;
+  editorBridge = createEditorBridge({
+    log: { error: (tag, message) => log(`[${tag}] ${message}`) },
+  });
+  registerEditorBridgeIpc();
+  const configured = Number(process.env.VERTICE_EDITOR_BRIDGE_PORT);
+  try {
+    editorBridgeHttp = await startEditorBridgeServer(editorBridge, {
+      port:
+        Number.isInteger(configured) && configured >= 0
+          ? configured
+          : undefined,
+      fallbackPorts: 10,
+      log: (message) => log(message),
+    });
+    editorBridgeUrl = editorBridgeHttp.url;
+    log(`editor bridge at ${editorBridgeUrl}`);
+  } catch (error) {
+    editorBridgeUrl = "";
+    log(`editor bridge unavailable: ${error?.message || error}`);
+  }
+}
+
+function stopEditorBridgeService() {
+  if (editorBridgeStopping) return editorBridgeStopping;
+  editorBridgeStopping = (async () => {
+    const http = editorBridgeHttp;
+    editorBridgeHttp = null;
+    editorBridgeUrl = "";
+    const bridge = editorBridge;
+    editorBridge = null;
+    bridge?.closeAll();
+    if (http) await http.close();
+    editorBridgeStopping = null;
+  })();
+  return editorBridgeStopping;
+}
+
 function registerThemeLibrary() {
   themeLibrary = createThemeLibrary({
     folder: join(app.getPath("userData"), "themes"),
@@ -1909,9 +2059,19 @@ function registerThemeLibrary() {
   };
 
   handle("vertice:themes-local-load", () => themeLibrary.loadLibrary());
-  handle("vertice:themes-local-save", (library) =>
-    themeLibrary.saveLibrary(library),
-  );
+  ipcMain.handle("vertice:themes-local-save", async (event, library) => {
+    if (!fromAppWindow(event)) throw new Error("unauthorized origin");
+    const saved = await themeLibrary.saveLibrary(library);
+    // Any committed library change supersedes live drafts and must reach the
+    // other server views that keep the same local theme applied.
+    editorPreviews.clear();
+    broadcastToContent(
+      "vertice:themes-library-changed",
+      { at: Date.now() },
+      event.sender.id,
+    );
+    return saved;
+  });
   handle("vertice:themes-local-save-asset", (input) =>
     themeLibrary.saveAsset(input),
   );
@@ -2252,6 +2412,17 @@ function registerBridge() {
       return { error: error.message };
     }
   };
+
+  ipcMain.handle(
+    "vertice:open-external",
+    guard(async (url) => {
+      const text = String(url ?? "").trim();
+      if (!/^(?:vscode|https?):/i.test(text))
+        return { ok: false, error: "URL inválida." };
+      await shell.openExternal(text);
+      return { ok: true };
+    }),
+  );
 
   // The client can still ask for the Local server from the offline screen.
   // In the shell this changes the selected item and the content view; it never
@@ -2913,7 +3084,11 @@ async function createWindow() {
   log("window ready");
   await runDevHooks();
   if (isSmokeTest) {
-    await Promise.allSettled([stopServer(), systemAudio.stop()]);
+    await Promise.allSettled([
+      stopServer(),
+      systemAudio.stop(),
+      stopEditorBridgeService(),
+    ]);
     app.exit(0);
   }
 }
@@ -3019,7 +3194,11 @@ async function runDevHooks() {
   if ((scriptPath || shotDir) && process.env.VERTICE_TEST_KEEPALIVE !== "1") {
     // `app.exit` does not fire before-quit: tearing down the audio here avoids leaving
     // virtual sink and source loaded in the sound server.
-    await Promise.allSettled([stopServer(), systemAudio.stop()]);
+    await Promise.allSettled([
+      stopServer(),
+      systemAudio.stop(),
+      stopEditorBridgeService(),
+    ]);
     app.exit(0);
   }
 }
@@ -3197,6 +3376,7 @@ app.whenReady().then(async () => {
     registerThemeLibrary();
     registerBridge();
     registerShellBridge();
+    await startEditorBridgeService();
     // Old installs only had `server`; it becomes the first rail item and stays
     // selected. Fresh installs start on Local.
     migrateServerConfig();
@@ -3252,9 +3432,13 @@ app.on("will-quit", () => {
 app.on("before-quit", (event) => {
   quitting = true;
   flushShellCache();
-  if (!server && !systemAudio.isRunning()) return;
+  if (!server && !systemAudio.isRunning() && !editorBridgeHttp) return;
   event.preventDefault();
-  Promise.allSettled([stopServer(), systemAudio.stop()]).then(() => app.quit());
+  Promise.allSettled([
+    stopServer(),
+    systemAudio.stop(),
+    stopEditorBridgeService(),
+  ]).then(() => app.quit());
 });
 
 process.on("unhandledRejection", (error) =>
