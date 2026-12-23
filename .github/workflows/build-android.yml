@@ -33,6 +33,7 @@ jobs:
       - name: Name the APK for the release
         run: |
           version=$(node -p "require('./package.json').version")
+          mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist/Vertice-${version}-android-debug.apk"
       - uses: actions/upload-artifact@v7
         with:
