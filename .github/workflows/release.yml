@@ -2,6 +2,10 @@ name: Publish release
 
 on:
   workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
     secrets:
       GH_TOKEN:
         required: true
@@ -19,24 +23,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.tag }}
           # Full history/tags: the release notes generator diffs the previous tag.
           fetch-depth: 0
       - name: Verify tag matches package version
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
           version=$(node -p "require('./package.json').version")
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "Release tag $GITHUB_REF_NAME does not match package version v$version."
+          if [ "$TAG" != "v$version" ]; then
+            echo "Release tag $TAG does not match package version v$version."
             exit 1
           fi
       - name: Install OpenCode CLI
         run: npm install --global @opencode/cli
       - name: Generate human-friendly release info
         env:
+          TAG: ${{ inputs.tag }}
           OPENCODE_API_KEY: ${{ secrets.AI_TOKEN }}
           OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL }}
-        run: bash scripts/generate-release-info.sh "$GITHUB_REF_NAME"
+        run: bash scripts/generate-release-info.sh "$TAG"
       - name: Verify human-friendly release info
-        run: node scripts/check-release-info.mjs "$GITHUB_REF_NAME"
+        env:
+          TAG: ${{ inputs.tag }}
+        run: node scripts/check-release-info.mjs "$TAG"
       - uses: actions/download-artifact@v8
         with:
           name: linux-packages
@@ -59,19 +69,20 @@ jobs:
       - name: Publish to the public release repository
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          TAG: ${{ inputs.tag }}
         run: |
           repo=team-vertice/vertice-releases
-          if gh release view "$GITHUB_REF_NAME" --repo "$repo" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" release/linux/* release/windows/* release/server/* release/android/* info-release.yml \
+          if gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/linux/* release/windows/* release/server/* release/android/* info-release.yml \
               --repo "$repo" --clobber
-            gh release edit "$GITHUB_REF_NAME" --repo "$repo" \
-              --title "Vértice $GITHUB_REF_NAME" \
-              --notes "Vértice $GITHUB_REF_NAME" \
+            gh release edit "$TAG" --repo "$repo" \
+              --title "Vértice $TAG" \
+              --notes "Vértice $TAG" \
               --latest
           else
-            gh release create "$GITHUB_REF_NAME" release/linux/* release/windows/* release/server/* release/android/* info-release.yml \
+            gh release create "$TAG" release/linux/* release/windows/* release/server/* release/android/* info-release.yml \
               --repo "$repo" \
-              --title "Vértice $GITHUB_REF_NAME" \
-              --notes "Vértice $GITHUB_REF_NAME" \
+              --title "Vértice $TAG" \
+              --notes "Vértice $TAG" \
               --latest
           fi

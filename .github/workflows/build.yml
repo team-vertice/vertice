@@ -1,0 +1,86 @@
+name: Build
+
+on:
+  workflow_run:
+    workflows:
+      - Test
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Preparar build
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+      tag: ${{ steps.meta.outputs.tag }}
+      is_tag: ${{ steps.meta.outputs.is_tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - id: meta
+        shell: bash
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git fetch --tags --force
+          tag=$(git tag --points-at "$SHA" --list 'v*' | sort -V | tail -n 1)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ -n "$tag" ]; then
+            echo "is_tag=true" >> "$GITHUB_OUTPUT"
+            echo "Commit $SHA é a tag $tag."
+          else
+            echo "is_tag=false" >> "$GITHUB_OUTPUT"
+            echo "Commit $SHA é um build de branch (sem tag)."
+          fi
+
+  build-linux:
+    needs: prepare
+    uses: ./.github/workflows/build-linux.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+
+  build-windows:
+    needs: prepare
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+
+  build-server:
+    needs: prepare
+    uses: ./.github/workflows/build-server.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+
+  build-android:
+    needs: prepare
+    uses: ./.github/workflows/build-android.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+
+  release:
+    needs:
+      - prepare
+      - build-linux
+      - build-windows
+      - build-server
+      - build-android
+    if: needs.prepare.outputs.is_tag == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      AI_TOKEN: ${{ secrets.AI_TOKEN }}
