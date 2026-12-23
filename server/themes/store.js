@@ -116,6 +116,8 @@ function publicTheme(item) {
         kind: "url",
         url: assetUrl(item.id, source.assetId),
       };
+    else if (source?.kind === "builtin" && source.file)
+      soundOverrides[slot] = { kind: "builtin", file: String(source.file) };
     else if (source?.url) soundOverrides[slot] = source;
   }
   const advanced = publicAdvanced(item, theme);
@@ -252,7 +254,39 @@ export function createThemeStore({
       if (input.forced !== undefined) item.forced = Boolean(input.forced);
       if (input.disabled !== undefined) item.disabled = Boolean(input.disabled);
       if (input.local !== undefined) item.local = Boolean(input.local);
-      if (input.theme !== undefined) item.theme = themePayload(input);
+      if (input.theme !== undefined) {
+        const nextTheme = themePayload(input);
+        const previousAssets = item.assets ?? {};
+        const advancedById = new Map();
+        for (const [key, asset] of Object.entries(previousAssets)) {
+          if (key.startsWith("advanced:") && asset?.id)
+            advancedById.set(asset.id, asset);
+        }
+        const nextStored = {};
+        for (const [key, asset] of Object.entries(previousAssets)) {
+          if (!key.startsWith("advanced:")) nextStored[key] = asset;
+        }
+        const keptIds = new Set();
+        for (const [index, asset] of (
+          nextTheme.advanced?.assets ?? []
+        ).entries()) {
+          const stored = advancedById.get(String(asset.id ?? ""));
+          if (!stored) continue;
+          nextStored[`advanced:${index}`] = stored;
+          keptIds.add(stored.id);
+        }
+        item.assets = nextStored;
+        item.theme = nextTheme;
+        item.updatedAt = now();
+        await write(data);
+        const removed = [...advancedById.values()]
+          .map((asset) => asset.id)
+          .filter((assetId) => assetId && !keptIds.has(assetId));
+        await Promise.allSettled(
+          removed.map((assetId) => storage.delete(assetId)),
+        );
+        return item;
+      }
       item.updatedAt = now();
       await write(data);
       return item;
