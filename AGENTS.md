@@ -103,7 +103,7 @@ Segredos e variáveis do job (environment `vertice`):
 - `AI_TOKEN` — token usado pelo OpenCode; o workflow o injeta como
   `OPENCODE_API_KEY`. Já configurado no environment `vertice`.
 - `OPENCODE_MODEL` (opcional, variable de repositório/environment) — modelo do
-  OpenCode; padrão `opencode/deepseek-v4.1-flash-free`. Para usar outro modelo
+  OpenCode; padrão `opencode/deepseek-v4.1-flash`. Para usar outro modelo
   permitido pelo token, defina a variável.
 
 Em paralelo, `.github/workflows/docker.yml` roda para tags `v*` e publica a

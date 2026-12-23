@@ -1,0 +1,22 @@
+name: Build server package
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-project
+      - run: pnpm build:server
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server-package
+          path: dist/vertice-server-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7

@@ -35,7 +35,7 @@ else
   } > "$commits_file"
 fi
 
-model="${OPENCODE_MODEL:-opencode/deepseek-v4.1-flash-free}"
+model="${OPENCODE_MODEL:-opencode/deepseek-v4.1-flash}"
 
 prompt="$(cat <<PROMPT
 Você vai gerar o arquivo info-release.yml da versão ${version} do Vértice.

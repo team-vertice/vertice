@@ -45,6 +45,14 @@ jobs:
         with:
           name: windows-installer
           path: release/windows
+      - uses: actions/download-artifact@v8
+        with:
+          name: server-package
+          path: release/server
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-apk
+          path: release/android
       # The source repository is private. The public release-only repository
       # holds just the installers and latest*.yml used by the updater. The
       # token is a fine-grained PAT with Contents: read/write on that repo only.
@@ -54,16 +62,16 @@ jobs:
         run: |
           repo=team-vertice/vertice-releases
           if gh release view "$GITHUB_REF_NAME" --repo "$repo" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" release/linux/* release/windows/* info-release.yml \
+            gh release upload "$GITHUB_REF_NAME" release/linux/* release/windows/* release/server/* release/android/* info-release.yml \
               --repo "$repo" --clobber
             gh release edit "$GITHUB_REF_NAME" --repo "$repo" \
-              --title "$GITHUB_REF_NAME" \
+              --title "Vértice $GITHUB_REF_NAME" \
               --notes "Vértice $GITHUB_REF_NAME" \
               --latest
           else
-            gh release create "$GITHUB_REF_NAME" release/linux/* release/windows/* info-release.yml \
+            gh release create "$GITHUB_REF_NAME" release/linux/* release/windows/* release/server/* release/android/* info-release.yml \
               --repo "$repo" \
-              --title "$GITHUB_REF_NAME" \
+              --title "Vértice $GITHUB_REF_NAME" \
               --notes "Vértice $GITHUB_REF_NAME" \
               --latest
           fi

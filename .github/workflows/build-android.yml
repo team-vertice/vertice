@@ -1,0 +1,35 @@
+name: Build Android APK
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-project
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - run: pnpm build:android
+      - name: Name the APK for the release
+        run: |
+          version=$(node -p "require('./package.json').version")
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/Vertice-${version}-android-debug.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: dist/Vertice-*-android-debug.apk
+          if-no-files-found: error
+          retention-days: 7
