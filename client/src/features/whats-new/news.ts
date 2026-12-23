@@ -38,6 +38,23 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.16.4",
+    items: {
+      pt: [
+        "O painel administrativo agora permite criar e editar temas avançados, com CSS, animação e visual opcional.",
+        "Temas avançados publicados pelo servidor ficam disponíveis para todos os clientes na Lojinha.",
+      ],
+      en: [
+        "The admin panel now lets you create and edit advanced themes with CSS, animation and an optional visual profile.",
+        "Advanced themes published by the server are available to all clients in the theme store.",
+      ],
+      es: [
+        "El panel de administración ahora permite crear y editar temas avanzados con CSS, animación y un perfil visual opcional.",
+        "Los temas avanzados publicados por el servidor están disponibles para todos los clientes en la tienda de temas.",
+      ],
+    },
+  },
+  {
     version: "2.16.3",
     items: {
       pt: [
