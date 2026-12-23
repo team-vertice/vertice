@@ -266,6 +266,70 @@ export const SOUND_SLOTS: SoundSlot[] = [
   "notification",
 ];
 
+/** Image entry exchanged with the VS Code theme repository/extension. */
+export interface EditorImageFile {
+  index: number;
+  assetId?: string;
+  name: string;
+  mime: string;
+  size?: number;
+  file?: string;
+  dataBase64?: string;
+}
+
+/** Sound entry exchanged with the VS Code theme repository/extension. */
+export interface EditorSoundFile {
+  slot: SoundSlot;
+  kind: "default" | "custom";
+  assetId?: string;
+  name: string;
+  mime: string;
+  size?: number;
+  file?: string;
+  dataBase64?: string;
+}
+
+export interface EditorThemeSnapshot {
+  themeId: string;
+  name: string;
+  motion: AdvancedTheme["motion"];
+  profile?: AdvancedTheme["profile"];
+  colorway?: AdvancedTheme["colorway"];
+  revision: number;
+  css: string;
+  images: EditorImageFile[];
+  sounds: EditorSoundFile[];
+  /** Effective default sounds (used for "Usar padrão" and MCP reset). */
+  soundDefaults: EditorSoundFile[];
+}
+
+export interface EditorThemePayload {
+  css: string;
+  images: EditorImageFile[];
+  sounds: EditorSoundFile[];
+  revision?: number;
+}
+
+export interface EditorApplyResult {
+  ok: boolean;
+  error?: string;
+  code?: string;
+  diagnostics?: Array<{
+    line: number;
+    column: number;
+    message: string;
+    code?: string;
+    severity?: "error" | "warning";
+  }>;
+  imageAssetIds?: string[];
+  soundAssetIds?: Record<string, string>;
+}
+
+export type EditorCreateRequest =
+  | { kind: "new"; name?: string; baseThemeId?: string }
+  | { kind: "predefined"; presetId: string }
+  | { kind: "duplicate"; sourceThemeId: string };
+
 export const MAX_ACCOUNT_THEMES = 10;
 export { MAX_IMAGE_BYTES, MAX_GIF_BYTES, MAX_SOUND_BYTES } from "@shared/theme";
 export const MAX_ACCOUNT_BYTES = 50 * 1024 * 1024;
