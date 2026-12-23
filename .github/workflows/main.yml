@@ -1,4 +1,4 @@
-name: Build
+name: Test
 
 on:
   push:
@@ -15,7 +15,37 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    name: Verificar versão
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Conferir versões do workspace
+        shell: bash
+        run: |
+          root=$(node -p "require('./package.json').version")
+          server=$(node -p "require('./server/package.json').version")
+          if [ "$root" != "$server" ]; then
+            echo "::error::package.json ($root) e server/package.json ($server) têm versões diferentes."
+            exit 1
+          fi
+      - name: Conferir tag e novidades
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          root=$(node -p "require('./package.json').version")
+          if [[ "${GITHUB_REF}" == refs/tags/v* && "${GITHUB_REF_NAME}" != "v${root}" ]]; then
+            echo "::error::A tag ${GITHUB_REF_NAME} não corresponde à versão v${root} do package.json."
+            exit 1
+          fi
+          node scripts/check-release-info.mjs "${root}"
+
   ci:
+    needs: version
     uses: ./.github/workflows/ci.yml
 
   build-linux:
