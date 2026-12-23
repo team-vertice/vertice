@@ -7,16 +7,25 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.16.4
+version: 2.17.0
 
 pt:
-  - O painel administrativo agora permite criar e editar temas avançados, com CSS, animação e visual opcional.
-  - Temas avançados publicados pelo servidor ficam disponíveis para todos os clientes na Lojinha.
+  - O painel administrativo ganhou abas Simples e Avançado para criar temas, com upload de imagens, conversão de Base64 e importação de pacotes.
+  - A Lojinha agora exporta e importa temas em arquivos ZIP completos, mantendo compatibilidade com os pacotes antigos.
+  - A extensão de temas para VS Code ganhou painel próprio com imagens, sons, autocompletar de CSS, diagnóstico e conversão de Base64 em imagens.
+  - O editor de temas ficou mais fluido, com prévia ao vivo e sincronização dos temas locais entre os servidores abertos.
+  - Os temas personalizados e predefinidos agora acompanham as barras laterais e não piscam mais ao abrir a Lojinha.
 
 en:
-  - The admin panel now lets you create and edit advanced themes with CSS, animation and an optional visual profile.
-  - Advanced themes published by the server are available to all clients in the theme store.
+  - The admin panel now has Simple and Advanced tabs for creating themes, with image uploads, Base64 conversion and package import.
+  - The theme store now exports and imports themes as complete ZIP files while staying compatible with older packages.
+  - The VS Code theme extension now has its own panel with images, sounds, CSS autocomplete, diagnostics and Base64-to-image conversion.
+  - The theme editor is smoother, with live previews and local theme sync across open servers.
+  - Custom and preset themes now match the sidebar bars and no longer flash when opening the theme store.
 
 es:
-  - El panel de administración ahora permite crear y editar temas avanzados con CSS, animación y un perfil visual opcional.
-  - Los temas avanzados publicados por el servidor están disponibles para todos los clientes en la tienda de temas.
+  - El panel de administración ahora tiene pestañas Simple y Avanzado para crear temas, con subida de imágenes, conversión de Base64 e importación de paquetes.
+  - La tienda de temas ahora exporta e importa temas en archivos ZIP completos, manteniendo la compatibilidad con los paquetes antiguos.
+  - La extensión de temas para VS Code ahora tiene su propio panel con imágenes, sonidos, autocompletado de CSS, diagnóstico y conversión de Base64 a imágenes.
+  - El editor de temas es más fluido, con vista previa en vivo y sincronización de los temas locales entre los servidores abiertos.
+  - Los temas personalizados y predefinidos ahora acompañan las barras laterales y ya no parpadean al abrir la tienda de temas.
