@@ -167,6 +167,29 @@ test("the admin page script initialises and switches every tab", async () => {
     dom.window.document.getElementById("te-advanced-colorway").value,
     "graphite",
   );
+  assert.equal(
+    dom.window.document.getElementById("te-tab-advanced").getAttribute("aria-selected"),
+    "true",
+    "editing an advanced theme opens the advanced tab",
+  );
+  assert.equal(
+    dom.window.document.getElementById("te-panel-advanced").hidden,
+    false,
+  );
+  assert.equal(dom.window.document.getElementById("te-panel-simple").hidden, true);
+  dom.window.document.getElementById("te-tab-simple").click();
+  assert.equal(
+    dom.window.document.getElementById("te-tab-simple").getAttribute("aria-selected"),
+    "true",
+  );
+  assert.equal(dom.window.document.getElementById("te-panel-simple").hidden, false);
+  assert.equal(dom.window.document.getElementById("te-panel-advanced").hidden, true);
+  dom.window.document.getElementById("te-tab-advanced").click();
+  assert.equal(
+    dom.window.document.getElementById("te-tab-advanced").getAttribute("aria-selected"),
+    "true",
+  );
+  assert.equal(dom.window.document.getElementById("te-panel-advanced").hidden, false);
   dom.window.document.getElementById("theme-editor-close").click();
 
   dom.window.document.getElementById("theme-new").click();
@@ -174,7 +197,16 @@ test("the admin page script initialises and switches every tab", async () => {
     dom.window.document.getElementById("theme-editor-background").hidden,
     false,
   );
+  assert.equal(
+    dom.window.document.getElementById("te-tab-simple").getAttribute("aria-selected"),
+    "true",
+    "a new theme starts on the simple tab",
+  );
+  assert.equal(dom.window.document.getElementById("te-panel-simple").hidden, false);
+  assert.equal(dom.window.document.getElementById("te-panel-advanced").hidden, true);
   dom.window.document.getElementById("te-name").value = "Avançado";
+  dom.window.document.getElementById("te-tab-advanced").click();
+  assert.equal(dom.window.document.getElementById("te-panel-advanced").hidden, false);
   dom.window.document.getElementById("te-advanced-css").value =
     ".sidebar { color: #ff0000; }";
   dom.window.document.getElementById("te-advanced-motion").value = "lift";
