@@ -38,6 +38,23 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.16.2",
+    items: {
+      pt: [
+        "No Windows, o aplicativo voltou a abrir com a barra lateral e todas as telas carregando normalmente.",
+        "O instalador do Windows agora inclui todos os arquivos necessários da interface, corrigindo a página \"Not found\".",
+      ],
+      en: [
+        "On Windows, the app opens again with the sidebar and all screens loading normally.",
+        "The Windows installer now includes all required interface files, fixing the \"Not found\" page.",
+      ],
+      es: [
+        "En Windows, la aplicación vuelve a abrir con la barra lateral y todas las pantallas cargando normalmente.",
+        "El instalador de Windows ahora incluye todos los archivos necesarios de la interfaz, corrigiendo la página \"Not found\".",
+      ],
+    },
+  },
+  {
     version: "2.16.1",
     items: {
       pt: [

@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "2.16.1",
+  "version": "2.16.2",
   "minimumVersion": "2.10.0",
   "private": true,
   "description": "P2P voice rooms for Linux and Windows",

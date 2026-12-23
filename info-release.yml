@@ -7,19 +7,16 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.16.1
+version: 2.16.2
 
 pt:
-  - A barra de abas da Lojinha de temas agora fica estável, sem encolher nem cortar o texto, e se adapta melhor em telas estreitas.
-  - As ações de cada tema foram organizadas: Aplicar e Editar ficam à vista, e o restante abre no menu de mais ações.
-  - O menu reúne edição avançada, duplicar, enviar ou mover para a conta, exportar e excluir, com a exclusão destacada à parte.
+  - No Windows, o aplicativo voltou a abrir com a barra lateral e todas as telas carregando normalmente.
+  - O instalador do Windows agora inclui todos os arquivos necessários da interface, corrigindo a página "Not found".
 
 en:
-  - The tab bar in the theme store is now stable, no longer squeezing or clipping text, and fits better on narrow screens.
-  - Theme actions are now organized: Apply and Edit stay visible, and the rest open in the more actions menu.
-  - The menu gathers advanced editing, duplicate, send or move to account, export and delete, with delete highlighted separately.
+  - On Windows, the app opens again with the sidebar and all screens loading normally.
+  - The Windows installer now includes all required interface files, fixing the "Not found" page.
 
 es:
-  - La barra de pestañas de la tienda de temas ahora es estable, sin encoger ni cortar el texto, y se adapta mejor a pantallas estrechas.
-  - Las acciones de cada tema se organizaron: Aplicar y Editar quedan visibles, y el resto se abre en el menú de más acciones.
-  - El menú reúne edición avanzada, duplicar, enviar o mover a la cuenta, exportar y eliminar, con eliminar destacado aparte.
+  - En Windows, la aplicación vuelve a abrir con la barra lateral y todas las pantallas cargando normalmente.
+  - El instalador de Windows ahora incluye todos los archivos necesarios de la interfaz, corrigiendo la página "Not found".
