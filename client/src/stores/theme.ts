@@ -1,5 +1,11 @@
 import { create } from "zustand";
-import { IMAGE_MIME, MAX_GIF_BYTES, MAX_IMAGE_BYTES } from "@shared/theme";
+import {
+  AUDIO_MIME,
+  IMAGE_MIME,
+  MAX_GIF_BYTES,
+  MAX_IMAGE_BYTES,
+  MAX_SOUND_BYTES,
+} from "@shared/theme";
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { signalingChannel } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
@@ -10,7 +16,11 @@ import {
   type BrandIconDataUrls,
 } from "@/lib/brand/icons";
 import { brandStops } from "@/lib/brand/mark";
-import { applyAdvancedTheme, normalizeAdvancedTheme } from "@/lib/theme/advanced";
+import {
+  applyAdvancedTheme,
+  normalizeAdvancedTheme,
+  ThemeCssError,
+} from "@/lib/theme/advanced";
 import { profileThemeCss } from "@/lib/theme/profile-css";
 import { validateSound } from "@/lib/theme/validation";
 import { exportThemePackage, readThemePackage } from "@/lib/theme/package";
@@ -59,6 +69,12 @@ import type {
   AdvancedThemeAsset,
   AccountThemeLink,
   DeviceThemeLibraryState,
+  EditorApplyResult,
+  EditorCreateRequest,
+  EditorImageFile,
+  EditorSoundFile,
+  EditorThemePayload,
+  EditorThemeSnapshot,
   ForcedTheme,
   SoundPack,
   SoundSlot,
@@ -151,6 +167,23 @@ interface ThemeStore {
   unpublishTheme: (id: string) => Promise<void>;
   exportTheme: (id: string) => Promise<Blob>;
   importTheme: (file: File) => Promise<Theme>;
+  buildEditorSnapshot: (id: string) => Promise<EditorThemeSnapshot | null>;
+  previewEditorCss: (id: string, css: string) => EditorApplyResult;
+  /** Applies a live CSS preview received from another server view. */
+  syncEditorPreview: (id: string, css: string) => void;
+  /** Reloads the device-wide local library after another view commits it. */
+  syncLocalLibrary: () => Promise<void>;
+  stageEditorTheme: (
+    id: string,
+    payload: EditorThemePayload,
+  ) => Promise<EditorApplyResult>;
+  commitEditorTheme: (
+    id: string,
+    payload: EditorThemePayload,
+  ) => Promise<EditorApplyResult>;
+  restoreEditorTheme: (baseTheme: Theme) => Promise<void>;
+  createEditorTheme: (request: EditorCreateRequest) => Promise<Theme>;
+  renameTheme: (id: string, name: string) => Promise<Theme>;
   applyTheme: (id: string) => void;
   saveAdvancedTheme: (
     draft: { id?: string; name: string; advanced: AdvancedTheme },
@@ -158,7 +191,7 @@ interface ThemeStore {
   ) => Promise<Theme>;
   saveTheme: (draft: ThemeDraft, files?: ThemeAssetFiles) => Promise<Theme>;
   deleteTheme: (id: string) => Promise<void>;
-  duplicateTheme: (id: string) => Promise<Theme | null>;
+  duplicateTheme: (id: string, name?: string) => Promise<Theme | null>;
   saveSoundPack: (
     draft: SoundPackDraft,
     files?: { sounds?: Partial<Record<SoundSlot, File | null>> },
@@ -674,6 +707,7 @@ export function refreshBrandSeason(): void {
 }
 
 let lastShellPalette: ShellPalette | null = null;
+let lastShellThemeKey = "";
 const SHELL_RETRO_VARS = [
   "bar",
   "window-bar",
@@ -691,22 +725,26 @@ const SHELL_RETRO_VARS = [
 /**
  * The shell is another renderer, so era themes (gradient bars, square or
  * rounded corners) reach it as resolved values once the profile is applied.
+ * Also reads custom --retro-* values from advanced CSS. Repeated calls with the
+ * same resolved theme are ignored, avoiding rebuilds while panels open.
  */
 function publishShellRetro(): void {
   if (typeof document === "undefined" || !lastShellPalette) return;
-  const root = document.documentElement;
-  if (!root.dataset.themeProfile) {
-    getDesktopBridge()?.shell?.theme(lastShellPalette);
-    return;
-  }
-  const style = getComputedStyle(root);
+  const shell = getDesktopBridge()?.shell;
+  if (!shell) return;
+  const style = getComputedStyle(document.documentElement);
   const retro: Record<string, string> = {};
   for (const name of SHELL_RETRO_VARS) {
     const value = style.getPropertyValue(`--retro-${name}`).trim();
     if (value && value.length <= 800 && !/url\(|[;{}<>]/i.test(value))
       retro[name] = value;
   }
-  getDesktopBridge()?.shell?.theme({ ...lastShellPalette, retro });
+  const palette: ShellPalette = { ...lastShellPalette };
+  if (Object.keys(retro).length) palette.retro = retro;
+  const key = JSON.stringify(palette);
+  if (key === lastShellThemeKey) return;
+  lastShellThemeKey = key;
+  shell.theme(palette);
 }
 
 function paletteStyleVariables(theme: Theme | undefined): {
@@ -942,10 +980,10 @@ function applyPalette(theme: Theme | undefined): void {
     root.setProperty(`--theme-${name.slice(2)}`, value);
   }
   applyBackgroundVariables(theme);
-  // The shell is a separate renderer. It follows the resolved palette, so the
-  // top bar and rail match the active theme (including a forced server theme).
+  // The shell is a separate renderer. It follows the resolved palette plus
+  // retro values once the active theme (and any advanced CSS) is applied;
+  // applySounds/publishShellRetro sends the merged result exactly once.
   lastShellPalette = shell;
-  getDesktopBridge()?.shell?.theme(lastShellPalette);
   publishBrandIcons(shell.accent, shell.canvas);
 }
 
@@ -967,6 +1005,108 @@ function findPackIn(state: ThemeStore, id: string | null): SoundPack | undefined
     state.officialPacks.find((pack) => pack.id === id) ??
     (BUILTIN_SOUND_PACK.id === id ? BUILTIN_SOUND_PACK : undefined)
   );
+}
+
+const AUDIO_EXT_BY_MIME: Record<string, string> = {
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/ogg": "ogg",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/webm": "webm",
+  "audio/mp4": "m4a",
+};
+
+const AUDIO_MIME_BY_EXT: Record<string, string> = {
+  mp3: "audio/mpeg",
+  ogg: "audio/ogg",
+  wav: "audio/wav",
+  webm: "audio/webm",
+  m4a: "audio/mp4",
+};
+
+function audioMimeForName(name: string, fallback = "audio/mpeg"): string {
+  const clean = String(name ?? "").split(/[?#]/)[0] ?? "";
+  const extension = clean.split(".").pop()?.toLowerCase() ?? "";
+  return AUDIO_MIME_BY_EXT[extension] ?? fallback;
+}
+
+function audioExtensionFor(mime: string, name = ""): string {
+  const clean = String(name ?? "").split(/[?#]/)[0] ?? "";
+  const extension = clean.split(".").pop()?.toLowerCase() ?? "";
+  return (
+    AUDIO_EXT_BY_MIME[String(mime ?? "").toLowerCase()] ??
+    (AUDIO_MIME_BY_EXT[extension] ? extension : "mp3")
+  );
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    const slice = bytes.subarray(index, index + chunk);
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(data: string): Uint8Array {
+  const clean = String(data ?? "").replace(/^data:[^,]*;base64,/i, "");
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1)
+    bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  return bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+}
+
+function soundFileName(slot: SoundSlot, mime: string, original = ""): string {
+  return `${slot}.${audioExtensionFor(mime, original)}`;
+}
+
+async function resolveSoundBlob(source: SoundSource): Promise<{
+  blob: Blob;
+  mime: string;
+  name: string;
+}> {
+  if (source.kind === "asset") {
+    const record = await readThemeAsset(source.assetId);
+    if (!record) throw new Error("sound-asset");
+    const mime =
+      record.mime && record.mime.startsWith("audio/")
+        ? record.mime
+        : record.blob.type || audioMimeForName(record.name);
+    return { blob: record.blob, mime, name: record.name || "sound" };
+  }
+  if (source.kind === "builtin") {
+    const base =
+      typeof document !== "undefined"
+        ? document.baseURI
+        : "http://localhost/";
+    const url = new URL(`assets/sounds/${source.file}`, base).href;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    const name = source.file.split("/").pop() || source.file;
+    const mime =
+      blob.type && blob.type.startsWith("audio/")
+        ? blob.type
+        : audioMimeForName(name);
+    return { blob, mime, name };
+  }
+  const url = absoluteThemeUrl(source.url);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const blob = await response.blob();
+  const name = source.url.split(/[?#]/)[0]?.split("/").pop() || "sound";
+  const mime =
+    blob.type && blob.type.startsWith("audio/")
+      ? blob.type
+      : audioMimeForName(name);
+  return { blob, mime, name };
 }
 
 export const useTheme = create<ThemeStore>((set, get) => {
@@ -1027,8 +1167,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
     const state = get();
     const theme = findThemeIn(state, state.activeId);
     applyPalette(theme);
-    applyAdvancedTheme(theme);
-    publishShellRetro();
+    void applyAdvancedTheme(theme).then(() => publishShellRetro());
     const selected = findPackIn(state, state.selectedPackId);
     const embedded = findPackIn(state, theme?.soundPackId ?? null);
     setActiveSoundPack(
@@ -1275,6 +1414,350 @@ export const useTheme = create<ThemeStore>((set, get) => {
     set({ activeId, forced: null, baselineId: null });
     applySounds();
     void savePreferences(get());
+  };
+
+  const buildEditorSnapshotFor = async (
+    theme: Theme,
+  ): Promise<EditorThemeSnapshot> => {
+    const state = get();
+    let assets: AdvancedThemeAsset[] = (theme.advanced?.assets ?? []).map(
+      (asset) => ({ ...asset }),
+    );
+    const advancedBase: AdvancedTheme = {
+      css: theme.advanced?.css ?? "",
+      motion: theme.advanced?.motion ?? "fade",
+      ...(theme.advanced?.profile ? { profile: theme.advanced.profile } : {}),
+      ...(theme.advanced?.colorway
+        ? { colorway: theme.advanced.colorway }
+        : {}),
+    };
+    let css = advancedBase.css;
+    if (!css.trim()) {
+      if (advancedBase.profile) {
+        const materialized = await profileThemeCss(
+          advancedBase.profile,
+          advancedBase.colorway,
+        ).catch(() => undefined);
+        if (materialized?.trim()) css = materialized;
+      }
+      if (!css.trim()) {
+        let backgroundIndex: number | undefined;
+        const background = theme.background;
+        if (background.kind === "media" && background.assetId) {
+          const backgroundAssetId = background.assetId;
+          let index = assets.findIndex(
+            (asset) => asset.id === backgroundAssetId,
+          );
+          if (index < 0) {
+            const record = await readThemeAsset(backgroundAssetId).catch(
+              () => null,
+            );
+            const backgroundMime =
+              String(background.mime ?? "")
+                .split(";")[0]
+                ?.trim()
+                .toLowerCase() ?? "";
+            const mime = IMAGE_MIME.has(record?.mime ?? "")
+              ? record!.mime
+              : IMAGE_MIME.has(backgroundMime)
+                ? backgroundMime
+                : "image/png";
+            assets.push({
+              id: backgroundAssetId,
+              name: `${theme.name}-background`.slice(0, 160),
+              mime,
+              ...(record?.size !== undefined ? { size: record.size } : {}),
+            });
+            index = assets.length - 1;
+          }
+          backgroundIndex = index;
+        }
+        css = themeCssRepresentation(theme, backgroundIndex);
+      }
+    }
+    let advanced: AdvancedTheme = {
+      ...advancedBase,
+      css,
+      motion: advancedBase.motion,
+      ...(assets.length ? { assets } : {}),
+    };
+    if (/data:image\//i.test(css)) {
+      try {
+        advanced = (await materializeInlineThemeAssets(advanced)).advanced;
+        css = advanced.css;
+        assets = (advanced.assets ?? []).map((asset) => ({ ...asset }));
+      } catch {
+        /* keep the CSS when an inline image cannot be converted */
+      }
+    }
+
+    const images: EditorImageFile[] = [];
+    for (const [index, asset] of assets.entries()) {
+      let blob: Blob | null = null;
+      let mime =
+        String(asset.mime ?? "")
+          .split(";")[0]
+          ?.trim()
+          .toLowerCase() ?? "";
+      let name = asset.name || `image-${index + 1}`;
+      const record = asset.id
+        ? await readThemeAsset(asset.id).catch(() => null)
+        : null;
+      if (record) {
+        blob = record.blob;
+        if (!IMAGE_MIME.has(mime)) {
+          const recordMime =
+            String(record.mime ?? "")
+              .split(";")[0]
+              ?.trim()
+              .toLowerCase() ?? "";
+          mime = IMAGE_MIME.has(recordMime) ? recordMime : blob.type;
+        }
+        if (!name) name = record.name;
+      } else if (asset.url) {
+        try {
+          const response = await fetch(absoluteThemeUrl(asset.url));
+          if (response.ok) {
+            blob = await response.blob();
+            if (!IMAGE_MIME.has(mime))
+              mime =
+                String(blob.type ?? "").split(";")[0]?.trim().toLowerCase() ??
+                "";
+          }
+        } catch {
+          /* keep missing and fail below */
+        }
+      }
+      if (!blob || !IMAGE_MIME.has(mime))
+        throw new Error(`Asset de imagem indisponível no índice ${index}.`);
+      images.push({
+        index,
+        assetId: asset.id || undefined,
+        name: name.slice(0, 160),
+        mime,
+        size: blob.size,
+        dataBase64: await blobToBase64(blob),
+      });
+    }
+
+    const pack = findPackIn(state, theme.soundPackId ?? null);
+    const sounds: EditorSoundFile[] = [];
+    const soundDefaults: EditorSoundFile[] = [];
+    for (const slot of SOUND_SLOTS) {
+      const fallbackSource =
+        BUILTIN_SOUND_PACK.slots[slot] ?? { kind: "builtin" as const, file: "connect.wav" };
+      const defaultSource = pack?.slots[slot] ?? fallbackSource;
+      const override = theme.soundOverrides?.[slot];
+      let defaultResolved: { blob: Blob; mime: string; name: string };
+      try {
+        defaultResolved = await resolveSoundBlob(defaultSource);
+      } catch {
+        defaultResolved = await resolveSoundBlob(fallbackSource);
+      }
+      const defaultName = soundFileName(
+        slot,
+        defaultResolved.mime,
+        defaultResolved.name,
+      );
+      const defaultData = await blobToBase64(defaultResolved.blob);
+      soundDefaults.push({
+        slot,
+        kind: "default",
+        name: defaultName,
+        mime: defaultResolved.mime,
+        size: defaultResolved.blob.size,
+        dataBase64: defaultData,
+      });
+
+      const effective = override ?? defaultSource;
+      let resolved: { blob: Blob; mime: string; name: string };
+      let resolvedData: string;
+      if (!override) {
+        resolved = defaultResolved;
+        resolvedData = defaultData;
+      } else {
+        try {
+          resolved = await resolveSoundBlob(effective);
+          resolvedData = await blobToBase64(resolved.blob);
+        } catch {
+          resolved = defaultResolved;
+          resolvedData = defaultData;
+        }
+      }
+      const customAssetId =
+        override && effective.kind === "asset" ? effective.assetId : undefined;
+      const kind: "default" | "custom" = override ? "custom" : "default";
+      const fileName = soundFileName(slot, resolved.mime, resolved.name);
+      sounds.push({
+        slot,
+        kind,
+        ...(kind === "custom" && customAssetId
+          ? { assetId: customAssetId }
+          : {}),
+        name: fileName,
+        mime: resolved.mime,
+        size: resolved.blob.size,
+        dataBase64: resolvedData,
+      });
+    }
+
+    return {
+      themeId: theme.id,
+      name: theme.name,
+      motion: advanced.motion,
+      ...(advanced.profile ? { profile: advanced.profile } : {}),
+      ...(advanced.colorway ? { colorway: advanced.colorway } : {}),
+      revision: 1,
+      css: advanced.css,
+      images,
+      sounds,
+      soundDefaults,
+    };
+  };
+
+  const applyEditorPayload = async (
+    themeId: string,
+    payload: EditorThemePayload,
+    persist: boolean,
+  ): Promise<EditorApplyResult> => {
+    const current = get().themes.find((theme) => theme.id === themeId);
+    if (!current)
+      return { ok: false, code: "not-found", error: "Tema não encontrado." };
+    const createdAssetIds: string[] = [];
+    try {
+      const images = [...(payload.images ?? [])].sort(
+        (a, b) => (Number(a.index) || 0) - (Number(b.index) || 0),
+      );
+      if (images.length > 128) throw new Error("asset");
+      const resolvedAssets: AdvancedThemeAsset[] = [];
+      const imageAssetIds: string[] = [];
+      for (const [position, image] of images.entries()) {
+        const rawMime = String(image.mime ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+        const mime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
+        if (!IMAGE_MIME.has(mime)) throw new Error("asset");
+        const name = String(image.name || `image-${position + 1}`)
+          .replace(/[\u0000-\u001f\u007f]/g, "")
+          .trim()
+          .slice(0, 160) || `image-${position + 1}`;
+        let id = String(image.assetId ?? "").trim();
+        const existing = id
+          ? await readThemeAsset(id).catch(() => null)
+          : null;
+        let size = Number(image.size);
+        if (!existing) {
+          const bytes = image.dataBase64
+            ? base64ToBytes(image.dataBase64)
+            : null;
+          if (!bytes || !bytes.length) throw new Error("asset");
+          const limit = mime === "image/gif" ? MAX_GIF_BYTES : MAX_IMAGE_BYTES;
+          if (bytes.length > limit) throw new Error("asset");
+          size = bytes.length;
+          const blob = new Blob([bytes as BlobPart], { type: mime });
+          id = await saveThemeAsset(blob, { name, mime });
+          createdAssetIds.push(id);
+        } else if (!Number.isFinite(size) || size < 0) {
+          size = existing.size;
+        }
+        imageAssetIds.push(id);
+        resolvedAssets.push({
+          id,
+          name,
+          mime,
+          size: Number.isFinite(size) && size >= 0 ? size : undefined,
+        });
+      }
+
+      const soundOverrides: Partial<Record<SoundSlot, SoundSource>> = {
+        ...(current.soundOverrides ?? {}),
+      };
+      const soundAssetIds: Record<string, string> = {};
+      for (const sound of payload.sounds ?? []) {
+        const slot = sound.slot;
+        if (!SOUND_SLOTS.includes(slot)) continue;
+        if (sound.kind === "default") {
+          delete soundOverrides[slot];
+          continue;
+        }
+        const rawMime = String(sound.mime ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+        if (!AUDIO_MIME.has(rawMime)) throw new Error("sound");
+        let id = String(sound.assetId ?? "").trim();
+        const existing = id
+          ? await readThemeAsset(id).catch(() => null)
+          : null;
+        if (!existing) {
+          const bytes = sound.dataBase64
+            ? base64ToBytes(sound.dataBase64)
+            : null;
+          if (!bytes || !bytes.length) throw new Error("sound");
+          if (bytes.length > MAX_SOUND_BYTES) throw new Error("sound");
+          const name =
+            String(sound.name || `${slot}.mp3`)
+              .replace(/[\u0000-\u001f\u007f]/g, "")
+              .trim()
+              .slice(0, 160) || `${slot}.mp3`;
+          const blob = new Blob([bytes as BlobPart], { type: rawMime });
+          id = await saveThemeAsset(blob, { name, mime: rawMime });
+          createdAssetIds.push(id);
+        }
+        soundOverrides[slot] = { kind: "asset", assetId: id };
+        soundAssetIds[slot] = id;
+      }
+
+      const baseAdvanced = current.advanced;
+      const nextAdvanced = normalizeAdvancedTheme({
+        css: payload.css ?? "",
+        motion: baseAdvanced?.motion ?? "fade",
+        ...(baseAdvanced?.profile ? { profile: baseAdvanced.profile } : {}),
+        ...(baseAdvanced?.colorway ? { colorway: baseAdvanced.colorway } : {}),
+        ...(resolvedAssets.length ? { assets: resolvedAssets } : {}),
+      });
+      const nextTheme: Theme = {
+        ...current,
+        advanced: nextAdvanced,
+        soundOverrides,
+      };
+      const state = get();
+      const accountLink = state.accountLinks[themeId];
+      set({
+        themes: state.themes.map((theme) =>
+          theme.id === themeId ? nextTheme : theme,
+        ),
+        ...(accountLink
+          ? {
+              accountLinks: {
+                ...state.accountLinks,
+                [themeId]: { ...accountLink, state: "dirty" as const },
+              },
+            }
+          : {}),
+      });
+      if (state.activeId === themeId) applySounds();
+      if (persist) {
+        await saveDevice(get());
+        await savePreferences(get());
+        await pruneLocalAssets(get());
+      }
+      return { ok: true, imageAssetIds, soundAssetIds };
+    } catch (error) {
+      for (const id of createdAssetIds)
+        await deleteThemeAsset(id).catch(() => undefined);
+      const reason = String((error as Error)?.message ?? error);
+      const diagnostics =
+        error instanceof ThemeCssError ? error.diagnostics : undefined;
+      return {
+        ok: false,
+        code:
+          reason === "asset"
+            ? "invalid-asset"
+            : reason === "sound"
+              ? "invalid-sound"
+              : reason === "css"
+                ? "invalid-css"
+                : "error",
+        error: reason,
+        ...(reason === "css" && diagnostics?.length ? { diagnostics } : {}),
+      };
+    }
   };
 
   return {
@@ -1783,6 +2266,135 @@ export const useTheme = create<ThemeStore>((set, get) => {
       return imported;
     },
 
+    buildEditorSnapshot: async (id) => {
+      const theme = get().themes.find((item) => item.id === id);
+      if (!theme) return null;
+      return buildEditorSnapshotFor(theme);
+    },
+
+    previewEditorCss: (id, css) => {
+      const state = get();
+      const current = state.themes.find((theme) => theme.id === id);
+      if (!current)
+        return { ok: false, code: "not-found", error: "Tema não encontrado." };
+      try {
+        const base = current.advanced;
+        const nextAdvanced = normalizeAdvancedTheme({
+          css,
+          motion: base?.motion ?? "fade",
+          ...(base?.profile ? { profile: base.profile } : {}),
+          ...(base?.colorway ? { colorway: base.colorway } : {}),
+          ...(base?.assets?.length
+            ? { assets: base.assets.map((asset) => ({ ...asset })) }
+            : {}),
+        });
+        const nextTheme: Theme = { ...current, advanced: nextAdvanced };
+        set({
+          themes: state.themes.map((theme) =>
+            theme.id === id ? nextTheme : theme,
+          ),
+        });
+        if (state.activeId === id)
+          void applyAdvancedTheme(nextTheme).then(() => publishShellRetro());
+        return { ok: true };
+      } catch (failure) {
+        const diagnostics =
+          failure instanceof ThemeCssError ? failure.diagnostics : undefined;
+        return {
+          ok: false,
+          code: "invalid-css",
+          error: "CSS inválido.",
+          ...(diagnostics?.length ? { diagnostics } : {}),
+        };
+      }
+    },
+
+    syncEditorPreview: (id, css) => {
+      get().previewEditorCss(id, css);
+    },
+
+    syncLocalLibrary: async () => {
+      const loaded = await getDeviceThemeLibrary().loadLibrary();
+      const themes = loaded.themes.map(upgradeLegacyGeneratedThemeCss);
+      const state = get();
+      const hasActive = Boolean(
+        findThemeIn({ ...state, themes }, state.activeId),
+      );
+      set({
+        themes,
+        packs: loaded.packs,
+        ...(loaded.officialThemes
+          ? { officialThemes: loaded.officialThemes }
+          : {}),
+        ...(loaded.officialPacks ? { officialPacks: loaded.officialPacks } : {}),
+        ...(typeof loaded.officialRevision === "number"
+          ? { officialRevision: loaded.officialRevision }
+          : {}),
+        ...(hasActive ? {} : { activeId: DEFAULT_THEME_ID }),
+      });
+      if (!hasActive) void savePreferences(get());
+      applySounds();
+    },
+
+    stageEditorTheme: (id, payload) =>
+      applyEditorPayload(id, payload, false),
+
+    commitEditorTheme: (id, payload) =>
+      applyEditorPayload(id, payload, true),
+
+    restoreEditorTheme: async (baseTheme) => {
+      const state = get();
+      if (!state.themes.some((theme) => theme.id === baseTheme.id)) return;
+      set({
+        themes: state.themes.map((theme) =>
+          theme.id === baseTheme.id ? baseTheme : theme,
+        ),
+      });
+      if (state.activeId === baseTheme.id) applySounds();
+      await saveDevice(get());
+      await pruneLocalAssets(get());
+    },
+
+    createEditorTheme: async (request) => {
+      if (!request || typeof request !== "object")
+        throw new Error("unknown-request");
+      if (request.kind === "new") {
+        const name =
+          String(request.name ?? "")
+            .trim()
+            .slice(0, 48) || "Novo tema";
+        const baseThemeId = String(request.baseThemeId ?? "").trim();
+        if (baseThemeId) {
+          const source = findThemeIn(get(), baseThemeId);
+          if (!source) throw new Error("base-not-found");
+          const copy = await get().duplicateTheme(source.id, name);
+          if (!copy) throw new Error("base-not-found");
+          return copy;
+        }
+        return get().saveAdvancedTheme(
+          { name, advanced: { css: "", motion: "fade" } },
+          {},
+        );
+      }
+      if (request.kind === "predefined") {
+        const presetId = String(request.presetId ?? "");
+        const source = BUILTIN_THEMES.find((theme) => theme.id === presetId);
+        if (!source) throw new Error("preset-not-found");
+        const copy = await get().duplicateTheme(source.id);
+        if (!copy) throw new Error("preset-not-found");
+        return copy;
+      }
+      if (request.kind === "duplicate") {
+        const sourceId = String(request.sourceThemeId ?? "");
+        if (!get().themes.some((theme) => theme.id === sourceId))
+          throw new Error("theme-not-found");
+        const copy = await get().duplicateTheme(sourceId);
+        if (!copy) throw new Error("theme-not-found");
+        return copy;
+      }
+      throw new Error("unknown-request");
+    },
+
     load: async () => {
       const library = getDeviceThemeLibrary();
       await migrateDeviceLibrary(library);
@@ -1982,6 +2594,33 @@ export const useTheme = create<ThemeStore>((set, get) => {
       return get().themes.find((item) => item.id === id) ?? theme;
     },
 
+    renameTheme: async (id, name) => {
+      const state = get();
+      const existing = state.themes.find((theme) => theme.id === id);
+      if (!existing) throw new Error("theme-not-found");
+      const title = String(name ?? "").trim().slice(0, 48);
+      if (!title) throw new Error("nameRequired");
+      if (title === existing.name) return existing;
+      const theme: Theme = { ...existing, name: title };
+      const link = state.accountLinks[id];
+      set({
+        themes: state.themes.map((item) =>
+          item.id === id ? theme : item,
+        ),
+        ...(link
+          ? {
+              accountLinks: {
+                ...state.accountLinks,
+                [id]: { ...link, state: "dirty" as const },
+              },
+            }
+          : {}),
+      });
+      await saveDevice(get());
+      if (link) await savePreferences(get());
+      return theme;
+    },
+
     deleteTheme: async (id) => {
       const state = get();
       const themes = state.themes.filter((theme) => theme.id !== id);
@@ -2007,10 +2646,14 @@ export const useTheme = create<ThemeStore>((set, get) => {
       await pruneLocalAssets(get());
     },
 
-    duplicateTheme: async (id) => {
+    duplicateTheme: async (id, name) => {
       const source = findThemeIn(get(), id);
       if (!source) return null;
-      return copyToDevice(source, `${source.name} copy`);
+      const title =
+        String(name ?? "")
+          .trim()
+          .slice(0, 48) || `${source.name} copy`;
+      return copyToDevice(source, title);
     },
 
     saveSoundPack: async (draft, files = {}) => {
