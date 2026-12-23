@@ -895,10 +895,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
 
     const theme: Theme = {
       ...source,
-      advanced:
-        source.origin === "builtin" || source.origin === "device"
-          ? source.advanced
-          : undefined,
+      advanced: source.advanced,
       id: newId("theme"),
       name,
       origin: "device",
@@ -1314,6 +1311,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
           fit: theme.fit,
           position: theme.position,
           palette: theme.palette,
+          advanced: theme.advanced,
           soundPackId: theme.soundPackId ?? null,
           soundOverrides: Object.fromEntries(
             Object.entries(theme.soundOverrides ?? {}).filter(

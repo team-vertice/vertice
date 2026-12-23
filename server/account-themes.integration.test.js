@@ -107,6 +107,42 @@ describe("account theme routes", () => {
     assert.equal(removed.status, 200);
   });
 
+  it("preserves advanced theme settings", async () => {
+    const advanced = {
+      css: ".sidebar { border-radius: 12px; }",
+      motion: "glide",
+      profile: "retro95",
+      colorway: "graphite",
+    };
+    const created = await fetch(`${base}/api/themes/account`, {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Advanced account",
+        background: { kind: "solid", color: "#123456" },
+        advanced,
+      }),
+    });
+    assert.equal(created.status, 201);
+    const theme = (await created.json()).theme;
+    assert.deepEqual(theme.advanced, advanced);
+
+    const updated = await fetch(`${base}/api/themes/account/${theme.id}`, {
+      method: "PATCH",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ advanced: null }),
+    });
+    assert.equal(updated.status, 200);
+    assert.equal((await updated.json()).theme.advanced, undefined);
+
+    const list = await fetch(`${base}/api/themes/account`, {
+      headers: authHeaders(),
+    });
+    const body = await list.json();
+    const saved = body.themes.find((item) => item.id === theme.id);
+    assert.equal(saved.advanced, undefined);
+  });
+
   it("requires a real account", async () => {
     const response = await fetch(`${base}/api/themes/account`);
     assert.equal(response.status, 401);

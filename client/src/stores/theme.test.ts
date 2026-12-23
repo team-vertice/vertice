@@ -192,6 +192,103 @@ describe("theme store", () => {
     }
   });
 
+  it("keeps advanced settings when publishing a theme to the embedded server", async () => {
+    const publish = vi.fn(async (_input: unknown) => ({
+      ok: true,
+      id: "advanced-published",
+    }));
+    window.vertice = {
+      desktop: true,
+      platform: "linux",
+      themes: { publish, unpublish: vi.fn() },
+      servidor: vi.fn(async () => ({
+        emUso: "http://localhost:8081",
+        configurado: null,
+        embutido: true,
+      })),
+    } as never;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 404,
+        json: async () => ({}),
+      })),
+    );
+    try {
+      const advanced = {
+        css: "",
+        motion: "glide" as const,
+        profile: "xp" as const,
+        colorway: "pink" as const,
+      };
+      const theme = await useTheme.getState().saveAdvancedTheme(
+        { name: "Avançado", advanced },
+        {},
+      );
+      await useTheme.getState().saveTheme({
+        ...baseDraft,
+        id: theme.id,
+        name: "Avançado",
+        published: true,
+      });
+      expect(publish).toHaveBeenCalledTimes(1);
+      expect(publish.mock.calls[0]?.[0]).toMatchObject({
+        name: "Avançado",
+        theme: { advanced },
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      delete window.vertice;
+    }
+  });
+
+  it("applies advanced settings from a server theme and keeps them when duplicated", async () => {
+    const advanced = {
+      css: "",
+      motion: "lift",
+      profile: "retro95",
+      colorway: "graphite",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          version: 1,
+          forced: null,
+          themes: [
+            {
+              id: "advanced-server",
+              name: "Advanced",
+              origin: "server-event",
+              background: { kind: "solid", color: "#001122" },
+              overlay: 0,
+              blur: 0,
+              fit: "cover",
+              position: "center",
+              advanced,
+            },
+          ],
+          packs: [],
+        }),
+      })),
+    );
+    try {
+      await useTheme.getState().loadServerThemes("http://advanced.test");
+      useTheme.getState().applyTheme("advanced-server");
+      expect(document.documentElement.dataset.themeMotion).toBe("lift");
+      expect(document.documentElement.dataset.themeProfile).toBe("retro95");
+      expect(document.documentElement.dataset.themeColorway).toBe("graphite");
+
+      const copy = await useTheme.getState().duplicateTheme("advanced-server");
+      expect(copy?.origin).toBe("device");
+      expect(copy?.advanced).toEqual(advanced);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("applies the theme palette to the whole app", async () => {
     const theme = await useTheme.getState().saveTheme({
       ...baseDraft,

@@ -2404,6 +2404,8 @@ function registerBridge() {
           blur: theme.blur,
           fit: theme.fit,
           position: theme.position,
+          palette: theme.palette,
+          advanced: theme.advanced,
           soundPackId: theme.soundPackId ?? null,
           soundOverrides: theme.soundOverrides ?? {},
         },

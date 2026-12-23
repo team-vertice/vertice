@@ -32,6 +32,9 @@ const json = (response, status, body) => {
   response.end(JSON.stringify(body));
 };
 
+// Event themes can carry large advanced CSS (with embedded Base64 icons).
+const THEME_BODY_LIMIT = 4 * 1024 * 1024;
+
 async function readJson(request, limit = 32 * 1024) {
   const parts = [];
   let total = 0;
@@ -426,7 +429,7 @@ export function createAdmin({
       return json(response, 200, await themes.listAll());
     if (themes && pathname === "/api/themes" && request.method === "POST") {
       try {
-        const input = await readJson(request);
+        const input = await readJson(request, THEME_BODY_LIMIT);
         const theme = await themes.createTheme(input);
         themeChanged();
         return json(response, 201, { theme });
@@ -451,7 +454,7 @@ export function createAdmin({
     const themeMatch = /^\/api\/themes\/([^/]+)$/.exec(pathname);
     if (themes && themeMatch && request.method === "PATCH") {
       try {
-        const input = await readJson(request);
+        const input = await readJson(request, THEME_BODY_LIMIT);
         const theme = await themes.updateTheme(themeMatch[1], input);
         themeChanged();
         return json(response, 200, { theme });

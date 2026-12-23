@@ -83,6 +83,7 @@ export const PAGE = `<!doctype html>
   .theme-group legend { padding:0 6px; color:var(--lime-text); font-size:11px; font-weight:700; }
   .theme-group label { display:flex; flex-direction:column; gap:4px; margin:0 0 8px; color:var(--muted); font-size:11px; }
   .theme-group input:not([type="checkbox"]):not([type="color"]):not([type="range"]), .theme-group select { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink-field); background:var(--field); font:inherit; }
+  .theme-group textarea { width:100%; min-height:130px; padding:8px; border:1px solid var(--line); border-radius:7px; color:var(--ink-field); background:var(--field); font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; resize:vertical; }
   .theme-group input[type="color"] { width:100%; height:30px; padding:0; border:1px solid var(--line); border-radius:7px; background:transparent; }
   .theme-group input[type="range"] { width:100%; accent-color:var(--lime); }
   .theme-group__row { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; }
@@ -423,6 +424,50 @@ export const PAGE = `<!doctype html>
             </fieldset>
 
             <fieldset class="theme-group">
+              <legend data-i18n="themes.advanced">Tema avançado</legend>
+              <p class="theme-hint" data-i18n="themes.advancedHint">CSS local dos painéis, botões e ícones. Use .sidebar e .room-glyph; ícones em PNG, WebP ou JPEG no formato Base64. Comece os nomes de @keyframes com vt-theme-.</p>
+              <label><span data-i18n="themes.advancedCss">CSS</span>
+                <textarea id="te-advanced-css" rows="8" spellcheck="false" placeholder=".sidebar { border-radius: 12px; }"></textarea>
+              </label>
+              <div class="theme-group__row">
+                <label><span data-i18n="themes.advancedMotion">Animação</span>
+                  <select id="te-advanced-motion">
+                    <option value="none" data-i18n="themes.motion.none">Sem animação</option>
+                    <option value="fade" data-i18n="themes.motion.fade">Dissolver</option>
+                    <option value="lift" data-i18n="themes.motion.lift">Deslizar</option>
+                    <option value="snap" data-i18n="themes.motion.snap">Em passos</option>
+                    <option value="glide" data-i18n="themes.motion.glide">Deslizar de lado</option>
+                    <option value="bloom" data-i18n="themes.motion.bloom">Zoom suave</option>
+                    <option value="reveal" data-i18n="themes.motion.reveal">Abrir cortina</option>
+                    <option value="glint" data-i18n="themes.motion.glint">Reflexo de luz</option>
+                  </select>
+                </label>
+                <label><span data-i18n="themes.advancedProfile">Perfil visual</span>
+                  <select id="te-advanced-profile">
+                    <option value="" data-i18n="themes.profile.none">Nenhum</option>
+                    <option value="aero7" data-i18n="themes.profile.aero7">Aero 7</option>
+                    <option value="vista" data-i18n="themes.profile.vista">Aurora Vista</option>
+                    <option value="retro95" data-i18n="themes.profile.retro95">Retrô 95</option>
+                    <option value="xp" data-i18n="themes.profile.xp">XP</option>
+                    <option value="aeroglass" data-i18n="themes.profile.aeroglass">Aero Glass</option>
+                    <option value="snow" data-i18n="themes.profile.snow">Neve</option>
+                    <option value="mac-classic" data-i18n="themes.profile.mac-classic">Mac Classic</option>
+                  </select>
+                </label>
+                <label><span data-i18n="themes.advancedColorway">Variante</span>
+                  <select id="te-advanced-colorway">
+                    <option value="" data-i18n="themes.colorway.none">Padrão</option>
+                    <option value="pink" data-i18n="themes.colorway.pink">Rosa</option>
+                    <option value="white" data-i18n="themes.colorway.white">Branco</option>
+                    <option value="graphite" data-i18n="themes.colorway.graphite">Grafite</option>
+                    <option value="metal" data-i18n="themes.colorway.metal">Metal</option>
+                    <option value="black" data-i18n="themes.colorway.black">Preto</option>
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="theme-group">
               <legend data-i18n="themes.sounds">Sons da interface</legend>
               <p class="theme-hint" data-i18n="themes.soundHint">Cada slot pode ter um som próprio. Use “Ouvir” para conferir antes de salvar.</p>
               <div id="te-sounds" class="theme-sounds"></div>
@@ -680,6 +725,35 @@ export const PAGE = `<!doctype html>
       "themes.right": "Direita",
       "themes.sounds": "Sons da interface",
       "themes.soundHint": "Cada slot pode ter um som próprio. Use Ouvir para conferir antes de salvar.",
+      "themes.advanced": "Tema avançado",
+      "themes.advancedHint": "CSS local dos painéis, botões e ícones. Use .sidebar e .room-glyph; ícones em PNG, WebP ou JPEG no formato Base64. Comece os nomes de @keyframes com vt-theme-.",
+      "themes.advancedCss": "CSS",
+      "themes.advancedMotion": "Animação",
+      "themes.advancedProfile": "Perfil visual",
+      "themes.advancedColorway": "Variante",
+      "themes.advancedInvalid": "Revise o CSS. Use seletores locais e funções sem recursos externos.",
+      "themes.motion.none": "Sem animação",
+      "themes.motion.fade": "Dissolver",
+      "themes.motion.lift": "Deslizar",
+      "themes.motion.snap": "Em passos",
+      "themes.motion.glide": "Deslizar de lado",
+      "themes.motion.bloom": "Zoom suave",
+      "themes.motion.reveal": "Abrir cortina",
+      "themes.motion.glint": "Reflexo de luz",
+      "themes.profile.none": "Nenhum",
+      "themes.profile.aero7": "Aero 7",
+      "themes.profile.vista": "Aurora Vista",
+      "themes.profile.retro95": "Retrô 95",
+      "themes.profile.xp": "XP",
+      "themes.profile.aeroglass": "Aero Glass",
+      "themes.profile.snow": "Neve",
+      "themes.profile.mac-classic": "Mac Classic",
+      "themes.colorway.none": "Padrão",
+      "themes.colorway.pink": "Rosa",
+      "themes.colorway.white": "Branco",
+      "themes.colorway.graphite": "Grafite",
+      "themes.colorway.metal": "Metal",
+      "themes.colorway.black": "Preto",
       "themes.cancel": "Cancelar",
       "themes.save": "Salvar",
       "themes.currentWallpaper": "Wallpaper atual",
@@ -995,6 +1069,35 @@ export const PAGE = `<!doctype html>
       "themes.right": "Right",
       "themes.sounds": "Interface sounds",
       "themes.soundHint": "Each slot can have its own sound. Use Listen to check it before saving.",
+      "themes.advanced": "Advanced theme",
+      "themes.advancedHint": "Local CSS for panels, buttons and icons. Use .sidebar and .room-glyph; icons as Base64 PNG, WebP or JPEG. Start @keyframes names with vt-theme-.",
+      "themes.advancedCss": "CSS",
+      "themes.advancedMotion": "Animation",
+      "themes.advancedProfile": "Visual profile",
+      "themes.advancedColorway": "Variant",
+      "themes.advancedInvalid": "Check your CSS. Use local selectors and functions without external resources.",
+      "themes.motion.none": "No animation",
+      "themes.motion.fade": "Fade",
+      "themes.motion.lift": "Slide",
+      "themes.motion.snap": "Stepped",
+      "themes.motion.glide": "Side glide",
+      "themes.motion.bloom": "Soft zoom",
+      "themes.motion.reveal": "Curtain reveal",
+      "themes.motion.glint": "Light reflection",
+      "themes.profile.none": "None",
+      "themes.profile.aero7": "Aero 7",
+      "themes.profile.vista": "Aurora Vista",
+      "themes.profile.retro95": "Retro 95",
+      "themes.profile.xp": "XP",
+      "themes.profile.aeroglass": "Aero Glass",
+      "themes.profile.snow": "Snow",
+      "themes.profile.mac-classic": "Mac Classic",
+      "themes.colorway.none": "Default",
+      "themes.colorway.pink": "Pink",
+      "themes.colorway.white": "White",
+      "themes.colorway.graphite": "Graphite",
+      "themes.colorway.metal": "Metal",
+      "themes.colorway.black": "Black",
       "themes.cancel": "Cancel",
       "themes.save": "Save",
       "themes.currentWallpaper": "Current wallpaper",
@@ -1307,6 +1410,35 @@ export const PAGE = `<!doctype html>
       "themes.right": "Derecha",
       "themes.sounds": "Sonidos de la interfaz",
       "themes.soundHint": "Cada ranura puede tener su propio sonido. Usa Escuchar para comprobarlo antes de guardar.",
+      "themes.advanced": "Tema avanzado",
+      "themes.advancedHint": "CSS local de paneles, botones e iconos. Usa .sidebar y .room-glyph; iconos en PNG, WebP o JPEG en Base64. Los nombres de @keyframes deben empezar por vt-theme-.",
+      "themes.advancedCss": "CSS",
+      "themes.advancedMotion": "Animación",
+      "themes.advancedProfile": "Perfil visual",
+      "themes.advancedColorway": "Variante",
+      "themes.advancedInvalid": "Revisa el CSS. Usa selectores locales y funciones sin recursos externos.",
+      "themes.motion.none": "Sin animación",
+      "themes.motion.fade": "Fundido",
+      "themes.motion.lift": "Deslizar",
+      "themes.motion.snap": "En pasos",
+      "themes.motion.glide": "Deslizar de lado",
+      "themes.motion.bloom": "Zoom suave",
+      "themes.motion.reveal": "Abrir cortina",
+      "themes.motion.glint": "Reflejo de luz",
+      "themes.profile.none": "Ninguno",
+      "themes.profile.aero7": "Aero 7",
+      "themes.profile.vista": "Aurora Vista",
+      "themes.profile.retro95": "Retro 95",
+      "themes.profile.xp": "XP",
+      "themes.profile.aeroglass": "Aero Glass",
+      "themes.profile.snow": "Nieve",
+      "themes.profile.mac-classic": "Mac Classic",
+      "themes.colorway.none": "Predeterminado",
+      "themes.colorway.pink": "Rosa",
+      "themes.colorway.white": "Blanco",
+      "themes.colorway.graphite": "Grafito",
+      "themes.colorway.metal": "Metal",
+      "themes.colorway.black": "Negro",
       "themes.cancel": "Cancelar",
       "themes.save": "Guardar",
       "themes.currentWallpaper": "Fondo actual",
@@ -1827,6 +1959,33 @@ export const PAGE = `<!doctype html>
   const themeSounds = {};
   const themesNotice = (text, className) => { $("themes-notice").textContent = text; $("themes-notice").className = className || ""; };
   const themeEditorNotice = (text, className) => { $("theme-editor-notice").textContent = text; $("theme-editor-notice").className = "aviso " + (className || ""); };
+  const ADVANCED_MOTIONS = ["none","fade","lift","snap","glide","bloom","reveal","glint"];
+  const ADVANCED_PROFILES = ["aero7","vista","retro95","xp","aeroglass","snow","mac-classic"];
+  const ADVANCED_COLORWAYS = ["pink","white","graphite","metal","black"];
+  const ADVANCED_CSS_FUNCTIONS = new Set(("calc min max clamp var rgb rgba hsl hsla oklab oklch color-mix " +
+    "linear-gradient radial-gradient conic-gradient repeating-linear-gradient " +
+    "blur brightness contrast saturate grayscale drop-shadow " +
+    "translate translatex translatey scale rotate cubic-bezier steps polygon circle inset minmax repeat " +
+    "is where not nth-child nth-of-type").split(" "));
+  function validateAdvancedCss(input) {
+    const css = String(input ?? "").replace(/\\/\\*[\\s\\S]*?\\*\\//g, "").trim();
+    if (!css) return "";
+    if (/[\\\\<]|!\\s*important/i.test(css)) throw new Error("css");
+    for (const [, rule] of css.matchAll(/@([\\w-]+)/g))
+      if (!["keyframes","media","supports"].includes(rule.toLowerCase())) throw new Error("css");
+    for (const [, name] of css.matchAll(/@keyframes\\s+([^\\s{]+)/gi))
+      if (!/^vt-theme-[\\w-]+$/.test(name)) throw new Error("css");
+    const functionText = css.replace(
+      /url\\(\\s*(["'])data:image\\/(?:png|webp|jpeg);base64,[a-z0-9+/]+=*\\1\\s*\\)/gi,
+      "",
+    );
+    for (const [, name] of functionText.matchAll(/([\\w-]+)\\(/g))
+      if (!ADVANCED_CSS_FUNCTIONS.has(name.toLowerCase())) throw new Error("css");
+    return css;
+  }
+  function updateAdvancedColorway() {
+    $("te-advanced-colorway").disabled = !$("te-advanced-profile").value;
+  }
   const themeInputDate = (ms) => {
     if (!ms) return "";
     const d = new Date(Number(ms));
@@ -2052,6 +2211,12 @@ export const PAGE = `<!doctype html>
     $("te-blur").value = theme.blur ?? 0;
     $("te-fit").value = theme.fit === "contain" ? "contain" : "cover";
     $("te-position").value = theme.position ?? "center";
+    const advanced = theme.advanced ?? {};
+    $("te-advanced-css").value = typeof advanced.css === "string" ? advanced.css : "";
+    $("te-advanced-motion").value = ADVANCED_MOTIONS.includes(advanced.motion) ? advanced.motion : "none";
+    $("te-advanced-profile").value = ADVANCED_PROFILES.includes(advanced.profile) ? advanced.profile : "";
+    $("te-advanced-colorway").value = ADVANCED_COLORWAYS.includes(advanced.colorway) ? advanced.colorway : "";
+    updateAdvancedColorway();
     $("te-wallpaper-name").textContent = theme.background?.kind === "media" ? T("themes.currentWallpaper") : "";
     for (const [slot, source] of Object.entries(theme.soundOverrides ?? {})) {
       const url = source?.url ?? (source?.assetId && item
@@ -2173,6 +2338,26 @@ export const PAGE = `<!doctype html>
     for (const [slot, entrada] of Object.entries(themeSounds)) {
       if (entrada.source) soundOverrides[slot] = entrada.source;
     }
+    const advancedCss = $("te-advanced-css").value;
+    const advancedMotion = $("te-advanced-motion").value;
+    const advancedProfile = $("te-advanced-profile").value;
+    const advancedColorway = $("te-advanced-colorway").value;
+    let advanced;
+    if (advancedCss.trim() || advancedMotion !== "none" || advancedProfile) {
+      try {
+        validateAdvancedCss(advancedCss);
+      } catch {
+        return themeEditorNotice(T("themes.advancedInvalid"), "erro");
+      }
+      advanced = {
+        css: advancedCss,
+        motion: ADVANCED_MOTIONS.includes(advancedMotion) ? advancedMotion : "none",
+      };
+      if (advancedProfile) {
+        advanced.profile = advancedProfile;
+        if (advancedColorway) advanced.colorway = advancedColorway;
+      }
+    }
     const theme = {
       ...existente,
       background,
@@ -2208,6 +2393,8 @@ export const PAGE = `<!doctype html>
       },
       soundOverrides,
     };
+    if (advanced) theme.advanced = advanced;
+    else delete theme.advanced;
     const startMs = $("te-start").value ? new Date($("te-start").value).getTime() : null;
     const endMs = $("te-end").value ? new Date($("te-end").value).getTime() : null;
     if (startMs && endMs && endMs <= startMs) {
@@ -2299,6 +2486,7 @@ export const PAGE = `<!doctype html>
   $("theme-editor-close").onclick = closeEditor;
   $("theme-editor-cancel").onclick = closeEditor;
   $("theme-editor-save").onclick = saveEditor;
+  $("te-advanced-profile").onchange = updateAdvancedColorway;
   $("te-bg-kind").onchange = () => { updateBackgroundGroups(); updateThemePreview(); };
   $("te-wallpaper").onclick = () => $("te-wallpaper-file").click();
   $("te-wallpaper-file").onchange = () => {

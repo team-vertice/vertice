@@ -18,6 +18,7 @@ import {
   MAX_GIF_BYTES,
   MAX_IMAGE_BYTES,
   MAX_SOUND_BYTES,
+  cleanAdvancedTheme,
 } from "../../shared/theme.js";
 
 export const SOUND_SLOTS = [
@@ -111,6 +112,7 @@ function publicTheme(item) {
     fit: theme.fit === "contain" ? "contain" : "cover",
     position: theme.position ?? "center",
     palette: theme.palette,
+    ...(theme.advanced ? { advanced: theme.advanced } : {}),
     soundPackId: theme.soundPackId ?? null,
     soundOverrides,
     forced: Boolean(item.forced),
@@ -160,6 +162,12 @@ export function createThemeStore({
 
   function themePayload(input) {
     const theme = input.theme ?? input;
+    let advanced;
+    try {
+      advanced = cleanAdvancedTheme(theme.advanced);
+    } catch {
+      throw invalid("Invalid advanced theme.");
+    }
     return {
       background: theme.background ?? { kind: "solid", color: "#101312" },
       overlay: Math.max(0, Math.min(80, Number(theme.overlay) || 0)),
@@ -167,6 +175,7 @@ export function createThemeStore({
       fit: theme.fit === "contain" ? "contain" : "cover",
       position: String(theme.position ?? "center").slice(0, 24),
       palette: theme.palette ?? undefined,
+      ...(advanced ? { advanced } : {}),
       soundPackId: theme.soundPackId ?? null,
       soundOverrides: theme.soundOverrides ?? {},
     };

@@ -80,6 +80,32 @@ describe("admin page", () => {
     assert.match(PAGE, /\/api\/themes\/.*\/asset/);
   });
 
+  it("edits advanced themes with CSS, motion and optional presets without a CSS limit", () => {
+    assert.match(PAGE, /id="te-advanced-css"/);
+    const textarea = /<textarea id="te-advanced-css"[^>]*>/.exec(PAGE)?.[0] ?? "";
+    assert.ok(textarea, "advanced CSS textarea exists");
+    assert.doesNotMatch(textarea, /maxlength/i);
+    assert.match(PAGE, /id="te-advanced-motion"/);
+    assert.match(PAGE, /id="te-advanced-profile"/);
+    assert.match(PAGE, /id="te-advanced-colorway"/);
+    assert.match(PAGE, /function validateAdvancedCss\(input\)/);
+    assert.match(PAGE, /validateAdvancedCss\(advancedCss\)/);
+    assert.match(PAGE, /theme\.advanced = advanced/);
+    assert.match(PAGE, /delete theme\.advanced/);
+    assert.match(PAGE, /themes\.advancedInvalid/);
+    for (const key of [
+      "themes.advanced",
+      "themes.advancedHint",
+      "themes.advancedMotion",
+      "themes.advancedProfile",
+      "themes.advancedColorway",
+    ])
+      assert.ok(
+        PAGE.split(`"${key}"`).length - 1 >= 3,
+        `${key} translated in pt, en and es`,
+      );
+  });
+
   it("edits bots in a modal with switches and a compact actions menu", () => {
     assert.match(PAGE, /id="bots-new"/);
     assert.match(PAGE, /id="bot-editor-background"/);

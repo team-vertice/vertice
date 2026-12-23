@@ -11,6 +11,7 @@ import {
   MAX_GIF_BYTES,
   MAX_IMAGE_BYTES,
   MAX_SOUND_BYTES,
+  cleanAdvancedTheme,
 } from "../../shared/theme.js";
 
 function assetUrl(themeId, assetId) {
@@ -19,6 +20,12 @@ function assetUrl(themeId, assetId) {
 
 function cleanTheme(input = {}) {
   const background = input.background ?? { kind: "solid", color: "#101312" };
+  let advanced;
+  try {
+    advanced = cleanAdvancedTheme(input.advanced);
+  } catch {
+    throw new ThemeError("invalid", "Invalid advanced theme.");
+  }
   return {
     name: String(input.name ?? "Theme").trim().slice(0, 48) || "Theme",
     background,
@@ -27,6 +34,7 @@ function cleanTheme(input = {}) {
     fit: input.fit === "contain" ? "contain" : "cover",
     position: String(input.position ?? "center").slice(0, 24),
     palette: input.palette ?? undefined,
+    ...(advanced ? { advanced } : {}),
     soundPackId: input.soundPackId ?? null,
     soundOverrides: input.soundOverrides ?? {},
     published: false,
@@ -150,6 +158,7 @@ export function createAccountThemes({
         ...next,
         assets: current.assets ?? {},
       };
+      if (!next.advanced) delete theme.advanced;
       await db
         .updateTable("account_themes")
         .set({ json: JSON.stringify(theme), updated_at: now() })

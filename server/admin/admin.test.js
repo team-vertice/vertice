@@ -111,6 +111,57 @@ describe("admin panel", () => {
     assert.equal(removed.status, 200);
   });
 
+  it("accepts large advanced theme CSS through create and update", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "admin-themes-advanced-"));
+    folders.push(folder);
+    const themes = createThemeStore({ folder });
+    const { request } = await start({ themes });
+    const css = ".sidebar { color: #123456; }\n".repeat(2500);
+    assert.ok(css.length > 32 * 1024);
+    const advanced = { css, motion: "bloom", profile: "xp", colorway: "pink" };
+
+    const created = await request("/api/themes", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({
+        name: "Advanced",
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced,
+        },
+      }),
+    });
+    assert.equal(created.status, 201);
+    const { theme } = await created.json();
+    assert.deepEqual(theme.theme.advanced, advanced);
+
+    const updatedCss = ".room-glyph { border-radius: 8px; }\n".repeat(2500);
+    const updated = await request(`/api/themes/${theme.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: { ...advanced, css: updatedCss },
+        },
+      }),
+    });
+    assert.equal(updated.status, 200);
+    assert.equal((await updated.json()).theme.theme.advanced.css, updatedCss);
+
+    const invalid = await request(`/api/themes/${theme.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: { css: "@import url(https://x.test/a.css);", motion: "fade" },
+        },
+      }),
+    });
+    assert.equal(invalid.status, 400);
+  });
+
   it("duplicates an event theme with a new id", async () => {
     const folder = mkdtempSync(join(tmpdir(), "admin-themes-copy-"));
     folders.push(folder);

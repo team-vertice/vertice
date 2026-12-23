@@ -131,14 +131,17 @@ export function normalizeAdvancedTheme(
 export function applyAdvancedTheme(theme?: Theme): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  const local = theme?.origin === "device" || theme?.origin === "builtin";
-  const advanced = local ? theme?.advanced : undefined;
+  const advanced = theme?.advanced;
   const id = "vertice-advanced-theme";
   document.getElementById(id)?.remove();
   delete root.dataset.themeMotion;
   delete root.dataset.themeProfile;
   delete root.dataset.themeColorway;
-  if (!advanced) return;
+  if (
+    !advanced ||
+    !ADVANCED_THEME_MOTIONS.includes(advanced.motion)
+  )
+    return;
   try {
     const css = boostedThemeCss(advanced.css);
     if (css) {
