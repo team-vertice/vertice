@@ -337,7 +337,59 @@ export function App() {
   }, [localVpnReady, notify]);
 
   useEffect(() => {
-    void useTheme.getState().load();
+    const store = useTheme.getState();
+    const desktop = getDesktopBridge();
+    const local = desktop?.themes?.local;
+    const editor = desktop?.themes?.editor;
+    const offLibrary = local?.onChanged?.(() => {
+      void useTheme.getState().syncLocalLibrary();
+    });
+    const offPreview = editor?.onPreview?.((update) => {
+      const themeId = String(update?.themeId ?? "");
+      if (!themeId) return;
+      if (typeof update.css === "string") {
+        useTheme.getState().syncEditorPreview(themeId, update.css);
+      } else {
+        void useTheme.getState().syncLocalLibrary();
+      }
+    });
+    void store
+      .load()
+      .then(async () => {
+        let previews: Array<{ themeId: string; css: string }> = [];
+        try {
+          previews = (await editor?.previews?.()) ?? [];
+        } catch {
+          previews = [];
+        }
+        for (const item of previews) {
+          if (item?.themeId && typeof item.css === "string")
+            useTheme.getState().syncEditorPreview(item.themeId, item.css);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      offLibrary?.();
+      offPreview?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let stop = () => {};
+    const timer = window.setTimeout(() => {
+      void import("@/lib/editor/bridge")
+        .then(({ startEditorBridge }) => {
+          if (cancelled) return;
+          stop = startEditorBridge();
+        })
+        .catch(() => undefined);
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      stop();
+    };
   }, []);
 
   const profileId = useCall((state) => state.profile?.id ?? null);
