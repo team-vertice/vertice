@@ -63,6 +63,10 @@ jobs:
         with:
           name: android-apk
           path: release/android
+      - uses: actions/download-artifact@v8
+        with:
+          name: vscode-extension
+          path: release/extension
       # The source repository is private. The public release-only repository
       # holds just the installers and latest*.yml used by the updater. The
       # token is a fine-grained PAT with Contents: read/write on that repo only.
@@ -73,14 +77,14 @@ jobs:
         run: |
           repo=team-vertice/vertice-releases
           if gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then
-            gh release upload "$TAG" release/linux/* release/windows/* release/server/* release/android/* info-release.yml \
+            gh release upload "$TAG" release/linux/* release/windows/* release/server/* release/android/* release/extension/* info-release.yml \
               --repo "$repo" --clobber
             gh release edit "$TAG" --repo "$repo" \
               --title "Vértice $TAG" \
               --notes "Vértice $TAG" \
               --latest
           else
-            gh release create "$TAG" release/linux/* release/windows/* release/server/* release/android/* info-release.yml \
+            gh release create "$TAG" release/linux/* release/windows/* release/server/* release/android/* release/extension/* info-release.yml \
               --repo "$repo" \
               --title "Vértice $TAG" \
               --notes "Vértice $TAG" \

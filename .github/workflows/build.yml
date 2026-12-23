@@ -68,6 +68,12 @@ jobs:
     with:
       ref: ${{ needs.prepare.outputs.sha }}
 
+  build-extension:
+    needs: prepare
+    uses: ./.github/workflows/build-extension.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+
   release:
     needs:
       - prepare
@@ -75,6 +81,7 @@ jobs:
       - build-windows
       - build-server
       - build-android
+      - build-extension
     if: needs.prepare.outputs.is_tag == 'true'
     permissions:
       contents: read
