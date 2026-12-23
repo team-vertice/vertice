@@ -7,16 +7,16 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.16.2
+version: 2.16.3
 
 pt:
-  - No Windows, o aplicativo voltou a abrir com a barra lateral e todas as telas carregando normalmente.
-  - O instalador do Windows agora inclui todos os arquivos necessários da interface, corrigindo a página "Not found".
+  - O editor de temas avançados agora aceita CSS sem o limite de 24 mil caracteres.
+  - Dá para colar e salvar estilos bem maiores, mantendo a validação de segurança do editor.
 
 en:
-  - On Windows, the app opens again with the sidebar and all screens loading normally.
-  - The Windows installer now includes all required interface files, fixing the "Not found" page.
+  - The advanced theme editor now accepts CSS without the 24,000-character limit.
+  - You can paste and save much larger styles while keeping the editor's safety validation.
 
 es:
-  - En Windows, la aplicación vuelve a abrir con la barra lateral y todas las pantallas cargando normalmente.
-  - El instalador de Windows ahora incluye todos los archivos necesarios de la interfaz, corrigiendo la página "Not found".
+  - El editor de temas avanzados ahora acepta CSS sin el límite de 24.000 caracteres.
+  - Puedes pegar y guardar estilos mucho más grandes, manteniendo la validación de seguridad del editor.

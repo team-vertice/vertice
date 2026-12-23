@@ -38,6 +38,23 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.16.3",
+    items: {
+      pt: [
+        "O editor de temas avançados agora aceita CSS sem o limite de 24 mil caracteres.",
+        "Dá para colar e salvar estilos bem maiores, mantendo a validação de segurança do editor.",
+      ],
+      en: [
+        "The advanced theme editor now accepts CSS without the 24,000-character limit.",
+        "You can paste and save much larger styles while keeping the editor's safety validation.",
+      ],
+      es: [
+        "El editor de temas avanzados ahora acepta CSS sin el límite de 24.000 caracteres.",
+        "Puedes pegar y guardar estilos mucho más grandes, manteniendo la validación de seguridad del editor.",
+      ],
+    },
+  },
+  {
     version: "2.16.2",
     items: {
       pt: [
