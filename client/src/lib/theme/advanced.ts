@@ -3,14 +3,24 @@ import {
   ADVANCED_THEME_MOTIONS,
   ADVANCED_THEME_PROFILES,
   type AdvancedTheme,
+  type AdvancedThemeAsset,
   type Theme,
 } from "@/types/theme";
+import { IMAGE_MIME } from "@shared/theme";
+import {
+  ACCOUNT_ASSET_PREFIX,
+  themeAssetUrl,
+} from "@/lib/theme/local-library";
+import { absoluteThemeUrl } from "./url";
 import "./advanced-motion.css";
+
+const ASSET_REFERENCE = /url\(\s*(["']?)\[(\d+)\]\1\s*\)/gi;
+const ASSET_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
 const functions = new Set(
   (
     "calc min max clamp var rgb rgba hsl hsla oklab oklch color-mix " +
-    "linear-gradient radial-gradient conic-gradient repeating-linear-gradient " +
+    "linear-gradient radial-gradient repeating-radial-gradient conic-gradient repeating-linear-gradient repeating-conic-gradient " +
     "blur brightness contrast saturate grayscale drop-shadow " +
     "translate translatex translatey scale rotate cubic-bezier steps polygon circle inset minmax repeat " +
     "is where not nth-child nth-of-type"
@@ -28,10 +38,12 @@ export function scopedThemeCss(input: string): string {
       throw new Error("css");
   for (const [, name] of css.matchAll(/@keyframes\s+([^\s{]+)/gi))
     if (!/^vt-theme-[\w-]+$/.test(name!)) throw new Error("css");
-  const functionText = css.replace(
-    /url\(\s*(["'])data:image\/(?:png|webp|jpeg);base64,[a-z0-9+/]+=*\1\s*\)/gi,
-    "",
-  );
+  const functionText = css
+    .replace(
+      /url\(\s*(["'])data:image\/(?:png|webp|jpeg);base64,[a-z0-9+/]+=*\1\s*\)/gi,
+      "",
+    )
+    .replace(ASSET_REFERENCE, "");
   for (const [, name] of functionText.matchAll(/([\w-]+)\(/g))
     if (!functions.has(name!.toLowerCase())) throw new Error("css");
 
@@ -103,11 +115,44 @@ export function boostedThemeCss(input: string): string {
   return boostRules(sheet.cssRules);
 }
 
+function cleanAdvancedAssets(input: unknown): AdvancedThemeAsset[] | undefined {
+  if (input === undefined || input === null) return undefined;
+  if (!Array.isArray(input) || input.length > 128) throw new Error("asset");
+  return input.map((item) => {
+    if (!item || typeof item !== "object") throw new Error("asset");
+    const record = item as Partial<AdvancedThemeAsset>;
+    const id = String(record.id ?? "").trim();
+    const mime = String(record.mime ?? "").trim().toLowerCase();
+    if (!ASSET_ID.test(id) || !IMAGE_MIME.has(mime))
+      throw new Error("asset");
+    const name =
+      String(record.name ?? "")
+        .replace(/[\u0000-\u001f\u007f]/g, "")
+        .trim()
+        .slice(0, 160) || "file";
+    const url = String(record.url ?? "").trim();
+    const size = Number(record.size);
+    return {
+      id,
+      name,
+      mime,
+      ...(Number.isFinite(size) && size >= 0 ? { size } : {}),
+      ...(url ? { url } : {}),
+    };
+  });
+}
+
 export function normalizeAdvancedTheme(
   input: unknown,
 ): AdvancedTheme | undefined {
   if (!input || typeof input !== "object") return undefined;
-  const { css, motion, profile, colorway } = input as Partial<AdvancedTheme>;
+  const {
+    css,
+    motion,
+    profile,
+    colorway,
+    assets: rawAssets,
+  } = input as Partial<AdvancedTheme> & { assets?: unknown };
   if (
     typeof css !== "string" ||
     !motion ||
@@ -115,6 +160,12 @@ export function normalizeAdvancedTheme(
   )
     throw new Error("css");
   scopedThemeCss(css);
+  const assets = cleanAdvancedAssets(rawAssets);
+  const references = [...css.matchAll(ASSET_REFERENCE)].map((match) =>
+    Number(match[2]),
+  );
+  if (references.some((index) => index >= (assets?.length ?? 0)))
+    throw new Error("asset");
   const validProfile =
     profile && ADVANCED_THEME_PROFILES.includes(profile) ? profile : undefined;
   return {
@@ -125,7 +176,51 @@ export function normalizeAdvancedTheme(
         : undefined,
     motion,
     profile: validProfile,
+    ...(assets?.length ? { assets } : {}),
   };
+}
+
+let applyGeneration = 0;
+const assetUrlCache = new Map<string, Promise<string | null>>();
+
+function resolveThemeAssetUrl(id: string): Promise<string | null> {
+  const cached = assetUrlCache.get(id);
+  if (cached) return cached;
+  const task = themeAssetUrl(id).catch(() => null);
+  assetUrlCache.set(id, task);
+  return task;
+}
+
+async function resolveAdvancedAsset(asset?: AdvancedThemeAsset): Promise<string | null> {
+  if (!asset) return null;
+  if (asset.id?.startsWith(ACCOUNT_ASSET_PREFIX))
+    return resolveThemeAssetUrl(asset.id);
+  if (asset.url) return absoluteThemeUrl(asset.url);
+  if (asset.id) return resolveThemeAssetUrl(asset.id);
+  return null;
+}
+
+async function resolveAdvancedCss(
+  css: string,
+  assets?: AdvancedThemeAsset[],
+): Promise<string> {
+  const indexes = new Set(
+    [...css.matchAll(ASSET_REFERENCE)].map((match) => Number(match[2])),
+  );
+  if (!indexes.size) return css;
+  const entries = await Promise.all(
+    [...indexes].map(async (index) => {
+      const asset = assets?.[index];
+      if (!asset) return [index, null] as const;
+      return [index, await resolveAdvancedAsset(asset)] as const;
+    }),
+  );
+  const urls = new Map(entries);
+  return css.replace(ASSET_REFERENCE, (full, _quote, raw) => {
+    const url = urls.get(Number(raw));
+    if (!url) return full;
+    return `url("${url.replace(/"/g, '\\"')}")`;
+  });
 }
 
 export function applyAdvancedTheme(theme?: Theme): void {
@@ -133,6 +228,7 @@ export function applyAdvancedTheme(theme?: Theme): void {
   const root = document.documentElement;
   const advanced = theme?.advanced;
   const id = "vertice-advanced-theme";
+  const generation = ++applyGeneration;
   document.getElementById(id)?.remove();
   delete root.dataset.themeMotion;
   delete root.dataset.themeProfile;
@@ -144,13 +240,8 @@ export function applyAdvancedTheme(theme?: Theme): void {
     return;
   try {
     const css = boostedThemeCss(advanced.css);
-    if (css) {
-      const style = document.createElement("style");
-      style.id = id;
-      style.textContent = css;
-      document.head.append(style);
-    }
-    root.dataset.themeMotion = advanced.motion;
+    if (advanced.motion !== "default")
+      root.dataset.themeMotion = advanced.motion;
     if (
       advanced.profile &&
       ADVANCED_THEME_PROFILES.includes(advanced.profile)
@@ -161,6 +252,21 @@ export function applyAdvancedTheme(theme?: Theme): void {
         ADVANCED_THEME_COLORWAYS.includes(advanced.colorway)
       )
         root.dataset.themeColorway = advanced.colorway;
+    }
+    if (!css) return;
+    const applyCss = (text: string) => {
+      if (generation !== applyGeneration) return;
+      const style = document.createElement("style");
+      style.id = id;
+      style.textContent = text;
+      document.head.append(style);
+    };
+    if (css.match(ASSET_REFERENCE)) {
+      void resolveAdvancedCss(css, advanced.assets)
+        .then(applyCss)
+        .catch(() => undefined);
+    } else {
+      applyCss(css);
     }
   } catch {
     // A saved theme must remain usable if the renderer cannot apply its CSS.

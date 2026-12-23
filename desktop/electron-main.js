@@ -2431,6 +2431,18 @@ function registerBridge() {
           declaredSize: asset.bytes.byteLength,
         });
       }
+      for (const [index, asset] of Object.entries(
+        input?.advancedAssets ?? {},
+      )) {
+        if (!asset?.bytes) continue;
+        await store.saveThemeAsset(item.id, {
+          kind: "advanced",
+          slot: String(index),
+          stream: Readable.from(Buffer.from(asset.bytes)),
+          mime: asset.mime,
+          declaredSize: asset.bytes.byteLength,
+        });
+      }
       server?.notifyThemeChange?.();
       return { ok: true, id: item.id };
     } catch (error) {

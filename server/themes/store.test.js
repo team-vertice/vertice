@@ -147,6 +147,43 @@ describe("server theme store", () => {
     assert.equal(published.advanced, undefined);
   });
 
+  it("stores validated advanced asset indexes", async () => {
+    const asset = {
+      id: "4b8730f6-368c-4ca8-92ae-42c88e27144b",
+      name: "texture.png",
+      mime: "image/png",
+      size: 1234,
+    };
+    const theme = await store.createTheme({
+      name: "With asset",
+      theme: {
+        background: { kind: "solid", color: "#001122" },
+        advanced: {
+          css: ".sidebar { background-image: url([0]); }",
+          motion: "fade",
+          assets: [asset],
+        },
+      },
+    });
+    const published = (await store.publicList()).themes.find(
+      (item) => item.id === theme.id,
+    );
+    assert.deepEqual(published.advanced.assets, [asset]);
+    await assert.rejects(
+      store.createTheme({
+        name: "Missing asset",
+        theme: {
+          background: { kind: "solid", color: "#001122" },
+          advanced: {
+            css: ".sidebar { background-image: url([0]); }",
+            motion: "fade",
+          },
+        },
+      }),
+      /Invalid advanced theme/,
+    );
+  });
+
   it("keeps advanced settings when duplicating a theme", async () => {
     const theme = await store.createTheme({
       name: "Advanced copy",

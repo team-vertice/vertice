@@ -206,7 +206,7 @@ export function ThemeEditor({
   };
 
   return (
-    <div className="theme-editor" data-testid="theme-editor">
+    <div className="theme-editor theme-editor--split" data-testid="theme-editor">
       <header className="theme-editor__header">
         <h3>{theme ? t("theme.editor.editTheme") : t("theme.editor.newTheme")}</h3>
         <button
@@ -219,287 +219,302 @@ export function ThemeEditor({
         </button>
       </header>
 
-      <div className="theme-editor__scroll">
-        <div className="theme-editor__preview">
-          <ThemePreview
-            theme={previewTheme}
-            className="theme-preview--large"
-            mock
-          />
+      <div className="theme-editor__body">
+        <div className="theme-editor__preview-col">
+          <div className="theme-editor__preview">
+            <ThemePreview
+              theme={previewTheme}
+              className="theme-preview--large"
+              mock
+            />
+          </div>
         </div>
 
-        <label className="theme-field">
-          <span>{t("theme.editor.name")}</span>
-          <input
-            value={name}
-            maxLength={48}
-            placeholder={t("theme.editor.namePlaceholder")}
-            data-testid="theme-name"
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-
-        <fieldset className="theme-field">
-          <legend>{t("theme.editor.background")}</legend>
-          <div className="theme-segment">
-            {(["solid", "gradient", "media"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                className={kind === value ? "is-active" : ""}
-                data-testid={`theme-background-${value}`}
-                onClick={() => setKind(value)}
-              >
-                {translate(`theme.editor.${value}`)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        {kind === "solid" && (
-          <label className="theme-field theme-field--inline">
-            <span>{t("theme.editor.color")}</span>
-            <input
-              type="color"
-              value={color}
-              onChange={(event) => setColor(event.target.value)}
-            />
-          </label>
-        )}
-
-        {kind === "gradient" && (
-          <div className="theme-field theme-field--grid">
+        <div className="theme-editor__fields">
+          <fieldset className="theme-group">
+            <legend>{t("theme.editor.basic")}</legend>
             <label>
-              <span>{t("theme.editor.from")}</span>
+              <span>{t("theme.editor.name")}</span>
               <input
-                type="color"
-                value={from}
-                onChange={(event) => setFrom(event.target.value)}
+                value={name}
+                maxLength={48}
+                placeholder={t("theme.editor.namePlaceholder")}
+                data-testid="theme-name"
+                onChange={(event) => setName(event.target.value)}
               />
             </label>
-            <label>
-              <span>{t("theme.editor.to")}</span>
-              <input
-                type="color"
-                value={to}
-                onChange={(event) => setTo(event.target.value)}
-              />
-            </label>
-            <label>
-              <span>{t("theme.editor.angle")}</span>
-              <input
-                type="number"
-                min={0}
-                max={360}
-                value={angle}
-                onChange={(event) => setAngle(Number(event.target.value))}
-              />
-            </label>
-          </div>
-        )}
+          </fieldset>
 
-        {kind === "media" && (
-          <div className="theme-field">
-            <span>{t("theme.editor.image")}</span>
-            <label className="theme-file">
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-                data-testid="theme-background-file"
-                onChange={(event) =>
-                  pickBackground(event.target.files?.[0] ?? undefined)
-                }
-              />
-              <span>
-                {backgroundFile?.name ??
-                  (theme?.background.kind === "media"
-                    ? t("theme.editor.replaceFile")
-                    : t("theme.editor.chooseFile"))}
-              </span>
-            </label>
-            <p className="theme-hint">{t("theme.editor.imageHint")}</p>
-          </div>
-        )}
-
-        <div className="theme-field theme-field--grid">
-          <label>
-            <span>
-              {t("theme.editor.overlay")} · {overlay}%
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={80}
-              value={overlay}
-              onChange={(event) => setOverlay(Number(event.target.value))}
-            />
-          </label>
-          <label>
-            <span>
-              {t("theme.editor.blur")} · {blur}px
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={24}
-              value={blur}
-              onChange={(event) => setBlur(Number(event.target.value))}
-            />
-          </label>
-          <label>
-            <span>{t("theme.editor.fit")}</span>
-            <select
-              value={fit}
-              onChange={(event) => setFit(event.target.value as "cover" | "contain")}
-            >
-              <option value="cover">{t("theme.editor.cover")}</option>
-              <option value="contain">{t("theme.editor.contain")}</option>
-            </select>
-          </label>
-          <label>
-            <span>{t("theme.editor.position")}</span>
-            <select
-              value={position}
-              onChange={(event) => setPosition(event.target.value)}
-            >
-              <option value="center">{t("theme.editor.center")}</option>
-              <option value="top">{t("theme.editor.top")}</option>
-              <option value="bottom">{t("theme.editor.bottom")}</option>
-              <option value="left">{t("theme.editor.left")}</option>
-              <option value="right">{t("theme.editor.right")}</option>
-            </select>
-          </label>
-        </div>
-
-        <fieldset className="theme-field">
-          <legend>{t("theme.editor.palette.title")}</legend>
-          <p className="theme-hint">{t("theme.editor.palette.hint")}</p>
-          <div className="theme-field--grid">
-            {(
-              [
-                "accent",
-                "ink",
-                "inkLight",
-                "muted",
-                "canvas",
-                "panel",
-                "panelSoft",
-                "danger",
-                "warning",
-                "online",
-                "away",
-                "busy",
-                "offline",
-                "avatarA",
-                "avatarB",
-                "avatarC",
-                "avatarD",
-                "bot",
-                "mention",
-                "link",
-                "commandPrefix",
-                "commandName",
-                "attachment",
-                "preview",
-              ] as const
-            ).map((key) => (
-              <label key={key}>
-                <span>{translate(`theme.editor.palette.${key}`)}</span>
-                <input
-                  type="color"
-                  value={palette[key]}
-                  data-testid={`theme-color-${key}`}
-                  onChange={(event) =>
-                    setPalette((current) => ({
-                      ...current,
-                      [key]: event.target.value,
-                    }))
-                  }
-                />
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <label className="theme-field">
-          <span>{t("theme.editor.soundPack")}</span>
-          <select
-            value={soundPackId}
-            onChange={(event) => setSoundPackId(event.target.value)}
-          >
-            <option value="">{t("theme.editor.noPack")}</option>
-            {packs.map((pack) => (
-              <option key={pack.id} value={pack.id}>
-                {pack.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <fieldset className="theme-field">
-          <legend>{t("theme.editor.sounds")}</legend>
-          <p className="theme-hint">{t("theme.editor.soundHint")}</p>
-          <div className="theme-sounds">
-            {SOUND_SLOTS.map((slot) => (
-              <div className="theme-sound-row" key={slot}>
-                <span className="theme-sound-row__label">
-                  {translate(`theme.slots.${slot}`)}
-                </span>
-                <span className="theme-sound-row__value">
-                  {soundFiles[slot] instanceof File
-                    ? soundFiles[slot]?.name
-                    : sourceFor(slot)?.kind === "builtin"
-                      ? t("theme.editor.defaultSound")
-                      : t("theme.editor.customSound")}
-                </span>
+          <fieldset className="theme-group">
+            <legend>{t("theme.editor.background")}</legend>
+            <div className="theme-segment">
+              {(["solid", "gradient", "media"] as const).map((value) => (
                 <button
+                  key={value}
                   type="button"
-                  className="theme-store__small"
-                  onClick={() => void previewSlot(slot)}
+                  className={kind === value ? "is-active" : ""}
+                  data-testid={`theme-background-${value}`}
+                  onClick={() => setKind(value)}
                 >
-                  {t("theme.editor.preview")}
+                  {translate(`theme.editor.${value}`)}
                 </button>
-                <label className="theme-store__small theme-sound-row__file">
+              ))}
+            </div>
+
+            {kind === "solid" && (
+              <div className="theme-group__row">
+                <label>
+                  <span>{t("theme.editor.color")}</span>
+                  <input
+                    type="color"
+                    value={color}
+                    onChange={(event) => setColor(event.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+
+            {kind === "gradient" && (
+              <div className="theme-group__row">
+                <label>
+                  <span>{t("theme.editor.from")}</span>
+                  <input
+                    type="color"
+                    value={from}
+                    onChange={(event) => setFrom(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>{t("theme.editor.to")}</span>
+                  <input
+                    type="color"
+                    value={to}
+                    onChange={(event) => setTo(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>{t("theme.editor.angle")}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={360}
+                    value={angle}
+                    onChange={(event) => setAngle(Number(event.target.value))}
+                  />
+                </label>
+              </div>
+            )}
+
+            {kind === "media" && (
+              <div className="theme-group__media">
+                <span>{t("theme.editor.image")}</span>
+                <label className="theme-file">
                   <input
                     type="file"
-                    accept="audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4"
+                    accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                    data-testid="theme-background-file"
                     onChange={(event) =>
-                      pickSound(slot, event.target.files?.[0] ?? undefined)
+                      pickBackground(event.target.files?.[0] ?? undefined)
                     }
                   />
-                  {t("theme.editor.upload")}
+                  <span>
+                    {backgroundFile?.name ??
+                      (theme?.background.kind === "media"
+                        ? t("theme.editor.replaceFile")
+                        : t("theme.editor.chooseFile"))}
+                  </span>
                 </label>
-                <button
-                  type="button"
-                  className="theme-store__small"
-                  onClick={() => clearSound(slot)}
-                >
-                  {t("theme.editor.useDefault")}
-                </button>
+                <p className="theme-hint">{t("theme.editor.imageHint")}</p>
               </div>
-            ))}
-          </div>
-        </fieldset>
+            )}
+          </fieldset>
 
-        {canPublish && (
-          <>
-            <label className="theme-check">
-              <input
-                type="checkbox"
-                checked={published}
-                onChange={(event) => setPublished(event.target.checked)}
-              />
-              <span>{t("theme.editor.publish")}</span>
+          <fieldset className="theme-group">
+            <legend>{t("theme.editor.palette.title")}</legend>
+            <p className="theme-hint">{t("theme.editor.palette.hint")}</p>
+            <div className="theme-colors">
+              {(
+                [
+                  "accent",
+                  "ink",
+                  "inkLight",
+                  "muted",
+                  "canvas",
+                  "panel",
+                  "panelSoft",
+                  "danger",
+                  "warning",
+                  "online",
+                  "away",
+                  "busy",
+                  "offline",
+                  "avatarA",
+                  "avatarB",
+                  "avatarC",
+                  "avatarD",
+                  "bot",
+                  "mention",
+                  "link",
+                  "commandPrefix",
+                  "commandName",
+                  "attachment",
+                  "preview",
+                ] as const
+              ).map((key) => (
+                <label key={key}>
+                  <span>{translate(`theme.editor.palette.${key}`)}</span>
+                  <input
+                    type="color"
+                    value={palette[key]}
+                    data-testid={`theme-color-${key}`}
+                    onChange={(event) =>
+                      setPalette((current) => ({
+                        ...current,
+                        [key]: event.target.value,
+                      }))
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="theme-group">
+            <legend>{t("theme.editor.adjustments")}</legend>
+            <div className="theme-group__row">
+              <label>
+                <span>
+                  {t("theme.editor.overlay")} · {overlay}%
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={80}
+                  value={overlay}
+                  onChange={(event) => setOverlay(Number(event.target.value))}
+                />
+              </label>
+              <label>
+                <span>
+                  {t("theme.editor.blur")} · {blur}px
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={24}
+                  value={blur}
+                  onChange={(event) => setBlur(Number(event.target.value))}
+                />
+              </label>
+            </div>
+            <div className="theme-group__row">
+              <label>
+                <span>{t("theme.editor.fit")}</span>
+                <select
+                  value={fit}
+                  onChange={(event) =>
+                    setFit(event.target.value as "cover" | "contain")
+                  }
+                >
+                  <option value="cover">{t("theme.editor.cover")}</option>
+                  <option value="contain">{t("theme.editor.contain")}</option>
+                </select>
+              </label>
+              <label>
+                <span>{t("theme.editor.position")}</span>
+                <select
+                  value={position}
+                  onChange={(event) => setPosition(event.target.value)}
+                >
+                  <option value="center">{t("theme.editor.center")}</option>
+                  <option value="top">{t("theme.editor.top")}</option>
+                  <option value="bottom">{t("theme.editor.bottom")}</option>
+                  <option value="left">{t("theme.editor.left")}</option>
+                  <option value="right">{t("theme.editor.right")}</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset className="theme-group">
+            <legend>{t("theme.editor.sounds")}</legend>
+            <label>
+              <span>{t("theme.editor.soundPack")}</span>
+              <select
+                value={soundPackId}
+                onChange={(event) => setSoundPackId(event.target.value)}
+              >
+                <option value="">{t("theme.editor.noPack")}</option>
+                {packs.map((pack) => (
+                  <option key={pack.id} value={pack.id}>
+                    {pack.name}
+                  </option>
+                ))}
+              </select>
             </label>
-            <p className="theme-hint">{t("theme.editor.publishHint")}</p>
-          </>
-        )}
+            <p className="theme-hint">{t("theme.editor.soundHint")}</p>
+            <div className="theme-sounds">
+              {SOUND_SLOTS.map((slot) => (
+                <div className="theme-sound-row" key={slot}>
+                  <span className="theme-sound-row__label">
+                    {translate(`theme.slots.${slot}`)}
+                  </span>
+                  <span className="theme-sound-row__value">
+                    {soundFiles[slot] instanceof File
+                      ? soundFiles[slot]?.name
+                      : sourceFor(slot)?.kind === "builtin"
+                        ? t("theme.editor.defaultSound")
+                        : t("theme.editor.customSound")}
+                  </span>
+                  <button
+                    type="button"
+                    className="theme-store__small"
+                    onClick={() => void previewSlot(slot)}
+                  >
+                    {t("theme.editor.preview")}
+                  </button>
+                  <label className="theme-store__small theme-sound-row__file">
+                    <input
+                      type="file"
+                      accept="audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4"
+                      onChange={(event) =>
+                        pickSound(slot, event.target.files?.[0] ?? undefined)
+                      }
+                    />
+                    {t("theme.editor.upload")}
+                  </label>
+                  <button
+                    type="button"
+                    className="theme-store__small"
+                    onClick={() => clearSound(slot)}
+                  >
+                    {t("theme.editor.useDefault")}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </fieldset>
 
-        {error && (
-          <p className="theme-error" role="alert">
-            {error}
-          </p>
-        )}
+          {canPublish && (
+            <div className="theme-publish">
+              <label className="theme-check">
+                <input
+                  type="checkbox"
+                  checked={published}
+                  onChange={(event) => setPublished(event.target.checked)}
+                />
+                <span>{t("theme.editor.publish")}</span>
+              </label>
+              <p className="theme-hint">{t("theme.editor.publishHint")}</p>
+            </div>
+          )}
+
+          {error && (
+            <p className="theme-error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
 
       <footer className="theme-editor__footer">

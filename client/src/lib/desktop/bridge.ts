@@ -232,6 +232,7 @@ export interface LocalThemeBridge {
     theme: Omit<Theme, "id" | "name" | "origin">;
     background?: LocalThemeAsset | null;
     sounds?: Record<string, LocalThemeAsset | undefined>;
+    advancedAssets?: Record<string, LocalThemeAsset | undefined>;
     forced?: boolean;
     startsAt?: number;
     endsAt?: number;

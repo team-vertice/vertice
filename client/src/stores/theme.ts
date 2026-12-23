@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { IMAGE_MIME, MAX_GIF_BYTES, MAX_IMAGE_BYTES } from "@shared/theme";
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { signalingChannel } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/brand/icons";
 import { brandStops } from "@/lib/brand/mark";
 import { applyAdvancedTheme, normalizeAdvancedTheme } from "@/lib/theme/advanced";
+import { profileThemeCss } from "@/lib/theme/profile-css";
 import { validateSound } from "@/lib/theme/validation";
 import { exportThemePackage, readThemePackage } from "@/lib/theme/package";
 import { absoluteThemeUrl } from "@/lib/theme/url";
@@ -34,6 +36,7 @@ import {
 import {
   ACCOUNT_ASSET_PREFIX,
   DEVICE_PREFERENCES_PREFIX,
+  deleteThemeAsset,
   getDeviceThemeLibrary,
   readThemeAsset,
   saveAccountThemeAsset,
@@ -53,6 +56,7 @@ import {
 import type {
   AccountThemeCache,
   AdvancedTheme,
+  AdvancedThemeAsset,
   AccountThemeLink,
   DeviceThemeLibraryState,
   ForcedTheme,
@@ -274,6 +278,8 @@ function collectAssetIds(themes: Theme[], packs: SoundPack[]): Set<string> {
   for (const theme of themes) {
     if (theme.background.kind === "media" && theme.background.assetId)
       ids.add(theme.background.assetId);
+    for (const asset of theme.advanced?.assets ?? [])
+      if (asset?.id) ids.add(asset.id);
     for (const source of Object.values(theme.soundOverrides ?? {}))
       if (source?.kind === "asset") ids.add(source.assetId);
   }
@@ -371,6 +377,92 @@ async function fileToSource(file: File): Promise<SoundSource> {
     mime: file.type,
   });
   return { kind: "asset", assetId };
+}
+
+const INLINE_IMAGE_DATA_URL =
+  /url\(\s*(["']?)data:image\/(png|jpeg|jpg|webp|avif|gif);base64,([a-z0-9+/]+=*)\1\s*\)/gi;
+
+function decodeBase64Image(data: string): Uint8Array {
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1)
+    bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+function inlineImageMime(raw: string): { mime: string; extension: string } {
+  const value = raw.toLowerCase();
+  const normalized = value === "jpg" ? "jpeg" : value;
+  return {
+    mime: `image/${normalized}`,
+    extension: normalized === "jpeg" ? "jpg" : normalized,
+  };
+}
+
+/**
+ * Converts Base64 images embedded in advanced CSS into sequential local theme
+ * assets. The CSS references them as url([index]); the saved theme carries only
+ * metadata, keeping CSS and library storage small.
+ */
+async function materializeInlineThemeAssets(advanced: AdvancedTheme): Promise<{
+  advanced: AdvancedTheme;
+  createdIds: string[];
+}> {
+  const matches = [...advanced.css.matchAll(INLINE_IMAGE_DATA_URL)];
+  if (!matches.length) return { advanced, createdIds: [] };
+  const assets: AdvancedThemeAsset[] = Array.isArray(advanced.assets)
+    ? advanced.assets.map((asset) => ({ ...asset }))
+    : [];
+  const createdIds: string[] = [];
+  const indexByData = new Map<string, number>();
+  try {
+    for (const match of matches) {
+      const rawMime = match[2] ?? "";
+      const data = match[3] ?? "";
+      const { mime, extension } = inlineImageMime(rawMime);
+      const key = `${mime};${data}`;
+      if (indexByData.has(key)) continue;
+      let bytes: Uint8Array;
+      try {
+        bytes = decodeBase64Image(data);
+      } catch {
+        throw new Error("inline-asset");
+      }
+      const limit =
+        mime === "image/gif" ? MAX_GIF_BYTES : MAX_IMAGE_BYTES;
+      if (!bytes.length || bytes.length > limit)
+        throw new Error("inline-asset");
+      const name = `inline-${assets.length + 1}.${extension}`;
+      const id = await saveThemeAsset(
+        new Blob([bytes as BlobPart], { type: mime }),
+        { name, mime },
+      );
+      createdIds.push(id);
+      const index = assets.length;
+      assets.push({ id, name, mime, size: bytes.length });
+      indexByData.set(key, index);
+    }
+  } catch (error) {
+    for (const id of createdIds)
+      await deleteThemeAsset(id).catch(() => undefined);
+    throw error;
+  }
+  const css = advanced.css.replace(
+    INLINE_IMAGE_DATA_URL,
+    (full, _quote, rawMime, data) => {
+      const { mime } = inlineImageMime(String(rawMime ?? ""));
+      const index = indexByData.get(`${mime};${String(data ?? "")}`);
+      return index === undefined ? full : `url([${index}])`;
+    },
+  );
+  return {
+    advanced: {
+      ...advanced,
+      css,
+      ...(assets.length ? { assets } : {}),
+    },
+    createdIds,
+  };
 }
 
 const COLOR_PATTERN = /^(#[0-9a-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))$/i;
@@ -617,8 +709,10 @@ function publishShellRetro(): void {
   getDesktopBridge()?.shell?.theme({ ...lastShellPalette, retro });
 }
 
-function applyPalette(theme: Theme | undefined): void {
-  if (typeof document === "undefined") return;
+function paletteStyleVariables(theme: Theme | undefined): {
+  vars: Record<string, string>;
+  shell: ShellPalette;
+} {
   const palette = resolvePalette(theme?.palette);
   const accent = palette.accent;
   const canvas = safeColor(palette.canvas, DEFAULT_PALETTE.canvas);
@@ -640,73 +734,219 @@ function applyPalette(theme: Theme | undefined): void {
   const inkPanelSoft = bestInk(panelSoft, ink, inkLight);
   const field = panel;
   const inkField = bestInk(field, ink, inkLight);
-  const root = document.documentElement.style;
-  root.setProperty("--lime", accent);
-  root.setProperty("--lime-text", accentText);
-  root.setProperty("--lime-dark", darken(accent, 0.25));
   const brand = brandStops(accent);
-  root.setProperty("--brand-light", brand.light);
-  root.setProperty("--brand-mid", brand.mid);
-  root.setProperty("--brand-dark", brand.dark);
-  // Hover must follow the accent and always move away from the text color, so
-  // the same rule works on dark and light themes.
+  const vars: Record<string, string> = {
+    "--lime": accent,
+    "--lime-text": accentText,
+    "--lime-dark": darken(accent, 0.25),
+    "--brand-light": brand.light,
+    "--brand-mid": brand.mid,
+    "--brand-dark": brand.dark,
+    // Hover must follow the accent and always move away from the text color, so
+    // the same rule works on dark and light themes.
+    "--lime-hover": mix(
+      accent,
+      onAccent(accent) === "#ffffff" ? "#000000" : "#ffffff",
+      0.12,
+    ),
+    "--canvas": canvas,
+    "--panel": panel,
+    "--panel-soft": panelSoft,
+    "--ink": inkCanvas,
+    "--ink-light": inkLight,
+    "--ink-canvas": inkCanvas,
+    "--ink-panel": inkPanel,
+    "--ink-panel-soft": inkPanelSoft,
+    "--ink-field": inkField,
+    "--field": field,
+    "--muted": muted,
+    "--faint": muted,
+    "--line": lineColor(inkCanvas),
+    "--coral": dangerText,
+    "--yellow": warningText,
+    "--erro": dangerText,
+    "--on-accent": onAccent(accent),
+    "--status-online": palette.online,
+    "--status-away": palette.away,
+    "--status-busy": palette.busy,
+    "--status-offline": palette.offline,
+    "--avatar-a": palette.avatarA,
+    "--avatar-b": palette.avatarB,
+    "--avatar-c": palette.avatarC,
+    "--avatar-d": palette.avatarD,
+    "--avatar-a-ink": onAccent(palette.avatarA),
+    "--avatar-b-ink": onAccent(palette.avatarB),
+    "--avatar-c-ink": onAccent(palette.avatarC),
+    "--avatar-d-ink": onAccent(palette.avatarD),
+    "--bot": palette.bot,
+    "--on-bot": onAccent(palette.bot),
+    "--mention": palette.mention,
+    "--on-mention": onAccent(palette.mention),
+    "--link": palette.link,
+    "--command-prefix": palette.commandPrefix,
+    "--command-name": palette.commandName,
+    "--attachment": palette.attachment,
+    "--preview": palette.preview,
+  };
+  return {
+    vars,
+    shell: {
+      accent,
+      canvas,
+      panel,
+      panelSoft,
+      ink: inkCanvas,
+      inkPanel,
+      inkCanvas,
+      muted,
+      danger,
+    },
+  };
+}
+
+const BACKGROUND_POSITIONS = new Set([
+  "center",
+  "top",
+  "bottom",
+  "left",
+  "right",
+]);
+
+function applyBackgroundVariables(theme: Theme | undefined): void {
+  const root = document.documentElement.style;
+  const overlay =
+    Math.max(0, Math.min(80, Number(theme?.overlay) || 0)) / 100;
+  const overlayColor = `rgba(0, 0, 0, ${overlay})`;
   root.setProperty(
-    "--lime-hover",
-    mix(accent, onAccent(accent) === "#ffffff" ? "#000000" : "#ffffff", 0.12),
+    "--theme-bg-overlay",
+    `linear-gradient(${overlayColor}, ${overlayColor})`,
   );
-  root.setProperty("--canvas", canvas);
-  root.setProperty("--panel", panel);
-  root.setProperty("--panel-soft", panelSoft);
-  root.setProperty("--ink", inkCanvas);
-  root.setProperty("--ink-light", inkLight);
-  root.setProperty("--ink-canvas", inkCanvas);
-  root.setProperty("--ink-panel", inkPanel);
-  root.setProperty("--ink-panel-soft", inkPanelSoft);
-  root.setProperty("--ink-field", inkField);
-  root.setProperty("--field", field);
-  root.setProperty("--muted", muted);
-  root.setProperty("--faint", muted);
-  root.setProperty("--line", lineColor(inkCanvas));
-  root.setProperty("--coral", dangerText);
-  root.setProperty("--yellow", warningText);
-  root.setProperty("--erro", dangerText);
-  root.setProperty("--on-accent", onAccent(accent));
-  root.setProperty("--status-online", palette.online);
-  root.setProperty("--status-away", palette.away);
-  root.setProperty("--status-busy", palette.busy);
-  root.setProperty("--status-offline", palette.offline);
-  root.setProperty("--avatar-a", palette.avatarA);
-  root.setProperty("--avatar-b", palette.avatarB);
-  root.setProperty("--avatar-c", palette.avatarC);
-  root.setProperty("--avatar-d", palette.avatarD);
-  root.setProperty("--avatar-a-ink", onAccent(palette.avatarA));
-  root.setProperty("--avatar-b-ink", onAccent(palette.avatarB));
-  root.setProperty("--avatar-c-ink", onAccent(palette.avatarC));
-  root.setProperty("--avatar-d-ink", onAccent(palette.avatarD));
-  root.setProperty("--bot", palette.bot);
-  root.setProperty("--on-bot", onAccent(palette.bot));
-  root.setProperty("--mention", palette.mention);
-  root.setProperty("--on-mention", onAccent(palette.mention));
-  root.setProperty("--link", palette.link);
-  root.setProperty("--command-prefix", palette.commandPrefix);
-  root.setProperty("--command-name", palette.commandName);
-  root.setProperty("--attachment", palette.attachment);
-  root.setProperty("--preview", palette.preview);
+  root.setProperty(
+    "--theme-bg-fit",
+    theme?.fit === "contain" ? "contain" : "cover",
+  );
+  root.setProperty(
+    "--theme-bg-position",
+    theme?.position && BACKGROUND_POSITIONS.has(theme.position)
+      ? theme.position
+      : "center",
+  );
+  const blur =
+    theme?.background.kind === "media"
+      ? Math.max(0, Math.min(24, Number(theme.blur) || 0))
+      : 0;
+  root.setProperty(
+    "--theme-bg-filter",
+    blur > 0 ? `blur(${blur}px)` : "none",
+  );
+  root.setProperty(
+    "--theme-bg-transform",
+    blur > 0 ? "scale(1.04)" : "none",
+  );
+  if (theme?.background.kind === "solid") {
+    root.setProperty(
+      "--theme-bg-color",
+      safeColor(theme.background.color, DEFAULT_PALETTE.canvas),
+    );
+    root.setProperty("--theme-bg-gradient", "none");
+    return;
+  }
+  if (theme?.background.kind === "gradient") {
+    const from = safeColor(theme.background.from, "#112b36");
+    const to = safeColor(theme.background.to, "#0b1018");
+    const angle = Number(theme.background.angle);
+    root.setProperty("--theme-bg-color", from);
+    root.setProperty(
+      "--theme-bg-gradient",
+      `linear-gradient(${Number.isFinite(angle) ? angle : 135}deg, ${from}, ${to})`,
+    );
+    return;
+  }
+  root.setProperty(
+    "--theme-bg-color",
+    safeColor(theme?.palette?.canvas, DEFAULT_PALETTE.canvas),
+  );
+  root.setProperty("--theme-bg-gradient", "none");
+}
+
+/**
+ * Represents a theme's structured fields (palette and background) as editable
+ * advanced CSS. The values reference root aliases set by applyPalette and
+ * AppBackground, so editing the theme fields still updates the copy. Media
+ * backgrounds stay external and are referenced through --theme-bg-image.
+ */
+function themeCssRepresentation(
+  theme: Theme,
+  backgroundAssetIndex?: number,
+): string {
+  const { vars } = paletteStyleVariables(theme);
+  const declarations = Object.keys(vars).map(
+    (name) => `${name}: var(--theme-${name.slice(2)});`,
+  );
+  const backgroundLayer =
+    backgroundAssetIndex !== undefined
+      ? `url([${backgroundAssetIndex}])`
+      : "var(--theme-bg-image, var(--theme-bg-gradient, none))";
+  return [
+    ".app-shell {",
+    "  position: relative;",
+    "  isolation: isolate;",
+    ...declarations.map((line) => `  ${line}`),
+    "}",
+    ".app-shell::before {",
+    '  content: "";',
+    "  position: absolute;",
+    "  inset: 0;",
+    "  z-index: -1;",
+    "  background-color: var(--theme-bg-color, transparent);",
+    `  background-image: var(--theme-bg-overlay, none), ${backgroundLayer};`,
+    "  background-repeat: no-repeat;",
+    "  background-position: var(--theme-bg-position, center);",
+    "  background-size: var(--theme-bg-fit, cover);",
+    "  filter: var(--theme-bg-filter, none);",
+    "  transform: var(--theme-bg-transform, none);",
+    "}",
+  ].join("\n");
+}
+
+const LEGACY_GENERATED_LINE =
+  /^  (?:--[\w-]+: var\(--theme-[\w-]+\);|background-(?:color|image|repeat|position|size): .+;)$/;
+
+function isLegacyGeneratedThemeCss(css: string): boolean {
+  if (css.includes(".app-shell::before") || !css.includes("--theme-lime"))
+    return false;
+  const lines = css.split("\n");
+  if (lines[0] !== ".app-shell {" || lines[lines.length - 1] !== "}")
+    return false;
+  return lines.slice(1, -1).every((line) => LEGACY_GENERATED_LINE.test(line));
+}
+
+function upgradeLegacyGeneratedThemeCss(theme: Theme): Theme {
+  if (!theme.advanced || !isLegacyGeneratedThemeCss(theme.advanced.css))
+    return theme;
+  return {
+    ...theme,
+    advanced: {
+      ...theme.advanced,
+      css: themeCssRepresentation(theme),
+    },
+  };
+}
+
+function applyPalette(theme: Theme | undefined): void {
+  if (typeof document === "undefined") return;
+  const { vars, shell } = paletteStyleVariables(theme);
+  const root = document.documentElement.style;
+  for (const [name, value] of Object.entries(vars)) {
+    root.setProperty(name, value);
+    root.setProperty(`--theme-${name.slice(2)}`, value);
+  }
+  applyBackgroundVariables(theme);
   // The shell is a separate renderer. It follows the resolved palette, so the
   // top bar and rail match the active theme (including a forced server theme).
-  lastShellPalette = {
-    accent,
-    canvas,
-    panel,
-    panelSoft,
-    ink: inkCanvas,
-    inkPanel,
-    inkCanvas,
-    muted,
-    danger,
-  };
+  lastShellPalette = shell;
   getDesktopBridge()?.shell?.theme(lastShellPalette);
-  publishBrandIcons(accent, canvas);
+  publishBrandIcons(shell.accent, shell.canvas);
 }
 
 function findThemeIn(state: ThemeStore, id: string): Theme | undefined {
@@ -893,9 +1133,101 @@ export const useTheme = create<ThemeStore>((set, get) => {
       }
     }
 
+    let advanced = source.advanced
+      ? {
+          ...source.advanced,
+          ...(source.advanced.assets
+            ? {
+                assets: source.advanced.assets.map((asset) => ({ ...asset })),
+              }
+            : {}),
+        }
+      : undefined;
+    if (advanced?.assets?.length) {
+      const copiedAssets: AdvancedThemeAsset[] = [];
+      for (const asset of advanced.assets) {
+        let next: AdvancedThemeAsset = { ...asset };
+        if (asset.id?.startsWith(ACCOUNT_ASSET_PREFIX)) {
+          const localId = await copyAssetToDevice(asset.id, "background");
+          if (localId) next = { ...next, id: localId };
+          delete next.url;
+        } else if (asset.url) {
+          try {
+            const blob =
+              source.origin === "account"
+                ? await downloadAccountAsset(asset.url)
+                : await fetch(absoluteThemeUrl(asset.url)).then((response) => {
+                    if (!response.ok)
+                      throw new Error(`HTTP ${response.status}`);
+                    return response.blob();
+                  });
+            const recordMime = (blob.type || "").split(";")[0]?.trim().toLowerCase() ?? "";
+            const mime = IMAGE_MIME.has(recordMime) ? recordMime : asset.mime;
+            const id = await saveThemeAsset(blob, {
+              name: asset.name || `${source.name}-asset`,
+              mime,
+            });
+            next = { ...next, id, mime };
+            delete next.url;
+          } catch {
+            /* keep the remote URL when the download fails */
+          }
+        }
+        copiedAssets.push(next);
+      }
+      advanced = { ...advanced, assets: copiedAssets };
+    }
+    if (advanced?.profile && !advanced.css?.trim()) {
+      const materialized = await profileThemeCss(
+        advanced.profile,
+        advanced.colorway,
+      );
+      if (materialized) advanced = { ...advanced, css: materialized };
+    }
+    if (!advanced?.css?.trim()) {
+      const assets = [...(advanced?.assets ?? [])];
+      let backgroundIndex: number | undefined;
+      if (background.kind === "media" && background.assetId) {
+        let index = assets.findIndex((asset) => asset.id === background.assetId);
+        if (index < 0) {
+          const record = await readThemeAsset(background.assetId).catch(
+            () => null,
+          );
+          index = assets.length;
+          const recordMime = record?.mime?.toLowerCase() ?? "";
+          const backgroundMime = String(background.mime ?? "").toLowerCase();
+          const mime = IMAGE_MIME.has(recordMime)
+            ? recordMime
+            : IMAGE_MIME.has(backgroundMime)
+              ? backgroundMime
+              : "image/png";
+          assets.push({
+            id: background.assetId,
+            name: `${source.name}-background`.slice(0, 160),
+            mime,
+            ...(record?.size !== undefined ? { size: record.size } : {}),
+          });
+        }
+        backgroundIndex = index;
+      }
+      advanced = {
+        ...(advanced ?? {}),
+        ...(assets.length ? { assets } : {}),
+        css: themeCssRepresentation(source, backgroundIndex),
+        motion: advanced?.motion ?? "default",
+      };
+    }
+    if (advanced?.css) {
+      try {
+        advanced = (await materializeInlineThemeAssets(advanced)).advanced;
+      } catch {
+        /* keep the saved CSS if an inline image cannot be converted */
+      }
+    }
+
     const theme: Theme = {
       ...source,
-      advanced: source.advanced,
+      advanced,
       id: newId("theme"),
       name,
       origin: "device",
@@ -1068,10 +1400,40 @@ export const useTheme = create<ThemeStore>((set, get) => {
               soundOverrides[slot as SoundSlot] = source;
             }
           }
+          let advanced = item.advanced;
+          if (advanced?.assets?.length) {
+            const previousAssets = existing?.advanced?.assets ?? [];
+            const cachedAssets: AdvancedThemeAsset[] = [];
+            for (const [index, asset] of advanced.assets.entries()) {
+              let next: AdvancedThemeAsset = { ...asset };
+              const cached = previousAssets[index];
+              if (
+                cached?.id?.startsWith(ACCOUNT_ASSET_PREFIX) &&
+                cached.url === asset.url &&
+                cached.mime === asset.mime
+              ) {
+                next = { ...next, id: cached.id };
+              } else if (asset.url) {
+                try {
+                  const blob = await downloadAccountAsset(asset.url);
+                  const id = await saveAccountThemeAsset(blob, {
+                    name: asset.name || `${item.name}-asset-${index}`,
+                    mime: asset.mime || blob.type,
+                  });
+                  next = { ...next, id };
+                } catch {
+                  /* keep the remote URL when the download fails */
+                }
+              }
+              cachedAssets.push(next);
+            }
+            advanced = { ...advanced, assets: cachedAssets };
+          }
           themes.push({
             ...item,
             origin: "account",
             background,
+            ...(advanced ? { advanced } : {}),
             soundOverrides,
             sync: {
               state: "downloaded",
@@ -1190,6 +1552,37 @@ export const useTheme = create<ThemeStore>((set, get) => {
           }
         }
 
+        let advanced = remote.advanced ?? theme.advanced;
+        if (theme.advanced?.assets?.length) {
+          const cachedAssets: AdvancedThemeAsset[] = [];
+          for (const [index, asset] of theme.advanced.assets.entries()) {
+            let next: AdvancedThemeAsset = { ...asset };
+            const local = await readThemeAsset(asset.id);
+            if (local) {
+              const saved = await uploadAccountAsset(
+                remoteId,
+                "advanced",
+                String(index),
+                local.blob,
+                local.mime || asset.mime,
+              );
+              const cached = await cacheAccountAsset(
+                local.blob,
+                saved,
+                asset.name || `${theme.name}-asset-${index}`,
+              );
+              next = {
+                ...next,
+                id: cached.assetId ?? asset.id,
+                mime: cached.mime,
+                ...(saved.url ? { url: saved.url } : {}),
+              };
+            }
+            cachedAssets.push(next);
+          }
+          advanced = { ...(advanced ?? theme.advanced), assets: cachedAssets };
+        }
+
         const accountLinks = {
           ...get().accountLinks,
           [id]: {
@@ -1205,6 +1598,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
             ...remote,
             origin: "account" as const,
             background,
+            ...(advanced ? { advanced } : {}),
             soundOverrides,
             sync: {
               state: "downloaded" as const,
@@ -1297,6 +1691,20 @@ export const useTheme = create<ThemeStore>((set, get) => {
           name: asset.name,
         };
       }
+      const advancedAssets: Record<
+        string,
+        { bytes: Uint8Array; mime: string; name: string }
+      > = {};
+      for (const [index, asset] of (theme.advanced?.assets ?? []).entries()) {
+        if (!asset?.id) continue;
+        const local = await readThemeAsset(asset.id);
+        if (!local) continue;
+        advancedAssets[String(index)] = {
+          bytes: new Uint8Array(await local.blob.arrayBuffer()),
+          mime: local.mime || asset.mime,
+          name: asset.name || local.name,
+        };
+      }
       const result = await bridge.publish({
         publishedId: theme.publishedId,
         name: theme.name,
@@ -1327,6 +1735,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
             }
           : null,
         sounds,
+        advancedAssets,
       });
       if (result.error) throw new Error(result.error);
       const themes = get().themes.map((item) =>
@@ -1379,7 +1788,10 @@ export const useTheme = create<ThemeStore>((set, get) => {
       await migrateDeviceLibrary(library);
       // Merge the old single-server cache into the device cache once.
       resolveServerCache(loadThemeState(themeStorageKey(null)));
-      const device = await library.loadLibrary();
+      const loaded = await library.loadLibrary();
+      const themes = loaded.themes.map(upgradeLegacyGeneratedThemeCss);
+      const upgraded = themes.some((theme, index) => theme !== loaded.themes[index]);
+      const device = upgraded ? { ...loaded, themes } : loaded;
       const scope = currentServerScope();
       const ownerId = useCall.getState().profile?.id ?? null;
       const prefs =
@@ -1392,6 +1804,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
         accountCacheScope(scope, ownerId),
       );
       applyLibrary(device, prefs, cache?.themes ?? [], scope, ownerId);
+      if (upgraded) await saveDevice(get());
       await pruneLocalAssets(get());
     },
 
@@ -1441,54 +1854,61 @@ export const useTheme = create<ThemeStore>((set, get) => {
     },
 
     saveAdvancedTheme: async ({ id, name, advanced }, sounds) => {
-      const config = normalizeAdvancedTheme(advanced);
-      const title = name.trim();
-      if (!title) throw new Error("nameRequired");
-      for (const slot of SOUND_SLOTS) {
-        const file = sounds[slot];
-        if (!file) continue;
-        const failure = validateSound(file);
-        if (failure) throw new Error(failure);
-      }
+      const materialized = await materializeInlineThemeAssets(advanced);
+      try {
+        const config = normalizeAdvancedTheme(materialized.advanced);
+        const title = name.trim();
+        if (!title) throw new Error("nameRequired");
+        for (const slot of SOUND_SLOTS) {
+          const file = sounds[slot];
+          if (!file) continue;
+          const failure = validateSound(file);
+          if (failure) throw new Error(failure);
+        }
 
-      const changes: Partial<Record<SoundSlot, SoundSource | null>> = {};
-      for (const slot of SOUND_SLOTS) {
-        const file = sounds[slot];
-        if (file !== undefined)
-          changes[slot] = file ? await fileToSource(file) : null;
-      }
+        const changes: Partial<Record<SoundSlot, SoundSource | null>> = {};
+        for (const slot of SOUND_SLOTS) {
+          const file = sounds[slot];
+          if (file !== undefined)
+            changes[slot] = file ? await fileToSource(file) : null;
+        }
 
-      const state = get();
-      const existing = state.themes.find((theme) => theme.id === id);
-      if (id && !existing) throw new Error("Theme not found.");
-      const soundOverrides = { ...existing?.soundOverrides };
-      for (const slot of SOUND_SLOTS) {
-        const source = changes[slot];
-        if (source === null) delete soundOverrides[slot];
-        else if (source) soundOverrides[slot] = source;
+        const state = get();
+        const existing = state.themes.find((theme) => theme.id === id);
+        if (id && !existing) throw new Error("Theme not found.");
+        const soundOverrides = { ...existing?.soundOverrides };
+        for (const slot of SOUND_SLOTS) {
+          const source = changes[slot];
+          if (source === null) delete soundOverrides[slot];
+          else if (source) soundOverrides[slot] = source;
+        }
+        const theme: Theme = {
+          ...(existing ?? BUILTIN_THEMES[0]!),
+          id: existing?.id ?? newId("theme"),
+          name: title,
+          origin: "device",
+          advanced: config,
+          soundOverrides,
+        };
+        const link = state.accountLinks[theme.id];
+        set({
+          themes: existing
+            ? state.themes.map((item) => (item.id === theme.id ? theme : item))
+            : [...state.themes, theme],
+          accountLinks: link
+            ? { ...state.accountLinks, [theme.id]: { ...link, state: "dirty" } }
+            : state.accountLinks,
+        });
+        if (get().activeId === theme.id) applySounds();
+        await saveDevice(get());
+        if (link) await savePreferences(get());
+        await pruneLocalAssets(get());
+        return theme;
+      } catch (error) {
+        for (const assetId of materialized.createdIds)
+          await deleteThemeAsset(assetId).catch(() => undefined);
+        throw error;
       }
-      const theme: Theme = {
-        ...(existing ?? BUILTIN_THEMES[0]!),
-        id: existing?.id ?? newId("theme"),
-        name: title,
-        origin: "device",
-        advanced: config,
-        soundOverrides,
-      };
-      const link = state.accountLinks[theme.id];
-      set({
-        themes: existing
-          ? state.themes.map((item) => (item.id === theme.id ? theme : item))
-          : [...state.themes, theme],
-        accountLinks: link
-          ? { ...state.accountLinks, [theme.id]: { ...link, state: "dirty" } }
-          : state.accountLinks,
-      });
-      if (get().activeId === theme.id) applySounds();
-      await saveDevice(get());
-      if (link) await savePreferences(get());
-      await pruneLocalAssets(get());
-      return theme;
     },
 
     saveTheme: async (draft, files = {}) => {

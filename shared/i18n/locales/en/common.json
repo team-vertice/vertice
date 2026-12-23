@@ -1445,8 +1445,10 @@
       "newTheme": "New theme",
       "editTheme": "Edit theme",
       "previewName": "Preview",
-      "name": "Name",
+      "name": "Theme name",
       "namePlaceholder": "My theme",
+      "basic": "Information",
+      "adjustments": "Adjustments",
       "background": "Background",
       "solid": "Color",
       "gradient": "Gradient",
@@ -1505,7 +1507,13 @@
         "avatarB": "Avatar 2",
         "avatarC": "Avatar 3",
         "avatarD": "Avatar 4",
-        "bot": "Bot"
+        "bot": "Bot",
+        "mention": "Mention",
+        "link": "Links",
+        "commandPrefix": "Command prefix",
+        "commandName": "Command name",
+        "attachment": "Attachments",
+        "preview": "Link preview"
       }
     },
     "slots": {

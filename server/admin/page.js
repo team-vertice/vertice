@@ -440,6 +440,7 @@ export const PAGE = `<!doctype html>
                     <option value="bloom" data-i18n="themes.motion.bloom">Zoom suave</option>
                     <option value="reveal" data-i18n="themes.motion.reveal">Abrir cortina</option>
                     <option value="glint" data-i18n="themes.motion.glint">Reflexo de luz</option>
+                    <option value="default" data-i18n="themes.motion.default">Padrão do app</option>
                   </select>
                 </label>
                 <label><span data-i18n="themes.advancedProfile">Perfil visual</span>
@@ -465,6 +466,7 @@ export const PAGE = `<!doctype html>
                   </select>
                 </label>
               </div>
+              <p class="theme-hint" data-i18n="themes.advancedMotionHint">Movimento de entrada dos painéis ao aplicar o tema. “Sem animação” desliga as transições.</p>
             </fieldset>
 
             <fieldset class="theme-group">
@@ -729,6 +731,7 @@ export const PAGE = `<!doctype html>
       "themes.advancedHint": "CSS local dos painéis, botões e ícones. Use .sidebar e .room-glyph; ícones em PNG, WebP ou JPEG no formato Base64. Comece os nomes de @keyframes com vt-theme-.",
       "themes.advancedCss": "CSS",
       "themes.advancedMotion": "Animação",
+      "themes.advancedMotionHint": "Movimento de entrada dos painéis ao aplicar o tema. “Sem animação” desliga as transições.",
       "themes.advancedProfile": "Perfil visual",
       "themes.advancedColorway": "Variante",
       "themes.advancedInvalid": "Revise o CSS. Use seletores locais e funções sem recursos externos.",
@@ -740,6 +743,7 @@ export const PAGE = `<!doctype html>
       "themes.motion.bloom": "Zoom suave",
       "themes.motion.reveal": "Abrir cortina",
       "themes.motion.glint": "Reflexo de luz",
+      "themes.motion.default": "Padrão do app",
       "themes.profile.none": "Nenhum",
       "themes.profile.aero7": "Aero 7",
       "themes.profile.vista": "Aurora Vista",
@@ -1073,6 +1077,7 @@ export const PAGE = `<!doctype html>
       "themes.advancedHint": "Local CSS for panels, buttons and icons. Use .sidebar and .room-glyph; icons as Base64 PNG, WebP or JPEG. Start @keyframes names with vt-theme-.",
       "themes.advancedCss": "CSS",
       "themes.advancedMotion": "Animation",
+      "themes.advancedMotionHint": "How panels enter when the theme is applied. “No animation” turns transitions off.",
       "themes.advancedProfile": "Visual profile",
       "themes.advancedColorway": "Variant",
       "themes.advancedInvalid": "Check your CSS. Use local selectors and functions without external resources.",
@@ -1084,6 +1089,7 @@ export const PAGE = `<!doctype html>
       "themes.motion.bloom": "Soft zoom",
       "themes.motion.reveal": "Curtain reveal",
       "themes.motion.glint": "Light reflection",
+      "themes.motion.default": "App default",
       "themes.profile.none": "None",
       "themes.profile.aero7": "Aero 7",
       "themes.profile.vista": "Aurora Vista",
@@ -1414,6 +1420,7 @@ export const PAGE = `<!doctype html>
       "themes.advancedHint": "CSS local de paneles, botones e iconos. Usa .sidebar y .room-glyph; iconos en PNG, WebP o JPEG en Base64. Los nombres de @keyframes deben empezar por vt-theme-.",
       "themes.advancedCss": "CSS",
       "themes.advancedMotion": "Animación",
+      "themes.advancedMotionHint": "Movimiento de entrada de los paneles al aplicar el tema. “Sin animación” desactiva las transiciones.",
       "themes.advancedProfile": "Perfil visual",
       "themes.advancedColorway": "Variante",
       "themes.advancedInvalid": "Revisa el CSS. Usa selectores locales y funciones sin recursos externos.",
@@ -1425,6 +1432,7 @@ export const PAGE = `<!doctype html>
       "themes.motion.bloom": "Zoom suave",
       "themes.motion.reveal": "Abrir cortina",
       "themes.motion.glint": "Reflejo de luz",
+      "themes.motion.default": "Predeterminado de la app",
       "themes.profile.none": "Ninguno",
       "themes.profile.aero7": "Aero 7",
       "themes.profile.vista": "Aurora Vista",
@@ -1959,11 +1967,11 @@ export const PAGE = `<!doctype html>
   const themeSounds = {};
   const themesNotice = (text, className) => { $("themes-notice").textContent = text; $("themes-notice").className = className || ""; };
   const themeEditorNotice = (text, className) => { $("theme-editor-notice").textContent = text; $("theme-editor-notice").className = "aviso " + (className || ""); };
-  const ADVANCED_MOTIONS = ["none","fade","lift","snap","glide","bloom","reveal","glint"];
+  const ADVANCED_MOTIONS = ["none","fade","lift","snap","glide","bloom","reveal","glint","default"];
   const ADVANCED_PROFILES = ["aero7","vista","retro95","xp","aeroglass","snow","mac-classic"];
   const ADVANCED_COLORWAYS = ["pink","white","graphite","metal","black"];
   const ADVANCED_CSS_FUNCTIONS = new Set(("calc min max clamp var rgb rgba hsl hsla oklab oklch color-mix " +
-    "linear-gradient radial-gradient conic-gradient repeating-linear-gradient " +
+    "linear-gradient radial-gradient repeating-radial-gradient conic-gradient repeating-linear-gradient repeating-conic-gradient " +
     "blur brightness contrast saturate grayscale drop-shadow " +
     "translate translatex translatey scale rotate cubic-bezier steps polygon circle inset minmax repeat " +
     "is where not nth-child nth-of-type").split(" "));
@@ -1975,10 +1983,12 @@ export const PAGE = `<!doctype html>
       if (!["keyframes","media","supports"].includes(rule.toLowerCase())) throw new Error("css");
     for (const [, name] of css.matchAll(/@keyframes\\s+([^\\s{]+)/gi))
       if (!/^vt-theme-[\\w-]+$/.test(name)) throw new Error("css");
-    const functionText = css.replace(
-      /url\\(\\s*(["'])data:image\\/(?:png|webp|jpeg);base64,[a-z0-9+/]+=*\\1\\s*\\)/gi,
-      "",
-    );
+    const functionText = css
+      .replace(
+        /url\\(\\s*(["'])data:image\\/(?:png|webp|jpeg);base64,[a-z0-9+/]+=*\\1\\s*\\)/gi,
+        "",
+      )
+      .replace(/url\\(\\s*(["']?)\\[(\\d+)\\]\\1\\s*\\)/gi, "");
     for (const [, name] of functionText.matchAll(/([\\w-]+)\\(/g))
       if (!ADVANCED_CSS_FUNCTIONS.has(name.toLowerCase())) throw new Error("css");
     return css;
@@ -2338,12 +2348,13 @@ export const PAGE = `<!doctype html>
     for (const [slot, entrada] of Object.entries(themeSounds)) {
       if (entrada.source) soundOverrides[slot] = entrada.source;
     }
+    const existingAssets = existente.advanced?.assets;
     const advancedCss = $("te-advanced-css").value;
     const advancedMotion = $("te-advanced-motion").value;
     const advancedProfile = $("te-advanced-profile").value;
     const advancedColorway = $("te-advanced-colorway").value;
     let advanced;
-    if (advancedCss.trim() || advancedMotion !== "none" || advancedProfile) {
+    if (advancedCss.trim() || advancedProfile || existingAssets?.length || !["none","default"].includes(advancedMotion)) {
       try {
         validateAdvancedCss(advancedCss);
       } catch {
@@ -2357,6 +2368,7 @@ export const PAGE = `<!doctype html>
         advanced.profile = advancedProfile;
         if (advancedColorway) advanced.colorway = advancedColorway;
       }
+      if (existingAssets?.length) advanced.assets = existingAssets;
     }
     const theme = {
       ...existente,

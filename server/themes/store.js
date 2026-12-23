@@ -80,6 +80,25 @@ function activeWindow(item, now) {
   return true;
 }
 
+function publicAdvanced(item, theme) {
+  const advanced = theme.advanced;
+  if (!advanced?.assets) return advanced;
+  return {
+    ...advanced,
+    assets: advanced.assets.map((asset, index) => {
+      const stored = item.assets?.[`advanced:${index}`];
+      if (!stored) return asset;
+      return {
+        ...asset,
+        id: stored.id,
+        mime: stored.mime || asset.mime,
+        size: Number(stored.size) || asset.size,
+        url: assetUrl(item.id, stored.id),
+      };
+    }),
+  };
+}
+
 function publicTheme(item) {
   const theme = item.theme ?? {};
   let background = theme.background ?? { kind: "solid", color: "#101312" };
@@ -99,6 +118,7 @@ function publicTheme(item) {
       };
     else if (source?.url) soundOverrides[slot] = source;
   }
+  const advanced = publicAdvanced(item, theme);
   return {
     id: item.id,
     name: item.name,
@@ -112,7 +132,7 @@ function publicTheme(item) {
     fit: theme.fit === "contain" ? "contain" : "cover",
     position: theme.position ?? "center",
     palette: theme.palette,
-    ...(theme.advanced ? { advanced: theme.advanced } : {}),
+    ...(advanced ? { advanced } : {}),
     soundPackId: theme.soundPackId ?? null,
     soundOverrides,
     forced: Boolean(item.forced),
@@ -290,6 +310,17 @@ export function createThemeStore({
             if (copy.theme.soundOverrides[slot]) {
               copy.theme.soundOverrides[slot].assetId = saved.id;
             }
+          } else if (key.startsWith("advanced:")) {
+            const index = Number(key.slice("advanced:".length));
+            const list = copy.theme?.advanced?.assets;
+            if (Array.isArray(list) && list[index]) {
+              list[index] = {
+                ...list[index],
+                id: saved.id,
+                mime: asset.mime,
+                size: saved.size,
+              };
+            }
           }
         } catch {
           // A missing asset must not block duplicating the theme itself.
@@ -325,6 +356,12 @@ export function createThemeStore({
         if (!SOUND_SLOTS.includes(slot)) throw invalid("Unknown sound slot.");
         if (!AUDIO_MIME.has(cleanMime)) throw invalid("Unsupported audio type.");
         limit = MAX_SOUND_BYTES;
+      } else if (kind === "advanced") {
+        const index = Number(slot);
+        if (!Number.isInteger(index) || index < 0 || index >= 128)
+          throw invalid("Invalid advanced asset index.");
+        if (!IMAGE_MIME.has(cleanMime)) throw invalid("Unsupported image type.");
+        limit = cleanMime === "image/gif" ? MAX_GIF_BYTES : MAX_IMAGE_BYTES;
       } else {
         throw invalid("Unknown asset kind.");
       }
@@ -345,7 +382,13 @@ export function createThemeStore({
         const current = data.themes.find((theme) => theme.id === id);
         if (!current) throw new ThemeError("not-found", "Theme not found.");
         current.assets ??= {};
-        current.assets[kind === "background" ? "background" : `sound:${slot}`] = {
+        const key =
+          kind === "background"
+            ? "background"
+            : kind === "sound"
+              ? `sound:${slot}`
+              : `advanced:${Number(slot)}`;
+        current.assets[key] = {
           id: saved.id,
           mime: cleanMime,
           size: saved.size,
@@ -356,9 +399,20 @@ export function createThemeStore({
             assetId: saved.id,
             mime: cleanMime,
           };
-        } else {
+        } else if (kind === "sound") {
           current.theme.soundOverrides ??= {};
           current.theme.soundOverrides[slot] = { assetId: saved.id };
+        } else {
+          const index = Number(slot);
+          const list = current.theme.advanced?.assets;
+          if (Array.isArray(list) && list[index]) {
+            list[index] = {
+              ...list[index],
+              id: saved.id,
+              mime: cleanMime,
+              size: saved.size,
+            };
+          }
         }
         current.updatedAt = now();
         await write(data);

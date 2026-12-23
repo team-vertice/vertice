@@ -168,6 +168,9 @@ html[data-theme-profile]
     .theme-field input:not([type="color"], [type="file"], [type="range"]),
     .theme-field select,
     .theme-field textarea,
+    .theme-group input:not([type="color"], [type="file"], [type="range"]),
+    .theme-group select,
+    .theme-group textarea,
     .join-room-form input
   ) {
   border-color: var(--retro-edge);

@@ -107,6 +107,7 @@ export const ADVANCED_THEME_MOTIONS = [
   "bloom",
   "reveal",
   "glint",
+  "default",
 ] as const;
 
 export const ADVANCED_THEME_PROFILES = [
@@ -127,11 +128,22 @@ export const ADVANCED_THEME_COLORWAYS = [
   "black",
 ] as const;
 
+export interface AdvancedThemeAsset {
+  id: string;
+  name: string;
+  mime: string;
+  size?: number;
+  /** Remote URL served by the account or a server theme. */
+  url?: string;
+}
+
 export interface AdvancedTheme {
   css: string;
   profile?: (typeof ADVANCED_THEME_PROFILES)[number];
   colorway?: (typeof ADVANCED_THEME_COLORWAYS)[number];
   motion: (typeof ADVANCED_THEME_MOTIONS)[number];
+  /** Uploaded images referenced in css as url([index]), in order. */
+  assets?: AdvancedThemeAsset[];
 }
 
 export interface Theme {

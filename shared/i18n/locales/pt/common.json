@@ -1445,8 +1445,10 @@
       "newTheme": "Novo tema",
       "editTheme": "Editar tema",
       "previewName": "Prévia",
-      "name": "Nome",
+      "name": "Nome do tema",
       "namePlaceholder": "Meu tema",
+      "basic": "Informações",
+      "adjustments": "Ajustes",
       "background": "Fundo",
       "solid": "Cor",
       "gradient": "Gradiente",
@@ -1505,7 +1507,13 @@
         "avatarB": "Avatar 2",
         "avatarC": "Avatar 3",
         "avatarD": "Avatar 4",
-        "bot": "Bot"
+        "bot": "Bot",
+        "mention": "Menção",
+        "link": "Links",
+        "commandPrefix": "Prefixo de comando",
+        "commandName": "Nome do comando",
+        "attachment": "Anexos",
+        "preview": "Prévia de link"
       }
     },
     "slots": {

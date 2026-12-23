@@ -71,6 +71,54 @@ describe("public theme routes", () => {
     assert.equal(Buffer.from(await image.arrayBuffer()).toString(), "local-bytes");
   });
 
+  it("serves advanced CSS assets for VPN clients", async () => {
+    const theme = await server.themes.createTheme({
+      name: "Sala avançada",
+      local: true,
+      theme: {
+        background: { kind: "solid", color: "#102030" },
+        advanced: {
+          css: ".sidebar { background-image: url([0]); }",
+          motion: "fade",
+          assets: [
+            {
+              id: "local-inline",
+              name: "texture.png",
+              mime: "image/png",
+              size: 9,
+            },
+          ],
+        },
+      },
+    });
+    const saved = await server.themes.saveThemeAsset(theme.id, {
+      kind: "advanced",
+      slot: "0",
+      stream: Readable.from(Buffer.from("adv-bytes")),
+      mime: "image/png",
+      declaredSize: 9,
+    });
+    const body = await (await fetch(`${base}/api/themes`)).json();
+    const found = body.themes.find((item) => item.id === theme.id);
+    assert.equal(found.advanced.assets[0].url, saved.url);
+    assert.equal(found.advanced.assets[0].mime, "image/png");
+    assert.equal(found.advanced.assets[0].size, 9);
+    const image = await fetch(`${base}${found.advanced.assets[0].url}`);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get("content-type"), "image/png");
+    assert.equal(Buffer.from(await image.arrayBuffer()).toString(), "adv-bytes");
+
+    const copy = await server.themes.duplicateTheme(theme.id, { name: "Cópia" });
+    const copyBody = await (await fetch(`${base}/api/themes`)).json();
+    const publishedCopy = copyBody.themes.find((item) => item.id === copy.id);
+    assert.notEqual(
+      publishedCopy.advanced.assets[0].url,
+      found.advanced.assets[0].url,
+    );
+    const copiedImage = await fetch(`${base}${publishedCopy.advanced.assets[0].url}`);
+    assert.equal(Buffer.from(await copiedImage.arrayBuffer()).toString(), "adv-bytes");
+  });
+
   it("serves uploaded assets and rejects an unauthenticated account list", async () => {
     const theme = await server.themes.createTheme({ name: "Photo" });
     const asset = await server.themes.saveThemeAsset(theme.id, {

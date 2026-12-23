@@ -125,3 +125,61 @@ html[data-theme-motion="none"] .app-shell *::after {
   font: 13px/1.5 monospace;
   resize: vertical;
 }
+
+.advanced-theme-preset-note {
+  margin: 4px 0 12px;
+}
+
+.theme-assets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.theme-asset-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.theme-asset-index {
+  color: var(--lime-text);
+  font-weight: 700;
+}
+
+.theme-asset-thumb {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  object-fit: cover;
+}
+
+.theme-asset-thumb--empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.theme-asset-name {
+  flex: 1 1 110px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-asset-size {
+  color: var(--muted);
+  white-space: nowrap;
+}
