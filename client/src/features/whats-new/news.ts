@@ -38,6 +38,23 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.17.1",
+    items: {
+      pt: [
+        "A Lojinha de temas agora destaca a extensão para VS Code, com download em um clique.",
+        "As chamadas de voz passaram a usar o servidor de mídia próprio do Vértice, para uma conexão mais estável em redes restritas.",
+      ],
+      en: [
+        "The theme store now highlights the VS Code extension, with one-click download.",
+        "Voice calls now use Vértice's own media server for a more reliable connection on restricted networks.",
+      ],
+      es: [
+        "La tienda de temas ahora destaca la extensión para VS Code, con descarga en un clic.",
+        "Las llamadas de voz ahora usan el servidor de medios propio de Vértice para una conexión más estable en redes restringidas.",
+      ],
+    },
+  },
+  {
     version: "2.17.0",
     items: {
       pt: [
