@@ -34,7 +34,10 @@ services:
       - "0.0.0.0:${VERTICE_ADMIN_PORT:-8082}:${VERTICE_ADMIN_PORT:-8082}"
     environment:
       PORT: 8081
-      TURN_URL: turn:${VERTICE_HOST:-vertice.devcesar.com}:3478
+      # Explicit TURN_URL (e.g. turn:<public-VPS-IP>:3478, or a DNS-only
+      # hostname) overrides the VERTICE_HOST default. Prefer the VPS coturn
+      # over Cloudflare whenever TURN_URL + TURN_USER + TURN_PASSWORD are set.
+      TURN_URL: ${TURN_URL:-turn:${VERTICE_HOST:-vertice.devcesar.com}:3478}
       TURN_USER: ${TURN_USER:-vertice}
       TURN_PASSWORD: ${TURN_PASSWORD:-UThHrovagtopbQ5FREw8}
       CLOUDFLARE_TURN_KEY_ID: ${CLOUDFLARE_TURN_KEY_ID:-}

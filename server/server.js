@@ -205,44 +205,21 @@ async function cloudflareTurn() {
 }
 
 /**
- * Precedence order: Cloudflare (when configured), then an explicit list
- * in ICE_SERVERS_JSON, then a dedicated TURN, and finally STUN only.
+ * Precedence order: an explicit list in ICE_SERVERS_JSON, then the self-hosted
+ * TURN (TURN_URL/TURN_USER/TURN_PASSWORD, e.g. coturn), then Cloudflare TURN
+ * when configured, and finally STUN only.
  *
  * No path may return empty: without an ICE list the browser does not even
  * try to connect.
  */
 export async function getIceServers() {
-  if (Date.now() >= cloudflareFailureUntil) {
-    try {
-      const cloudflare = await cloudflareTurn();
-      if (cloudflare) {
-        if (cloudflareWarned) {
-          cloudflareWarned = false;
-          console.info("Cloudflare TURN available again.");
-        }
-        return cloudflare;
-      }
-    } catch (cause) {
-      // Failing here must not break the call: we move on to the other options.
-      // A failure is remembered for a minute: retrying on every connection
-      // would flood the log without fixing the network.
-      cloudflareFailureUntil = Date.now() + CLOUDFLARE_RETRY_MS;
-      if (!cloudflareWarned) {
-        cloudflareWarned = true;
-        console.warn(
-          `Cloudflare TURN unavailable (${describeNetworkFailure(cause)}). Using fallback ICE; retrying in ${CLOUDFLARE_RETRY_MS / 1000}s.`,
-        );
-      }
-    }
-  }
-
   if (process.env.ICE_SERVERS_JSON) {
     try {
       const parsed = JSON.parse(process.env.ICE_SERVERS_JSON);
       const clean = Array.isArray(parsed) ? cleanIceServers(parsed) : [];
       if (clean.length) return clean;
       console.warn(
-        "ICE_SERVERS_JSON has no usable ICE server (TURN needs username and credential); using default STUN.",
+        "ICE_SERVERS_JSON has no usable ICE server (TURN needs username and credential); using automatic ICE configuration.",
       );
     } catch {
       console.warn(
@@ -266,8 +243,32 @@ export async function getIceServers() {
 
   if (turnUrls.length || turnUser || turnPassword)
     console.warn(
-      "Incomplete TURN; set TURN_URL, TURN_USER and TURN_PASSWORD together.",
+      "Incomplete TURN; set TURN_URL, TURN_USER and TURN_PASSWORD together. Falling back to Cloudflare/STUN.",
     );
+
+  if (Date.now() >= cloudflareFailureUntil) {
+    try {
+      const cloudflare = await cloudflareTurn();
+      if (cloudflare) {
+        if (cloudflareWarned) {
+          cloudflareWarned = false;
+          console.info("Cloudflare TURN available again.");
+        }
+        return cloudflare;
+      }
+    } catch (cause) {
+      // Failing here must not break the call: we move on to the other options.
+      // A failure is remembered for a minute: retrying on every connection
+      // would flood the log without fixing the network.
+      cloudflareFailureUntil = Date.now() + CLOUDFLARE_RETRY_MS;
+      if (!cloudflareWarned) {
+        cloudflareWarned = true;
+        console.warn(
+          `Cloudflare TURN unavailable (${describeNetworkFailure(cause)}). Using fallback ICE; retrying in ${CLOUDFLARE_RETRY_MS / 1000}s.`,
+        );
+      }
+    }
+  }
 
   return optimizeIceServers(fallbackIceServers);
 }
