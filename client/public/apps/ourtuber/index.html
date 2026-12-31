@@ -1025,7 +1025,9 @@
     }
     if (appliedMedia.actionSeq !== state.actionSeq) {
       if (appliedMedia.seekSeq !== state.seekSeq) {
-        app.media({ action: "seek", time: state.position });
+        const localTime = media && media.videoId === item.id && media.ready && !media.error && Number.isFinite(Number(media.currentTime)) ? Number(media.currentTime) : null;
+        const needsSeek = localTime === null || Math.abs(localTime - state.position) > 0.6;
+        if (needsSeek) app.media({ action: "seek", time: state.position });
         if (state.playing) app.media({ action: "play" });
         else if (appliedMedia.playing !== state.playing) app.media({ action: "pause" });
       } else if (appliedMedia.playing !== state.playing) {
