@@ -92,6 +92,7 @@ export interface AppCatalogItem {
   submittedAt?: number | null;
   approvedAt?: number | null;
   updatedAt?: number | null;
+  rating?: { average: number; count: number };
 }
 
 export interface RoomSummary {
@@ -505,6 +506,7 @@ export type ServerMessage =
       version: number;
       revision: number;
       apps: AppCatalogItem[];
+      hidden?: string[];
     }
   | {
       type: "app:joined";

@@ -144,6 +144,8 @@ function errorStatus(error) {
       case "disabled":
       case "approved":
       case "not-pending":
+      case "conflict":
+      case "not-suspended":
         return 409;
       default:
         return 400;
@@ -1000,6 +1002,8 @@ export function createDeveloperPanel({
           notifyCatalog("removed", result.request.appId);
         } else {
           notifyCatalog(result.action, result.request.appId);
+          if (result.reactivated)
+            notifyCatalog("reactivated", result.request.appId);
         }
         return json(response, 200, result);
       } catch (error) {
@@ -1028,6 +1032,76 @@ export function createDeveloperPanel({
         );
         if (result.reactivated)
           notifyCatalog("enabled", result.request.appId);
+        return json(response, 200, result);
+      } catch (error) {
+        const status = errorStatus(error);
+        if (status)
+          return json(response, status, {
+            erro: error.message,
+            codigo: error.code ?? "invalid",
+          });
+        throw error;
+      }
+    }
+
+    if (pathname === "/api/admin/apps" && method === "GET") {
+      if (!requireSession(session, response)) return;
+      if (!requireAdmin(session, response)) return;
+      return json(response, 200, { apps: appStore.adminApps() });
+    }
+
+    const adminAppActionMatch =
+      /^\/api\/admin\/apps\/([a-z0-9-]{2,32})\/(suspend|reactivate)$/.exec(
+        pathname,
+      );
+    if (adminAppActionMatch && method === "POST") {
+      if (!requireSession(session, response)) return;
+      if (!requireAdmin(session, response)) return;
+      const appId = adminAppActionMatch[1];
+      const action = adminAppActionMatch[2];
+      try {
+        const body = await readJson(request, 8 * 1024);
+        if (action === "suspend") {
+          const result = await appStore.suspendApp(appId, session.actor, {
+            kind: body.kind,
+            reason: String(body.reason ?? ""),
+          });
+          notifyCatalog("suspended", appId);
+          return json(response, 200, result);
+        }
+        const result = await appStore.reactivateApp(
+          appId,
+          session.actor,
+          String(body.note ?? ""),
+        );
+        notifyCatalog("reactivated", appId);
+        return json(response, 200, result);
+      } catch (error) {
+        const status = errorStatus(error);
+        if (status)
+          return json(response, status, {
+            erro: error.message,
+            codigo: error.code ?? "invalid",
+          });
+        throw error;
+      }
+    }
+
+    const adminReportMatch =
+      /^\/api\/admin\/apps\/([a-z0-9-]{2,32})\/reports\/([0-9a-f-]{36})\/resolve$/.exec(
+        pathname,
+      );
+    if (adminReportMatch && method === "POST") {
+      if (!requireSession(session, response)) return;
+      if (!requireAdmin(session, response)) return;
+      try {
+        const body = await readJson(request, 8 * 1024);
+        const result = await appStore.resolveReport(
+          adminReportMatch[1],
+          adminReportMatch[2],
+          session.actor,
+          body.status === "dismissed" ? "dismissed" : "resolved",
+        );
         return json(response, 200, result);
       } catch (error) {
         const status = errorStatus(error);

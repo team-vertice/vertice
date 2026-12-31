@@ -69,6 +69,10 @@ export const PAGE = `<!doctype html>
   .sandbox__body { flex:1; display:grid; grid-template-columns:minmax(0,1fr) 280px; min-height:0; }
   .sandbox__body iframe { width:100%; height:100%; border:0; background:#0b0f0d; }
   .sandbox__log { margin:0; padding:12px; border-left:1px solid var(--line); background:var(--panel-soft); color:var(--muted); font:11px/1.5 ui-monospace,Menlo,monospace; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .catalog-details { width:100%; padding:10px; border-radius:8px; background:var(--panel-soft); color:var(--muted); font-size:12px; }
+  .catalog-details summary { cursor:pointer; color:var(--ink); font-weight:600; }
+  .catalog-row { padding:6px 0; border-top:1px solid var(--line); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .catalog-stars { color:var(--yellow); font-weight:650; }
   .audit-list { display:flex; flex-direction:column; gap:6px; }
   .audit-item { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font-size:12px; color:var(--muted); }
   .audit-item strong { color:var(--ink); }
@@ -127,6 +131,7 @@ export const PAGE = `<!doctype html>
     <nav id="tabs" class="tabs">
       <button type="button" data-tab="apps" class="active">Meus apps</button>
       <button type="button" data-tab="review" id="tab-review" hidden>Solicitações</button>
+      <button type="button" data-tab="catalog" id="tab-catalog" hidden>Aplicativos</button>
       <button type="button" data-tab="developers" id="tab-developers" hidden>Desenvolvedores</button>
       <button type="button" data-tab="audit" id="tab-audit" hidden>Auditoria</button>
     </nav>
@@ -157,6 +162,19 @@ export const PAGE = `<!doctype html>
         <button type="button" id="review-refresh" class="action">Atualizar</button>
       </div>
       <div id="review-list" class="stack"></div>
+    </section>
+
+    <section id="panel-catalog" hidden>
+      <div class="toolbar">
+        <input type="search" id="catalog-search" placeholder="Buscar por nome, ID ou autor…" aria-label="Buscar aplicativos" style="flex:1;min-width:220px">
+        <select id="catalog-sort" aria-label="Ordenar aplicativos">
+          <option value="score-desc">Maior score</option>
+          <option value="score-asc">Menor score</option>
+          <option value="reviews-desc">Mais avaliações</option>
+          <option value="name-asc">Nome (A-Z)</option>
+        </select>
+      </div>
+      <div id="catalog-list" class="stack"></div>
     </section>
 
     <section id="panel-developers" hidden>
@@ -204,6 +222,9 @@ export const PAGE = `<!doctype html>
     review: [],
     reviewAll: false,
     developers: [],
+    catalogApps: [],
+    catalogSearch: "",
+    catalogSort: "score-desc",
     audit: [],
     busy: false,
     central: { popup: null, continuation: null, busy: false, handleBusy: false },
@@ -300,6 +321,7 @@ export const PAGE = `<!doctype html>
       " · @" + session.account.username;
     const isAdmin = Boolean(session.account.isAdmin);
     $("tab-review").hidden = !isAdmin;
+    $("tab-catalog").hidden = !isAdmin;
     $("tab-developers").hidden = !isAdmin;
     $("tab-audit").hidden = !isAdmin;
     if (!session.canSubmit) {
@@ -308,7 +330,7 @@ export const PAGE = `<!doctype html>
       return;
     }
     showView("dashboard");
-    setTab(state.tab === "review" && !isAdmin || state.tab === "developers" && !isAdmin || state.tab === "audit" && !isAdmin ? "apps" : state.tab);
+    setTab(state.tab === "review" && !isAdmin || state.tab === "catalog" && !isAdmin || state.tab === "developers" && !isAdmin || state.tab === "audit" && !isAdmin ? "apps" : state.tab);
     void loadDashboard();
   }
 
@@ -360,11 +382,12 @@ export const PAGE = `<!doctype html>
     for (const button of $("tabs").querySelectorAll("button[data-tab]")) {
       button.classList.toggle("active", button.getAttribute("data-tab") === tab);
     }
-    for (const name of ["apps", "review", "developers", "audit"]) {
+    for (const name of ["apps", "review", "catalog", "developers", "audit"]) {
       $("panel-" + name).hidden = name !== tab;
     }
     if (tab === "apps") void loadDashboard();
     if (tab === "review") void loadReview();
+    if (tab === "catalog") void loadCatalogApps();
     if (tab === "developers") void loadDevelopers();
     if (tab === "audit") void loadAudit();
   }
@@ -409,6 +432,10 @@ export const PAGE = `<!doctype html>
     }
     for (const app of state.apps) {
       const pending = app.pendingRequest;
+      const moderation = app.moderation;
+      const suspended = Boolean(moderation);
+      const permanent = moderation?.kind === "permanent";
+      const changeRequested = moderation?.kind === "change_request";
       const card = el("div", { class: "app-card" });
       card.append(appIcon(app));
       const copy = el("div", { class: "grow" });
@@ -417,10 +444,25 @@ export const PAGE = `<!doctype html>
           el("span", { class: "title", text: app.name }),
           el("span", { class: "sub", text: app.version ? "v" + app.version : "" }),
           badge(app.scope === "server" ? "Do servidor" : "Comunidade", app.scope === "server" ? "blue" : ""),
-          app.disabled ? badge("Desativado", "bad") : badge("Publicado", "ok")
+          permanent
+            ? badge("Suspenso permanentemente", "bad")
+            : changeRequested
+              ? badge("Alteração solicitada", "pending")
+              : app.disabled
+                ? badge("Desativado", "bad")
+                : badge("Publicado", "ok")
         ),
         el("div", { class: "sub", text: "ID: " + app.id + " · dono: " + (app.ownerName || "—") + (pending ? " · " + kindLabel(pending.kind) + " pendente" : "") })
       );
+      if (moderation) {
+        copy.append(
+          el("div", { class: "details", text:
+            (permanent ? "Suspensão permanente" : "Alteração solicitada") +
+            (moderation.reason ? ": " + moderation.reason : "") +
+            (moderation.by?.name ? " · por " + moderation.by.name : "") +
+            (moderation.at ? " em " + fmtDate(moderation.at) : "") })
+        );
+      }
       card.append(copy);
       const actions = el("div", { class: "actions" });
       if (pending) {
@@ -433,7 +475,7 @@ export const PAGE = `<!doctype html>
             onclick: () => cancelRequest(pending.id),
           })
         );
-      } else if (!app.disabled && app.published) {
+      } else if (!app.disabled && app.published && !permanent) {
         const fileInput = el("input", { type: "file", accept: ".zip,application/zip", hidden: true });
         fileInput.addEventListener("change", () => {
           const file = fileInput.files && fileInput.files[0];
@@ -458,7 +500,7 @@ export const PAGE = `<!doctype html>
           })
         );
       }
-      card.append(actions);
+      if (actions.childNodes.length) card.append(actions);
       root.append(card);
     }
   }
@@ -673,6 +715,250 @@ export const PAGE = `<!doctype html>
       });
       setNotice("Solicitação recusada.", "ok");
       await loadReview();
+    });
+  }
+
+  function fmtScore(value) {
+    return Number(value || 0).toFixed(1).replace(".", ",");
+  }
+
+  async function loadCatalogApps() {
+    try {
+      const data = await api("/api/admin/apps");
+      state.catalogApps = Array.isArray(data.apps) ? data.apps : [];
+      renderCatalogApps();
+    } catch (error) {
+      setNotice(error.message, "error");
+    }
+  }
+
+  function renderCatalogApps() {
+    const root = $("catalog-list");
+    root.replaceChildren();
+    const query = state.catalogSearch.trim().toLowerCase();
+    let apps = state.catalogApps.filter((app) => {
+      if (!query) return true;
+      return [app.id, app.name, app.description, app.author, app.ownerName, app.scope]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(query);
+    });
+    const sort = state.catalogSort;
+    apps = apps.slice().sort((a, b) => {
+      const ar = Number(a.rating?.average || 0);
+      const br = Number(b.rating?.average || 0);
+      const ac = Number(a.rating?.count || 0);
+      const bc = Number(b.rating?.count || 0);
+      if (sort === "score-asc") return ar - br || ac - bc || a.name.localeCompare(b.name);
+      if (sort === "reviews-desc") return bc - ac || br - ar || a.name.localeCompare(b.name);
+      if (sort === "name-asc") return a.name.localeCompare(b.name);
+      return br - ar || bc - ac || a.name.localeCompare(b.name);
+    });
+    if (!apps.length) {
+      root.append(el("div", { class: "empty", text: query ? "Nenhum aplicativo encontrado para a busca." : "Nenhum aplicativo cadastrado." }));
+      return;
+    }
+    for (const app of apps) {
+      const card = el("div", { class: "app-card" });
+      card.append(appIcon(app));
+      const copy = el("div", { class: "grow" });
+      const moderation = app.moderation;
+      const suspended = Boolean(app.suspended || moderation);
+      const kind = moderation?.kind;
+      const sourceLabel = app.source === "community" ? "Comunidade" : app.source === "builtin" ? "Embutido" : "Do servidor";
+      const openReports = Array.isArray(app.reports)
+        ? app.reports.filter((report) => report.status === "open").length
+        : 0;
+      const reviewCount = Number(app.rating?.count || 0);
+      copy.append(
+        el("div", { class: "row" },
+          el("span", { class: "title", text: app.name }),
+          el("span", { class: "sub", text: "v" + (app.version || "?") }),
+          badge(sourceLabel, app.source === "community" ? "" : "blue"),
+          suspended
+            ? badge(kind === "permanent" ? "Suspenso permanentemente" : "Suspenso · alteração", kind === "permanent" ? "bad" : "pending")
+            : app.status === "disabled"
+              ? badge("Desativado", "bad")
+              : badge("Ativo", "ok")
+        ),
+        el("div", { class: "sub", text: "ID: " + app.id + " · " + (app.author || app.ownerName || "—") + " · " + (app.source === "builtin" ? "app do Vértice" : app.scope === "server" ? "do servidor" : "da comunidade") }),
+        el("div", { class: "sub" },
+          el("span", { class: "catalog-stars", text: "★ " + fmtScore(app.rating?.average) + " (" + reviewCount + " avaliação" + (reviewCount === 1 ? "" : "ões") + ")" }),
+          " · " + openReports + " denúncia(s) aberta(s)"
+        )
+      );
+      if (moderation) {
+        copy.append(
+          el("div", { class: "details", text:
+            (kind === "permanent" ? "Suspensão permanente" : "Solicitação de alteração") +
+            (moderation.reason ? ": " + moderation.reason : "") +
+            (moderation.by?.name ? " · por " + moderation.by.name : "") +
+            (moderation.at ? " em " + fmtDate(moderation.at) : "") })
+        );
+      }
+      card.append(copy);
+      const actions = el("div", { class: "actions" });
+      if (suspended) {
+        actions.append(
+          el("button", {
+            type: "button",
+            class: "action primary",
+            disabled: state.busy,
+            text: "Reativar",
+            onclick: () => reactivateCatalogApp(app),
+          })
+        );
+      } else {
+        actions.append(
+          el("button", {
+            type: "button",
+            class: "action",
+            disabled: state.busy,
+            text: "Solicitar alteração",
+            onclick: () => { app._suspendKind = "change_request"; renderCatalogApps(); },
+          }),
+          el("button", {
+            type: "button",
+            class: "action danger",
+            disabled: state.busy,
+            text: "Suspensão permanente",
+            onclick: () => { app._suspendKind = "permanent"; renderCatalogApps(); },
+          })
+        );
+      }
+      if (actions.childNodes.length) card.append(actions);
+      if (!suspended && app._suspendKind) {
+        const kindOpen = app._suspendKind;
+        const reasonInput = el("input", {
+          type: "text",
+          maxlength: "500",
+          placeholder: kindOpen === "change_request"
+            ? "Descreva a alteração necessária (obrigatório)"
+            : "Motivo da suspensão (opcional)",
+        });
+        reasonInput.style.flex = "1";
+        reasonInput.style.minWidth = "220px";
+        card.append(
+          el("div", { class: "row", style: "width:100%" },
+            reasonInput,
+            el("button", {
+              type: "button",
+              class: "action primary",
+              disabled: state.busy,
+              text: kindOpen === "change_request" ? "Suspender e solicitar alteração" : "Suspender permanentemente",
+              onclick: () => suspendCatalogApp(app, kindOpen, reasonInput.value),
+            }),
+            el("button", {
+              type: "button",
+              class: "action",
+              disabled: state.busy,
+              text: "Cancelar",
+              onclick: () => { app._suspendKind = null; renderCatalogApps(); },
+            })
+          )
+        );
+      }
+      const details = el("details", { class: "catalog-details" });
+      const reviewList = Array.isArray(app.reviews) ? app.reviews : [];
+      const reportList = Array.isArray(app.reports) ? app.reports : [];
+      details.append(
+        el("summary", { text: "Avaliações (" + reviewList.length + ") e denúncias (" + reportList.length + ")" })
+      );
+      if (reviewList.length) {
+        for (const review of reviewList) {
+          details.append(
+            el("div", { class: "catalog-row", text:
+              "★ " + review.rating + " · " + (review.displayName || review.userName || "Usuário") +
+              (review.userName ? " (@" + review.userName + ")" : "") +
+              " · " + fmtDate(review.updatedAt || review.createdAt) +
+              (review.comment ? " — " + review.comment : "") })
+          );
+        }
+      } else {
+        details.append(el("div", { class: "catalog-row", text: "Nenhuma avaliação ainda." }));
+      }
+      if (reportList.length) {
+        for (const report of reportList) {
+          const row = el("div", { class: "catalog-row" },
+            el("span", { text:
+              (report.status === "open" ? "ABERTA" : report.status === "resolved" ? "RESOLVIDA" : "IGNORADA") +
+              " · " + (report.displayName || report.userName || "Usuário") +
+              " · " + fmtDate(report.createdAt || report.updatedAt) +
+              " — " + report.reason })
+          );
+          if (report.status === "open") {
+            row.append(
+              " ",
+              el("button", {
+                type: "button",
+                class: "action",
+                disabled: state.busy,
+                text: "Resolver",
+                style: "padding:4px 8px;font-size:11px",
+                onclick: () => resolveCatalogReport(app, report, "resolved"),
+              }),
+              " ",
+              el("button", {
+                type: "button",
+                class: "action",
+                disabled: state.busy,
+                text: "Ignorar",
+                style: "padding:4px 8px;font-size:11px",
+                onclick: () => resolveCatalogReport(app, report, "dismissed"),
+              })
+            );
+          }
+          details.append(row);
+        }
+      } else {
+        details.append(el("div", { class: "catalog-row", text: "Nenhuma denúncia recebida." }));
+      }
+      card.append(details);
+      root.append(card);
+    }
+  }
+
+  async function suspendCatalogApp(app, kind, reason) {
+    const textReason = String(reason || "").trim();
+    if (kind === "change_request" && !textReason) {
+      setNotice("Descreva a alteração solicitada antes de suspender.", "error");
+      return;
+    }
+    await withBusy(async () => {
+      await api("/api/admin/apps/" + encodeURIComponent(app.id) + "/suspend", {
+        method: "POST",
+        json: { kind, reason: textReason },
+      });
+      setNotice(
+        kind === "change_request"
+          ? "Aplicativo suspenso com solicitação de alteração."
+          : "Aplicativo suspenso permanentemente.",
+        "ok",
+      );
+      await loadCatalogApps();
+    });
+  }
+
+  async function reactivateCatalogApp(app) {
+    await withBusy(async () => {
+      await api("/api/admin/apps/" + encodeURIComponent(app.id) + "/reactivate", {
+        method: "POST",
+        json: {},
+      });
+      setNotice("Aplicativo reativado.", "ok");
+      await loadCatalogApps();
+    });
+  }
+
+  async function resolveCatalogReport(app, report, status) {
+    await withBusy(async () => {
+      await api("/api/admin/apps/" + encodeURIComponent(app.id) + "/reports/" + encodeURIComponent(report.id) + "/resolve", {
+        method: "POST",
+        json: { status },
+      });
+      setNotice(status === "resolved" ? "Denúncia resolvida." : "Denúncia ignorada.", "ok");
+      await loadCatalogApps();
     });
   }
 
@@ -933,6 +1219,8 @@ export const PAGE = `<!doctype html>
       if (event.version) parts.push("v" + event.version);
       if (event.accountId) parts.push("conta: " + event.accountId + (event.username ? " (@" + event.username + ")" : ""));
       if (event.reason) parts.push("motivo: " + event.reason);
+      if (event.mode) parts.push("modo: " + event.mode);
+      if (event.rating) parts.push("nota: " + event.rating);
       if (event.until) parts.push("até: " + fmtDate(event.until));
       if (event.zipHash) parts.push("sha256: " + String(event.zipHash).slice(0, 16) + "…");
       root.append(
@@ -1327,6 +1615,15 @@ export const PAGE = `<!doctype html>
     void loadReview();
   });
   $("review-refresh").addEventListener("click", () => void loadReview());
+
+  $("catalog-search").addEventListener("input", () => {
+    state.catalogSearch = $("catalog-search").value;
+    renderCatalogApps();
+  });
+  $("catalog-sort").addEventListener("change", () => {
+    state.catalogSort = $("catalog-sort").value;
+    renderCatalogApps();
+  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !$("sandbox-modal").hidden) closeSandbox();

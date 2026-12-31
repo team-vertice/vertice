@@ -5016,6 +5016,11 @@ const requestHandler = async (request, response) => {
     // phase 1. The header is the enforcement; the app files carry the same CSP
     // meta for development mode, where Vite serves the public folder.
     if (requestPath.startsWith("/apps/")) {
+      const appId = requestPath.split("/")[2] ?? "";
+      if (appId && appStore?.isSuspended?.(appId)) {
+        response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+        return response.end("Not found");
+      }
       headers["Content-Security-Policy"] =
         "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
       headers["X-Content-Type-Options"] = "nosniff";
@@ -6024,13 +6029,20 @@ async function startDeveloperPanel() {
       verifyToken: (token) => verifyCentralToken(token),
     },
     onCatalogChange: ({ action, id }) => {
-      if (action === "disabled" || action === "removed") apps?.endByApp(id);
+      if (
+        action === "disabled" ||
+        action === "removed" ||
+        action === "suspended"
+      )
+        apps?.endByApp(id);
       if (
         action === "published" ||
         action === "updated" ||
         action === "disabled" ||
         action === "enabled" ||
-        action === "removed"
+        action === "removed" ||
+        action === "suspended" ||
+        action === "reactivated"
       )
         broadcastAppCatalog();
     },
@@ -6140,10 +6152,12 @@ export async function startVerticeServer({
     canUse: (socket, code) => canInRoomFor(socket, "usar_apps", code),
     canManage: (socket, room) => canManageRoom(socket, room),
     findApp: (id) =>
-      findBuiltinApp(id) ??
-      appStore?.findPublic(id) ??
-      officialApps?.findApp(id) ??
-      null,
+      appStore?.isSuspended?.(id)
+        ? null
+        : (findBuiltinApp(id) ??
+          appStore?.findPublic(id) ??
+          officialApps?.findApp(id) ??
+          null),
   });
   const { server, websocket, protocol, heartbeat } = createVerticeServer();
   broadcastToClients = (message, feature = "themes") => {

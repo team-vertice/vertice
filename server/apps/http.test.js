@@ -225,6 +225,114 @@ describe("app HTTP routes", () => {
     }
   });
 
+  it("collects reviews and reports from signed-in users and shows the score in the catalog", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "vertice-app-http-feedback-"));
+    const localStore = createAppStore({ folder: dir });
+    const { parseAppPackage } = await import("./package.js");
+    await localStore.submit(
+      await parseAppPackage(zipFor("review-app", "1.0.0", { name: "Review App" })),
+      { id: "acc-owner", username: "dono", name: "Dono" },
+      { autoApprove: true, scope: "community" },
+    );
+    const route = createAppRoutes({
+      store: localStore,
+      accounts: {
+        profileByAccess: async (token) =>
+          token === "user-token"
+            ? {
+                id: "acc-user",
+                usuario: "marina",
+                exibicao: "Marina",
+              }
+            : null,
+      },
+    });
+    const localServer = http.createServer((request, response) => {
+      const url = new URL(request.url, "http://local");
+      route(request, response, url).then((handled) => {
+        if (!handled) response.writeHead(404).end();
+      });
+    });
+    await new Promise((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${localServer.address().port}`;
+    try {
+      const empty = await fetch(`${origin}/api/apps/review-app/reviews`);
+      assert.equal(empty.status, 200);
+      assert.deepEqual((await empty.json()).rating, { average: 0, count: 0 });
+
+      const anonymous = await fetch(`${origin}/api/apps/review-app/reviews`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ rating: 5, comment: "Bom" }),
+      });
+      assert.equal(anonymous.status, 401);
+      assert.equal((await anonymous.json()).codigo, "nao-autenticado");
+
+      const review = await fetch(`${origin}/api/apps/review-app/reviews`, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer user-token",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ rating: 5, comment: "Adorei" }),
+      });
+      assert.equal(review.status, 200);
+      const reviewed = await review.json();
+      assert.deepEqual(reviewed.rating, { average: 5, count: 1 });
+      assert.equal(reviewed.review.comment, "Adorei");
+      assert.equal(reviewed.myReview.rating, 5);
+
+      const invalidRating = await fetch(`${origin}/api/apps/review-app/reviews`, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer user-token",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ rating: 9, comment: "Inválido" }),
+      });
+      assert.equal(invalidRating.status, 400);
+
+      const catalog = await (await fetch(`${origin}/api/apps`)).json();
+      const item = catalog.apps.find((app) => app.id === "review-app");
+      assert.deepEqual(item.rating, { average: 5, count: 1 });
+
+      const report = await fetch(`${origin}/api/apps/review-app/reports`, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer user-token",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ reason: "Tem um erro" }),
+      });
+      assert.equal(report.status, 201);
+      const reported = await report.json();
+      assert.equal(reported.report.status, "open");
+      assert.equal(reported.report.reason, "Tem um erro");
+      const updatedReport = await fetch(
+        `${origin}/api/apps/review-app/reports`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer user-token",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ reason: "Tem um erro maior" }),
+        },
+      );
+      assert.equal(updatedReport.status, 200);
+      assert.equal((await updatedReport.json()).updated, true);
+
+      // Built-in apps are valid targets too.
+      const builtin = await fetch(`${origin}/api/apps/quiz/reviews`);
+      assert.equal(builtin.status, 200);
+      const missing = await fetch(`${origin}/api/apps/missing-app/reviews`);
+      assert.equal(missing.status, 404);
+    } finally {
+      await new Promise((resolve) => localServer.close(resolve));
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("keeps inline upload and moderation in local mode", async () => {
     const dir = mkdtempSync(join(tmpdir(), "vertice-app-http-local-"));
     const localStore = createAppStore({ folder: dir });

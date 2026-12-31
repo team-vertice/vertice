@@ -1616,7 +1616,9 @@
       "officialServerTitle": "Do servidor oficial",
       "officialCommunityTitle": "Da comunidade oficial",
       "officialServerEmpty": "Nenhum app do servidor oficial publicado.",
-      "officialCommunityEmpty": "Nenhum app da comunidade oficial publicado."
+      "officialCommunityEmpty": "Nenhum app da comunidade oficial publicado.",
+      "ratingCount_one": "{{count}} avaliação",
+      "ratingCount_other": "{{count}} avaliações"
     },
     "invite": {
       "opened": "{{name}} abriu {{app}}",
@@ -1632,7 +1634,9 @@
       "back": "Sair do app",
       "connecting": "Carregando aplicativo…",
       "fullscreen": "Tela cheia",
-      "exitFullscreen": "Sair da tela cheia"
+      "exitFullscreen": "Sair da tela cheia",
+      "rate": "Avaliar",
+      "report": "Denunciar"
     },
     "catalog": {
       "quiz": {
@@ -1709,6 +1713,29 @@
       "server": "Do servidor",
       "community": "Comunidade",
       "official": "Oficial"
+    },
+    "feedback": {
+      "rateEyebrow": "Sua avaliação",
+      "rateTitle": "Avaliar {{app}}",
+      "rateDescription": "Dê de 1 a 5 estrelas e, se quiser, deixe um comentário.",
+      "starsLabel": "Nota",
+      "starAria": "Nota {{count}} de 5",
+      "commentLabel": "Comentário (opcional)",
+      "commentPlaceholder": "Conte como foi sua experiência…",
+      "submitReview": "Enviar avaliação",
+      "saving": "Enviando…",
+      "reviewSaved": "Avaliação salva.",
+      "currentAverage": "Média atual: ★ {{average}} ({{count}} avaliações)",
+      "reportEyebrow": "Moderação",
+      "reportTitle": "Denunciar {{app}}",
+      "reportDescription": "Descreva o problema para a administração analisar.",
+      "reportLabel": "Motivo da denúncia",
+      "reportPlaceholder": "O que há de errado com este aplicativo?",
+      "submitReport": "Enviar denúncia",
+      "reportUpdated": "Denúncia atualizada. Obrigado por avisar.",
+      "reportSaved": "Denúncia enviada. Obrigado por avisar.",
+      "needsAccount": "Entre com uma conta para avaliar ou denunciar aplicativos.",
+      "error": "Não consegui enviar. Tente de novo."
     }
   }
 }

@@ -40,6 +40,21 @@ export const HTTP_ROUTES = [
   // authenticate inside the handler (local host allowed in desktop mode).
   { metodo: "GET", padrao: /^\/api\/apps$/, acesso: "publico" },
   { metodo: "GET", padrao: /^\/api\/apps\/official$/, acesso: "publico" },
+  {
+    metodo: "GET",
+    padrao: /^\/api\/apps\/[a-z0-9-]{2,32}\/reviews$/,
+    acesso: "publico",
+  },
+  {
+    metodo: "POST",
+    padrao: /^\/api\/apps\/[a-z0-9-]{2,32}\/reviews$/,
+    acesso: "jwt",
+  },
+  {
+    metodo: "POST",
+    padrao: /^\/api\/apps\/[a-z0-9-]{2,32}\/reports$/,
+    acesso: "jwt",
+  },
   { metodo: "POST", padrao: /^\/api\/apps$/, acesso: "jwt" },
   { metodo: "GET", padrao: /^\/api\/apps\/submissions$/, acesso: "jwt" },
   {

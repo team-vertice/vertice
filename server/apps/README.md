@@ -122,6 +122,47 @@ original ZIP, open a **sandbox test** (iframe with `sandbox="allow-scripts"`,
 strict CSP, simulated room context and event/snapshot inspector), then
 **approve** or **reject** with a note/reason.
 
+### App catalog moderation (admin)
+
+Administrators also see an **Aplicativos** tab in the developer panel with all
+catalog apps (built-in, server and community), searchable by name/ID/author and
+sortable by score, review count or name. Each card shows:
+
+- average score and review count, comments with stars and open/resolved reports;
+- **Solicitar alteração**: suspends the app immediately (hidden from the catalog
+  and active sessions are ended) with a required description of the change.
+  The developer keeps access to the app in **Meus apps**, sees the request and
+  can submit an update; approving that update reactivates the app. The admin can
+  also reactivate it manually.
+- **Suspensão permanente**: hides the app and blocks further update submissions
+  until an administrator explicitly reactivates it.
+- **Reativar**: clears the suspension and makes the published version visible
+  again.
+
+All suspensions, reactivations and report resolutions are audited. Built-in
+apps can also be suspended/reactivated; their files return 404 while suspended.
+
+### Ratings, comments and reports
+
+Signed-in users can rate an app from 1 to 5 stars with an optional comment and
+report a problem while using it in the room app panel. Each account has one
+editable review per app; reports stay open until an administrator resolves or
+dismisses them. In local mode the host machine is the local actor.
+
+| Route | What |
+| --- | --- |
+| `GET /api/apps/:id/reviews` | Public summary (`rating.average`, `rating.count`), comments and the signed-in user's review when authenticated. |
+| `POST /api/apps/:id/reviews` | Authenticated account (or local host): `{ rating: 1..5, comment?: string }`. Creates or updates the account's review and returns the new summary. |
+| `POST /api/apps/:id/reports` | Authenticated account (or local host): `{ reason: string }`. Creates/updates the account's open report for the app. |
+
+The public catalog (`GET /api/apps` and `app:catalog`) includes
+`rating: { average, count }` on built-in and published package apps.
+Administrators can read all scores, comments and reports via
+`GET /api/admin/apps` and moderate them with
+`POST /api/admin/apps/:id/suspend` (`{ kind: "change_request" | "permanent", reason }`),
+`POST /api/admin/apps/:id/reactivate` and
+`POST /api/admin/apps/:id/reports/:reportId/resolve` (`{ status: "resolved" | "dismissed" }`).
+
 ### Package format
 
 A ZIP (up to 4 MB compressed, 8 MB uncompressed, 100 files, 2 MB/file) with

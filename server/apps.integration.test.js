@@ -423,6 +423,42 @@ describe("visual apps over the real server", () => {
     assert.equal(approved.action, "published");
     assert.equal(approved.app.scope, "community");
 
+    // Signed-in users rate (stars + comment) and report the published app.
+    const reviewResponse = await fetch(
+      `${base}/api/apps/trivia-community/reviews`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${member.auth.access}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ rating: 5, comment: "Muito bom" }),
+      },
+    );
+    assert.equal(reviewResponse.status, 200);
+    assert.deepEqual((await reviewResponse.json()).rating, {
+      average: 5,
+      count: 1,
+    });
+    const reportResponse = await fetch(
+      `${base}/api/apps/trivia-community/reports`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${member.auth.access}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ reason: "Teste de denúncia" }),
+      },
+    );
+    assert.equal(reportResponse.status, 201);
+    assert.equal((await reportResponse.json()).report.status, "open");
+    const catalogWithRating = await (await fetch(`${base}/api/apps`)).json();
+    assert.deepEqual(
+      catalogWithRating.apps.find((app) => app.id === "trivia-community").rating,
+      { average: 5, count: 1 },
+    );
+
     const pushed = await member.wait(
       (message) =>
         message.type === "app:catalog" &&

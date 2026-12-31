@@ -613,6 +613,154 @@ describe("developer panel", () => {
     assert.equal(forbidden.status, 403);
   });
 
+  it("lists all apps with scores and reports, and moderates suspensions", async () => {
+    const admin = await login("admin");
+    const dev = await login("dev");
+
+    const forbidden = await request("/api/admin/apps", { cookie: dev.cookie });
+    assert.equal(forbidden.status, 403);
+
+    await appStore.submitReview(
+      "official-local-app",
+      { id: "user-ana", name: "Ana", username: "ana" },
+      { rating: 5, comment: "Muito bom" },
+    );
+    await appStore.submitReview(
+      "official-local-app",
+      { id: "user-bia", name: "Bia", username: "bia" },
+      { rating: 3, comment: "Ok" },
+    );
+    const report = await appStore.reportApp(
+      "official-local-app",
+      { id: "user-ana", name: "Ana", username: "ana" },
+      { reason: "Botão quebrado" },
+    );
+
+    const listResponse = await request("/api/admin/apps", {
+      cookie: admin.cookie,
+    });
+    assert.equal(listResponse.status, 200);
+    const apps = (await listResponse.json()).apps;
+    assert.ok(apps.some((app) => app.id === "quiz" && app.source === "builtin"));
+    const entry = apps.find((app) => app.id === "official-local-app");
+    assert.ok(entry);
+    assert.equal(entry.rating.average, 4);
+    assert.equal(entry.rating.count, 2);
+    assert.equal(entry.reviews.length, 2);
+    assert.equal(entry.reports.length, 1);
+    assert.equal(entry.reports[0].status, "open");
+
+    const resolved = await request(
+      `/api/admin/apps/official-local-app/reports/${report.report.id}/resolve`,
+      {
+        cookie: admin.cookie,
+        method: "POST",
+        json: { status: "resolved" },
+      },
+    );
+    assert.equal(resolved.status, 200);
+    assert.equal((await resolved.json()).report.status, "resolved");
+
+    const missingReason = await request(
+      "/api/admin/apps/official-local-app/suspend",
+      {
+        cookie: admin.cookie,
+        method: "POST",
+        json: { kind: "change_request", reason: "" },
+      },
+    );
+    assert.equal(missingReason.status, 400);
+
+    const changesBefore = changes.length;
+    const suspended = await request(
+      "/api/admin/apps/official-local-app/suspend",
+      {
+        cookie: admin.cookie,
+        method: "POST",
+        json: { kind: "change_request", reason: "Ajustar ícone" },
+      },
+    );
+    assert.equal(suspended.status, 200);
+    const suspendedBody = await suspended.json();
+    assert.equal(suspendedBody.moderation.kind, "change_request");
+    assert.equal(appStore.findPublic("official-local-app"), null);
+    assert.ok(
+      changes
+        .slice(changesBefore)
+        .some((event) => event.action === "suspended" && event.id === "official-local-app"),
+    );
+
+    const update = await request("/api/apps/official-local-app/update", {
+      cookie: admin.cookie,
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: packageZip("official-local-app", "1.1.0", { name: "App do Servidor" }),
+    });
+    assert.equal(update.status, 202);
+    const updateRequest = (await update.json()).request;
+    const approved = await request(
+      `/api/admin/requests/${updateRequest.id}/approve`,
+      { cookie: admin.cookie, method: "POST", json: { note: "Corrigido" } },
+    );
+    assert.equal(approved.status, 200);
+    const approvedBody = await approved.json();
+    assert.equal(approvedBody.reactivated, true);
+    assert.equal(appStore.findPublic("official-local-app").version, "1.1.0");
+
+    const permanent = await request(
+      "/api/admin/apps/official-local-app/suspend",
+      {
+        cookie: admin.cookie,
+        method: "POST",
+        json: { kind: "permanent", reason: "Conteúdo malicioso" },
+      },
+    );
+    assert.equal(permanent.status, 200);
+    assert.equal(appStore.findPublic("official-local-app"), null);
+    const blockedUpdate = await request(
+      "/api/apps/official-local-app/update",
+      {
+        cookie: admin.cookie,
+        method: "POST",
+        headers: { "content-type": "application/zip" },
+        body: packageZip("official-local-app", "1.2.0", { name: "App do Servidor" }),
+      },
+    );
+    assert.equal(blockedUpdate.status, 403);
+
+    const reactivated = await request(
+      "/api/admin/apps/official-local-app/reactivate",
+      { cookie: admin.cookie, method: "POST", json: {} },
+    );
+    assert.equal(reactivated.status, 200);
+    assert.ok(appStore.findPublic("official-local-app"));
+
+    // Built-in apps can be suspended/reactivated too.
+    const quizSuspended = await request("/api/admin/apps/quiz/suspend", {
+      cookie: admin.cookie,
+      method: "POST",
+      json: { kind: "permanent", reason: "Manutenção" },
+    });
+    assert.equal(quizSuspended.status, 200);
+    assert.equal(appStore.isSuspended("quiz"), true);
+    const quizReactivated = await request("/api/admin/apps/quiz/reactivate", {
+      cookie: admin.cookie,
+      method: "POST",
+      json: {},
+    });
+    assert.equal(quizReactivated.status, 200);
+    assert.equal(appStore.isSuspended("quiz"), false);
+
+    const auditEvents = (
+      await (await request("/api/admin/audit", { cookie: admin.cookie })).json()
+    ).events.map((event) => event.action);
+    assert.ok(auditEvents.includes("app_reviewed"));
+    assert.ok(auditEvents.includes("app_reported"));
+    assert.ok(auditEvents.includes("app_report_resolved"));
+    assert.ok(auditEvents.includes("app_suspended"));
+    assert.ok(auditEvents.includes("app_reactivated"));
+  });
+
   it("reports the official Vértice login as unavailable when not wired", async () => {
     const response = await request("/api/central/start", {
       method: "POST",

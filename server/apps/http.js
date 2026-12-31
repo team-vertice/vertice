@@ -126,6 +126,53 @@ export function createAppRoutes({
     }
   };
 
+  async function appUser(request, { optional = false } = {}) {
+    if (!accounts) {
+      if (allowLocal?.(request))
+        return {
+          actor: { id: "local", name: "Local", username: "local" },
+        };
+      if (optional) return null;
+      return {
+        error: 403,
+        code: "modo-local",
+        message: "Só a máquina do servidor pode avaliar ou denunciar neste modo.",
+      };
+    }
+    const auth = String(request.headers.authorization ?? "");
+    const token = auth.startsWith("Bearer ")
+      ? auth.slice("Bearer ".length).trim()
+      : "";
+    if (!token) {
+      if (optional) return null;
+      return {
+        error: 401,
+        code: "nao-autenticado",
+        message: "Entre com sua conta para avaliar ou denunciar aplicativos.",
+      };
+    }
+    const profile = accounts.profileByAccess
+      ? await accounts.profileByAccess(token)
+      : (await accounts.socketByAccess?.(token))?.conta;
+    if (!profile?.id) {
+      if (optional) return null;
+      return {
+        error: 403,
+        code: "conta-necessaria",
+        message: "Entre com uma conta para avaliar ou denunciar aplicativos.",
+      };
+    }
+    const displayName = profile.exibicao ?? profile.usuario ?? "Usuário";
+    return {
+      actor: {
+        id: profile.id,
+        name: displayName,
+        displayName,
+        username: profile.usuario ?? "",
+      },
+    };
+  }
+
   const errorResponse = (response, error) => {
     if (error instanceof AppPackageError || error instanceof AppStoreError) {
       const status =
@@ -135,9 +182,11 @@ export function createAppRoutes({
             ? 404
             : error.code === "pending" ||
                 error.code === "limit" ||
-                error.code === "exists"
+                error.code === "exists" ||
+                error.code === "conflict" ||
+                error.code === "not-suspended"
               ? 409
-              : error.code === "forbidden"
+              : error.code === "forbidden" || error.code === "banned"
                 ? 403
                 : 400;
       return json(response, status, { erro: error.message, codigo: error.code });
@@ -234,6 +283,85 @@ export function createAppRoutes({
         return true;
       }
       return servePackageFile(request, response, url);
+    }
+
+    const reviewsMatch = /^\/api\/apps\/([a-z0-9-]{2,32})\/reviews$/.exec(path);
+    if (reviewsMatch) {
+      const appId = reviewsMatch[1];
+      if (request.method === "GET") {
+        if (!store.isKnownApp(appId))
+          return json(response, 404, {
+            erro: "Aplicativo não encontrado.",
+            codigo: "not-found",
+          }) && true;
+        const viewer = await appUser(request, { optional: true });
+        return (
+          json(
+            response,
+            200,
+            store.reviewsFor(appId, viewer?.actor?.id ?? null),
+          ) && true
+        );
+      }
+      if (request.method === "POST") {
+        const auth = await appUser(request);
+        if (auth.error)
+          return (
+            json(response, auth.error, {
+              erro: auth.message,
+              codigo: auth.code,
+            }) && true
+          );
+        if (!store.isKnownApp(appId))
+          return json(response, 404, {
+            erro: "Aplicativo não encontrado.",
+            codigo: "not-found",
+          }) && true;
+        try {
+          const body = await readJson(request, 8 * 1024);
+          const result = await store.submitReview(appId, auth.actor, body);
+          return (
+            json(response, 200, {
+              ...store.reviewsFor(appId, auth.actor.id),
+              review: result.review,
+              updated: result.updated,
+            }) && true
+          );
+        } catch (error) {
+          return errorResponse(response, error) && true;
+        }
+      }
+      return json(response, 404, {
+        erro: "Não encontrado.",
+        codigo: "nao-encontrado",
+      }) && true;
+    }
+
+    const reportsMatch = /^\/api\/apps\/([a-z0-9-]{2,32})\/reports$/.exec(path);
+    if (reportsMatch && request.method === "POST") {
+      const auth = await appUser(request);
+      if (auth.error)
+        return (
+          json(response, auth.error, {
+            erro: auth.message,
+            codigo: auth.code,
+          }) && true
+        );
+      const appId = reportsMatch[1];
+      if (!store.isKnownApp(appId))
+        return json(response, 404, {
+          erro: "Aplicativo não encontrado.",
+          codigo: "not-found",
+        }) && true;
+      try {
+        const body = await readJson(request, 8 * 1024);
+        const result = await store.reportApp(appId, auth.actor, body);
+        return (
+          json(response, result.updated ? 200 : 201, result) && true
+        );
+      } catch (error) {
+        return errorResponse(response, error) && true;
+      }
     }
 
     if (!localMutations) {

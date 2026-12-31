@@ -1616,7 +1616,9 @@
       "officialServerTitle": "Del servidor oficial",
       "officialCommunityTitle": "De la comunidad oficial",
       "officialServerEmpty": "No hay apps del servidor oficial publicadas.",
-      "officialCommunityEmpty": "No hay apps de la comunidad oficial publicadas."
+      "officialCommunityEmpty": "No hay apps de la comunidad oficial publicadas.",
+      "ratingCount_one": "{{count}} evaluación",
+      "ratingCount_other": "{{count}} evaluaciones"
     },
     "invite": {
       "opened": "{{name}} abrió {{app}}",
@@ -1632,7 +1634,9 @@
       "back": "Salir de la app",
       "connecting": "Cargando aplicación…",
       "fullscreen": "Pantalla completa",
-      "exitFullscreen": "Salir de pantalla completa"
+      "exitFullscreen": "Salir de pantalla completa",
+      "rate": "Evaluar",
+      "report": "Denunciar"
     },
     "catalog": {
       "quiz": {
@@ -1709,6 +1713,29 @@
       "server": "Del servidor",
       "community": "Comunidad",
       "official": "Oficial"
+    },
+    "feedback": {
+      "rateEyebrow": "Tu evaluación",
+      "rateTitle": "Evaluar {{app}}",
+      "rateDescription": "Da de 1 a 5 estrellas y, si quieres, deja un comentario.",
+      "starsLabel": "Puntuación",
+      "starAria": "Puntuación {{count}} de 5",
+      "commentLabel": "Comentario (opcional)",
+      "commentPlaceholder": "Cuenta cómo te fue…",
+      "submitReview": "Enviar evaluación",
+      "saving": "Enviando…",
+      "reviewSaved": "Evaluación guardada.",
+      "currentAverage": "Promedio actual: ★ {{average}} ({{count}} evaluaciones)",
+      "reportEyebrow": "Moderación",
+      "reportTitle": "Denunciar {{app}}",
+      "reportDescription": "Describe el problema para que la administración lo revise.",
+      "reportLabel": "Motivo de la denuncia",
+      "reportPlaceholder": "¿Qué hay de malo con esta aplicación?",
+      "submitReport": "Enviar denuncia",
+      "reportUpdated": "Denuncia actualizada. Gracias por avisar.",
+      "reportSaved": "Denuncia enviada. Gracias por avisar.",
+      "needsAccount": "Inicia sesión con una cuenta para evaluar o denunciar aplicaciones.",
+      "error": "No se pudo enviar. Inténtalo de nuevo."
     }
   }
 }

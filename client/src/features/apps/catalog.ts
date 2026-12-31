@@ -17,6 +17,7 @@ export interface AppCatalogEntry extends BuiltinApp {
   playersKey?: string;
   description?: string;
   author?: string;
+  rating?: { average: number; count: number };
 }
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -69,11 +70,24 @@ function entryFromItem(
         ? "server"
         : "community"),
     author: item.author ? String(item.author) : "",
+    ...(item.rating
+      ? {
+          rating: {
+            average: Number(item.rating.average) || 0,
+            count: Number(item.rating.count) || 0,
+          },
+        }
+      : {}),
   };
 }
 
 /** Built-in apps plus the server's own approved apps (both scopes). */
-export function buildCatalog(items: AppCatalogItem[] = []): AppCatalogEntry[] {
+export function buildCatalog(
+  items: AppCatalogItem[] = [],
+  hiddenBuiltins: string[] = [],
+): AppCatalogEntry[] {
+  const remoteBuiltins = items.filter((item) => item?.source === "builtin");
+  const hidden = new Set(hiddenBuiltins.map(String));
   const local = items
     .filter((item) => item?.source !== "builtin")
     .map((item) => {
@@ -85,7 +99,20 @@ export function buildCatalog(items: AppCatalogItem[] = []): AppCatalogEntry[] {
     })
     .filter((entry): entry is AppCatalogEntry => Boolean(entry))
     .sort((a, b) => a.name.localeCompare(b.name));
-  return [...APP_CATALOG, ...local];
+  const builtins = APP_CATALOG.filter((app) => !hidden.has(app.id)).map(
+    (app) => {
+      const remote = remoteBuiltins.find((item) => item.id === app.id);
+      if (!remote?.rating) return app;
+      return {
+        ...app,
+        rating: {
+          average: Number(remote.rating.average) || 0,
+          count: Number(remote.rating.count) || 0,
+        },
+      };
+    },
+  );
+  return [...builtins, ...local];
 }
 
 /** Official provider catalogs: two read-only sections, hidden on the official server. */

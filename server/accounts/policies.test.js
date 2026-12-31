@@ -26,6 +26,9 @@ describe("HTTP routes", () => {
     assert.equal(httpPolicy("POST", "/api/home/asset").acesso, "jwt");
     assert.equal(httpPolicy("GET", "/api/apps").acesso, "publico");
     assert.equal(httpPolicy("GET", "/api/apps/official").acesso, "publico");
+    assert.equal(httpPolicy("GET", "/api/apps/trivia/reviews").acesso, "publico");
+    assert.equal(httpPolicy("POST", "/api/apps/trivia/reviews").acesso, "jwt");
+    assert.equal(httpPolicy("POST", "/api/apps/trivia/reports").acesso, "jwt");
     assert.equal(httpPolicy("POST", "/api/apps").acesso, "jwt");
     assert.equal(httpPolicy("GET", "/api/apps/submissions").acesso, "jwt");
     assert.equal(httpPolicy("POST", "/api/apps/trivia/approve").acesso, "jwt");

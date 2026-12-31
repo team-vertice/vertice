@@ -29,6 +29,12 @@ describe("developer panel page", () => {
     assert.match(page, /Banir/);
     assert.match(page, /Desbanir/);
     assert.match(page, /effectiveStatus/);
+    assert.match(page, /data-tab="catalog"/);
+    assert.match(page, /id="panel-catalog"/);
+    assert.match(page, /id="catalog-search"/);
+    assert.match(page, /id="catalog-sort"/);
+    assert.match(page, /Solicitar alteração/);
+    assert.match(page, /Suspensão permanente/);
   });
 
   it("has unique element ids", () => {

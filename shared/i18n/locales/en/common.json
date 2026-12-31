@@ -1616,7 +1616,9 @@
       "officialServerTitle": "From the official server",
       "officialCommunityTitle": "From the official community",
       "officialServerEmpty": "No official server apps published.",
-      "officialCommunityEmpty": "No official community apps published."
+      "officialCommunityEmpty": "No official community apps published.",
+      "ratingCount_one": "{{count}} review",
+      "ratingCount_other": "{{count}} reviews"
     },
     "invite": {
       "opened": "{{name}} started {{app}}",
@@ -1632,7 +1634,9 @@
       "back": "Leave app",
       "connecting": "Loading app…",
       "fullscreen": "Fullscreen",
-      "exitFullscreen": "Exit fullscreen"
+      "exitFullscreen": "Exit fullscreen",
+      "rate": "Rate",
+      "report": "Report"
     },
     "catalog": {
       "quiz": {
@@ -1709,6 +1713,29 @@
       "server": "From the server",
       "community": "Community",
       "official": "Official"
+    },
+    "feedback": {
+      "rateEyebrow": "Your review",
+      "rateTitle": "Rate {{app}}",
+      "rateDescription": "Give 1 to 5 stars and leave a comment if you want.",
+      "starsLabel": "Rating",
+      "starAria": "Rating {{count}} of 5",
+      "commentLabel": "Comment (optional)",
+      "commentPlaceholder": "Tell us how it went…",
+      "submitReview": "Submit review",
+      "saving": "Sending…",
+      "reviewSaved": "Review saved.",
+      "currentAverage": "Current average: ★ {{average}} ({{count}} reviews)",
+      "reportEyebrow": "Moderation",
+      "reportTitle": "Report {{app}}",
+      "reportDescription": "Describe the problem so moderators can review it.",
+      "reportLabel": "Report reason",
+      "reportPlaceholder": "What is wrong with this app?",
+      "submitReport": "Send report",
+      "reportUpdated": "Report updated. Thanks for letting us know.",
+      "reportSaved": "Report sent. Thanks for letting us know.",
+      "needsAccount": "Sign in with an account to rate or report apps.",
+      "error": "Could not send. Try again."
     }
   }
 }

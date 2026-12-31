@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { createSerial } from "../../shared/serial.js";
-import { BUILTIN_APPS } from "../../shared/apps.js";
+import { BUILTIN_APPS, findBuiltinApp } from "../../shared/apps.js";
 import { appFileMime, safeAppPath } from "./package.js";
 
 export class AppStoreError extends Error {
@@ -25,7 +25,38 @@ const emptyCatalog = () => ({
   revision: 0,
   apps: [],
   requests: [],
+  reviews: [],
+  reports: [],
+  moderation: {},
 });
+
+const REVIEW_COMMENT_MAX = 500;
+const REPORT_REASON_MAX = 800;
+const MODERATION_REASON_MAX = 500;
+
+function cleanMessage(value, max) {
+  return String(value ?? "")
+    .replace(/\r\n/g, "\n")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, max);
+}
+
+function normalizeLoadedState(parsed) {
+  const state = emptyCatalog();
+  state.revision = Number(parsed?.revision) || 0;
+  state.apps = Array.isArray(parsed?.apps) ? parsed.apps : [];
+  state.requests = Array.isArray(parsed?.requests) ? parsed.requests : [];
+  state.reviews = Array.isArray(parsed?.reviews) ? parsed.reviews : [];
+  state.reports = Array.isArray(parsed?.reports) ? parsed.reports : [];
+  state.moderation =
+    parsed?.moderation &&
+    typeof parsed.moderation === "object" &&
+    !Array.isArray(parsed.moderation)
+      ? parsed.moderation
+      : {};
+  return state;
+}
 
 function migrateApp(record) {
   return {
@@ -50,12 +81,7 @@ function readCatalog(file) {
       Array.isArray(parsed.apps) &&
       Array.isArray(parsed.requests)
     ) {
-      return {
-        version: 2,
-        revision: Number(parsed.revision) || 0,
-        apps: parsed.apps,
-        requests: parsed.requests,
-      };
+      return normalizeLoadedState(parsed);
     }
     const state = emptyCatalog();
     state.revision = Number(parsed?.revision) || 0;
@@ -130,8 +156,9 @@ function manifestSnapshot(manifest) {
   };
 }
 
-export function publicApp(record) {
-  if (!record || record.disabled || !record.published) return null;
+export function publicApp(record, moderation = null) {
+  if (!record || record.disabled || moderation || !record.published)
+    return null;
   const pkg = record.published;
   const manifest = pkg.manifest;
   return {
@@ -162,13 +189,19 @@ export function buildAppCatalog(store) {
   return {
     version: 1,
     revision: publicList.revision ?? 0,
+    hidden: BUILTIN_APPS.filter((app) => store?.isSuspended?.(app.id)).map(
+      (app) => app.id,
+    ),
     apps: [
-      ...BUILTIN_APPS.map((app) => ({
-        ...app,
-        description: "",
-        source: "builtin",
-        scope: "server",
-      })),
+      ...BUILTIN_APPS.filter((app) => !store?.isSuspended?.(app.id)).map(
+        (app) => ({
+          ...app,
+          description: "",
+          source: "builtin",
+          scope: "server",
+          rating: store?.ratingSummary?.(app.id) ?? { average: 0, count: 0 },
+        }),
+      ),
       ...(publicList.apps ?? []),
     ],
   };
@@ -258,6 +291,82 @@ export function createAppStore({
 
   const revision = () => Number(state.revision) || 0;
 
+  const normalizeAppId = (value) => String(value ?? "").trim();
+  const isSuspended = (appId) => Boolean(state.moderation[normalizeAppId(appId)]);
+  const moderationFor = (appId) => {
+    const moderation = state.moderation[normalizeAppId(appId)];
+    return moderation ? { ...moderation } : null;
+  };
+  const ratingSummary = (appId) => {
+    const id = normalizeAppId(appId);
+    const list = state.reviews.filter((review) => review.appId === id);
+    const count = list.length;
+    if (!count) return { average: 0, count: 0 };
+    const total = list.reduce((sum, review) => sum + Number(review.rating || 0), 0);
+    return { average: Math.round((total / count) * 100) / 100, count };
+  };
+  const isKnownApp = (appId) => {
+    const id = normalizeAppId(appId);
+    return Boolean(findBuiltinApp(id) || findRecord(id)?.published);
+  };
+  const isAppActive = (appId) => {
+    const id = normalizeAppId(appId);
+    if (state.moderation[id]) return false;
+    if (findBuiltinApp(id)) return true;
+    return Boolean(publicApp(findRecord(id)));
+  };
+  const publicView = (record) => {
+    if (!record) return null;
+    const app = publicApp(record, moderationFor(record.id));
+    if (!app) return null;
+    return { ...app, rating: ratingSummary(record.id) };
+  };
+  const clearAppExtras = (appId) => {
+    const id = normalizeAppId(appId);
+    delete state.moderation[id];
+    state.reviews = state.reviews.filter((review) => review.appId !== id);
+    state.reports = state.reports.filter((report) => report.appId !== id);
+  };
+  const reviewPublic = (review, viewerAccountId = null) => ({
+    id: review.id,
+    appId: review.appId,
+    userName: review.userName ?? "",
+    displayName: review.displayName ?? review.userName ?? "",
+    rating: Number(review.rating) || 0,
+    comment: review.comment ?? "",
+    createdAt: review.createdAt ?? null,
+    updatedAt: review.updatedAt ?? null,
+    ...(viewerAccountId ? { mine: review.accountId === viewerAccountId } : {}),
+  });
+  const reportPublic = (report) => ({
+    id: report.id,
+    appId: report.appId,
+    userName: report.userName ?? "",
+    displayName: report.displayName ?? report.userName ?? "",
+    reason: report.reason ?? "",
+    status: report.status ?? "open",
+    createdAt: report.createdAt ?? null,
+    updatedAt: report.updatedAt ?? null,
+    resolvedAt: report.resolvedAt ?? null,
+    resolvedBy: report.resolvedBy ?? null,
+  });
+  const reviewsForApp = (appId) =>
+    state.reviews
+      .filter((review) => review.appId === normalizeAppId(appId))
+      .sort(
+        (a, b) =>
+          Number(b.updatedAt || b.createdAt || 0) -
+          Number(a.updatedAt || a.createdAt || 0),
+      );
+  const reportsForApp = (appId) =>
+    state.reports
+      .filter((report) => report.appId === normalizeAppId(appId))
+      .sort(
+        (a, b) =>
+          Number(b.createdAt || 0) - Number(a.createdAt || 0) ||
+          Number(b.updatedAt || 0) - Number(a.updatedAt || 0),
+      );
+
   function viewRequest(request) {
     if (!request) return null;
     const pkg = request.package;
@@ -292,11 +401,13 @@ export function createAppStore({
       appSnapshot: request.appSnapshot ?? null,
       publishedVersion: record?.published?.manifest?.version ?? null,
       appDisabled: Boolean(record?.disabled),
+      moderation: record ? moderationFor(record.id) : null,
     };
   }
 
   function viewApp(record) {
     const pending = pendingRequestFor(record.id);
+    const moderation = moderationFor(record.id);
     return {
       id: record.id,
       name:
@@ -315,6 +426,11 @@ export function createAppStore({
         "#c7f277",
       scope: record.scope,
       disabled: Boolean(record.disabled),
+      moderation,
+      suspended: Boolean(moderation),
+      suspendedPermanently: moderation?.kind === "permanent",
+      changeRequested: moderation?.kind === "change_request",
+      rating: ratingSummary(record.id),
       ownerAccountId: record.ownerAccountId ?? null,
       ownerName: record.ownerName ?? "",
       createdAt: record.createdAt ?? null,
@@ -428,7 +544,7 @@ export function createAppStore({
     });
     return {
       status: "approved",
-      app: publicApp(target),
+      app: publicView(target),
       pending: null,
     };
   }
@@ -510,6 +626,7 @@ export function createAppStore({
         if (record.published) cleanup.push(record.published.token);
         state.apps = state.apps.filter((item) => item !== record);
       }
+      clearAppExtras(request.appId);
       action = "removed";
       request.status = "approved";
       request.decidedAt = at;
@@ -589,6 +706,14 @@ export function createAppStore({
     } else {
       throw new AppStoreError("invalid", "Tipo de solicitação desconhecido.");
     }
+    let reactivated = false;
+    if (
+      request.kind === "update" &&
+      state.moderation[request.appId]?.kind === "change_request"
+    ) {
+      delete state.moderation[request.appId];
+      reactivated = true;
+    }
     request.status = "approved";
     request.decidedAt = at;
     request.decidedBy = { id: actorId(admin), name: actorName(admin) };
@@ -596,7 +721,7 @@ export function createAppStore({
     bump();
     await persist();
     for (const token of cleanup) await removePackageFiles(token);
-    resultApp = publicApp(target);
+    resultApp = publicView(target);
     await recordAudit({
       action: action === "published" ? "app_published" : "app_updated",
       requestId: request.id,
@@ -607,8 +732,25 @@ export function createAppStore({
       actorName: actorName(admin),
       reason: request.reason,
       zipHash: pkg.zipHash ?? null,
+      ...(reactivated ? { reactivated: true } : {}),
     });
-    return { action, app: resultApp, removed: false, request: viewRequest(request) };
+    if (reactivated)
+      await recordAudit({
+        action: "app_reactivated",
+        requestId: request.id,
+        appId: request.appId,
+        version: pkg.manifest.version,
+        actorId: actorId(admin),
+        actorName: actorName(admin),
+        reason: "Alteração aprovada",
+      });
+    return {
+      action,
+      app: resultApp,
+      removed: false,
+      reactivated,
+      request: viewRequest(request),
+    };
   }
 
   async function applyRejectRequest(request, admin, reason = "") {
@@ -648,7 +790,7 @@ export function createAppStore({
     return {
       request: viewRequest(request),
       reactivated,
-      app: publicApp(record),
+      app: publicView(record),
     };
   }
 
@@ -659,20 +801,27 @@ export function createAppStore({
 
     publicCatalog() {
       const apps = state.apps
-        .map(publicApp)
+        .map(publicView)
         .filter(Boolean)
         .sort((a, b) => a.name.localeCompare(b.name));
       return { revision: revision(), apps };
     },
 
     findPublic(id) {
-      return publicApp(findRecord(id));
+      return publicView(findRecord(id));
     },
 
     findPublished(id) {
       const record = findRecord(id);
-      return record?.published?.manifest ?? null;
+      if (!record || isSuspended(record.id)) return null;
+      return record.published?.manifest ?? null;
     },
+
+    isSuspended,
+    moderationFor,
+    ratingSummary,
+    isKnownApp,
+    isAppActive,
 
     // ---- local mode / legacy phase 2 helpers -----------------------------
 
@@ -730,7 +879,7 @@ export function createAppStore({
         });
         return {
           status: "pending",
-          app: publicApp(record),
+          app: publicView(record),
           pending: pendingViewLegacy(request, record),
         };
       });
@@ -767,7 +916,13 @@ export function createAppStore({
             author:
               record.published?.author?.name ?? record.ownerName ?? "",
             disabled: Boolean(record.disabled),
-            status: record.disabled ? "disabled" : "approved",
+            moderation: moderationFor(record.id),
+            suspended: Boolean(moderationFor(record.id)),
+            status: record.disabled
+              ? "disabled"
+              : moderationFor(record.id)
+                ? "suspended"
+                : "approved",
             publishedVersion: record.published?.manifest?.version ?? null,
             pendingVersion: pendingRequest?.package?.manifest?.version ?? null,
             updatedAt: record.updatedAt ?? record.createdAt ?? null,
@@ -829,7 +984,7 @@ export function createAppStore({
           appId: record.id,
           version: record.published.manifest.version,
         });
-        return { app: publicApp(record), disabled: record.disabled };
+        return { app: publicView(record), disabled: record.disabled };
       });
     },
 
@@ -848,6 +1003,7 @@ export function createAppStore({
         state.requests = state.requests.filter(
           (request) => request.appId !== record.id,
         );
+        clearAppExtras(record.id);
         bump();
         await persist();
         for (const token of new Set(tokens)) await removePackageFiles(token);
@@ -902,6 +1058,11 @@ export function createAppStore({
             throw new AppStoreError(
               "disabled",
               "Este aplicativo está desativado ou com remoção pendente.",
+            );
+          if (state.moderation[record.id]?.kind === "permanent")
+            throw new AppStoreError(
+              "forbidden",
+              "Este aplicativo está suspenso permanentemente.",
             );
         }
         const pendingByActor = state.requests.filter(
@@ -1026,7 +1187,7 @@ export function createAppStore({
         return {
           request: viewRequest(request),
           reactivated,
-          app: publicApp(record),
+          app: publicView(record),
         };
       });
     },
@@ -1052,6 +1213,303 @@ export function createAppStore({
             "Solicitação pendente não encontrada.",
           );
         return applyRejectRequest(request, admin, reason);
+      });
+    },
+
+    // ---- reviews, reports and moderation (developer panel) ----------------
+
+    reviewsFor(appId, accountId = null) {
+      const id = normalizeAppId(appId);
+      const viewer = String(accountId ?? "").trim() || null;
+      const reviews = reviewsForApp(id).map((review) =>
+        reviewPublic(review, viewer),
+      );
+      return {
+        appId: id,
+        rating: ratingSummary(id),
+        reviews,
+        myReview: viewer
+          ? reviews.find((review) => review.mine) ?? null
+          : null,
+      };
+    },
+
+    async submitReview(appId, actor, input = {}) {
+      const id = normalizeAppId(appId);
+      const rating = Number(input.rating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5)
+        throw new AppStoreError(
+          "invalid",
+          "Escolha uma nota de 1 a 5 estrelas.",
+        );
+      const comment = cleanMessage(input.comment, REVIEW_COMMENT_MAX);
+      const accountId = actorId(actor);
+      if (!accountId)
+        throw new AppStoreError(
+          "forbidden",
+          "Entre com uma conta para avaliar.",
+        );
+      return serial(async () => {
+        const at = now();
+        let review = state.reviews.find(
+          (item) => item.appId === id && item.accountId === accountId,
+        );
+        const updated = Boolean(review);
+        if (!review) {
+          review = {
+            id: ids(),
+            appId: id,
+            accountId,
+            createdAt: at,
+          };
+          state.reviews.push(review);
+        }
+        review.userName = String(actor?.username ?? "").slice(0, 64);
+        review.displayName = actorName(actor);
+        review.rating = rating;
+        review.comment = comment;
+        review.updatedAt = at;
+        await persist();
+        await recordAudit({
+          action: updated ? "app_review_updated" : "app_reviewed",
+          appId: id,
+          rating,
+          comment: comment ? comment.slice(0, 120) : "",
+          actorId: accountId,
+          actorName: actorName(actor),
+        });
+        return {
+          review: reviewPublic(review, accountId),
+          rating: ratingSummary(id),
+          updated,
+        };
+      });
+    },
+
+    async reportApp(appId, actor, input = {}) {
+      const id = normalizeAppId(appId);
+      const reason = cleanMessage(input.reason, REPORT_REASON_MAX);
+      if (reason.length < 2)
+        throw new AppStoreError("invalid", "Descreva o motivo da denúncia.");
+      const accountId = actorId(actor);
+      if (!accountId)
+        throw new AppStoreError(
+          "forbidden",
+          "Entre com uma conta para denunciar.",
+        );
+      return serial(async () => {
+        const at = now();
+        let report = state.reports.find(
+          (item) =>
+            item.appId === id &&
+            item.accountId === accountId &&
+            item.status === "open",
+        );
+        const updated = Boolean(report);
+        if (!report) {
+          report = {
+            id: ids(),
+            appId: id,
+            accountId,
+            userName: "",
+            displayName: "",
+            reason: "",
+            status: "open",
+            createdAt: at,
+            updatedAt: at,
+            resolvedAt: null,
+            resolvedBy: null,
+          };
+          state.reports.push(report);
+        }
+        report.userName = String(actor?.username ?? "").slice(0, 64);
+        report.displayName = actorName(actor);
+        report.reason = reason;
+        report.updatedAt = at;
+        await persist();
+        await recordAudit({
+          action: updated ? "app_report_updated" : "app_reported",
+          appId: id,
+          reportId: report.id,
+          reason,
+          actorId: accountId,
+          actorName: actorName(actor),
+        });
+        return { report: reportPublic(report), updated };
+      });
+    },
+
+    async resolveReport(appId, reportId, admin, status = "resolved") {
+      const id = normalizeAppId(appId);
+      const cleanStatus = status === "dismissed" ? "dismissed" : "resolved";
+      return serial(async () => {
+        const report = state.reports.find(
+          (item) =>
+            item.id === String(reportId ?? "").trim() && item.appId === id,
+        );
+        if (!report)
+          throw new AppStoreError("not-found", "Denúncia não encontrada.");
+        if (report.status !== "open")
+          throw new AppStoreError(
+            "conflict",
+            "Esta denúncia já foi analisada.",
+          );
+        const at = now();
+        report.status = cleanStatus;
+        report.resolvedAt = at;
+        report.resolvedBy = { id: actorId(admin), name: actorName(admin) };
+        report.updatedAt = at;
+        await persist();
+        await recordAudit({
+          action:
+            cleanStatus === "resolved"
+              ? "app_report_resolved"
+              : "app_report_dismissed",
+          appId: id,
+          reportId: report.id,
+          actorId: actorId(admin),
+          actorName: actorName(admin),
+        });
+        return { report: reportPublic(report) };
+      });
+    },
+
+    adminApps() {
+      const entries = [];
+      for (const app of BUILTIN_APPS) {
+        const moderation = moderationFor(app.id);
+        entries.push({
+          id: app.id,
+          name: app.name,
+          description: "",
+          version: app.version,
+          icon: app.icon ?? "🧩",
+          color: "#c7f277",
+          source: "builtin",
+          scope: "server",
+          author: "Vértice",
+          ownerName: "Vértice",
+          rating: ratingSummary(app.id),
+          reviews: reviewsForApp(app.id).map((review) => reviewPublic(review)),
+          reports: reportsForApp(app.id).map(reportPublic),
+          moderation,
+          suspended: Boolean(moderation),
+          suspendedPermanently: moderation?.kind === "permanent",
+          changeRequested: moderation?.kind === "change_request",
+          status: moderation ? "suspended" : "active",
+          disabled: false,
+          createdAt: null,
+          updatedAt: null,
+        });
+      }
+      for (const record of state.apps) {
+        if (!record.published) continue;
+        const manifest = record.published.manifest;
+        const moderation = moderationFor(record.id);
+        entries.push({
+          id: record.id,
+          name: manifest.name,
+          description: manifest.description ?? "",
+          version: manifest.version,
+          icon: manifest.icon,
+          color: manifest.color,
+          source: record.scope === "server" ? "server" : "community",
+          scope: record.scope,
+          author: record.published.author?.name ?? record.ownerName ?? "",
+          ownerName: record.ownerName ?? "",
+          rating: ratingSummary(record.id),
+          reviews: reviewsForApp(record.id).map((review) => reviewPublic(review)),
+          reports: reportsForApp(record.id).map(reportPublic),
+          moderation,
+          suspended: Boolean(moderation),
+          suspendedPermanently: moderation?.kind === "permanent",
+          changeRequested: moderation?.kind === "change_request",
+          status: moderation
+            ? "suspended"
+            : record.disabled
+              ? "disabled"
+              : "active",
+          disabled: Boolean(record.disabled),
+          createdAt: record.createdAt ?? null,
+          updatedAt: record.updatedAt ?? null,
+        });
+      }
+      return entries.sort((a, b) => a.name.localeCompare(b.name));
+    },
+
+    async suspendApp(
+      appId,
+      admin,
+      { kind = "change_request", reason = "" } = {},
+    ) {
+      const id = normalizeAppId(appId);
+      if (!isKnownApp(id))
+        throw new AppStoreError("not-found", "Aplicativo não encontrado.");
+      if (kind !== "change_request" && kind !== "permanent")
+        throw new AppStoreError("invalid", "Tipo de suspensão inválido.");
+      const textReason = cleanMessage(reason, MODERATION_REASON_MAX);
+      if (kind === "change_request" && textReason.length < 2)
+        throw new AppStoreError(
+          "invalid",
+          "Descreva a alteração solicitada antes de suspender.",
+        );
+      return serial(async () => {
+        const at = now();
+        const actor = { id: actorId(admin), name: actorName(admin) };
+        const finalReason =
+          textReason ||
+          (kind === "permanent"
+            ? "Suspensão permanente."
+            : "Alteração solicitada.");
+        const target = findRecord(id);
+        const builtin = findBuiltinApp(id);
+        const moderation = {
+          appId: id,
+          kind,
+          reason: finalReason,
+          at,
+          by: actor,
+        };
+        state.moderation[id] = moderation;
+        bump();
+        await persist();
+        await recordAudit({
+          action: "app_suspended",
+          appId: id,
+          name: target?.published?.manifest?.name ?? builtin?.name ?? id,
+          version: target?.published?.manifest?.version ?? builtin?.version ?? null,
+          mode: kind,
+          reason: finalReason,
+          actorId: actor.id,
+          actorName: actor.name,
+        });
+        return { appId: id, moderation: moderationFor(id) };
+      });
+    },
+
+    async reactivateApp(appId, admin, note = "") {
+      const id = normalizeAppId(appId);
+      return serial(async () => {
+        const previous = state.moderation[id];
+        if (!previous)
+          throw new AppStoreError(
+            "not-suspended",
+            "Este aplicativo não está suspenso.",
+          );
+        const at = now();
+        const actor = { id: actorId(admin), name: actorName(admin) };
+        delete state.moderation[id];
+        bump();
+        await persist();
+        await recordAudit({
+          action: "app_reactivated",
+          appId: id,
+          reason: cleanMessage(note, 300) || "Aplicativo reativado.",
+          previousMode: previous.kind,
+          actorId: actor.id,
+          actorName: actor.name,
+        });
+        return { appId: id, moderation: null, reactivated: true };
       });
     },
 
@@ -1131,7 +1589,8 @@ export function createAppStore({
     openFile: async function openFile(id, token, rawPath) {
       const record = findRecord(id);
       const pkg = record?.published;
-      if (!record || record.disabled || !pkg) return null;
+      if (!record || record.disabled || isSuspended(record.id) || !pkg)
+        return null;
       if (String(token ?? "") !== pkg.token) return null;
       const path = safeAppPath(rawPath);
       if (!path || !pkg.files?.includes(path)) return null;

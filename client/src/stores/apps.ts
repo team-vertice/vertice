@@ -41,7 +41,11 @@ interface AppsState {
   nextSeq: number;
 
   setStoreOpen: (open: boolean) => void;
-  setServerCatalog: (apps: AppCatalogItem[], revision?: number) => void;
+  setServerCatalog: (
+    apps: AppCatalogItem[],
+    revision?: number,
+    hiddenBuiltins?: string[],
+  ) => void;
   setOfficialCatalog: (
     server: AppCatalogItem[],
     community: AppCatalogItem[],
@@ -76,9 +80,12 @@ export const useApps = create<AppsState>((set) => ({
 
   setStoreOpen: (storeOpen) => set({ storeOpen }),
 
-  setServerCatalog: (apps, revision) =>
+  setServerCatalog: (apps, revision, hiddenBuiltins = []) =>
     set({
-      catalog: buildCatalog(Array.isArray(apps) ? apps : []),
+      catalog: buildCatalog(
+        Array.isArray(apps) ? apps : [],
+        Array.isArray(hiddenBuiltins) ? hiddenBuiltins : [],
+      ),
       catalogRevision: Number(revision) || 0,
     }),
 

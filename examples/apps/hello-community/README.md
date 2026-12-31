@@ -23,5 +23,6 @@ Fluxo de teste em modo deploy (com `VERTICE_DEVELOPER_PORT` configurado):
 4. No painel `developer`, envie este ZIP em **Meus apps**. A solicitação fica pendente.
 5. Na conta Owner, abra **Solicitações**, baixe/teste em sandbox e aprove.
 6. O app aparece em **Aplicativos → Comunidade** e pode ser iniciado na sala.
+7. Quem usar o app pode avaliar com estrelas e comentário ou denunciar; no painel `developer`, a aba **Aplicativos** mostra score, comentários e denúncias e permite suspender com solicitação de alteração ou permanentemente.
 
 No modo local (desktop/sem contas), o upload continua na própria Central de Aplicativos, na primeira aba, e o ZIP pode ser enviado diretamente por ela. A segunda aba **Oficial** mostra os catálogos do servidor oficial e da comunidade oficial.

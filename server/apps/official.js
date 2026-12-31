@@ -61,6 +61,14 @@ function normalizeItem(raw, base, fallbackScope = "community") {
     ...(raw.submittedAt != null ? { submittedAt: Number(raw.submittedAt) || null } : {}),
     ...(raw.approvedAt != null ? { approvedAt: Number(raw.approvedAt) || null } : {}),
     ...(raw.updatedAt != null ? { updatedAt: Number(raw.updatedAt) || null } : {}),
+    ...(raw.rating && typeof raw.rating === "object"
+      ? {
+          rating: {
+            average: Number(raw.rating.average) || 0,
+            count: Number(raw.rating.count) || 0,
+          },
+        }
+      : {}),
   };
 }
 

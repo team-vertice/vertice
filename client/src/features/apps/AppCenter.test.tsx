@@ -45,6 +45,41 @@ const approveCommunityApp = vi.fn(async (..._args: unknown[]) => undefined);
 const rejectCommunityApp = vi.fn(async (..._args: unknown[]) => undefined);
 const setCommunityAppDisabled = vi.fn(async (..._args: unknown[]) => undefined);
 const removeCommunityApp = vi.fn(async (..._args: unknown[]) => undefined);
+const fetchAppReviews = vi.fn(
+  async (..._args: unknown[]): Promise<any> => ({
+    appId: String(_args[0] ?? ""),
+    rating: { average: 4, count: 2 },
+    reviews: [],
+    myReview: null,
+  }),
+);
+const submitAppReview = vi.fn(
+  async (..._args: unknown[]): Promise<any> => {
+    const input = (_args[1] ?? {}) as { rating?: number; comment?: string };
+    return {
+      appId: String(_args[0] ?? ""),
+      rating: { average: input.rating ?? 0, count: 3 },
+      reviews: [],
+      myReview: {
+        rating: input.rating ?? 0,
+        comment: input.comment ?? "",
+        mine: true,
+      },
+      updated: false,
+    };
+  },
+);
+const reportApp = vi.fn(
+  async (..._args: unknown[]): Promise<any> => ({
+    report: {
+      id: "report-1",
+      appId: String(_args[0] ?? ""),
+      reason: String(_args[1] ?? ""),
+      status: "open",
+    },
+    updated: false,
+  }),
+);
 
 vi.mock("@/lib/server-identity", () => ({
   isOfficialServer: (...args: unknown[]) => isOfficialServer(...args),
@@ -68,6 +103,9 @@ vi.mock("@/lib/apps/client", () => ({
   setCommunityAppDisabled: (...args: unknown[]) =>
     setCommunityAppDisabled(...args),
   removeCommunityApp: (...args: unknown[]) => removeCommunityApp(...args),
+  fetchAppReviews: (...args: unknown[]) => fetchAppReviews(...args),
+  submitAppReview: (...args: unknown[]) => submitAppReview(...args),
+  reportApp: (...args: unknown[]) => reportApp(...args),
 }));
 
 const { AppCenter } = await import("./AppCenter");
@@ -742,6 +780,95 @@ describe("app components", () => {
       "https://official.test/community-apps/a/t/index.html",
     );
     expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    expect(screen.queryByTestId("app-rate-button")).toBeNull();
+    expect(screen.queryByTestId("app-report-button")).toBeNull();
+  });
+
+  it("shows the average score and review count on app cards", async () => {
+    isOfficialServer.mockResolvedValue(true);
+    useCall.setState({ mode: "server", profile: null, authenticated: false });
+    fetchAppCatalog.mockResolvedValue({
+      version: 1,
+      revision: 4,
+      apps: [
+        {
+          id: "community-app",
+          name: "App Avaliado",
+          description: "Com avaliações",
+          version: "1.0.0",
+          entry: "/community-apps/community-app/token/index.html",
+          icon: "⭐",
+          color: "#f0c674",
+          minPlayers: 1,
+          maxPlayers: 8,
+          source: "community",
+          scope: "community",
+          rating: { average: 4.5, count: 12 },
+        },
+      ],
+    });
+    render(<AppCenter open onClose={() => {}} />);
+    fireEvent.click(await screen.findByTestId("app-tab-community"));
+    const card = await screen.findByTestId("app-card-community-app");
+    expect(card).toHaveTextContent("4.5");
+    expect(card).toHaveTextContent("12 avaliações");
+    expect(screen.getByTestId("app-rating-community-app")).toBeInTheDocument();
+  });
+
+  it("lets a signed-in user rate with stars and comment and report the running app", async () => {
+    const profile: Profile = {
+      id: "acc-1",
+      userName: "marina",
+      displayName: "Marina",
+      owner: false,
+      guest: false,
+      roles: [],
+      permissions: [],
+    };
+    useCall.setState({
+      mode: "server",
+      profile,
+      authenticated: true,
+      account: true,
+    });
+    appsStore.getState().joinedSession(quiz, null);
+    render(<AppPanel />);
+
+    fireEvent.click(screen.getByTestId("app-rate-button"));
+    expect(await screen.findByTestId("app-rate-modal")).toBeInTheDocument();
+    await waitFor(() => expect(fetchAppReviews).toHaveBeenCalledWith("quiz"));
+    await waitFor(() =>
+      expect(screen.getByTestId("app-rating-average")).toHaveTextContent("4"),
+    );
+    fireEvent.click(screen.getByTestId("app-rate-star-5"));
+    fireEvent.change(screen.getByTestId("app-rate-comment"), {
+      target: { value: "Muito bom" },
+    });
+    fireEvent.click(screen.getByTestId("app-rate-submit"));
+    await waitFor(() =>
+      expect(submitAppReview).toHaveBeenCalledWith("quiz", {
+        rating: 5,
+        comment: "Muito bom",
+      }),
+    );
+    expect(await screen.findByTestId("app-feedback-success")).toHaveTextContent(
+      "Avaliação salva.",
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Fechar" }).at(0)!);
+    expect(screen.queryByTestId("app-rate-modal")).toBeNull();
+    fireEvent.click(screen.getByTestId("app-report-button"));
+    expect(await screen.findByTestId("app-report-modal")).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("app-report-reason"), {
+      target: { value: "Contém bug" },
+    });
+    fireEvent.click(screen.getByTestId("app-report-submit"));
+    await waitFor(() =>
+      expect(reportApp).toHaveBeenCalledWith("quiz", "Contém bug"),
+    );
+    expect(await screen.findByTestId("app-feedback-success")).toHaveTextContent(
+      "Denúncia enviada.",
+    );
   });
 
   it("activity icon does not appear without a session and offers 'back' when already playing", () => {

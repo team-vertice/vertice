@@ -153,7 +153,9 @@ export function AppCenter({ open, onClose }: Props) {
   const refreshCatalog = useCallback(async () => {
     try {
       const data = await fetchAppCatalog();
-      useApps.getState().setServerCatalog(data.apps, data.revision);
+      useApps
+        .getState()
+        .setServerCatalog(data.apps, data.revision, data.hidden ?? []);
     } catch {
       /* older servers or offline: keep the built-in catalog */
     }
@@ -177,7 +179,10 @@ export function AppCenter({ open, onClose }: Props) {
     setFeedback(null);
     void fetchAppCatalog()
       .then((data) => {
-        if (alive) useApps.getState().setServerCatalog(data.apps, data.revision);
+        if (alive)
+          useApps
+            .getState()
+            .setServerCatalog(data.apps, data.revision, data.hidden ?? []);
       })
       .catch(() => undefined);
     void loadOfficialApps();
@@ -265,6 +270,8 @@ export function AppCenter({ open, onClose }: Props) {
     ]
       .filter(Boolean)
       .join(" · ");
+    const ratingCount = Number(app.rating?.count || 0);
+    const ratingAverage = Number(app.rating?.average || 0);
     return (
       <article
         key={`${app.source}:${app.id}`}
@@ -291,6 +298,18 @@ export function AppCenter({ open, onClose }: Props) {
           </div>
         </div>
         <p className="app-card__description">{appDescription(app, t)}</p>
+        {ratingCount > 0 && (
+          <div
+            className="app-card__rating"
+            data-testid={`app-rating-${app.id}`}
+          >
+            <span aria-hidden="true">★</span>
+            <strong>{ratingAverage.toFixed(1)}</strong>
+            <small>
+              {t("apps.center.ratingCount", { count: ratingCount })}
+            </small>
+          </div>
+        )}
         <div className="app-card__meta">
           <span>{meta}</span>
         </div>

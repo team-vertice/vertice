@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
+import { Modal } from "@/components/Modal";
 import { i18n } from "@/i18n";
+import {
+  fetchAppReviews,
+  reportApp,
+  submitAppReview,
+  type AppReviewsResponse,
+} from "@/lib/apps/client";
 import { leaveApp, saveAppSnapshot, sendAppMessage } from "@/lib/runtime";
 import { useApps } from "@/stores/apps";
 import { useCall } from "@/stores/call";
@@ -74,6 +81,23 @@ function AppPanelInner({
   const lastEventSeq = useRef(0);
   const [ready, setReady] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [feedbackDialog, setFeedbackDialog] = useState<"rate" | "report" | null>(
+    null,
+  );
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [reportReason, setReportReason] = useState("");
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
+  const [reviewsData, setReviewsData] = useState<AppReviewsResponse | null>(
+    null,
+  );
+  const callMode = useCall((state) => state.mode);
+  const profile = useCall((state) => state.profile);
+  const needsAccount = callMode === "server" && !profile?.id;
+  const localFeedback =
+    app.source !== "official-server" && app.source !== "official-community";
 
   useEffect(() => {
     const doc = panelRef.current?.ownerDocument ?? document;
@@ -173,6 +197,80 @@ function AppPanelInner({
 
   const exit = useCallback(() => leaveApp(session.id), [session.id]);
 
+  const openRate = () => {
+    setFeedbackDialog("rate");
+    setFeedbackError(null);
+    setFeedbackSuccess(null);
+    setReviewsData(null);
+    setRating(0);
+    setComment("");
+    void fetchAppReviews(app.id)
+      .then((data) => {
+        setReviewsData(data);
+        if (data.myReview) {
+          setRating(data.myReview.rating);
+          setComment(data.myReview.comment ?? "");
+        }
+      })
+      .catch((error) => {
+        setFeedbackError(
+          error instanceof Error ? error.message : t("apps.feedback.error"),
+        );
+      });
+  };
+
+  const openReport = () => {
+    setFeedbackDialog("report");
+    setFeedbackError(null);
+    setFeedbackSuccess(null);
+    setReportReason("");
+  };
+
+  const closeFeedback = () => {
+    if (feedbackBusy) return;
+    setFeedbackDialog(null);
+  };
+
+  const saveReview = async () => {
+    if (needsAccount || feedbackBusy || rating < 1) return;
+    setFeedbackBusy(true);
+    setFeedbackError(null);
+    setFeedbackSuccess(null);
+    try {
+      const result = await submitAppReview(app.id, { rating, comment });
+      setReviewsData(result);
+      setFeedbackSuccess(t("apps.feedback.reviewSaved"));
+    } catch (error) {
+      setFeedbackError(
+        error instanceof Error ? error.message : t("apps.feedback.error"),
+      );
+    } finally {
+      setFeedbackBusy(false);
+    }
+  };
+
+  const sendReport = async () => {
+    if (needsAccount || feedbackBusy || reportReason.trim().length < 2) return;
+    setFeedbackBusy(true);
+    setFeedbackError(null);
+    setFeedbackSuccess(null);
+    try {
+      const result = await reportApp(app.id, reportReason.trim());
+      setReportReason("");
+      setFeedbackSuccess(
+        result.updated
+          ? t("apps.feedback.reportUpdated")
+          : t("apps.feedback.reportSaved"),
+      );
+    } catch (error) {
+      setFeedbackError(
+        error instanceof Error ? error.message : t("apps.feedback.error"),
+      );
+    } finally {
+      setFeedbackBusy(false);
+    }
+  };
+
   const toggleFullscreen = useCallback(async () => {
     const panel = panelRef.current;
     const doc = panel?.ownerDocument ?? document;
@@ -192,6 +290,7 @@ function AppPanelInner({
   }, []);
 
   return (
+    <>
     <section ref={panelRef} className="app-panel" data-testid="app-panel">
       <header className="app-panel__head">
         <div className="app-panel__identity">
@@ -247,6 +346,26 @@ function AppPanelInner({
                 : t("apps.panel.fullscreen")}
             </span>
           </button>
+          {localFeedback && (
+            <>
+              <button
+                type="button"
+                className="secondary-button app-panel__rate"
+                onClick={openRate}
+                data-testid="app-rate-button"
+              >
+                <span aria-hidden="true">★</span> {t("apps.panel.rate")}
+              </button>
+              <button
+                type="button"
+                className="secondary-button app-panel__report"
+                onClick={openReport}
+                data-testid="app-report-button"
+              >
+                {t("apps.panel.report")}
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="secondary-button app-panel__exit"
@@ -275,6 +394,166 @@ function AppPanelInner({
         />
       </div>
     </section>
+    {localFeedback && (
+      <>
+        <Modal
+          open={feedbackDialog === "rate"}
+          onClose={closeFeedback}
+          title={t("apps.feedback.rateTitle", { app: appTitle(app, t) })}
+          eyebrow={t("apps.feedback.rateEyebrow")}
+          description={t("apps.feedback.rateDescription")}
+          className="app-feedback"
+          testId="app-rate-modal"
+        >
+          {needsAccount ? (
+            <p className="app-feedback__notice" data-testid="app-feedback-needs-account">
+              {t("apps.feedback.needsAccount")}
+            </p>
+          ) : (
+            <>
+              {reviewsData && reviewsData.rating.count > 0 && (
+                <p className="app-feedback__average" data-testid="app-rating-average">
+                  {t("apps.feedback.currentAverage", {
+                    average: reviewsData.rating.average.toFixed(1),
+                    count: reviewsData.rating.count,
+                  })}
+                </p>
+              )}
+              <div
+                className="app-feedback__stars"
+                role="group"
+                aria-label={t("apps.feedback.starsLabel")}
+              >
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`app-feedback__star${value <= rating ? " is-active" : ""}`}
+                    aria-label={t("apps.feedback.starAria", { count: value })}
+                    aria-pressed={rating === value}
+                    onClick={() => setRating(value)}
+                    data-testid={`app-rate-star-${value}`}
+                  >
+                    {value <= rating ? "★" : "☆"}
+                  </button>
+                ))}
+              </div>
+              <label className="app-feedback__label" htmlFor="app-rate-comment">
+                {t("apps.feedback.commentLabel")}
+              </label>
+              <textarea
+                id="app-rate-comment"
+                className="app-feedback__textarea"
+                rows={4}
+                maxLength={500}
+                placeholder={t("apps.feedback.commentPlaceholder")}
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+                data-testid="app-rate-comment"
+              />
+            </>
+          )}
+          {feedbackError && (
+            <p className="app-feedback__error" role="alert" data-testid="app-feedback-error">
+              {feedbackError}
+            </p>
+          )}
+          {feedbackSuccess && (
+            <p className="app-feedback__success" role="status" data-testid="app-feedback-success">
+              {feedbackSuccess}
+            </p>
+          )}
+          <div className="app-feedback__actions">
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={feedbackBusy}
+              onClick={closeFeedback}
+            >
+              {t("common.close")}
+            </button>
+            {!needsAccount && (
+              <button
+                type="button"
+                className="primary-button"
+                disabled={feedbackBusy || rating < 1}
+                onClick={() => void saveReview()}
+                data-testid="app-rate-submit"
+              >
+                {feedbackBusy
+                  ? t("apps.feedback.saving")
+                  : t("apps.feedback.submitReview")}
+              </button>
+            )}
+          </div>
+        </Modal>
+        <Modal
+          open={feedbackDialog === "report"}
+          onClose={closeFeedback}
+          title={t("apps.feedback.reportTitle", { app: appTitle(app, t) })}
+          eyebrow={t("apps.feedback.reportEyebrow")}
+          description={t("apps.feedback.reportDescription")}
+          className="app-feedback"
+          testId="app-report-modal"
+        >
+          {needsAccount ? (
+            <p className="app-feedback__notice" data-testid="app-feedback-needs-account">
+              {t("apps.feedback.needsAccount")}
+            </p>
+          ) : (
+            <>
+              <label className="app-feedback__label" htmlFor="app-report-reason">
+                {t("apps.feedback.reportLabel")}
+              </label>
+              <textarea
+                id="app-report-reason"
+                className="app-feedback__textarea"
+                rows={4}
+                maxLength={800}
+                placeholder={t("apps.feedback.reportPlaceholder")}
+                value={reportReason}
+                onChange={(event) => setReportReason(event.target.value)}
+                data-testid="app-report-reason"
+              />
+            </>
+          )}
+          {feedbackError && (
+            <p className="app-feedback__error" role="alert" data-testid="app-feedback-error">
+              {feedbackError}
+            </p>
+          )}
+          {feedbackSuccess && (
+            <p className="app-feedback__success" role="status" data-testid="app-feedback-success">
+              {feedbackSuccess}
+            </p>
+          )}
+          <div className="app-feedback__actions">
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={feedbackBusy}
+              onClick={closeFeedback}
+            >
+              {t("common.close")}
+            </button>
+            {!needsAccount && (
+              <button
+                type="button"
+                className="primary-button"
+                disabled={feedbackBusy || reportReason.trim().length < 2}
+                onClick={() => void sendReport()}
+                data-testid="app-report-submit"
+              >
+                {feedbackBusy
+                  ? t("apps.feedback.saving")
+                  : t("apps.feedback.submitReport")}
+              </button>
+            )}
+          </div>
+        </Modal>
+      </>
+    )}
+    </>
   );
 }
 

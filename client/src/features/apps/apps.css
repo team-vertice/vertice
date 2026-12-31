@@ -766,3 +766,127 @@ body.in-room .app-shell .content-scroll.is-app {
     align-items: flex-start;
   }
 }
+
+.app-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--yellow);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.app-card__rating small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.app-panel__rate,
+.app-panel__report {
+  margin-top: 0 !important;
+  padding: 8px 13px;
+  font-size: 11px;
+}
+
+.app-panel__rate {
+  color: var(--yellow);
+}
+
+.modal.app-feedback {
+  width: min(100%, 460px);
+}
+
+.app-feedback__notice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--yellow) 35%, var(--line));
+  border-radius: 10px;
+  color: var(--yellow);
+  background: color-mix(in srgb, var(--yellow) 8%, transparent);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.app-feedback__average {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.app-feedback__stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.app-feedback__star {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--panel-soft);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.app-feedback__star:hover,
+.app-feedback__star.is-active {
+  color: var(--yellow);
+  border-color: color-mix(in srgb, var(--yellow) 50%, var(--line));
+}
+
+.app-feedback__label {
+  display: block;
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.app-feedback__textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--panel-soft);
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.app-feedback__error,
+.app-feedback__success {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.app-feedback__error {
+  color: var(--red);
+}
+
+.app-feedback__success {
+  color: var(--lime-text);
+}
+
+.app-feedback__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.app-feedback__actions .primary-button,
+.app-feedback__actions .secondary-button {
+  margin-top: 0;
+}
