@@ -811,6 +811,37 @@ export function createDeveloperPanel({
       }
     }
 
+    if (
+      pathname === "/api/developer/profile" &&
+      (method === "PUT" || method === "PATCH")
+    ) {
+      if (!requireSession(session, response)) return;
+      try {
+        const body = await readJson(request);
+        const developer = await developerStore.updateProfile(
+          session.accountId,
+          session.actor,
+          body,
+        );
+        return json(response, 200, {
+          developer,
+          ...sessionPayload({
+            ...session,
+            developer,
+            canSubmit: session.admin || Boolean(developer?.canSubmit),
+          }),
+        });
+      } catch (error) {
+        const status = errorStatus(error);
+        if (status)
+          return json(response, status, {
+            erro: error.message,
+            codigo: error.code ?? "invalid",
+          });
+        throw error;
+      }
+    }
+
     if (pathname === "/api/apps" && method === "GET") {
       if (!requireSession(session, response)) return;
       return json(response, 200, {
@@ -879,6 +910,42 @@ export function createDeveloperPanel({
           },
         );
         return json(response, 202, { request: requestView });
+      } catch (error) {
+        const status = errorStatus(error);
+        if (status)
+          return json(response, status, {
+            erro: error.message,
+            codigo: error.code ?? "invalid",
+          });
+        throw error;
+      }
+    }
+
+    const reportReviewMatch =
+      /^\/api\/apps\/([a-z0-9-]{2,32})\/reviews\/([^/]{1,64})\/report$/.exec(
+        pathname,
+      );
+    if (reportReviewMatch && method === "POST") {
+      if (!requireSession(session, response)) return;
+      if (!requireDeveloper(session, response)) return;
+      const appId = reportReviewMatch[1];
+      const reviewId = decodeURIComponent(reportReviewMatch[2]);
+      try {
+        if (
+          !session.admin &&
+          !appStore
+            .appsForAccount(session.accountId)
+            .some((app) => app.id === appId)
+        )
+          return json(response, 403, {
+            erro: "Você só pode denunciar avaliações dos seus aplicativos.",
+            codigo: "forbidden",
+          });
+        const body = await readJson(request, 8 * 1024);
+        const result = await appStore.reportReview(appId, reviewId, session.actor, {
+          reason: String(body.reason ?? ""),
+        });
+        return json(response, result.updated ? 200 : 201, result);
       } catch (error) {
         const status = errorStatus(error);
         if (status)
@@ -1102,6 +1169,38 @@ export function createDeveloperPanel({
           session.actor,
           body.status === "dismissed" ? "dismissed" : "resolved",
         );
+        return json(response, 200, result);
+      } catch (error) {
+        const status = errorStatus(error);
+        if (status)
+          return json(response, status, {
+            erro: error.message,
+            codigo: error.code ?? "invalid",
+          });
+        throw error;
+      }
+    }
+
+    const adminReviewReportMatch =
+      /^\/api\/admin\/apps\/([a-z0-9-]{2,32})\/review-reports\/([^/]{1,64})\/resolve$/.exec(
+        pathname,
+      );
+    if (adminReviewReportMatch && method === "POST") {
+      if (!requireSession(session, response)) return;
+      if (!requireAdmin(session, response)) return;
+      const appId = adminReviewReportMatch[1];
+      try {
+        const body = await readJson(request, 8 * 1024);
+        const result = await appStore.resolveReviewReport(
+          appId,
+          decodeURIComponent(adminReviewReportMatch[2]),
+          session.actor,
+          {
+            status: body.status === "dismissed" ? "dismissed" : "resolved",
+            hideReview: body.hideReview === true,
+          },
+        );
+        if (result.hidden) notifyCatalog("rated", appId);
         return json(response, 200, result);
       } catch (error) {
         const status = errorStatus(error);

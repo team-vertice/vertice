@@ -9,6 +9,17 @@ import { createAppStore } from "../apps/store.js";
 import { createDeveloperPanel } from "./panel.js";
 import { createDeveloperStore } from "./store.js";
 
+const BR_ADDRESS = {
+  country: "BR",
+  postalCode: "01000-000",
+  street: "Rua das Flores",
+  number: "123",
+  complement: "Sala 4",
+  neighborhood: "Centro",
+  city: "São Paulo",
+  region: "SP",
+};
+
 function packageZip(id, version = "1.0.0", extra = {}) {
   return Buffer.from(
     createZip([
@@ -177,7 +188,11 @@ describe("developer panel", () => {
     const invalid = await request("/api/developer/request", {
       cookie,
       method: "POST",
-      json: { fullName: "Dev Um", email: "not-an-email", address: "Rua A" },
+      json: {
+        fullName: "Dev Um",
+        email: "not-an-email",
+        address: { ...BR_ADDRESS, street: "Rua A" },
+      },
     });
     assert.equal(invalid.status, 400);
     const created = await request("/api/developer/request", {
@@ -186,13 +201,17 @@ describe("developer panel", () => {
       json: {
         fullName: "Dev Um Completo",
         email: "dev@example.test",
-        address: "Rua das Flores, 123, São Paulo - SP, 01000-000, Brasil",
+        address: BR_ADDRESS,
       },
     });
     assert.equal(created.status, 200);
     const pending = await created.json();
     assert.equal(pending.developer.status, "pending");
     assert.equal(pending.developer.fullName, "Dev Um Completo");
+    assert.equal(pending.developer.addressData.country, "BR");
+    assert.equal(pending.developer.addressData.postalCode, "01000-000");
+    assert.equal(pending.developer.addressData.street, "Rua das Flores");
+    assert.match(pending.developer.address, /Rua das Flores/);
 
     const adminLogin = await login("admin");
     assert.equal(adminLogin.body.account.isAdmin, true);
@@ -206,6 +225,8 @@ describe("developer panel", () => {
     const developers = (await list.json()).developers;
     const target = developers.find((item) => item.username === "dev");
     assert.equal(target.address.includes("Rua das Flores"), true);
+    assert.equal(target.addressData.neighborhood, "Centro");
+    assert.equal(target.addressData.city, "São Paulo");
     assert.equal(target.email, "dev@example.test");
 
     const forbidden = await request(
@@ -225,6 +246,87 @@ describe("developer panel", () => {
     const data = await session.json();
     assert.equal(data.canSubmit, true);
     assert.equal(data.scope, "community");
+  });
+
+  it("lets the developer update personal data with a complete country address", async () => {
+    const dev = await login("dev");
+    const admin = await login("admin");
+
+    const invalidPostal = await request("/api/developer/profile", {
+      cookie: dev.cookie,
+      method: "PUT",
+      json: {
+        fullName: "Dev Um Completo",
+        email: "dev@example.test",
+        address: { ...BR_ADDRESS, postalCode: "123" },
+      },
+    });
+    assert.equal(invalidPostal.status, 400);
+    assert.match((await invalidPostal.json()).erro, /Código postal/);
+
+    const missingFields = await request("/api/developer/profile", {
+      cookie: dev.cookie,
+      method: "PUT",
+      json: {
+        fullName: "Dev Um Completo",
+        email: "dev@example.test",
+        address: "Rua antiga",
+      },
+    });
+    assert.equal(missingFields.status, 400);
+
+    const updatedAddress = {
+      country: "PT",
+      postalCode: "1000-100",
+      street: "Avenida da Liberdade",
+      number: "42",
+      complement: "2.º andar",
+      neighborhood: "Santo António",
+      city: "Lisboa",
+      region: "Lisboa",
+    };
+    const updated = await request("/api/developer/profile", {
+      cookie: dev.cookie,
+      method: "PUT",
+      json: {
+        fullName: "Dev Um Editado",
+        email: "novo@example.test",
+        address: updatedAddress,
+      },
+    });
+    assert.equal(updated.status, 200);
+    const body = await updated.json();
+    assert.equal(body.developer.fullName, "Dev Um Editado");
+    assert.equal(body.developer.email, "novo@example.test");
+    assert.deepEqual(body.developer.addressData, updatedAddress);
+    assert.match(body.developer.address, /Avenida da Liberdade/);
+    assert.match(body.developer.address, /Lisboa/);
+
+    const list = await (
+      await request("/api/admin/developers", { cookie: admin.cookie })
+    ).json();
+    const target = list.developers.find((item) => item.username === "dev");
+    assert.equal(target.fullName, "Dev Um Editado");
+    assert.equal(target.addressData.postalCode, "1000-100");
+
+    const audit = await (
+      await request("/api/admin/audit", { cookie: admin.cookie })
+    ).json();
+    assert.ok(
+      audit.events.some((event) => event.action === "developer_profile_updated"),
+    );
+
+    // Restore the original contact data for the following tests.
+    const restored = await request("/api/developer/profile", {
+      cookie: dev.cookie,
+      method: "PUT",
+      json: {
+        fullName: "Dev Um Completo",
+        email: "dev@example.test",
+        address: BR_ADDRESS,
+      },
+    });
+    assert.equal(restored.status, 200);
   });
 
   it("submits, rejects, resubmits and approves a community publish request with download and sandbox preview", async () => {
@@ -559,7 +661,7 @@ describe("developer panel", () => {
       json: {
         fullName: "Dev Um Completo",
         email: "dev@example.test",
-        address: "Rua das Flores, 123, São Paulo - SP, 01000-000, Brasil",
+        address: BR_ADDRESS,
       },
     });
     assert.equal(reapply.status, 403);
@@ -649,6 +751,16 @@ describe("developer panel", () => {
     assert.equal(entry.reviews.length, 2);
     assert.equal(entry.reports.length, 1);
     assert.equal(entry.reports[0].status, "open");
+
+    const forbiddenReviewReport = await request(
+      `/api/apps/official-local-app/reviews/${entry.reviews[0].id}/report`,
+      {
+        cookie: dev.cookie,
+        method: "POST",
+        json: { reason: "Sem permissão" },
+      },
+    );
+    assert.equal(forbiddenReviewReport.status, 403);
 
     const resolved = await request(
       `/api/admin/apps/official-local-app/reports/${report.report.id}/resolve`,
@@ -759,6 +871,87 @@ describe("developer panel", () => {
     assert.ok(auditEvents.includes("app_report_resolved"));
     assert.ok(auditEvents.includes("app_suspended"));
     assert.ok(auditEvents.includes("app_reactivated"));
+  });
+
+  it("lets the owning developer see reviews and report an evaluation", async () => {
+    const admin = await login("admin");
+    const dev = await login("dev");
+
+    const upload = await request("/api/apps", {
+      cookie: dev.cookie,
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: packageZip("dev-reviewed", "1.0.0", { name: "Dev Reviewed" }),
+    });
+    assert.equal(upload.status, 202);
+    const requestView = (await upload.json()).request;
+    const approved = await request(
+      `/api/admin/requests/${requestView.id}/approve`,
+      { cookie: admin.cookie, method: "POST", json: {} },
+    );
+    assert.equal(approved.status, 200);
+
+    await appStore.submitReview(
+      "dev-reviewed",
+      { id: "user-ana", name: "Ana", username: "ana" },
+      { rating: 4, comment: "Gostei" },
+    );
+    const mine = await request("/api/apps", { cookie: dev.cookie });
+    const mineApps = (await mine.json()).apps;
+    const owned = mineApps.find((app) => app.id === "dev-reviewed");
+    assert.ok(owned);
+    assert.equal(owned.rating.average, 4);
+    assert.equal(owned.reviews.length, 1);
+    assert.equal(owned.reviews[0].comment, "Gostei");
+    assert.equal(owned.reviews[0].reported, false);
+    const reviewId = owned.reviews[0].id;
+
+    const reported = await request(
+      `/api/apps/dev-reviewed/reviews/${reviewId}/report`,
+      {
+        cookie: dev.cookie,
+        method: "POST",
+        json: { reason: "Comentário ofensivo" },
+      },
+    );
+    assert.equal(reported.status, 201);
+    const reportBody = await reported.json();
+    assert.equal(reportBody.report.status, "open");
+    assert.equal(reportBody.report.reviewId, reviewId);
+
+    const mineAfter = await request("/api/apps", { cookie: dev.cookie });
+    const reportedOwned = (await mineAfter.json()).apps.find(
+      (app) => app.id === "dev-reviewed",
+    );
+    assert.equal(reportedOwned.reviews[0].reported, true);
+
+    const adminApps = await request("/api/admin/apps", {
+      cookie: admin.cookie,
+    });
+    const adminEntry = (await adminApps.json()).apps.find(
+      (app) => app.id === "dev-reviewed",
+    );
+    assert.equal(adminEntry.reviewReports.length, 1);
+    assert.equal(adminEntry.reviewReports[0].reviewId, reviewId);
+
+    const hidden = await request(
+      `/api/admin/apps/dev-reviewed/review-reports/${adminEntry.reviewReports[0].id}/resolve`,
+      {
+        cookie: admin.cookie,
+        method: "POST",
+        json: { status: "resolved", hideReview: true },
+      },
+    );
+    assert.equal(hidden.status, 200);
+    assert.equal((await hidden.json()).hidden, true);
+    assert.equal(appStore.ratingSummary("dev-reviewed").count, 0);
+    assert.equal(appStore.reviewsFor("dev-reviewed").reviews.length, 0);
+    const mineHidden = await request("/api/apps", { cookie: dev.cookie });
+    assert.equal(
+      (await mineHidden.json()).apps.find((app) => app.id === "dev-reviewed")
+        .reviews.length,
+      0,
+    );
   });
 
   it("reports the official Vértice login as unavailable when not wired", async () => {

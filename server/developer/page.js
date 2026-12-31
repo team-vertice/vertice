@@ -1,5 +1,8 @@
 // Standalone developer panel page: no framework or build step, matching the
 // admin panel approach. Every dynamic value enters the DOM through textContent.
+import { ADDRESS_COUNTRIES, ADDRESS_FIELD_LABELS } from "./address.js";
+import { DEVELOPER_TEXTS } from "./i18n.js";
+
 export const PAGE = `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -15,6 +18,11 @@ export const PAGE = `<!doctype html>
   header.top { display:flex; align-items:center; gap:16px; padding:12px 20px; border-bottom:1px solid var(--line); background:var(--panel); }
   header.top h1 { margin:0; font-size:16px; font-weight:650; }
   header.top h1 span.brand { color:var(--lime); }
+  #language-select { border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--panel); padding:7px 9px; }
+  .address-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; width:100%; }
+  .address-grid select { width:100%; color:var(--ink); }
+  .address-grid .field.full { grid-column:1 / -1; }
+  @media (max-width: 620px) { .address-grid { grid-template-columns:1fr; } }
   .spacer { margin-left:auto; }
   .muted { color:var(--muted); } .faint { color:var(--faint); font-size:12px; }
   main { padding:20px; max-width:1180px; margin:0 auto; }
@@ -83,45 +91,51 @@ export const PAGE = `<!doctype html>
 <header class="top">
   <h1><span class="brand">Vértice</span> · <span>developer</span></h1>
   <span class="spacer"></span>
+  <select id="language-select" aria-label="Idioma" data-i18n-aria-label="header.language" data-i18n-title="header.language">
+    <option value="pt">Português</option>
+    <option value="en">English</option>
+    <option value="es">Español</option>
+  </select>
   <div id="header-actions" class="row" hidden>
     <span id="account-label" class="muted"></span>
-    <button type="button" id="logout" class="action">Sair</button>
+    <button type="button" id="logout" class="action" data-i18n="header.logout">Sair</button>
   </div>
 </header>
 <main>
   <section id="login-view" hidden>
     <form id="login-form" class="card">
-      <h2>Painel do desenvolvedor</h2>
-      <p class="muted">Entre com a mesma conta do servidor Vértice.</p>
-      <label class="field">Usuário<input id="login-username" autocomplete="username" required maxlength="20"></label>
-      <label class="field">Senha<input id="login-password" type="password" autocomplete="current-password" required></label>
-      <button type="submit" class="action primary wide">Entrar</button>
+      <h2 data-i18n="login.title">Painel do desenvolvedor</h2>
+      <p class="muted" data-i18n="login.subtitle">Entre com a mesma conta do servidor Vértice.</p>
+      <label class="field"><span data-i18n="login.username">Usuário</span><input id="login-username" autocomplete="username" required maxlength="20"></label>
+      <label class="field"><span data-i18n="login.password">Senha</span><input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="action primary wide" data-i18n="login.submit">Entrar</button>
       <p id="login-error" class="error" role="alert"></p>
-      <div class="divider"><span>ou</span></div>
-      <button type="button" id="login-central" class="action wide">Entrar com Vértice</button>
-      <p class="faint" style="margin-top:8px">Abre a janela oficial do Vértice. Sua senha oficial nunca passa por este painel.</p>
+      <div class="divider"><span data-i18n="login.or">ou</span></div>
+      <button type="button" id="login-central" class="action wide" data-i18n="login.central">Entrar com Vértice</button>
+      <p class="faint" style="margin-top:8px" data-i18n="login.centralHint">Abre a janela oficial do Vértice. Sua senha oficial nunca passa por este painel.</p>
     </form>
     <form id="central-handle-form" class="card" hidden>
-      <h2>Escolha seu @ neste servidor</h2>
+      <h2 data-i18n="login.handleTitle">Escolha seu @ neste servidor</h2>
       <p id="central-handle-intro" class="muted"></p>
-      <label class="field">@ neste servidor<input id="central-handle" autocomplete="username" required maxlength="20" autocapitalize="none" spellcheck="false"></label>
-      <p class="faint" style="margin-top:-6px;margin-bottom:10px">De 3 a 20 caracteres: letras, números, ponto, hífen ou sublinhado.</p>
-      <button type="submit" class="action primary wide">Entrar com Vértice</button>
+      <label class="field"><span data-i18n="login.handleLabel">@ neste servidor</span><input id="central-handle" autocomplete="username" required maxlength="20" autocapitalize="none" spellcheck="false"></label>
+      <p class="faint" style="margin-top:-6px;margin-bottom:10px" data-i18n="login.handleHint">De 3 a 20 caracteres: letras, números, ponto, hífen ou sublinhado.</p>
+      <button type="submit" class="action primary wide" data-i18n="login.central">Entrar com Vértice</button>
       <p id="central-handle-error" class="error" role="alert"></p>
-      <button type="button" id="central-handle-cancel" class="action wide">Voltar</button>
+      <button type="button" id="central-handle-cancel" class="action wide" data-i18n="common.back">Voltar</button>
     </form>
   </section>
 
   <section id="request-view" hidden>
-    <div class="panel" style="max-width:640px;margin:30px auto">
-      <h2>Permissão de desenvolvedor</h2>
+    <div class="panel" style="max-width:720px;margin:30px auto">
+      <h2 data-i18n="request.title">Permissão de desenvolvedor</h2>
       <p id="request-status" class="muted"></p>
       <p id="request-reason" class="error"></p>
       <form id="request-form">
-        <label class="field">Nome completo<input id="req-fullname" required maxlength="120" autocomplete="name"></label>
-        <label class="field">E-mail<input id="req-email" type="email" required maxlength="160" autocomplete="email"></label>
-        <label class="field">Endereço físico<textarea id="req-address" required maxlength="400" rows="4" placeholder="Rua, número, complemento, cidade, estado, CEP, país"></textarea></label>
-        <button type="submit" class="action primary">Solicitar acesso</button>
+        <label class="field"><span data-i18n="request.fullName">Nome completo</span><input id="req-fullname" required maxlength="120" autocomplete="name"></label>
+        <label class="field"><span data-i18n="request.email">E-mail</span><input id="req-email" type="email" required maxlength="160" autocomplete="email"></label>
+        <div id="request-address-fields" class="address-grid"></div>
+        <p class="faint" style="margin:0 0 10px" data-i18n="request.addressHint"></p>
+        <button type="submit" class="action primary" data-i18n="request.submit">Solicitar acesso</button>
         <p id="request-error" class="error" role="alert"></p>
       </form>
     </div>
@@ -129,49 +143,65 @@ export const PAGE = `<!doctype html>
 
   <section id="dashboard-view" hidden>
     <nav id="tabs" class="tabs">
-      <button type="button" data-tab="apps" class="active">Meus apps</button>
-      <button type="button" data-tab="review" id="tab-review" hidden>Solicitações</button>
-      <button type="button" data-tab="catalog" id="tab-catalog" hidden>Aplicativos</button>
-      <button type="button" data-tab="developers" id="tab-developers" hidden>Desenvolvedores</button>
-      <button type="button" data-tab="audit" id="tab-audit" hidden>Auditoria</button>
+      <button type="button" data-tab="apps" class="active" data-i18n="tabs.apps">Meus apps</button>
+      <button type="button" data-tab="profile" id="tab-profile" hidden data-i18n="profile.tab">Meus dados</button>
+      <button type="button" data-tab="review" id="tab-review" hidden data-i18n="tabs.review">Solicitações</button>
+      <button type="button" data-tab="catalog" id="tab-catalog" hidden data-i18n="tabs.catalog">Aplicativos</button>
+      <button type="button" data-tab="developers" id="tab-developers" hidden data-i18n="tabs.developers">Desenvolvedores</button>
+      <button type="button" data-tab="audit" id="tab-audit" hidden data-i18n="tabs.audit">Auditoria</button>
     </nav>
     <p id="feedback" class="notice" role="status"></p>
 
     <section id="panel-apps" class="stack">
       <div class="panel">
-        <h3>Enviar novo app</h3>
-        <p class="muted">Pacote ZIP com <code>vertice-app.json</code> na raiz e arquivos estáticos. Toda publicação fica pendente de aprovação.</p>
+        <h3 data-i18n="apps.uploadTitle">Enviar novo app</h3>
+        <p class="muted" data-i18n="apps.uploadHint">Pacote ZIP com vertice-app.json na raiz e arquivos estáticos. Toda publicação fica pendente de aprovação.</p>
         <div class="row">
           <input id="new-app-file" type="file" accept=".zip,application/zip">
-          <button type="button" id="new-app-upload" class="action primary">Enviar para aprovação</button>
+          <button type="button" id="new-app-upload" class="action primary" data-i18n="apps.uploadButton">Enviar para aprovação</button>
         </div>
       </div>
       <div>
-        <h3>Meus apps</h3>
+        <h3 data-i18n="apps.myApps">Meus apps</h3>
         <div id="my-apps" class="stack"></div>
       </div>
       <div>
-        <h3>Minhas solicitações</h3>
+        <h3 data-i18n="apps.myRequests">Minhas solicitações</h3>
         <div id="my-requests" class="stack"></div>
+      </div>
+    </section>
+
+    <section id="panel-profile" hidden>
+      <div class="panel" style="max-width:720px">
+        <h2 data-i18n="profile.title">Meus dados pessoais</h2>
+        <p class="muted" data-i18n="profile.hint">Atualize seu nome, e-mail e endereço completo. Os administradores veem estes dados para aprovar seus aplicativos.</p>
+        <form id="profile-form">
+          <label class="field"><span data-i18n="request.fullName">Nome completo</span><input id="profile-fullname" required maxlength="120" autocomplete="name"></label>
+          <label class="field"><span data-i18n="request.email">E-mail</span><input id="profile-email" type="email" required maxlength="160" autocomplete="email"></label>
+          <div id="profile-address-fields" class="address-grid"></div>
+          <p class="faint" style="margin:0 0 10px" data-i18n="profile.addressHint"></p>
+          <button type="submit" class="action primary" data-i18n="profile.save">Salvar dados</button>
+          <p id="profile-error" class="error" role="alert"></p>
+        </form>
       </div>
     </section>
 
     <section id="panel-review" hidden>
       <div class="toolbar">
-        <label class="row"><input type="checkbox" id="review-all"> Mostrar todas (histórico)</label>
-        <button type="button" id="review-refresh" class="action">Atualizar</button>
+        <label class="row"><input type="checkbox" id="review-all"> <span data-i18n="review.showAll">Mostrar todas (histórico)</span></label>
+        <button type="button" id="review-refresh" class="action" data-i18n="review.refresh">Atualizar</button>
       </div>
       <div id="review-list" class="stack"></div>
     </section>
 
     <section id="panel-catalog" hidden>
       <div class="toolbar">
-        <input type="search" id="catalog-search" placeholder="Buscar por nome, ID ou autor…" aria-label="Buscar aplicativos" style="flex:1;min-width:220px">
-        <select id="catalog-sort" aria-label="Ordenar aplicativos">
-          <option value="score-desc">Maior score</option>
-          <option value="score-asc">Menor score</option>
-          <option value="reviews-desc">Mais avaliações</option>
-          <option value="name-asc">Nome (A-Z)</option>
+        <input type="search" id="catalog-search" placeholder="Buscar por nome, ID ou autor…" aria-label="Buscar aplicativos" data-i18n-placeholder="catalog.searchPlaceholder" data-i18n-aria-label="catalog.searchAria" style="flex:1;min-width:220px">
+        <select id="catalog-sort" aria-label="Ordenar aplicativos" data-i18n-aria-label="catalog.sortAria">
+          <option value="score-desc" data-i18n="catalog.sortScoreDesc">Maior score</option>
+          <option value="score-asc" data-i18n="catalog.sortScoreAsc">Menor score</option>
+          <option value="reviews-desc" data-i18n="catalog.sortReviewsDesc">Mais avaliações</option>
+          <option value="name-asc" data-i18n="catalog.sortNameAsc">Nome (A-Z)</option>
         </select>
       </div>
       <div id="catalog-list" class="stack"></div>
@@ -192,17 +222,17 @@ export const PAGE = `<!doctype html>
     <div class="sandbox__head">
       <div class="spacer" style="display:none"></div>
       <div class="grow">
-        <small>Teste em sandbox</small>
+        <small data-i18n="sandbox.eyebrow">Teste em sandbox</small>
         <h3 id="sandbox-title">App</h3>
       </div>
-      <label class="row muted" style="font-size:12px">Simular
+      <label class="row muted" style="font-size:12px"><span data-i18n="sandbox.simulate">Simular</span>
         <select id="sandbox-role">
-          <option value="host">Anfitrião</option>
-          <option value="guest">Convidado</option>
+          <option value="host" data-i18n="sandbox.host">Anfitrião</option>
+          <option value="guest" data-i18n="sandbox.guest">Convidado</option>
         </select>
       </label>
-      <button type="button" id="sandbox-reload" class="action">Recarregar</button>
-      <button type="button" id="sandbox-close" class="action">Fechar</button>
+      <button type="button" id="sandbox-reload" class="action" data-i18n="sandbox.reload">Recarregar</button>
+      <button type="button" id="sandbox-close" class="action" data-i18n="sandbox.close">Fechar</button>
     </div>
     <div class="sandbox__body">
       <iframe id="sandbox-frame" sandbox="allow-scripts" referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'"></iframe>
@@ -214,7 +244,29 @@ export const PAGE = `<!doctype html>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
+  const TEXTS = ${JSON.stringify(DEVELOPER_TEXTS)};
+  const ADDRESS_META = ${JSON.stringify({
+    countries: ADDRESS_COUNTRIES,
+    labels: ADDRESS_FIELD_LABELS,
+  })};
+
+  function normalizeLanguage(value) {
+    const clean = String(value || "").trim().toLowerCase().slice(0, 2);
+    return ["pt", "en", "es"].includes(clean) ? clean : "pt";
+  }
+
+  const initialLanguage = (() => {
+    try {
+      const fromUrl = new URLSearchParams(location.search).get("lang");
+      const saved = localStorage.getItem("vertice-developer-idioma");
+      return normalizeLanguage(fromUrl || saved || "pt");
+    } catch {
+      return "pt";
+    }
+  })();
+
   const state = {
+    language: initialLanguage,
     session: null,
     tab: "apps",
     apps: [],
@@ -248,6 +300,178 @@ export const PAGE = `<!doctype html>
       node.append(child instanceof Node ? child : document.createTextNode(String(child)));
     }
     return node;
+  }
+
+  function t(key, vars = {}) {
+    const entry = TEXTS[key];
+    let text = (entry && (entry[state.language] || entry.pt)) || key;
+    for (const [name, value] of Object.entries(vars))
+      text = text.replaceAll("{{" + name + "}}", String(value));
+    return text;
+  }
+
+  function tx(entry, fallback = "") {
+    if (!entry) return fallback;
+    if (typeof entry === "string") return entry;
+    return entry[state.language] || entry.pt || fallback;
+  }
+
+  function locale() {
+    return state.language === "pt"
+      ? "pt-BR"
+      : state.language === "es"
+        ? "es-ES"
+        : "en-US";
+  }
+
+  const addressForms = {};
+
+  function addressLabelFor(meta, key) {
+    const entry = meta?.labels?.[key] || ADDRESS_META.labels[key];
+    return tx(entry, key);
+  }
+
+  function createAddressForm(prefix, container) {
+    const values = {
+      country: "BR",
+      postalCode: "",
+      street: "",
+      number: "",
+      complement: "",
+      neighborhood: "",
+      city: "",
+      region: "",
+    };
+    function capture() {
+      for (const input of container.querySelectorAll("[data-address-field]")) {
+        values[input.dataset.addressField] = input.value;
+      }
+    }
+    function render() {
+      if (!ADDRESS_META.countries.some((item) => item.code === values.country))
+        values.country = "BR";
+      const meta =
+        ADDRESS_META.countries.find((item) => item.code === values.country) ||
+        ADDRESS_META.countries[0];
+      container.replaceChildren();
+      const countryLabel = el(
+        "label",
+        { class: "field" },
+        el("span", { text: tx(ADDRESS_META.labels.country, "País") }),
+      );
+      const select = el("select", { "data-address-field": "country" });
+      for (const item of ADDRESS_META.countries) {
+        select.append(
+          el("option", { value: item.code, text: tx(item.name, item.code) }),
+        );
+      }
+      select.value = meta.code;
+      select.addEventListener("change", () => {
+        capture();
+        values.country = select.value;
+        render();
+      });
+      countryLabel.append(select);
+      container.append(countryLabel);
+      const fields = [
+        { key: "postalCode", full: false, required: true, autocomplete: "postal-code" },
+        { key: "street", full: true, required: true, autocomplete: "address-line1" },
+        { key: "number", full: false, required: true, autocomplete: "address-line2" },
+        { key: "complement", full: false, required: false, autocomplete: "address-line3" },
+        {
+          key: "neighborhood",
+          full: false,
+          required: Boolean(meta.requireNeighborhood),
+          autocomplete: "address-line3",
+        },
+        { key: "city", full: false, required: true, autocomplete: "address-level2" },
+        { key: "region", full: false, required: true, autocomplete: "address-level1" },
+      ];
+      for (const field of fields) {
+        const input = el("input", {
+          type: "text",
+          maxlength: field.key === "street" ? "140" : "120",
+          autocomplete: field.autocomplete,
+          required: field.required,
+          "data-address-field": field.key,
+        });
+        input.value = values[field.key] || "";
+        input.addEventListener("input", () => {
+          values[field.key] = input.value;
+        });
+        const label = el(
+          "label",
+          { class: "field" + (field.full ? " full" : "") },
+          el("span", { text: addressLabelFor(meta, field.key) }),
+          input,
+        );
+        container.append(label);
+      }
+    }
+    return {
+      render,
+      setValues(raw) {
+        const data = raw && typeof raw === "object" ? raw : {};
+        const code = String(data.country || "").toUpperCase();
+        values.country = ADDRESS_META.countries.some((item) => item.code === code)
+          ? code
+          : "BR";
+        for (const key of [
+          "postalCode",
+          "street",
+          "number",
+          "complement",
+          "neighborhood",
+          "city",
+          "region",
+        ])
+          values[key] = String(data[key] ?? "");
+        render();
+      },
+      getValues() {
+        capture();
+        return { ...values };
+      },
+    };
+  }
+
+  function applyStaticTexts() {
+    document.title = t("app.title");
+    document.documentElement.lang = locale();
+    $("language-select").value = state.language;
+    for (const node of document.querySelectorAll("[data-i18n]"))
+      node.textContent = t(node.getAttribute("data-i18n"));
+    for (const node of document.querySelectorAll("[data-i18n-placeholder]"))
+      node.setAttribute("placeholder", t(node.getAttribute("data-i18n-placeholder")));
+    for (const node of document.querySelectorAll("[data-i18n-aria-label]"))
+      node.setAttribute("aria-label", t(node.getAttribute("data-i18n-aria-label")));
+    for (const node of document.querySelectorAll("[data-i18n-title]"))
+      node.setAttribute("title", t(node.getAttribute("data-i18n-title")));
+    $("login-central").textContent = state.central.busy
+      ? t("login.awaitingCentral")
+      : t("login.central");
+    if (Object.keys(addressForms).length) {
+      for (const form of Object.values(addressForms)) form.render();
+    }
+  }
+
+  function changeLanguage(lang) {
+    const next = normalizeLanguage(lang);
+    if (next === state.language) return;
+    state.language = next;
+    try {
+      localStorage.setItem("vertice-developer-idioma", next);
+    } catch {
+      /* storage unavailable */
+    }
+    applyStaticTexts();
+    if (state.session?.authenticated) {
+      setSession(state.session);
+    } else if (!$("central-handle-form").hidden && state.central.pendingIntroName) {
+      $("central-handle-intro").textContent = t("login.handleWelcome", {
+        name: state.central.pendingIntroName,
+      });
+    }
   }
 
   function setNotice(text, kind) {
@@ -284,7 +508,7 @@ export const PAGE = `<!doctype html>
 
   function fmtDate(ms) {
     if (!ms) return "";
-    try { return new Date(Number(ms)).toLocaleString(); } catch { return String(ms); }
+    try { return new Date(Number(ms)).toLocaleString(locale()); } catch { return String(ms); }
   }
 
   function badge(text, kind) {
@@ -292,11 +516,25 @@ export const PAGE = `<!doctype html>
   }
 
   function kindLabel(kind) {
-    return kind === "publish" ? "Publicar" : kind === "update" ? "Atualizar" : kind === "remove" ? "Remover" : kind;
+    return kind === "publish"
+      ? t("kind.publish")
+      : kind === "update"
+        ? t("kind.update")
+        : kind === "remove"
+          ? t("kind.remove")
+          : kind;
   }
 
   function statusLabel(status) {
-    return status === "pending" ? "Pendente" : status === "approved" ? "Aprovada" : status === "rejected" ? "Recusada" : status === "cancelled" ? "Cancelada" : status;
+    return status === "pending"
+      ? t("badge.pending")
+      : status === "approved"
+        ? t("badge.approvedRequest")
+        : status === "rejected"
+          ? t("badge.rejectedRequest")
+          : status === "cancelled"
+            ? t("badge.cancelledRequest")
+            : status;
   }
 
   function showView(name) {
@@ -320,6 +558,7 @@ export const PAGE = `<!doctype html>
       (session.account.isAdmin ? " · admin" : "") +
       " · @" + session.account.username;
     const isAdmin = Boolean(session.account.isAdmin);
+    $("tab-profile").hidden = !session.developer;
     $("tab-review").hidden = !isAdmin;
     $("tab-catalog").hidden = !isAdmin;
     $("tab-developers").hidden = !isAdmin;
@@ -330,7 +569,13 @@ export const PAGE = `<!doctype html>
       return;
     }
     showView("dashboard");
-    setTab(state.tab === "review" && !isAdmin || state.tab === "catalog" && !isAdmin || state.tab === "developers" && !isAdmin || state.tab === "audit" && !isAdmin ? "apps" : state.tab);
+    const invalidTab =
+      (state.tab === "profile" && !session.developer) ||
+      (state.tab === "review" && !isAdmin) ||
+      (state.tab === "catalog" && !isAdmin) ||
+      (state.tab === "developers" && !isAdmin) ||
+      (state.tab === "audit" && !isAdmin);
+    setTab(invalidTab ? "apps" : state.tab);
     void loadDashboard();
   }
 
@@ -342,39 +587,62 @@ export const PAGE = `<!doctype html>
     $("request-error").textContent = "";
     const effective = dev ? (dev.effectiveStatus || dev.status) : "";
     if (effective === "banned") {
-      status.textContent = "Sua conta de desenvolvedor foi banida. Você não pode enviar nem gerenciar aplicativos.";
-      reason.textContent = dev.banReason ? "Motivo: " + dev.banReason : "";
+      status.textContent = t("request.banned");
+      reason.textContent = dev.banReason
+        ? t("request.reasonPrefix", { reason: dev.banReason })
+        : "";
       form.hidden = true;
       return;
     }
     if (effective === "timeout") {
-      status.textContent = "Seu acesso de desenvolvedor está suspenso até " + fmtDate(dev.timeoutUntil) + ". O acesso volta automaticamente após esse prazo; recarregue a página para continuar.";
-      reason.textContent = dev.timeoutReason ? "Motivo: " + dev.timeoutReason : "";
+      status.textContent = t("request.timeout", {
+        date: fmtDate(dev.timeoutUntil),
+      });
+      reason.textContent = dev.timeoutReason
+        ? t("request.reasonPrefix", { reason: dev.timeoutReason })
+        : "";
       form.hidden = true;
       return;
     }
     if (dev && dev.status === "pending") {
-      status.textContent = "Sua solicitação está pendente de aprovação. Você receberá acesso após um administrador analisar.";
+      status.textContent = t("request.pending");
       reason.textContent = "";
       form.hidden = true;
       return;
     }
     if (dev && dev.status === "rejected") {
-      status.textContent = "Sua solicitação foi recusada. Corrija os dados e envie novamente.";
-      reason.textContent = dev.reason ? "Motivo: " + dev.reason : "";
+      status.textContent = t("request.rejected");
+      reason.textContent = dev.reason
+        ? t("request.reasonPrefix", { reason: dev.reason })
+        : "";
     } else {
-      status.textContent = "Para enviar aplicativos, solicite permissão de desenvolvedor. Um administrador precisa aprovar.";
+      status.textContent = t("request.initial");
       reason.textContent = "";
     }
     form.hidden = false;
     if (dev) {
       $("req-fullname").value = dev.fullName || "";
       $("req-email").value = dev.email || session.account.email || "";
-      $("req-address").value = dev.address || "";
+      addressForms.req?.setValues(dev.addressData || {});
     } else {
       $("req-fullname").value = session.account.displayName || "";
       $("req-email").value = session.account.email || "";
+      addressForms.req?.setValues({ country: "BR" });
     }
+  }
+
+  function renderProfileView() {
+    const dev = state.session?.developer;
+    const form = $("profile-form");
+    if (!dev) {
+      form.hidden = true;
+      return;
+    }
+    form.hidden = false;
+    $("profile-error").textContent = "";
+    $("profile-fullname").value = dev.fullName || "";
+    $("profile-email").value = dev.email || state.session.account.email || "";
+    addressForms.profile?.setValues(dev.addressData || {});
   }
 
   function setTab(tab) {
@@ -382,10 +650,11 @@ export const PAGE = `<!doctype html>
     for (const button of $("tabs").querySelectorAll("button[data-tab]")) {
       button.classList.toggle("active", button.getAttribute("data-tab") === tab);
     }
-    for (const name of ["apps", "review", "catalog", "developers", "audit"]) {
+    for (const name of ["apps", "profile", "review", "catalog", "developers", "audit"]) {
       $("panel-" + name).hidden = name !== tab;
     }
     if (tab === "apps") void loadDashboard();
+    if (tab === "profile") renderProfileView();
     if (tab === "review") void loadReview();
     if (tab === "catalog") void loadCatalogApps();
     if (tab === "developers") void loadDevelopers();
@@ -423,17 +692,50 @@ export const PAGE = `<!doctype html>
     return el("span", { class: "app-icon", style: "background:" + (app.color || "#c7f277"), "aria-hidden": "true" }, app.icon || "🧩");
   }
 
+  function formatDeveloperAddress(dev) {
+    const data = dev?.addressData;
+    if (!data || typeof data !== "object") return dev?.address || "—";
+    const meta = ADDRESS_META.countries.find((item) => item.code === data.country);
+    const country = meta ? tx(meta.name, data.country) : data.country || "";
+    const street = [data.street, data.number].filter(Boolean).join(", ");
+    const city = [data.city, data.region].filter(Boolean).join(" - ");
+    return [
+      street,
+      data.complement,
+      data.neighborhood,
+      city,
+      data.postalCode,
+      country,
+    ]
+      .filter(Boolean)
+      .join(" · ") || "—";
+  }
+
+  function moderationSummary(moderation, permanent) {
+    return (
+      (permanent
+        ? t("catalog.moderationPermanent")
+        : t("catalog.moderationChange")) +
+      (moderation.reason ? ": " + moderation.reason : "") +
+      (moderation.by?.name
+        ? " · " + t("apps.decisionBy", { name: moderation.by.name })
+        : "") +
+      (moderation.at
+        ? " · " + t("apps.at", { date: fmtDate(moderation.at) })
+        : "")
+    );
+  }
+
   function renderApps() {
     const root = $("my-apps");
     root.replaceChildren();
     if (!state.apps.length) {
-      root.append(el("div", { class: "empty", text: "Você ainda não tem aplicativos publicados." }));
+      root.append(el("div", { class: "empty", text: t("apps.emptyApps") }));
       return;
     }
     for (const app of state.apps) {
       const pending = app.pendingRequest;
       const moderation = app.moderation;
-      const suspended = Boolean(moderation);
       const permanent = moderation?.kind === "permanent";
       const changeRequested = moderation?.kind === "change_request";
       const card = el("div", { class: "app-card" });
@@ -443,24 +745,22 @@ export const PAGE = `<!doctype html>
         el("div", { class: "row" },
           el("span", { class: "title", text: app.name }),
           el("span", { class: "sub", text: app.version ? "v" + app.version : "" }),
-          badge(app.scope === "server" ? "Do servidor" : "Comunidade", app.scope === "server" ? "blue" : ""),
+          badge(app.scope === "server" ? t("badge.server") : t("badge.community"), app.scope === "server" ? "blue" : ""),
           permanent
-            ? badge("Suspenso permanentemente", "bad")
+            ? badge(t("badge.permanent"), "bad")
             : changeRequested
-              ? badge("Alteração solicitada", "pending")
+              ? badge(t("badge.changeRequest"), "pending")
               : app.disabled
-                ? badge("Desativado", "bad")
-                : badge("Publicado", "ok")
+                ? badge(t("badge.disabled"), "bad")
+                : badge(t("badge.published"), "ok")
         ),
-        el("div", { class: "sub", text: "ID: " + app.id + " · dono: " + (app.ownerName || "—") + (pending ? " · " + kindLabel(pending.kind) + " pendente" : "") })
+        el("div", { class: "sub", text:
+          t("apps.idOwner", { id: app.id, owner: app.ownerName || "—" }) +
+          (pending ? t("apps.pendingSuffix", { kind: kindLabel(pending.kind) }) : "") })
       );
       if (moderation) {
         copy.append(
-          el("div", { class: "details", text:
-            (permanent ? "Suspensão permanente" : "Alteração solicitada") +
-            (moderation.reason ? ": " + moderation.reason : "") +
-            (moderation.by?.name ? " · por " + moderation.by.name : "") +
-            (moderation.at ? " em " + fmtDate(moderation.at) : "") })
+          el("div", { class: "details", text: moderationSummary(moderation, permanent) })
         );
       }
       card.append(copy);
@@ -471,7 +771,7 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action danger",
             disabled: state.busy,
-            text: "Cancelar solicitação",
+            text: t("apps.cancelRequest"),
             onclick: () => cancelRequest(pending.id),
           })
         );
@@ -487,7 +787,7 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action",
             disabled: state.busy,
-            text: "Enviar atualização",
+            text: t("apps.uploadUpdate"),
             onclick: () => fileInput.click(),
           }),
           fileInput,
@@ -495,12 +795,50 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action danger",
             disabled: state.busy,
-            text: "Solicitar remoção",
+            text: t("apps.removeRequest"),
             onclick: () => removeApp(app.id),
           })
         );
       }
       if (actions.childNodes.length) card.append(actions);
+      const rating = app.rating || { average: 0, count: 0 };
+      const appReviews = Array.isArray(app.reviews) ? app.reviews : [];
+      const reviewDetails = el("details", { class: "catalog-details" });
+      reviewDetails.append(
+        el("summary", { text: t("apps.reviewsSummary", { score: fmtScore(rating.average), count: Number(rating.count || 0) }) })
+      );
+      if (!appReviews.length) {
+        reviewDetails.append(
+          el("div", { class: "catalog-row", text: t("apps.noReviews") })
+        );
+      } else {
+        for (const review of appReviews) {
+          const row = el("div", { class: "catalog-row" },
+            el("span", { text:
+              "★ " + review.rating + " · " + (review.displayName || review.userName || t("common.user")) +
+              (review.userName ? " (@" + review.userName + ")" : "") +
+              " · " + fmtDate(review.updatedAt || review.createdAt) +
+              (review.comment ? " — " + review.comment : "") })
+          );
+          if (review.reported) {
+            row.append(" ", badge(t("badge.reported"), "pending"));
+          } else {
+            row.append(
+              " ",
+              el("button", {
+                type: "button",
+                class: "action",
+                disabled: state.busy,
+                text: t("apps.reportReview"),
+                style: "padding:4px 8px;font-size:11px",
+                onclick: () => reportAppReview(app, review),
+              })
+            );
+          }
+          reviewDetails.append(row);
+        }
+      }
+      card.append(reviewDetails);
       root.append(card);
     }
   }
@@ -509,7 +847,7 @@ export const PAGE = `<!doctype html>
     const root = $("my-requests");
     root.replaceChildren();
     if (!state.requests.length) {
-      root.append(el("div", { class: "empty", text: "Nenhuma solicitação enviada ainda." }));
+      root.append(el("div", { class: "empty", text: t("apps.emptyRequests") }));
       return;
     }
     for (const request of state.requests) {
@@ -523,13 +861,17 @@ export const PAGE = `<!doctype html>
           badge(kindLabel(request.kind), request.scope === "server" ? "blue" : ""),
           badge(statusLabel(request.status), statusKind)
         ),
-        el("div", { class: "sub", text: "Enviada em " + fmtDate(request.createdAt) + (request.decidedAt ? " · decidida em " + fmtDate(request.decidedAt) : "") + (request.reason ? " · " + request.reason : "") })
+        el("div", { class: "sub", text: [
+          t("apps.sentAt", { date: fmtDate(request.createdAt) }),
+          request.decidedAt ? t("apps.decidedAt", { date: fmtDate(request.decidedAt) }) : "",
+          request.reason ? t("common.reasonLine", { reason: request.reason }) : "",
+        ].filter(Boolean).join(" · ") })
       );
       card.append(copy);
       const actions = el("div", { class: "actions" });
       if (request.hasPackage) {
         actions.append(
-          el("a", { class: "link-button", href: "/api/requests/" + request.id + "/download", text: "Baixar ZIP" })
+          el("a", { class: "link-button", href: "/api/requests/" + request.id + "/download", text: t("apps.downloadZip") })
         );
       }
       if (request.status === "pending") {
@@ -538,7 +880,7 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action danger",
             disabled: state.busy,
-            text: "Cancelar",
+            text: t("apps.cancel"),
             onclick: () => cancelRequest(request.id),
           })
         );
@@ -571,7 +913,7 @@ export const PAGE = `<!doctype html>
         headers: { "Content-Type": "application/zip" },
         body: file,
       });
-      setNotice("Solicitação de publicação enviada para aprovação.", "ok");
+      setNotice(t("apps.uploadedRequest"), "ok");
       await loadDashboard();
     });
   }
@@ -583,16 +925,16 @@ export const PAGE = `<!doctype html>
         headers: { "Content-Type": "application/zip" },
         body: file,
       });
-      setNotice("Solicitação de atualização enviada para aprovação.", "ok");
+      setNotice(t("apps.updatedRequest"), "ok");
       await loadDashboard();
     });
   }
 
   async function removeApp(id) {
-    if (!window.confirm("Solicitar a remoção de " + id + "? O app fica desativado até a decisão do administrador.")) return;
+    if (!window.confirm(t("apps.removeConfirm", { id }))) return;
     await withBusy(async () => {
       await api("/api/apps/" + encodeURIComponent(id) + "/remove", { method: "POST" });
-      setNotice("Remoção solicitada. O app foi desativado e aguarda aprovação.", "ok");
+      setNotice(t("apps.removalRequested"), "ok");
       await loadDashboard();
     });
   }
@@ -600,7 +942,34 @@ export const PAGE = `<!doctype html>
   async function cancelRequest(id) {
     await withBusy(async () => {
       const result = await api("/api/requests/" + encodeURIComponent(id) + "/cancel", { method: "POST" });
-      setNotice(result.reactivated ? "Solicitação cancelada. O app foi reativado." : "Solicitação cancelada.", "ok");
+      setNotice(
+        result.reactivated
+          ? t("apps.requestCancelledReactivated")
+          : t("apps.requestCancelled"),
+        "ok"
+      );
+      await loadDashboard();
+    });
+  }
+
+  async function reportAppReview(app, review) {
+    const reason = window.prompt(
+      t("apps.reportReviewPrompt", {
+        user: review.userName || t("common.user").toLowerCase(),
+      }),
+      ""
+    );
+    if (reason === null) return;
+    if (String(reason).trim().length < 2) {
+      setNotice(t("apps.reportReviewReasonRequired"), "error");
+      return;
+    }
+    await withBusy(async () => {
+      await api(
+        "/api/apps/" + encodeURIComponent(app.id) + "/reviews/" + encodeURIComponent(review.id) + "/report",
+        { method: "POST", json: { reason: String(reason).trim() } }
+      );
+      setNotice(t("apps.reportReviewSent"), "ok");
       await loadDashboard();
     });
   }
@@ -620,7 +989,7 @@ export const PAGE = `<!doctype html>
     const root = $("review-list");
     root.replaceChildren();
     if (!state.review.length) {
-      root.append(el("div", { class: "empty", text: state.reviewAll ? "Nenhuma solicitação no histórico." : "Nenhuma solicitação pendente." }));
+      root.append(el("div", { class: "empty", text: state.reviewAll ? t("review.emptyHistory") : t("review.emptyPending") }));
       return;
     }
     for (const request of state.review) {
@@ -631,41 +1000,56 @@ export const PAGE = `<!doctype html>
         el("div", { class: "row" },
           el("span", { class: "title", text: (request.name || request.appId) + (request.version ? " v" + request.version : "") }),
           badge(kindLabel(request.kind), request.scope === "server" ? "blue" : ""),
-          request.scope === "server" ? badge("Do servidor", "blue") : badge("Comunidade"),
+          request.scope === "server" ? badge(t("badge.server"), "blue") : badge(t("badge.community")),
           badge(statusLabel(request.status), statusKind),
-          request.appDisabled ? badge("App desativado", "bad") : null
+          request.appDisabled ? badge(t("review.appDisabled"), "bad") : null
         ),
-        el("div", { class: "sub", text: "ID: " + request.appId + " · enviado por @" + (request.author?.username || "?") + " (" + (request.author?.name || "—") + ") · " + fmtDate(request.createdAt) })
+        el("div", { class: "sub", text: t("review.submittedBy", {
+          id: request.appId,
+          username: request.author?.username || "?",
+          name: request.author?.name || "—",
+          date: fmtDate(request.createdAt),
+        }) })
       );
       if (request.developer) {
         copy.append(
-          el("div", { class: "details", text:
-            "Nome completo: " + (request.developer.fullName || "—") +
-            "\\nE-mail: " + (request.developer.email || "—") +
-            "\\nEndereço: " + (request.developer.address || "—") })
+          el("div", { class: "details", text: [
+            t("review.fullName", { value: request.developer.fullName || "—" }),
+            t("review.email", { value: request.developer.email || "—" }),
+            t("review.address", { value: formatDeveloperAddress(request.developer) }),
+          ].join("\\n") })
         );
       }
       if (request.publishedVersion) {
-        copy.append(el("div", { class: "sub", text: "Versão publicada atualmente: v" + request.publishedVersion }));
+        copy.append(el("div", { class: "sub", text: t("review.publishedVersion", { version: request.publishedVersion }) }));
       }
       if (request.status === "pending") {
-        const note = el("input", { type: "text", placeholder: "Observação / motivo (opcional)", maxlength: "300" });
+        const note = el("input", { type: "text", placeholder: t("review.notePlaceholder"), maxlength: "300" });
         note.style.width = "100%";
         note.style.marginTop = "8px";
         copy.append(note);
         request._noteInput = note;
       } else if (request.decidedAt || request.reason) {
-        copy.append(el("div", { class: "sub", text: "Decisão: " + fmtDate(request.decidedAt) + (request.decidedBy?.name ? " por " + request.decidedBy.name : "") + (request.reason ? " · " + request.reason : "") }));
+        copy.append(el("div", { class: "sub", text:
+          t("review.decision", {
+            date: fmtDate(request.decidedAt),
+            by: request.decidedBy?.name
+              ? " " + t("apps.decisionBy", { name: request.decidedBy.name })
+              : "",
+            reason: request.reason
+              ? " · " + t("common.reasonLine", { reason: request.reason })
+              : "",
+          }) }));
       }
       card.append(copy);
       const actions = el("div", { class: "actions" });
       if (request.hasPackage) {
         actions.append(
-          el("a", { class: "link-button", href: "/api/requests/" + request.id + "/download", text: "Baixar ZIP" }),
+          el("a", { class: "link-button", href: "/api/requests/" + request.id + "/download", text: t("apps.downloadZip") }),
           el("button", {
             type: "button",
             class: "action",
-            text: "Testar em sandbox",
+            text: t("review.sandbox"),
             onclick: () => openSandbox(request),
           })
         );
@@ -676,14 +1060,14 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action primary",
             disabled: state.busy,
-            text: "Aprovar",
+            text: t("review.approve"),
             onclick: () => approveRequest(request),
           }),
           el("button", {
             type: "button",
             class: "action danger",
             disabled: state.busy,
-            text: "Recusar",
+            text: t("review.reject"),
             onclick: () => rejectRequest(request),
           })
         );
@@ -700,20 +1084,20 @@ export const PAGE = `<!doctype html>
         method: "POST",
         json: { note },
       });
-      setNotice("Solicitação aprovada.", "ok");
+      setNotice(t("review.approvedNotice"), "ok");
       await loadReview();
     });
   }
 
   async function rejectRequest(request) {
     const inline = request._noteInput ? request._noteInput.value.trim() : "";
-    const reason = inline || window.prompt("Motivo da recusa (opcional):", "") || "";
+    const reason = inline || window.prompt(t("review.rejectPrompt"), "") || "";
     await withBusy(async () => {
       await api("/api/admin/requests/" + encodeURIComponent(request.id) + "/reject", {
         method: "POST",
         json: { reason },
       });
-      setNotice("Solicitação recusada.", "ok");
+      setNotice(t("review.rejectedNotice"), "ok");
       await loadReview();
     });
   }
@@ -756,7 +1140,7 @@ export const PAGE = `<!doctype html>
       return br - ar || bc - ac || a.name.localeCompare(b.name);
     });
     if (!apps.length) {
-      root.append(el("div", { class: "empty", text: query ? "Nenhum aplicativo encontrado para a busca." : "Nenhum aplicativo cadastrado." }));
+      root.append(el("div", { class: "empty", text: query ? t("catalog.emptySearch") : t("catalog.empty") }));
       return;
     }
     for (const app of apps) {
@@ -766,35 +1150,54 @@ export const PAGE = `<!doctype html>
       const moderation = app.moderation;
       const suspended = Boolean(app.suspended || moderation);
       const kind = moderation?.kind;
-      const sourceLabel = app.source === "community" ? "Comunidade" : app.source === "builtin" ? "Embutido" : "Do servidor";
+      const sourceKey =
+        app.source === "community"
+          ? "badge.community"
+          : app.source === "builtin"
+            ? "badge.builtin"
+            : "badge.server";
+      const originKey =
+        app.source === "builtin"
+          ? "catalog.originBuiltin"
+          : app.source === "community"
+            ? "catalog.originCommunity"
+            : "catalog.originServer";
       const openReports = Array.isArray(app.reports)
         ? app.reports.filter((report) => report.status === "open").length
         : 0;
       const reviewCount = Number(app.rating?.count || 0);
+      const reviewsLabel =
+        reviewCount === 1 ? t("catalog.reviewOne") : t("catalog.reviewMany");
+      const reportsLabel =
+        openReports === 1 ? t("catalog.reportOne") : t("catalog.reportMany");
       copy.append(
         el("div", { class: "row" },
           el("span", { class: "title", text: app.name }),
           el("span", { class: "sub", text: "v" + (app.version || "?") }),
-          badge(sourceLabel, app.source === "community" ? "" : "blue"),
+          badge(t(sourceKey), app.source === "community" ? "" : "blue"),
           suspended
-            ? badge(kind === "permanent" ? "Suspenso permanentemente" : "Suspenso · alteração", kind === "permanent" ? "bad" : "pending")
+            ? badge(kind === "permanent" ? t("badge.permanent") : t("badge.suspendedChange"), kind === "permanent" ? "bad" : "pending")
             : app.status === "disabled"
-              ? badge("Desativado", "bad")
-              : badge("Ativo", "ok")
+              ? badge(t("badge.disabled"), "bad")
+              : badge(t("badge.active"), "ok")
         ),
-        el("div", { class: "sub", text: "ID: " + app.id + " · " + (app.author || app.ownerName || "—") + " · " + (app.source === "builtin" ? "app do Vértice" : app.scope === "server" ? "do servidor" : "da comunidade") }),
+        el("div", { class: "sub", text: t("catalog.idLine", {
+          id: app.id,
+          author: app.author || app.ownerName || "—",
+          origin: t(originKey),
+        }) }),
         el("div", { class: "sub" },
-          el("span", { class: "catalog-stars", text: "★ " + fmtScore(app.rating?.average) + " (" + reviewCount + " avaliação" + (reviewCount === 1 ? "" : "ões") + ")" }),
-          " · " + openReports + " denúncia(s) aberta(s)"
+          el("span", { class: "catalog-stars", text: t("catalog.stars", {
+            score: fmtScore(app.rating?.average),
+            count: reviewCount,
+            reviews: reviewsLabel,
+          }) }),
+          " · " + openReports + " " + reportsLabel
         )
       );
       if (moderation) {
         copy.append(
-          el("div", { class: "details", text:
-            (kind === "permanent" ? "Suspensão permanente" : "Solicitação de alteração") +
-            (moderation.reason ? ": " + moderation.reason : "") +
-            (moderation.by?.name ? " · por " + moderation.by.name : "") +
-            (moderation.at ? " em " + fmtDate(moderation.at) : "") })
+          el("div", { class: "details", text: moderationSummary(moderation, kind === "permanent") })
         );
       }
       card.append(copy);
@@ -805,7 +1208,7 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action primary",
             disabled: state.busy,
-            text: "Reativar",
+            text: t("catalog.reactivate"),
             onclick: () => reactivateCatalogApp(app),
           })
         );
@@ -815,14 +1218,14 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action",
             disabled: state.busy,
-            text: "Solicitar alteração",
+            text: t("catalog.requestChange"),
             onclick: () => { app._suspendKind = "change_request"; renderCatalogApps(); },
           }),
           el("button", {
             type: "button",
             class: "action danger",
             disabled: state.busy,
-            text: "Suspensão permanente",
+            text: t("catalog.permanentSuspension"),
             onclick: () => { app._suspendKind = "permanent"; renderCatalogApps(); },
           })
         );
@@ -833,9 +1236,7 @@ export const PAGE = `<!doctype html>
         const reasonInput = el("input", {
           type: "text",
           maxlength: "500",
-          placeholder: kindOpen === "change_request"
-            ? "Descreva a alteração necessária (obrigatório)"
-            : "Motivo da suspensão (opcional)",
+          placeholder: t(kindOpen === "change_request" ? "catalog.changePlaceholder" : "catalog.permanentPlaceholder"),
         });
         reasonInput.style.flex = "1";
         reasonInput.style.minWidth = "220px";
@@ -846,14 +1247,14 @@ export const PAGE = `<!doctype html>
               type: "button",
               class: "action primary",
               disabled: state.busy,
-              text: kindOpen === "change_request" ? "Suspender e solicitar alteração" : "Suspender permanentemente",
+              text: t(kindOpen === "change_request" ? "catalog.suspendChangeButton" : "catalog.suspendPermanentButton"),
               onclick: () => suspendCatalogApp(app, kindOpen, reasonInput.value),
             }),
             el("button", {
               type: "button",
               class: "action",
               disabled: state.busy,
-              text: "Cancelar",
+              text: t("common.cancel"),
               onclick: () => { app._suspendKind = null; renderCatalogApps(); },
             })
           )
@@ -862,28 +1263,40 @@ export const PAGE = `<!doctype html>
       const details = el("details", { class: "catalog-details" });
       const reviewList = Array.isArray(app.reviews) ? app.reviews : [];
       const reportList = Array.isArray(app.reports) ? app.reports : [];
+      const reviewReportList = Array.isArray(app.reviewReports) ? app.reviewReports : [];
       details.append(
-        el("summary", { text: "Avaliações (" + reviewList.length + ") e denúncias (" + reportList.length + ")" })
+        el("summary", { text: t("catalog.detailsSummary", {
+          reviews: reviewList.length,
+          reports: reportList.length,
+          reviewReports: reviewReportList.length,
+        }) })
       );
       if (reviewList.length) {
         for (const review of reviewList) {
           details.append(
             el("div", { class: "catalog-row", text:
-              "★ " + review.rating + " · " + (review.displayName || review.userName || "Usuário") +
+              "★ " + review.rating + " · " + (review.displayName || review.userName || t("common.user")) +
               (review.userName ? " (@" + review.userName + ")" : "") +
               " · " + fmtDate(review.updatedAt || review.createdAt) +
-              (review.comment ? " — " + review.comment : "") })
+              (review.comment ? " — " + review.comment : "") +
+              (review.hidden ? t("catalog.hiddenSuffix") : "") })
           );
         }
       } else {
-        details.append(el("div", { class: "catalog-row", text: "Nenhuma avaliação ainda." }));
+        details.append(el("div", { class: "catalog-row", text: t("apps.noReviews") }));
       }
       if (reportList.length) {
         for (const report of reportList) {
+          const statusLabel =
+            report.status === "open"
+              ? t("catalog.reportOpen")
+              : report.status === "resolved"
+                ? t("catalog.reportResolved")
+                : t("catalog.reportDismissed");
           const row = el("div", { class: "catalog-row" },
             el("span", { text:
-              (report.status === "open" ? "ABERTA" : report.status === "resolved" ? "RESOLVIDA" : "IGNORADA") +
-              " · " + (report.displayName || report.userName || "Usuário") +
+              statusLabel +
+              " · " + (report.displayName || report.userName || t("common.user")) +
               " · " + fmtDate(report.createdAt || report.updatedAt) +
               " — " + report.reason })
           );
@@ -894,7 +1307,7 @@ export const PAGE = `<!doctype html>
                 type: "button",
                 class: "action",
                 disabled: state.busy,
-                text: "Resolver",
+                text: t("catalog.resolve"),
                 style: "padding:4px 8px;font-size:11px",
                 onclick: () => resolveCatalogReport(app, report, "resolved"),
               }),
@@ -903,7 +1316,7 @@ export const PAGE = `<!doctype html>
                 type: "button",
                 class: "action",
                 disabled: state.busy,
-                text: "Ignorar",
+                text: t("catalog.ignore"),
                 style: "padding:4px 8px;font-size:11px",
                 onclick: () => resolveCatalogReport(app, report, "dismissed"),
               })
@@ -912,7 +1325,53 @@ export const PAGE = `<!doctype html>
           details.append(row);
         }
       } else {
-        details.append(el("div", { class: "catalog-row", text: "Nenhuma denúncia recebida." }));
+        details.append(el("div", { class: "catalog-row", text: t("catalog.noReports") }));
+      }
+      if (reviewReportList.length) {
+        for (const report of reviewReportList) {
+          const reviewed = reviewList.find((review) => review.id === report.reviewId);
+          const reportLabel =
+            report.status === "open"
+              ? t("catalog.reviewReportOpen")
+              : report.status === "resolved"
+                ? t("catalog.reviewReportResolved")
+                : t("catalog.reviewReportDismissed");
+          const row = el("div", { class: "catalog-row" },
+            el("span", { text:
+              reportLabel +
+              " · " + t("apps.decisionBy", { name: report.reporterName || t("common.user") }) +
+              (report.reporterUsername ? " (@" + report.reporterUsername + ")" : "") +
+              " · " + fmtDate(report.createdAt || report.updatedAt) +
+              " — " + report.reason +
+              (reviewed
+                ? " · " + t("catalog.reviewPrefix") + " ★ " + reviewed.rating +
+                  (reviewed.comment ? " — " + reviewed.comment : "")
+                : "") })
+          );
+          if (report.status === "open") {
+            row.append(
+              " ",
+              el("button", {
+                type: "button",
+                class: "action",
+                disabled: state.busy,
+                text: t("catalog.hideReview"),
+                style: "padding:4px 8px;font-size:11px",
+                onclick: () => resolveCatalogReviewReport(app, report, "resolved", true),
+              }),
+              " ",
+              el("button", {
+                type: "button",
+                class: "action",
+                disabled: state.busy,
+                text: t("catalog.ignore"),
+                style: "padding:4px 8px;font-size:11px",
+                onclick: () => resolveCatalogReviewReport(app, report, "dismissed", false),
+              })
+            );
+          }
+          details.append(row);
+        }
       }
       card.append(details);
       root.append(card);
@@ -922,7 +1381,7 @@ export const PAGE = `<!doctype html>
   async function suspendCatalogApp(app, kind, reason) {
     const textReason = String(reason || "").trim();
     if (kind === "change_request" && !textReason) {
-      setNotice("Descreva a alteração solicitada antes de suspender.", "error");
+      setNotice(t("catalog.changeRequired"), "error");
       return;
     }
     await withBusy(async () => {
@@ -932,8 +1391,8 @@ export const PAGE = `<!doctype html>
       });
       setNotice(
         kind === "change_request"
-          ? "Aplicativo suspenso com solicitação de alteração."
-          : "Aplicativo suspenso permanentemente.",
+          ? t("catalog.suspendedChangeNotice")
+          : t("catalog.suspendedPermanentNotice"),
         "ok",
       );
       await loadCatalogApps();
@@ -946,7 +1405,7 @@ export const PAGE = `<!doctype html>
         method: "POST",
         json: {},
       });
-      setNotice("Aplicativo reativado.", "ok");
+      setNotice(t("catalog.reactivatedNotice"), "ok");
       await loadCatalogApps();
     });
   }
@@ -957,7 +1416,24 @@ export const PAGE = `<!doctype html>
         method: "POST",
         json: { status },
       });
-      setNotice(status === "resolved" ? "Denúncia resolvida." : "Denúncia ignorada.", "ok");
+      setNotice(status === "resolved" ? t("catalog.reportResolvedNotice") : t("catalog.reportIgnoredNotice"), "ok");
+      await loadCatalogApps();
+    });
+  }
+
+  async function resolveCatalogReviewReport(app, report, status, hideReview) {
+    await withBusy(async () => {
+      await api(
+        "/api/admin/apps/" + encodeURIComponent(app.id) + "/review-reports/" + encodeURIComponent(report.id) + "/resolve",
+        {
+          method: "POST",
+          json: { status, hideReview: Boolean(hideReview) },
+        }
+      );
+      setNotice(
+        hideReview ? t("catalog.reviewHiddenNotice") : t("catalog.reviewReportIgnoredNotice"),
+        "ok"
+      );
       await loadCatalogApps();
     });
   }
@@ -976,7 +1452,7 @@ export const PAGE = `<!doctype html>
     const root = $("developers-list");
     root.replaceChildren();
     if (!state.developers.length) {
-      root.append(el("div", { class: "empty", text: "Nenhuma solicitação de desenvolvedor." }));
+      root.append(el("div", { class: "empty", text: t("developers.empty") }));
       return;
     }
     for (const dev of state.developers) {
@@ -991,38 +1467,47 @@ export const PAGE = `<!doctype html>
             : "bad";
       const statusText =
         effective === "pending"
-          ? "Pendente"
+          ? t("badge.pending")
           : effective === "approved"
-            ? "Aprovado"
+            ? t("badge.approvedDev")
             : effective === "timeout"
-              ? "Suspenso"
+              ? t("badge.suspendedDev")
               : effective === "banned"
-                ? "Banido"
-                : "Recusado";
+                ? t("badge.bannedDev")
+                : t("badge.rejectedDev");
+      const decision =
+        t("developers.requestedAt", { date: fmtDate(dev.requestedAt) }) +
+        (dev.decidedAt
+          ? " · " + t("developers.decidedAt", { date: fmtDate(dev.decidedAt) }) +
+            (dev.decidedBy?.name ? " " + t("developers.by", { name: dev.decidedBy.name }) : "")
+          : "") +
+        (dev.reason ? " · " + t("common.reasonLine", { reason: dev.reason }) : "");
       copy.append(
         el("div", { class: "row" },
           el("span", { class: "title", text: dev.fullName || dev.username }),
           el("span", { class: "sub", text: "@" + (dev.username || "?") }),
           badge(statusText, statusKind)
         ),
-        el("div", { class: "sub", text: "E-mail: " + (dev.email || "—") }),
-        el("div", { class: "sub", text: "Endereço: " + (dev.address || "—") }),
-        el("div", { class: "sub", text: "Solicitado em " + fmtDate(dev.requestedAt) + (dev.decidedAt ? " · decidido em " + fmtDate(dev.decidedAt) + (dev.decidedBy?.name ? " por " + dev.decidedBy.name : "") : "") + (dev.reason ? " · " + dev.reason : "") })
+        el("div", { class: "sub", text: t("developers.emailPrefix") + " " + (dev.email || "—") }),
+        el("div", { class: "sub", text: t("developers.addressPrefix") + " " + formatDeveloperAddress(dev) }),
+        el("div", { class: "sub", text: decision })
       );
       if (effective === "timeout" && dev.timeoutUntil) {
         copy.append(
-          el("div", { class: "sub", text:
-            "Suspenso até " + fmtDate(dev.timeoutUntil) +
-            (dev.timeoutBy?.name ? " por " + dev.timeoutBy.name : "") +
-            (dev.timeoutReason ? " · motivo: " + dev.timeoutReason : "") })
+          el("div", { class: "sub", text: t("developers.suspendedUntil", {
+            date: fmtDate(dev.timeoutUntil),
+            by: dev.timeoutBy?.name ? " " + t("developers.by", { name: dev.timeoutBy.name }) : "",
+            reason: dev.timeoutReason ? " · " + t("common.reasonLine", { reason: dev.timeoutReason }) : "",
+          }) })
         );
       }
       if (effective === "banned" && dev.bannedAt) {
         copy.append(
-          el("div", { class: "sub", text:
-            "Banido em " + fmtDate(dev.bannedAt) +
-            (dev.bannedBy?.name ? " por " + dev.bannedBy.name : "") +
-            (dev.banReason ? " · motivo: " + dev.banReason : "") })
+          el("div", { class: "sub", text: t("developers.bannedAt", {
+            date: fmtDate(dev.bannedAt),
+            by: dev.bannedBy?.name ? " " + t("developers.by", { name: dev.bannedBy.name }) : "",
+            reason: dev.banReason ? " · " + t("common.reasonLine", { reason: dev.banReason }) : "",
+          }) })
         );
       }
       card.append(copy);
@@ -1033,14 +1518,14 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action primary",
             disabled: state.busy,
-            text: "Aprovar",
+            text: t("developers.approve"),
             onclick: () => approveDeveloper(dev),
           }),
           el("button", {
             type: "button",
             class: "action danger",
             disabled: state.busy,
-            text: "Recusar",
+            text: t("developers.reject"),
             onclick: () => rejectDeveloper(dev),
           })
         );
@@ -1051,7 +1536,7 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action",
             disabled: state.busy,
-            text: "Dar timeout",
+            text: t("developers.timeout"),
             onclick: () => { dev._timeoutOpen = true; renderDevelopers(); },
           })
         );
@@ -1061,7 +1546,7 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action",
             disabled: state.busy,
-            text: "Remover timeout",
+            text: t("developers.removeTimeout"),
             onclick: () => removeTimeoutDeveloper(dev),
           })
         );
@@ -1072,7 +1557,7 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action",
             disabled: state.busy,
-            text: "Desbanir",
+            text: t("developers.unban"),
             onclick: () => unbanDeveloper(dev),
           })
         );
@@ -1082,23 +1567,23 @@ export const PAGE = `<!doctype html>
             type: "button",
             class: "action danger",
             disabled: state.busy,
-            text: "Banir",
+            text: t("developers.ban"),
             onclick: () => banDeveloper(dev),
           })
         );
       }
       if (actions.childNodes.length) card.append(actions);
       if (effective === "approved" && dev._timeoutOpen) {
-        const duration = el("select", { "aria-label": "Duração do timeout" },
-          el("option", { value: "1", text: "1 hora" }),
-          el("option", { value: "24", text: "24 horas (1 dia)" }),
-          el("option", { value: "168", text: "7 dias" }),
-          el("option", { value: "720", text: "30 dias" })
+        const duration = el("select", { "aria-label": t("developers.durationAria") },
+          el("option", { value: "1", text: t("developers.timeout1h") }),
+          el("option", { value: "24", text: t("developers.timeout24h") }),
+          el("option", { value: "168", text: t("developers.timeout7d") }),
+          el("option", { value: "720", text: t("developers.timeout30d") })
         );
         duration.value = "24";
         const reasonInput = el("input", {
           type: "text",
-          placeholder: "Motivo do timeout (opcional)",
+          placeholder: t("developers.reasonPlaceholder"),
           maxlength: "300",
         });
         reasonInput.style.flex = "1";
@@ -1111,14 +1596,14 @@ export const PAGE = `<!doctype html>
               type: "button",
               class: "action primary",
               disabled: state.busy,
-              text: "Aplicar",
+              text: t("developers.apply"),
               onclick: () => timeoutDeveloper(dev, Number(duration.value), reasonInput.value),
             }),
             el("button", {
               type: "button",
               class: "action",
               disabled: state.busy,
-              text: "Cancelar",
+              text: t("common.cancel"),
               onclick: () => { dev._timeoutOpen = false; renderDevelopers(); },
             })
           )
@@ -1131,19 +1616,19 @@ export const PAGE = `<!doctype html>
   async function approveDeveloper(dev) {
     await withBusy(async () => {
       await api("/api/admin/developers/" + encodeURIComponent(dev.accountId) + "/approve", { method: "POST" });
-      setNotice("Desenvolvedor aprovado.", "ok");
+      setNotice(t("developers.approvedNotice"), "ok");
       await loadDevelopers();
     });
   }
 
   async function rejectDeveloper(dev) {
-    const reason = window.prompt("Motivo da recusa (opcional):", "") || "";
+    const reason = window.prompt(t("developers.rejectPrompt"), "") || "";
     await withBusy(async () => {
       await api("/api/admin/developers/" + encodeURIComponent(dev.accountId) + "/reject", {
         method: "POST",
         json: { reason },
       });
-      setNotice("Solicitação de desenvolvedor recusada.", "ok");
+      setNotice(t("developers.rejectedNotice"), "ok");
       await loadDevelopers();
     });
   }
@@ -1155,7 +1640,7 @@ export const PAGE = `<!doctype html>
         json: { hours, reason: String(reason || "").trim() },
       });
       dev._timeoutOpen = false;
-      setNotice("Timeout aplicado.", "ok");
+      setNotice(t("developers.timeoutApplied"), "ok");
       await loadDevelopers();
     });
   }
@@ -1166,20 +1651,20 @@ export const PAGE = `<!doctype html>
         method: "POST",
         json: {},
       });
-      setNotice("Timeout removido.", "ok");
+      setNotice(t("developers.timeoutRemoved"), "ok");
       await loadDevelopers();
     });
   }
 
   async function banDeveloper(dev) {
-    const reason = window.prompt("Banir @" + (dev.username || dev.accountId) + "? Motivo (opcional):", "");
+    const reason = window.prompt(t("developers.banPrompt", { username: dev.username || dev.accountId }), "");
     if (reason === null) return;
     await withBusy(async () => {
       await api("/api/admin/developers/" + encodeURIComponent(dev.accountId) + "/ban", {
         method: "POST",
         json: { reason },
       });
-      setNotice("Desenvolvedor banido.", "ok");
+      setNotice(t("developers.bannedNotice"), "ok");
       await loadDevelopers();
     });
   }
@@ -1190,7 +1675,7 @@ export const PAGE = `<!doctype html>
         method: "POST",
         json: {},
       });
-      setNotice("Banimento removido.", "ok");
+      setNotice(t("developers.unbannedNotice"), "ok");
       await loadDevelopers();
     });
   }
@@ -1209,23 +1694,27 @@ export const PAGE = `<!doctype html>
     const root = $("audit-list");
     root.replaceChildren();
     if (!state.audit.length) {
-      root.append(el("div", { class: "empty", text: "Sem eventos de auditoria." }));
+      root.append(el("div", { class: "empty", text: t("audit.empty") }));
       return;
     }
     for (const event of state.audit) {
       const parts = [fmtDate(event.at), event.action];
-      if (event.actorName || event.actorId) parts.push("ator: " + (event.actorName || event.actorId));
-      if (event.appId) parts.push("app: " + event.appId);
+      if (event.actorName || event.actorId)
+        parts.push(t("audit.actor", { value: event.actorName || event.actorId }));
+      if (event.appId) parts.push(t("audit.app", { value: event.appId }));
       if (event.version) parts.push("v" + event.version);
-      if (event.accountId) parts.push("conta: " + event.accountId + (event.username ? " (@" + event.username + ")" : ""));
-      if (event.reason) parts.push("motivo: " + event.reason);
-      if (event.mode) parts.push("modo: " + event.mode);
-      if (event.rating) parts.push("nota: " + event.rating);
-      if (event.until) parts.push("até: " + fmtDate(event.until));
+      if (event.accountId)
+        parts.push(t("audit.account", {
+          value: event.accountId + (event.username ? " (@" + event.username + ")" : ""),
+        }));
+      if (event.reason) parts.push(t("audit.reason", { value: event.reason }));
+      if (event.mode) parts.push(t("audit.mode", { value: event.mode }));
+      if (event.rating) parts.push(t("audit.rating", { value: event.rating }));
+      if (event.until) parts.push(t("audit.until", { value: fmtDate(event.until) }));
       if (event.zipHash) parts.push("sha256: " + String(event.zipHash).slice(0, 16) + "…");
       root.append(
         el("div", { class: "audit-item" },
-          el("strong", { text: event.action || "evento" }),
+          el("strong", { text: event.action || t("audit.eventFallback") }),
           " · " + parts.slice(1).join(" · ")
         )
       );
@@ -1238,19 +1727,21 @@ export const PAGE = `<!doctype html>
   function sandboxContext(isHost) {
     const request = sandbox.request;
     const meId = isHost ? "preview-host" : "preview-guest";
-    const meName = isHost ? "Você (anfitrião)" : "Você (convidado)";
+    const meName = isHost ? t("sandbox.youHost") : t("sandbox.youGuest");
+    const hostName = t("sandbox.hostTest");
+    const guestName = t("sandbox.guestTest");
     return {
       appId: request.appId,
       sessionId: "preview-" + request.id,
       you: { id: meId, name: meName },
       isHost,
       hostId: "preview-host",
-      hostName: "Anfitrião (teste)",
+      hostName,
       participants: [
-        { id: "preview-host", name: "Anfitrião (teste)" },
-        { id: "preview-guest", name: "Convidado (teste)" },
+        { id: "preview-host", name: hostName },
+        { id: "preview-guest", name: guestName },
       ],
-      room: { code: "TESTE", roomName: "Sala de teste" },
+      room: { code: "TESTE", roomName: t("sandbox.roomName") },
       locale: document.documentElement.lang || "pt",
     };
   }
@@ -1284,7 +1775,7 @@ export const PAGE = `<!doctype html>
       .join("/");
     const frame = $("sandbox-frame");
     if (!request.previewToken) {
-      appendSandboxLog("Pré-visualização indisponível para esta solicitação.");
+      appendSandboxLog(t("sandbox.previewUnavailable"));
       return;
     }
     frame.src =
@@ -1319,14 +1810,14 @@ export const PAGE = `<!doctype html>
       const payload = message.data;
       if (!payload || typeof payload !== "object") return;
       if (payload.type === "vertice-app:send") {
-        appendSandboxLog("EVENTO → " + JSON.stringify(payload.data));
+        appendSandboxLog(t("sandbox.eventLog") + " " + JSON.stringify(payload.data));
       } else if (payload.type === "vertice-app:snapshot") {
-        appendSandboxLog("SNAPSHOT → " + JSON.stringify(payload.data));
+        appendSandboxLog(t("sandbox.snapshotLog") + " " + JSON.stringify(payload.data));
       }
     };
     channel.port1.start();
     const context = sandboxContext($("sandbox-role").value !== "guest");
-    appendSandboxLog("INIT · " + context.you.name + " · " + context.locale);
+    appendSandboxLog(t("sandbox.initLog") + " · " + context.you.name + " · " + context.locale);
     frame.contentWindow.postMessage(
       { type: "vertice-app:init", context, snapshot: null },
       "*",
@@ -1337,7 +1828,7 @@ export const PAGE = `<!doctype html>
   $("sandbox-role").addEventListener("change", () => {
     if (!sandbox.port || !sandbox.request) return;
     const context = sandboxContext($("sandbox-role").value !== "guest");
-    appendSandboxLog("CONTEXTO → " + context.you.name);
+    appendSandboxLog(t("sandbox.contextLog") + " " + context.you.name);
     sandbox.port.postMessage({ type: "vertice-app:context", context, snapshot: null });
   });
   $("sandbox-reload").addEventListener("click", () => loadSandboxFrame());
@@ -1347,7 +1838,9 @@ export const PAGE = `<!doctype html>
   function setCentralBusy(busy) {
     state.central.busy = busy;
     $("login-central").disabled = busy;
-    $("login-central").textContent = busy ? "Aguardando o Vértice…" : "Entrar com Vértice";
+    $("login-central").textContent = busy
+      ? t("login.awaitingCentral")
+      : t("login.central");
     $("login-username").disabled = busy;
     $("login-password").disabled = busy;
     const submit = document.querySelector("#login-form button[type=submit]");
@@ -1374,6 +1867,7 @@ export const PAGE = `<!doctype html>
     }
     state.central.popup = null;
     state.central.continuation = null;
+    state.central.pendingIntroName = null;
     setCentralBusy(false);
     setCentralHandleBusy(false);
     showLoginForm();
@@ -1418,11 +1912,9 @@ export const PAGE = `<!doctype html>
 
   function centralErrorMessage(error) {
     const key = String((error && error.message) || "");
-    if (key === "central-window-closed")
-      return "A janela do Vértice foi fechada antes de concluir.";
-    if (key === "central-window-expired")
-      return "O pedido de login com o Vértice expirou. Tente de novo.";
-    return key || "Não consegui entrar com o Vértice. Tente de novo.";
+    if (key === "central-window-closed") return t("login.windowClosed");
+    if (key === "central-window-expired") return t("login.windowExpired");
+    return key || t("login.genericCentralError");
   }
 
   function showCentralHandle(result) {
@@ -1430,9 +1922,10 @@ export const PAGE = `<!doctype html>
     showView("login");
     $("login-form").hidden = true;
     $("central-handle-form").hidden = false;
-    const name = result.displayName || result.suggestedHandle || "conta oficial";
-    $("central-handle-intro").textContent =
-      "Bem-vindo, " + name + ". Escolha o @ que você vai usar neste servidor:";
+    const name =
+      result.displayName || result.suggestedHandle || t("login.officialAccount");
+    state.central.pendingIntroName = name;
+    $("central-handle-intro").textContent = t("login.handleWelcome", { name });
     $("central-handle").value = String(result.suggestedHandle || "")
       .toLowerCase()
       .replace(/[^a-z0-9_.-]/g, "");
@@ -1450,16 +1943,14 @@ export const PAGE = `<!doctype html>
       "popup=yes,width=480,height=720"
     );
     if (!popup) {
-      $("login-error").textContent =
-        "Não consegui abrir a janela do Vértice. Libere pop-ups e tente de novo.";
+      $("login-error").textContent = t("login.windowBlocked");
       return;
     }
     popup.focus();
     state.central.popup = popup;
     setCentralBusy(true);
     try {
-      const rawLang = String(navigator.language || "pt").slice(0, 2).toLowerCase();
-      const lang = ["pt", "en", "es"].includes(rawLang) ? rawLang : "pt";
+      const lang = state.language;
       const started = await api("/api/central/start", {
         method: "POST",
         json: { lang },
@@ -1487,7 +1978,7 @@ export const PAGE = `<!doctype html>
         showCentralHandle(result);
         return;
       }
-      throw new Error("O servidor não concluiu o login com o Vértice.");
+      throw new Error(t("login.invalidCentralResponse"));
     } catch (error) {
       if (popup && !popup.closed) {
         try { popup.close(); } catch {}
@@ -1533,14 +2024,12 @@ export const PAGE = `<!doctype html>
     const continuation = state.central.continuation;
     if (!continuation) {
       resetCentralState();
-      $("login-error").textContent =
-        "O pedido de login com o Vértice expirou. Tente de novo.";
+      $("login-error").textContent = t("login.centralExpired");
       return;
     }
     const handle = $("central-handle").value.trim().replace(/^@/, "");
     if (!/^[a-z0-9_.-]{3,20}$/.test(handle)) {
-      $("central-handle-error").textContent =
-        "Use de 3 a 20 caracteres: letras, números, ponto, hífen ou sublinhado.";
+      $("central-handle-error").textContent = t("login.handleHint");
       return;
     }
     setCentralHandleBusy(true);
@@ -1558,8 +2047,7 @@ export const PAGE = `<!doctype html>
       if (error.status === 410 || error.code === "central-expired") {
         resetCentralState();
         $("login-error").textContent =
-          error.message ||
-          "O pedido de login com o Vértice expirou. Tente de novo.";
+          error.message || t("login.centralExpired");
       } else {
         $("central-handle-error").textContent = error.message;
       }
@@ -1573,7 +2061,7 @@ export const PAGE = `<!doctype html>
 
   $("logout").addEventListener("click", async () => {
     try { await api("/api/logout", { method: "POST" }); } catch {}
-    state.apps = []; state.requests = []; state.review = []; state.developers = []; state.audit = [];
+    state.apps = []; state.requests = []; state.review = []; state.developers = []; state.catalogApps = []; state.audit = [];
     setSession(null);
   });
 
@@ -1586,7 +2074,7 @@ export const PAGE = `<!doctype html>
         json: {
           fullName: $("req-fullname").value,
           email: $("req-email").value,
-          address: $("req-address").value,
+          address: addressForms.req.getValues(),
         },
       });
       if (result.developer) {
@@ -1598,9 +2086,33 @@ export const PAGE = `<!doctype html>
     }
   });
 
+  $("profile-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    $("profile-error").textContent = "";
+    try {
+      const result = await api("/api/developer/profile", {
+        method: "PUT",
+        json: {
+          fullName: $("profile-fullname").value,
+          email: $("profile-email").value,
+          address: addressForms.profile.getValues(),
+        },
+      });
+      if (result && result.authenticated) {
+        setSession(result);
+      } else if (result && result.developer) {
+        state.session = { ...state.session, developer: result.developer };
+        renderProfileView();
+      }
+      setNotice(t("profile.saved"), "ok");
+    } catch (error) {
+      $("profile-error").textContent = error.message;
+    }
+  });
+
   $("new-app-upload").addEventListener("click", () => {
     const file = $("new-app-file").files && $("new-app-file").files[0];
-    if (!file) { setNotice("Escolha um arquivo ZIP primeiro.", "error"); return; }
+    if (!file) { setNotice(t("apps.chooseZip"), "error"); return; }
     void uploadNew(file).finally(() => { $("new-app-file").value = ""; });
   });
 
@@ -1625,10 +2137,19 @@ export const PAGE = `<!doctype html>
     renderCatalogApps();
   });
 
+  $("language-select").addEventListener("change", () => {
+    changeLanguage($("language-select").value);
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !$("sandbox-modal").hidden) closeSandbox();
   });
 
+  addressForms.req = createAddressForm("req", $("request-address-fields"));
+  addressForms.profile = createAddressForm("profile", $("profile-address-fields"));
+  addressForms.req.setValues({ country: "BR" });
+  addressForms.profile.setValues({ country: "BR" });
+  applyStaticTexts();
   void refreshSession();
 })();
 </script>

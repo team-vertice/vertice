@@ -320,6 +320,7 @@ export function createAppRoutes({
         try {
           const body = await readJson(request, 8 * 1024);
           const result = await store.submitReview(appId, auth.actor, body);
+          changed("rated", appId);
           return (
             json(response, 200, {
               ...store.reviewsFor(appId, auth.actor.id),

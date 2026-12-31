@@ -155,6 +155,92 @@ describe("app reviews, reports and moderation", () => {
     }
   });
 
+  it("lets the developer report a review and lets an admin hide it", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "vertice-app-review-report-"));
+    const events = [];
+    const store = createAppStore({
+      folder,
+      audit: { append: async (event) => events.push(event) },
+    });
+    const owner = { id: "acc-owner", name: "Dono", username: "dono" };
+    const ana = { id: "acc-ana", name: "Ana", username: "ana" };
+    const admin = { id: "acc-admin", name: "Admin", username: "admin" };
+    try {
+      await store.submit(await parsedPackage(), owner, {
+        autoApprove: true,
+        scope: "community",
+      });
+      await store.submitReview("rated-app", ana, {
+        rating: 2,
+        comment: "Comentário ofensivo",
+      });
+      const review = store.reviewsFor("rated-app").reviews[0];
+      await assert.rejects(
+        () => store.reportReview("rated-app", review.id, owner, { reason: "" }),
+        (error) => error.code === "invalid",
+      );
+      const first = await store.reportReview("rated-app", review.id, owner, {
+        reason: "Ofensivo",
+      });
+      assert.equal(first.updated, false);
+      assert.equal(first.report.status, "open");
+      const repeated = await store.reportReview("rated-app", review.id, owner, {
+        reason: "Muito ofensivo",
+      });
+      assert.equal(repeated.updated, true);
+      assert.equal(repeated.report.id, first.report.id);
+      assert.equal(
+        store.adminApps().find((app) => app.id === "rated-app").reviewReports
+          .length,
+        1,
+      );
+      const resolved = await store.resolveReviewReport(
+        "rated-app",
+        first.report.id,
+        admin,
+        { status: "resolved", hideReview: true },
+      );
+      assert.equal(resolved.hidden, true);
+      assert.equal(resolved.review.hidden, true);
+      assert.deepEqual(store.ratingSummary("rated-app"), {
+        average: 0,
+        count: 0,
+      });
+      assert.equal(store.reviewsFor("rated-app").reviews.length, 0);
+      assert.equal(
+        store.reviewsFor("rated-app", "acc-ana").myReview,
+        null,
+      );
+      const adminEntry = store.adminApps().find(
+        (app) => app.id === "rated-app",
+      );
+      assert.equal(adminEntry.reviews[0].hidden, true);
+      assert.equal(adminEntry.reviewReports[0].status, "resolved");
+      await assert.rejects(
+        () =>
+          store.resolveReviewReport("rated-app", first.report.id, admin, {
+            hideReview: true,
+          }),
+        (error) => error.code === "conflict",
+      );
+      const actions = events.map((event) => event.action);
+      assert.ok(actions.includes("app_review_reported"));
+      assert.ok(actions.includes("app_review_report_updated"));
+      assert.ok(actions.includes("app_review_hidden"));
+      assert.ok(actions.includes("app_review_report_resolved"));
+
+      const reloaded = createAppStore({ folder });
+      assert.equal(reloaded.ratingSummary("rated-app").count, 0);
+      assert.equal(
+        reloaded.adminApps().find((app) => app.id === "rated-app").reviews[0]
+          .hidden,
+        true,
+      );
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
   it("suspends with change request or permanently, hides the app and reactivates", async () => {
     const folder = mkdtempSync(join(tmpdir(), "vertice-app-moderation-"));
     const events = [];

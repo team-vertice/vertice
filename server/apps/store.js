@@ -27,6 +27,7 @@ const emptyCatalog = () => ({
   requests: [],
   reviews: [],
   reports: [],
+  reviewReports: [],
   moderation: {},
 });
 
@@ -49,6 +50,9 @@ function normalizeLoadedState(parsed) {
   state.requests = Array.isArray(parsed?.requests) ? parsed.requests : [];
   state.reviews = Array.isArray(parsed?.reviews) ? parsed.reviews : [];
   state.reports = Array.isArray(parsed?.reports) ? parsed.reports : [];
+  state.reviewReports = Array.isArray(parsed?.reviewReports)
+    ? parsed.reviewReports
+    : [];
   state.moderation =
     parsed?.moderation &&
     typeof parsed.moderation === "object" &&
@@ -299,7 +303,9 @@ export function createAppStore({
   };
   const ratingSummary = (appId) => {
     const id = normalizeAppId(appId);
-    const list = state.reviews.filter((review) => review.appId === id);
+    const list = state.reviews.filter(
+      (review) => review.appId === id && !review.hidden,
+    );
     const count = list.length;
     if (!count) return { average: 0, count: 0 };
     const total = list.reduce((sum, review) => sum + Number(review.rating || 0), 0);
@@ -326,6 +332,9 @@ export function createAppStore({
     delete state.moderation[id];
     state.reviews = state.reviews.filter((review) => review.appId !== id);
     state.reports = state.reports.filter((report) => report.appId !== id);
+    state.reviewReports = state.reviewReports.filter(
+      (report) => report.appId !== id,
+    );
   };
   const reviewPublic = (review, viewerAccountId = null) => ({
     id: review.id,
@@ -336,7 +345,22 @@ export function createAppStore({
     comment: review.comment ?? "",
     createdAt: review.createdAt ?? null,
     updatedAt: review.updatedAt ?? null,
+    ...(review.hidden ? { hidden: true } : {}),
     ...(viewerAccountId ? { mine: review.accountId === viewerAccountId } : {}),
+  });
+  const reviewReportPublic = (report) => ({
+    id: report.id,
+    appId: report.appId,
+    reviewId: report.reviewId,
+    reporterId: report.reporterId ?? "",
+    reporterName: report.reporterName ?? "",
+    reporterUsername: report.reporterUsername ?? "",
+    reason: report.reason ?? "",
+    status: report.status ?? "open",
+    createdAt: report.createdAt ?? null,
+    updatedAt: report.updatedAt ?? null,
+    resolvedAt: report.resolvedAt ?? null,
+    resolvedBy: report.resolvedBy ?? null,
   });
   const reportPublic = (report) => ({
     id: report.id,
@@ -405,9 +429,10 @@ export function createAppStore({
     };
   }
 
-  function viewApp(record) {
+  function viewApp(record, viewerAccountId = null) {
     const pending = pendingRequestFor(record.id);
     const moderation = moderationFor(record.id);
+    const viewer = String(viewerAccountId ?? "").trim() || null;
     return {
       id: record.id,
       name:
@@ -431,6 +456,20 @@ export function createAppStore({
       suspendedPermanently: moderation?.kind === "permanent",
       changeRequested: moderation?.kind === "change_request",
       rating: ratingSummary(record.id),
+      reviews: reviewsForApp(record.id)
+        .filter((review) => !review.hidden)
+        .map((review) => ({
+          ...reviewPublic(review, viewer),
+          reported: Boolean(
+            viewer &&
+              state.reviewReports.some(
+                (report) =>
+                  report.reviewId === review.id &&
+                  report.reporterId === viewer &&
+                  report.status === "open",
+              ),
+          ),
+        })),
       ownerAccountId: record.ownerAccountId ?? null,
       ownerName: record.ownerName ?? "",
       createdAt: record.createdAt ?? null,
@@ -1221,9 +1260,9 @@ export function createAppStore({
     reviewsFor(appId, accountId = null) {
       const id = normalizeAppId(appId);
       const viewer = String(accountId ?? "").trim() || null;
-      const reviews = reviewsForApp(id).map((review) =>
-        reviewPublic(review, viewer),
-      );
+      const reviews = reviewsForApp(id)
+        .filter((review) => !review.hidden)
+        .map((review) => reviewPublic(review, viewer));
       return {
         appId: id,
         rating: ratingSummary(id),
@@ -1260,6 +1299,7 @@ export function createAppStore({
             id: ids(),
             appId: id,
             accountId,
+            hidden: false,
             createdAt: at,
           };
           state.reviews.push(review);
@@ -1374,6 +1414,155 @@ export function createAppStore({
       });
     },
 
+    async reportReview(appId, reviewId, actor, input = {}) {
+      const id = normalizeAppId(appId);
+      const cleanReviewId = String(reviewId ?? "").trim();
+      const reason = cleanMessage(input.reason, MODERATION_REASON_MAX);
+      if (reason.length < 2)
+        throw new AppStoreError(
+          "invalid",
+          "Descreva o motivo da denúncia da avaliação.",
+        );
+      const reporterId = actorId(actor);
+      if (!reporterId)
+        throw new AppStoreError(
+          "forbidden",
+          "Entre com uma conta para denunciar uma avaliação.",
+        );
+      return serial(async () => {
+        const review = state.reviews.find(
+          (item) => item.id === cleanReviewId && item.appId === id,
+        );
+        if (!review || review.hidden)
+          throw new AppStoreError("not-found", "Avaliação não encontrada.");
+        const at = now();
+        let report = state.reviewReports.find(
+          (item) =>
+            item.reviewId === cleanReviewId &&
+            item.reporterId === reporterId &&
+            item.status === "open",
+        );
+        const updated = Boolean(report);
+        if (!report) {
+          report = {
+            id: ids(),
+            appId: id,
+            reviewId: cleanReviewId,
+            reporterId,
+            reporterName: "",
+            reporterUsername: "",
+            reason: "",
+            status: "open",
+            createdAt: at,
+            updatedAt: at,
+            resolvedAt: null,
+            resolvedBy: null,
+          };
+          state.reviewReports.push(report);
+        }
+        report.reporterName = actorName(actor);
+        report.reporterUsername = String(actor?.username ?? "").slice(0, 64);
+        report.reason = reason;
+        report.updatedAt = at;
+        await persist();
+        await recordAudit({
+          action: updated
+            ? "app_review_report_updated"
+            : "app_review_reported",
+          appId: id,
+          reviewId: cleanReviewId,
+          reportId: report.id,
+          reason,
+          actorId: reporterId,
+          actorName: actorName(actor),
+        });
+        return { report: reviewReportPublic(report), updated };
+      });
+    },
+
+    async resolveReviewReport(
+      appId,
+      reportId,
+      admin,
+      { status = "resolved", hideReview = false } = {},
+    ) {
+      const id = normalizeAppId(appId);
+      const cleanStatus = status === "dismissed" ? "dismissed" : "resolved";
+      return serial(async () => {
+        const report = state.reviewReports.find(
+          (item) =>
+            item.id === String(reportId ?? "").trim() && item.appId === id,
+        );
+        if (!report)
+          throw new AppStoreError(
+            "not-found",
+            "Denúncia de avaliação não encontrada.",
+          );
+        if (report.status !== "open")
+          throw new AppStoreError(
+            "conflict",
+            "Esta denúncia de avaliação já foi analisada.",
+          );
+        const at = now();
+        const actor = { id: actorId(admin), name: actorName(admin) };
+        let review = state.reviews.find(
+          (item) => item.id === report.reviewId && item.appId === id,
+        );
+        if (hideReview) {
+          if (!review)
+            throw new AppStoreError("not-found", "Avaliação não encontrada.");
+          review.hidden = true;
+          review.hiddenAt = at;
+          review.hiddenBy = actor;
+          review.updatedAt = at;
+          for (const item of state.reviewReports) {
+            if (
+              item.appId === id &&
+              item.reviewId === review.id &&
+              item.status === "open"
+            ) {
+              item.status = cleanStatus;
+              item.resolvedAt = at;
+              item.resolvedBy = actor;
+              item.updatedAt = at;
+            }
+          }
+        } else {
+          report.status = cleanStatus;
+          report.resolvedAt = at;
+          report.resolvedBy = actor;
+          report.updatedAt = at;
+        }
+        await persist();
+        if (hideReview)
+          await recordAudit({
+            action: "app_review_hidden",
+            appId: id,
+            reviewId: report.reviewId,
+            reportId: report.id,
+            actorId: actor.id,
+            actorName: actor.name,
+          });
+        await recordAudit({
+          action:
+            cleanStatus === "resolved"
+              ? "app_review_report_resolved"
+              : "app_review_report_dismissed",
+          appId: id,
+          reviewId: report.reviewId,
+          reportId: report.id,
+          hidden: Boolean(hideReview),
+          actorId: actor.id,
+          actorName: actor.name,
+        });
+        return {
+          report: reviewReportPublic(report),
+          review: review ? reviewPublic(review) : null,
+          hidden: Boolean(hideReview),
+        };
+      });
+    },
+
     adminApps() {
       const entries = [];
       for (const app of BUILTIN_APPS) {
@@ -1392,6 +1581,13 @@ export function createAppStore({
           rating: ratingSummary(app.id),
           reviews: reviewsForApp(app.id).map((review) => reviewPublic(review)),
           reports: reportsForApp(app.id).map(reportPublic),
+          reviewReports: state.reviewReports
+            .filter((report) => report.appId === app.id)
+            .sort(
+              (a, b) =>
+                Number(b.createdAt || 0) - Number(a.createdAt || 0),
+            )
+            .map(reviewReportPublic),
           moderation,
           suspended: Boolean(moderation),
           suspendedPermanently: moderation?.kind === "permanent",
@@ -1420,6 +1616,13 @@ export function createAppStore({
           rating: ratingSummary(record.id),
           reviews: reviewsForApp(record.id).map((review) => reviewPublic(review)),
           reports: reportsForApp(record.id).map(reportPublic),
+          reviewReports: state.reviewReports
+            .filter((report) => report.appId === record.id)
+            .sort(
+              (a, b) =>
+                Number(b.createdAt || 0) - Number(a.createdAt || 0),
+            )
+            .map(reviewReportPublic),
           moderation,
           suspended: Boolean(moderation),
           suspendedPermanently: moderation?.kind === "permanent",
@@ -1517,7 +1720,7 @@ export function createAppStore({
       const id = String(accountId ?? "").trim();
       return state.apps
         .filter((record) => record.ownerAccountId === id)
-        .map(viewApp)
+        .map((record) => viewApp(record, id))
         .sort((a, b) => a.name.localeCompare(b.name));
     },
 

@@ -75,14 +75,23 @@ Environment:
 ### Developer access requests
 
 1. A logged-in account without developer status fills in **Nome completo**,
-   **E-mail** and **Endereço físico completo**; the request becomes pending.
+   **E-mail** and a structured address by country (**País**, postal code, street,
+   number, complement, neighborhood, city and state/province) with
+   country-specific postal validation; the request becomes pending. Existing
+   legacy string addresses remain visible for administrators until edited.
 2. Owner/Administrator accounts see developer requests in the panel and can
    approve or reject them (with optional reason).
 3. Until approved the account sees only the request status and cannot submit
    apps. Rejected requests can be corrected and resubmitted.
-4. Developer status, contact data and decisions are persisted in
+4. Approved developers can edit their personal data in the **Meus dados**
+   tab (`PUT /api/developer/profile` with the same structured address fields);
+   changes are audited (`developer_profile_updated`).
+5. Developer status, contact data and decisions are persisted in
    `<data>/apps/developers.json`; actions are appended to
    `<data>/apps/audit.jsonl`.
+6. The panel header has a language selector (Português/English/Español) that
+   translates the interface for developers and administrators and persists the
+   choice in the browser; `?lang=pt|en|es` also works.
 
 ### Developer moderation
 

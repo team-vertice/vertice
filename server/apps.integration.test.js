@@ -331,7 +331,16 @@ describe("visual apps over the real server", () => {
       json: {
         fullName: "Desenvolvedora Comunidade",
         email: "dev@community.test",
-        address: "Rua Teste, 10, São Paulo - SP, Brasil",
+        address: {
+          country: "BR",
+          postalCode: "01000-000",
+          street: "Rua Teste",
+          number: "10",
+          complement: "",
+          neighborhood: "Centro",
+          city: "São Paulo",
+          region: "SP",
+        },
       },
     });
     assert.equal(requestAccess.status, 200);

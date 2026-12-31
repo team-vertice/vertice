@@ -18,10 +18,20 @@ describe("developer moderation store", () => {
     try {
       const actor = { id: "acc-1", username: "dev", displayName: "Dev" };
       const admin = { id: "adm-1", name: "Admin" };
+      const address = {
+        country: "BR",
+        postalCode: "01000-000",
+        street: "Rua Teste",
+        number: "1",
+        complement: "",
+        neighborhood: "Centro",
+        city: "São Paulo",
+        region: "SP",
+      };
       await store.request(actor, {
         fullName: "Dev Completo",
         email: "dev@example.test",
-        address: "Rua Teste, 1, Brasil",
+        address,
       });
       await assert.rejects(
         () => store.timeout("acc-1", admin, { durationMs: 1000 }),
@@ -53,7 +63,12 @@ describe("developer moderation store", () => {
       assert.equal(banned.timeoutUntil, null);
       assert.equal(banned.canSubmit, false);
       await assert.rejects(
-        () => store.request(actor, { fullName: "Dev", email: "dev@example.test", address: "Rua Teste, 1" }),
+        () =>
+          store.request(actor, {
+            fullName: "Dev",
+            email: "dev@example.test",
+            address,
+          }),
         (error) => error.code === "banned",
       );
       await assert.rejects(

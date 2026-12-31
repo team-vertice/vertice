@@ -9,7 +9,11 @@ describe("developer panel page", () => {
     assert.match(page, /Painel do desenvolvedor/);
     assert.match(page, /req-fullname/);
     assert.match(page, /req-email/);
-    assert.match(page, /req-address/);
+    assert.match(page, /request-address-fields/);
+    assert.match(page, /profile-address-fields/);
+    assert.match(page, /id="language-select"/);
+    assert.match(page, /data-tab="profile"/);
+    assert.match(page, /\/api\/developer\/profile/);
     assert.match(page, /data-tab="apps"/);
     assert.match(page, /data-tab="review"/);
     assert.match(page, /data-tab="developers"/);
@@ -35,6 +39,9 @@ describe("developer panel page", () => {
     assert.match(page, /id="catalog-sort"/);
     assert.match(page, /Solicitar alteração/);
     assert.match(page, /Suspensão permanente/);
+    assert.match(page, /Denunciar avaliação/);
+    assert.match(page, /Ocultar avaliação/);
+    assert.match(page, /\/review-reports\//);
   });
 
   it("has unique element ids", () => {

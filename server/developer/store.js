@@ -6,6 +6,12 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { createSerial } from "../../shared/serial.js";
+import {
+  AddressError,
+  addressDataOf,
+  cleanAddress,
+  formatAddress,
+} from "./address.js";
 
 export class DeveloperStoreError extends Error {
   constructor(code, message) {
@@ -40,11 +46,6 @@ function cleanLine(value, max) {
 export function cleanDeveloperRequest(input = {}) {
   const fullName = cleanLine(input.fullName, 120).replace(/\s+/g, " ");
   const email = cleanLine(input.email, 160).toLowerCase();
-  const address = String(input.address ?? "")
-    .replace(/\r\n/g, "\n")
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
-    .trim()
-    .slice(0, 400);
   if (fullName.length < 2)
     throw new DeveloperStoreError(
       "invalid",
@@ -52,11 +53,14 @@ export function cleanDeveloperRequest(input = {}) {
     );
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     throw new DeveloperStoreError("invalid", "Informe um e-mail válido.");
-  if (address.length < 5)
-    throw new DeveloperStoreError(
-      "invalid",
-      "Informe o endereço físico completo.",
-    );
+  let address;
+  try {
+    address = cleanAddress(input.address);
+  } catch (error) {
+    if (error instanceof AddressError)
+      throw new DeveloperStoreError("invalid", error.message);
+    throw error;
+  }
   return { fullName, email, address };
 }
 
@@ -96,8 +100,11 @@ function present(record, current) {
     : timeoutActive
       ? "timeout"
       : status;
+  const addressData = addressDataOf(record.address);
   return {
     ...record,
+    address: formatAddress(record.address, "pt"),
+    addressData,
     banned,
     timeoutUntil,
     timeoutAt: Number(record.timeoutAt) || null,
@@ -242,6 +249,47 @@ export function createDeveloperStore({
           email: fields.email,
         });
         return present(record, now());
+      });
+    },
+
+    async updateProfile(accountId, actor = {}, input = {}) {
+      const id = String(accountId ?? "").trim();
+      if (!id)
+        throw new DeveloperStoreError(
+          "forbidden",
+          "Entre com uma conta para editar seus dados.",
+        );
+      const fields = cleanDeveloperRequest(input);
+      return serial(async () => {
+        const record = find(id);
+        if (!record)
+          throw new DeveloperStoreError(
+            "not-found",
+            "Cadastro de desenvolvedor não encontrado.",
+          );
+        if (record.status === "banned")
+          throw new DeveloperStoreError(
+            "banned",
+            "Sua conta de desenvolvedor está banida. Fale com um administrador.",
+          );
+        const at = now();
+        record.fullName = fields.fullName;
+        record.email = fields.email;
+        record.address = fields.address;
+        if (actor?.username) record.username = String(actor.username).trim();
+        if (actor?.displayName || actor?.name)
+          record.displayName = String(actor.displayName ?? actor.name).trim();
+        record.updatedAt = at;
+        bump();
+        await persist();
+        await recordAudit({
+          action: "developer_profile_updated",
+          accountId: id,
+          username: record.username,
+          fullName: fields.fullName,
+          email: fields.email,
+        });
+        return present(record, at);
       });
     },
 

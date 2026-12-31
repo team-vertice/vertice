@@ -6042,7 +6042,8 @@ async function startDeveloperPanel() {
         action === "enabled" ||
         action === "removed" ||
         action === "suspended" ||
-        action === "reactivated"
+        action === "reactivated" ||
+        action === "rated"
       )
         broadcastAppCatalog();
     },
@@ -6132,7 +6133,8 @@ export async function startVerticeServer({
         action === "published" ||
         action === "disabled" ||
         action === "enabled" ||
-        action === "removed"
+        action === "removed" ||
+        action === "rated"
       )
         broadcastAppCatalog();
     },
