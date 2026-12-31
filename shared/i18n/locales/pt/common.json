@@ -1752,10 +1752,6 @@
       "reportSaved": "Denúncia enviada. Obrigado por avisar.",
       "needsAccount": "Entre com uma conta para avaliar ou denunciar aplicativos.",
       "error": "Não consegui enviar. Tente de novo."
-    },
-    "media": {
-      "fullscreen": "Tela cheia",
-      "exitFullscreen": "Sair da tela cheia"
     }
   }
 }

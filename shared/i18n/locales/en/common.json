@@ -1752,10 +1752,6 @@
       "reportSaved": "Report sent. Thanks for letting us know.",
       "needsAccount": "Sign in with an account to rate or report apps.",
       "error": "Could not send. Try again."
-    },
-    "media": {
-      "fullscreen": "Fullscreen",
-      "exitFullscreen": "Exit fullscreen"
     }
   }
 }

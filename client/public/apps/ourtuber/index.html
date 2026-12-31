@@ -29,38 +29,16 @@
   .chip.is-you { border-color: rgba(255, 107, 107, 0.4); color: #ffdada; }
   .chip.is-host::before { content: "★"; color: var(--accent); font-size: 9px; }
   .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 318px); gap: 14px; }
-  .player-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
-  .player-shell { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: min(100%, 62vh); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #050706; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34); }
+  .player-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; height: 100%; }
+  .player-shell { position: relative; flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #050706; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34); }
   .player-slot { position: absolute; inset: 0; pointer-events: none; }
   .player-placeholder { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; background: radial-gradient(circle at 50% 28%, rgba(255, 107, 107, 0.14), transparent 58%), #0a0e0c; }
   .player-placeholder.is-visible { display: flex; }
   .placeholder-icon { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; border: 1px solid var(--line); background: rgba(233, 233, 226, 0.045); font-size: 27px; }
   .player-placeholder p { margin: 0; max-width: 380px; color: var(--muted); font-size: 12px; line-height: 1.55; }
-  .media-status { margin: 0; min-height: 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .media-status { margin: 0; min-height: 0; color: var(--muted); font-size: 11px; line-height: 1.4; flex: none; }
   .media-status.is-error { color: #ff9d8f; }
-  .controls { display: flex; flex-direction: column; gap: 9px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, rgba(27, 32, 30, 0.94), rgba(19, 23, 21, 0.94)); }
-  .control-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-  .control-row.personal { padding-top: 9px; border-top: 1px solid var(--line); }
-  .transport { flex-wrap: nowrap; }
-  .icon-button, .play-button { display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--line); background: rgba(233, 233, 226, 0.05); color: var(--ink); transition: border-color .15s ease, background .15s ease, transform .15s ease; }
-  .icon-button:hover:not(:disabled), .play-button:hover:not(:disabled) { border-color: rgba(255, 107, 107, 0.6); background: var(--accent-soft); }
-  .icon-button:active:not(:disabled), .play-button:active:not(:disabled) { transform: scale(0.96); }
-  .icon-button { width: 34px; height: 34px; border-radius: 10px; font-size: 13px; }
-  .icon-button.small { width: 30px; height: 30px; font-size: 13px; }
-  .play-button { width: 40px; height: 40px; border-radius: 50%; border-color: rgba(255, 107, 107, 0.5); background: linear-gradient(145deg, #ff8686, #d94848); color: #180b0b; font-size: 16px; font-weight: 800; }
-  .play-button:hover:not(:disabled) { background: linear-gradient(145deg, #ffa0a0, #e55a5a); }
-  .timeline { flex: 1; min-width: 120px; display: flex; flex-direction: column; gap: 5px; }
-  .time { color: #cfd3cd; font-variant-numeric: tabular-nums; font-size: 10px; letter-spacing: 0.02em; }
-  input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 4px; margin: 0; border-radius: 99px; background: rgba(233, 233, 226, 0.16); outline: none; accent-color: var(--accent); cursor: pointer; }
-  input[type="range"]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid #161a18; box-shadow: 0 0 0 2px rgba(255, 107, 107, 0.2); }
-  input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid #161a18; border-radius: 50%; background: var(--accent); }
-  input[type="range"]:disabled { opacity: 0.4; cursor: default; }
-  .personal-title { width: 100%; color: var(--faint); font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-  .personal-controls { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; width: 100%; }
-  .volume { width: 82px !important; }
-  .field { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; }
-  select { border: 1px solid var(--line); border-radius: 8px; background: #111513; padding: 5px 7px; font-size: 10px; color: var(--ink); max-width: 150px; }
-  select:focus, input:focus-visible, button:focus-visible { outline: 2px solid rgba(255, 107, 107, 0.55); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible { outline: 2px solid rgba(255, 107, 107, 0.55); outline-offset: 2px; }
   .playlist-panel { min-height: 0; display: flex; flex-direction: column; gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, rgba(27, 32, 30, 0.94), rgba(17, 21, 19, 0.96)); overflow: hidden; }
   .playlist-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex: none; }
   .playlist-head strong { font-family: "Space Grotesk", system-ui, sans-serif; font-size: 14px; }
@@ -98,17 +76,12 @@
     .app { height: auto; min-height: 100%; }
     .workspace { grid-template-columns: 1fr; overflow: visible; }
     .playlist-panel { max-height: 380px; }
-    .player-shell { max-height: none; }
+    .player-col { height: auto; }
+    .player-shell { flex: none; aspect-ratio: 16 / 9; }
   }
   @media (max-width: 520px) {
     .app { padding: 10px 10px 14px; gap: 10px; }
     .brand-copy strong { font-size: 16px; }
-    .controls { padding: 10px; }
-    .transport { flex-wrap: wrap; }
-    .timeline { flex-basis: 100%; order: 4; }
-    .personal-controls { gap: 7px; }
-    .volume { width: 66px !important; }
-    select { max-width: 118px; }
     .track-thumb { display: none; }
     .toast { white-space: normal; border-radius: 12px; }
   }
@@ -141,37 +114,6 @@
         </div>
       </div>
       <p id="media-status" class="media-status" data-testid="ourtube-media-status" hidden></p>
-      <div class="controls">
-        <div class="control-row transport">
-          <button id="prev" type="button" class="icon-button" data-i18n-title="prev" data-testid="ourtube-prev">⏮</button>
-          <button id="play" type="button" class="play-button" data-i18n-title="play" data-testid="ourtube-play">▶</button>
-          <button id="next" type="button" class="icon-button" data-i18n-title="next" data-testid="ourtube-next">⏭</button>
-          <div class="timeline">
-            <span id="time" class="time" data-testid="ourtube-time">0:00 / 0:00</span>
-            <input id="seek" class="seek" type="range" min="0" max="1000" step="1" value="0" data-i18n-aria="seekAria" data-testid="ourtube-seek" />
-          </div>
-        </div>
-        <div class="control-row personal">
-          <div class="personal-title" data-i18n="personalTitle"></div>
-          <div class="personal-controls">
-            <button id="mute" type="button" class="icon-button small" data-i18n-title="mute" data-testid="ourtube-mute">🔊</button>
-            <input id="volume" class="volume" type="range" min="0" max="100" step="1" value="100" data-i18n-aria="volumeAria" data-testid="ourtube-volume" />
-            <label class="field"><span data-i18n="language"></span>
-              <select id="language" data-testid="ourtube-language">
-                <option value="pt-BR">Português</option>
-                <option value="en">English</option>
-                <option value="es">Español</option>
-              </select>
-            </label>
-            <label class="field"><span data-i18n="captions"></span>
-              <select id="captions" data-testid="ourtube-captions">
-                <option value="off" data-i18n="captionsOff"></option>
-                <option value="auto" data-i18n="captionsAuto"></option>
-              </select>
-            </label>
-          </div>
-        </div>
-      </div>
     </section>
     <aside class="playlist-panel">
       <div class="playlist-head">
@@ -438,15 +380,6 @@
     placeholder: $("player-placeholder"),
     placeholderText: $("placeholder-text"),
     mediaStatus: $("media-status"),
-    play: $("play"),
-    prev: $("prev"),
-    next: $("next"),
-    time: $("time"),
-    seek: $("seek"),
-    mute: $("mute"),
-    volume: $("volume"),
-    language: $("language"),
-    captions: $("captions"),
     addForm: $("add-form"),
     addInput: $("add-input"),
     addButton: $("add-button"),
@@ -472,14 +405,11 @@
   let stateAppliedAt = Date.now();
   let latestNoticeId = null;
   let dragId = null;
-  let seekDragging = false;
   let toastTimer = null;
   let hostSyncTimer = null;
-  let timeTimer = null;
   let saveTimer = null;
   let prefsSaveTimer = null;
   let mounted = true;
-  let captionsSignature = "";
   let noticeCounter = 0;
 
   function defaultMedia() {
@@ -777,8 +707,6 @@
     el.addInput.setAttribute("aria-label", t("addPlaceholder"));
     el.addButton.textContent = t("add");
     el.players.setAttribute("aria-label", t("playlist"));
-    const auto = el.captions.querySelector('option[value="auto"]');
-    if (auto) auto.textContent = `${t("captionsAuto")} (${el.language.options[el.language.selectedIndex]?.textContent || ""})`;
   }
   function renderHeader() {
     el.players.replaceChildren(...participants().map((person) => {
@@ -884,40 +812,6 @@
       el.storageNote.textContent = "";
     }
   }
-  function captionsValue() {
-    if (!prefs.captionsEnabled) return "off";
-    if (prefs.captionLanguage) return "track:" + prefs.captionLanguage;
-    return "auto";
-  }
-  function renderCaptionsOptions() {
-    const tracks = Array.isArray(media && media.captions) ? media.captions : [];
-    const signature = tracks.map((track) => track.code + "|" + track.name + "|" + (track.auto ? "1" : "0")).join(";") + "|" + locale;
-    if (signature !== captionsSignature) {
-      captionsSignature = signature;
-      const options = [
-        h("option", { value: "off" }, t("captionsOff")),
-        h("option", { value: "auto" }, t("captionsAuto")),
-      ];
-      for (const track of tracks) {
-        options.push(h("option", { value: "track:" + track.code }, track.name + (track.auto ? " (auto)" : "")));
-      }
-      el.captions.replaceChildren(...options);
-    }
-    const wanted = captionsValue();
-    const hasOption = Array.from(el.captions.options).some((option) => option.value === wanted);
-    el.captions.value = hasOption ? wanted : (prefs.captionsEnabled ? "auto" : "off");
-  }
-  function renderLocalControls() {
-    el.volume.disabled = false;
-    el.volume.value = String(prefs.volume);
-    el.mute.textContent = prefs.muted || prefs.volume === 0 ? "🔇" : "🔊";
-    const muteLabel = prefs.muted ? t("unmute") : t("mute");
-    el.mute.title = muteLabel;
-    el.mute.setAttribute("aria-label", muteLabel);
-    el.language.value = prefs.language;
-    renderCaptionsOptions();
-    applyStaticText();
-  }
   function renderMediaStatus() {
     const status = state.currentId && media && media.error
       ? t(media.error === "invalid-video" ? "statusInvalidVideo" : media.error === "youtube-unavailable" ? "statusYoutubeUnavailable" : "statusYoutubeError")
@@ -934,36 +828,6 @@
       else el.placeholderText.textContent = t("emptyPlayer");
     }
   }
-  function renderTransport() {
-    const item = currentItem();
-    const playlist = state.playlist;
-    const index = currentIndex();
-    el.play.disabled = !stateReady || !state.currentId;
-    el.play.textContent = state.playing ? "⏸" : "▶";
-    const playLabel = state.playing ? t("pauseTitle") : t("playTitle");
-    el.play.title = playLabel;
-    el.play.setAttribute("aria-label", playLabel);
-    el.prev.disabled = !stateReady || playlist.length === 0 || index <= 0;
-    el.next.disabled = !stateReady || playlist.length === 0 || index < 0 || index >= playlist.length - 1;
-    const duration = currentDuration();
-    el.seek.disabled = !stateReady || !state.currentId || duration <= 0;
-    el.seek.setAttribute("aria-valuetext", formatTime(displayTime()));
-    if (!item) el.seek.value = "0";
-    updateTimeUI();
-  }
-  function updateTimeUI() {
-    if (!stateReady && !state.currentId) {
-      el.time.textContent = "0:00 / 0:00";
-      return;
-    }
-    const time = displayTime();
-    const duration = currentDuration();
-    el.time.textContent = `${formatTime(time)} / ${formatTime(duration)}`;
-    if (!seekDragging) {
-      el.seek.value = duration > 0 ? String(Math.round(Math.max(0, Math.min(1, time / duration)) * 1000)) : "0";
-    }
-    el.seek.setAttribute("aria-valuetext", formatTime(time));
-  }
   function renderAll() {
     if (!context) return;
     locale = normalizeLocale(context.locale);
@@ -971,11 +835,7 @@
     renderHeader();
     renderPlayerPlaceholder();
     renderPlaylist();
-    renderTransport();
-    renderLocalControls();
     renderMediaStatus();
-    // Re-apply dynamic texts after applyStaticText may have replaced captions option labels.
-    renderCaptionsOptions();
     sendLayout();
   }
   function sendLayout() {
@@ -1104,8 +964,6 @@
     media = { ...defaultMedia(), ...next };
     renderHeader();
     renderMediaStatus();
-    renderCaptionsOptions();
-    updateTimeUI();
     updateHostMetaFromMedia();
   }
   function onMediaEvent(event) {
@@ -1360,8 +1218,6 @@
     prefs = normalizePreferences(stored, fallback);
     prefsLoaded = true;
     sendPrefs();
-    renderLocalControls();
-    updateTimeUI();
   }
   async function onInit(message) {
     context = message.context;
@@ -1421,7 +1277,6 @@
       requestSync();
       startHostSync();
     }
-    if (!timeTimer) timeTimer = setInterval(() => { if (mounted) updateTimeUI(); }, 250);
   }
   function onContext(nextContext, snapshot) {
     if (!nextContext) return;
@@ -1486,48 +1341,6 @@
     if (message.type === "media-event") { onMediaEvent(message.event); return; }
   });
 
-  // ---- local controls ---------------------------------------------------
-  function updatePreferences(patch) {
-    prefs = normalizePreferences({ ...prefs, ...patch }, prefs);
-    sendPrefs();
-    renderLocalControls();
-    savePreferencesSoon();
-  }
-  el.play.addEventListener("click", () => {
-    if (!state.currentId) return;
-    requestAction({ type: state.playing ? "pause" : "play" });
-  });
-  el.prev.addEventListener("click", () => requestAction({ type: "prev" }));
-  el.next.addEventListener("click", () => requestAction({ type: "next" }));
-  el.seek.addEventListener("input", () => {
-    if (!state.currentId) return;
-    seekDragging = true;
-    const duration = currentDuration();
-    if (duration > 0) {
-      const value = (Number(el.seek.value) / 1000) * duration;
-      el.time.textContent = `${formatTime(value)} / ${formatTime(duration)}`;
-    }
-  });
-  el.seek.addEventListener("change", () => {
-    seekDragging = false;
-    if (!state.currentId) return;
-    const duration = currentDuration();
-    if (duration <= 0) return;
-    const target = (Number(el.seek.value) / 1000) * duration;
-    requestAction({ type: "seek", time: target });
-  });
-  el.mute.addEventListener("click", () => updatePreferences({ muted: !prefs.muted }));
-  el.volume.addEventListener("input", () => {
-    const volume = Number(el.volume.value);
-    updatePreferences({ volume, ...(volume > 0 ? { muted: false } : {}) });
-  });
-  el.language.addEventListener("change", () => updatePreferences({ language: el.language.value }));
-  el.captions.addEventListener("change", () => {
-    const value = el.captions.value;
-    if (value === "off") updatePreferences({ captionsEnabled: false, captionLanguage: "" });
-    else if (value === "auto") updatePreferences({ captionsEnabled: true, captionLanguage: "" });
-    else if (value.startsWith("track:")) updatePreferences({ captionsEnabled: true, captionLanguage: value.slice(6) });
-  });
   el.addInput.addEventListener("input", () => { el.addError.textContent = ""; });
   function addFromInput() {
     if (!stateReady) return;

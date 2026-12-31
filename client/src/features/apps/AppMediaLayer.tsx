@@ -13,7 +13,6 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
-import { useTranslation } from "react-i18next";
 
 export interface MediaRect {
   x: number;
@@ -261,14 +260,14 @@ export function loadYouTubeIframeApi(): Promise<YouTubeApi> {
 
 export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
   function AppMediaLayer({ iframeRef, onMessage }, ref) {
-    const { t } = useTranslation();
     const wrapperRef = useRef<HTMLDivElement>(null);
     const hostRef = useRef<HTMLDivElement>(null);
+    const noticeRef = useRef<HTMLDivElement>(null);
     const [layout, setLayout] = useState<MediaRect | null>(null);
     const [, setViewportTick] = useState(0);
     const [blocked, setBlocked] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [isFullscreen, setIsFullscreen] = useState(false);
+    const [videoFullscreen, setVideoFullscreen] = useState(false);
     const [notice, setNotice] = useState("");
 
     const mountedRef = useRef(true);
@@ -591,7 +590,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
               modestbranding: 1,
               iv_load_policy: 3,
               playsinline: 1,
-              fs: 0,
+              fs: 1,
               enablejsapi: 1,
               cc_load_policy: 0,
               hl: preferences.language,
@@ -749,6 +748,14 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
             },
           });
           playerRef.current = player;
+          const frame = hostRef.current?.querySelector<HTMLIFrameElement>("iframe");
+          if (frame) {
+            frame.setAttribute("allowfullscreen", "");
+            frame.setAttribute(
+              "allow",
+              "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen",
+            );
+          }
           startPolling();
         })
         .catch(() => {
@@ -901,28 +908,6 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       emitState();
     }
 
-    function toggleFullscreen() {
-      const wrapper = wrapperRef.current;
-      if (!wrapper) return;
-      if (document.fullscreenElement === wrapper) {
-        void document.exitFullscreen?.().catch(() => {});
-        return;
-      }
-      const request =
-        wrapper.requestFullscreen?.bind(wrapper) ??
-        (
-          wrapper as HTMLDivElement & {
-            webkitRequestFullscreen?: () => Promise<void> | void;
-          }
-        ).webkitRequestFullscreen?.bind(wrapper);
-      if (!request) return;
-      try {
-        void Promise.resolve(request()).catch(() => {});
-      } catch {
-        /* fullscreen refused */
-      }
-    }
-
     function command(command: AppMediaCommand) {
       if (!command || typeof command !== "object") return;
       const action = String(command.action ?? "");
@@ -983,9 +968,6 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
         case "notice":
           showNotice(String(command.text ?? "").trim().slice(0, 300));
           return;
-        case "toggle-fullscreen":
-          toggleFullscreen();
-          return;
         case "unload":
           tokenRef.current += 1;
           pendingRef.current = null;
@@ -1008,10 +990,14 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
 
     const updateFullscreenState = useCallback(() => {
       if (!mountedRef.current) return;
-      setIsFullscreen(
+      const fullscreenElement = document.fullscreenElement;
+      const host = hostRef.current;
+      setVideoFullscreen(
         Boolean(
-          wrapperRef.current &&
-            document.fullscreenElement === wrapperRef.current,
+          fullscreenElement &&
+            host &&
+            (fullscreenElement === host ||
+              host.contains(fullscreenElement)),
         ),
       );
     }, []);
@@ -1050,29 +1036,35 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       };
     }, [iframeRef, updateFullscreenState]);
 
+    useEffect(() => {
+      const element = noticeRef.current;
+      if (!element) return;
+      const supportsPopover =
+        typeof element.showPopover === "function" &&
+        typeof element.hidePopover === "function";
+      const shouldShow = videoFullscreen && Boolean(notice);
+      if (!supportsPopover) return;
+      try {
+        const open = element.matches(":popover-open");
+        if (shouldShow && !open) element.showPopover();
+        if (!shouldShow && open) element.hidePopover();
+      } catch {
+        /* popover unavailable in this browser */
+      }
+    }, [notice, videoFullscreen]);
+
     let style: CSSProperties = { display: "none" };
     if (layout) {
-      if (isFullscreen) {
+      const frameRect = iframeRef.current?.getBoundingClientRect();
+      const parentRect =
+        wrapperRef.current?.parentElement?.getBoundingClientRect();
+      if (frameRect && parentRect) {
         style = {
-          left: 0,
-          top: 0,
-          width: "100vw",
-          height: "100vh",
+          left: frameRect.left - parentRect.left + layout.x,
+          top: frameRect.top - parentRect.top + layout.y,
+          width: layout.width,
+          height: layout.height,
         };
-      } else {
-        const frameRect = iframeRef.current?.getBoundingClientRect();
-        const parentRect =
-          wrapperRef.current?.parentElement?.getBoundingClientRect();
-        if (frameRect && parentRect) {
-          style = {
-            left: frameRect.left - parentRect.left + layout.x,
-            top: frameRect.top - parentRect.top + layout.y,
-            width: layout.width,
-            height: layout.height,
-          };
-        } else {
-          style = { display: "none" };
-        }
       }
     }
 
@@ -1081,7 +1073,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
         ref={wrapperRef}
         className={`app-media-layer${blocked ? " is-blocked" : ""}${
           loading ? " is-busy" : ""
-        }${isFullscreen ? " is-fullscreen" : ""}`}
+        }`}
         style={style}
         data-testid="app-media-layer"
       >
@@ -1109,38 +1101,15 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
           </button>
         )}
         <div
-          className={`app-media-layer__notice${
-            isFullscreen && notice ? " is-visible" : ""
-          }`}
+          ref={noticeRef}
+          popover="manual"
+          className="app-media-layer__notice"
           role="status"
           aria-live="polite"
           data-testid="app-media-notice"
         >
           {notice}
         </div>
-        {layout && (
-          <button
-            type="button"
-            className="app-media-layer__fullscreen"
-            data-testid="app-media-fullscreen"
-            title={
-              isFullscreen
-                ? t("apps.media.exitFullscreen")
-                : t("apps.media.fullscreen")
-            }
-            aria-label={
-              isFullscreen
-                ? t("apps.media.exitFullscreen")
-                : t("apps.media.fullscreen")
-            }
-            onClick={(event) => {
-              event.stopPropagation();
-              toggleFullscreen();
-            }}
-          >
-            {isFullscreen ? "⤡" : "⤢"}
-          </button>
-        )}
       </div>
     );
   },

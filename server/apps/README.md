@@ -240,13 +240,13 @@ what an app can do without giving it network or account access:
   stay in the browser storage. Server tables: `account_app_storage`.
 - **Media** (`media.youtube` permission, used by the built-in **Ourtube**):
   the app reports a player rectangle (`vertice-app:media` `layout`) and sends
-  `load`, `play`, `pause`, `seek`, `set-prefs`, `notice`, `toggle-fullscreen`
-  and `unload`; the parent renders the official YouTube IFrame player above the
-  iframe and replies with `vertice-app:media-state` and media events. The
-  wrapper has its own fullscreen mode so the action notice stays visible over
-  the fullscreen video, and native YouTube controls changes are forwarded as
-  shared actions (`play`/`pause`/`seek`). Volume, player language and captions
-  are applied locally per user and persisted in that user's storage.
+  `load`, `play`, `pause`, `seek`, `set-prefs`, `notice` and `unload`; the
+  parent renders the official YouTube IFrame player above the iframe and replies
+  with `vertice-app:media-state` and media events. Native YouTube controls
+  handle play/pause, seek, volume, captions and the native fullscreen button;
+  their changes are forwarded as shared actions (`play`/`pause`/`seek`). While
+  the YouTube iframe is in native fullscreen, action notices are shown through
+  a top-layer popover so they remain visible over the fullscreen video.
 
 Ourtube syncs playlist order, current video, play/pause/seek and action
 notifications through the regular `app:message`/`app:snapshot` relay. Every play
