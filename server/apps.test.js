@@ -49,29 +49,34 @@ describe("visual app sessions", () => {
     assert.equal(sessions[0].id, joined.session.id);
   });
 
-  it("allows several different games active in the same room", () => {
+  it("allows several sessions of the same app and different apps in the same room", () => {
     const t = setup();
     const ana = t.makeMember("ana", "Ana");
     const bia = t.makeMember("bia", "Bia");
     const caio = t.makeMember("caio", "Caio");
     t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
-    t.apps.onMessage(bia, { type: "app:start", appId: "tictactoe" }, t.room);
-    assert.equal(t.lastFor("bia", "app:joined").session.appId, "tictactoe");
+    const firstQuiz = t.lastFor("ana", "app:joined").session;
+    t.apps.onMessage(bia, { type: "app:start", appId: "quiz" }, t.room);
+    const secondQuiz = t.lastFor("bia", "app:joined").session;
+    assert.equal(secondQuiz.appId, "quiz");
+    assert.notEqual(secondQuiz.id, firstQuiz.id);
+    assert.equal(secondQuiz.hostId, "bia");
+    t.apps.onMessage(caio, { type: "app:start", appId: "tictactoe" }, t.room);
+    assert.equal(t.lastFor("caio", "app:joined").session.appId, "tictactoe");
+    assert.equal(t.lastFor("caio", "app:error"), undefined);
 
-    let sessions = t.lastSessions();
-    assert.equal(sessions.length, 2);
+    const sessions = t.lastSessions();
+    assert.equal(sessions.length, 3);
     assert.deepEqual(
       sessions.map((session) => session.appId).sort(),
-      ["quiz", "tictactoe"],
+      ["quiz", "quiz", "tictactoe"],
     );
-    assert.equal(t.lastFor("caio", "app:joined"), undefined);
-
-    // Starting the same app again in the same room is refused.
-    t.apps.onMessage(caio, { type: "app:start", appId: "quiz" }, t.room);
-    const error = t.lastFor("caio", "app:error");
-    assert.equal(error.code, "active");
-    assert.equal(error.appId, "quiz");
-    assert.equal(sessions.length, 2);
+    const quizSessions = sessions.filter((session) => session.appId === "quiz");
+    assert.deepEqual(
+      quizSessions.map((session) => session.hostId).sort(),
+      ["ana", "bia"],
+    );
+    assert.ok(quizSessions.every((session) => session.participants.length === 1));
   });
 
   it("switching games leaves the previous session and migrates its host", () => {
@@ -280,17 +285,25 @@ describe("visual app sessions", () => {
     assert.ok(sessions.every((session) => session.participants.length === 1));
   });
 
-  it("refuses unknown apps and refuses starting the same app twice", () => {
+  it("refuses unknown apps and enforces the per-room session cap", () => {
     const t = setup();
     const ana = t.makeMember("ana", "Ana");
-    const bia = t.makeMember("bia", "Bia");
     t.apps.onMessage(ana, { type: "app:start", appId: "unknown" }, t.room);
     assert.equal(t.lastFor("ana", "app:error").code, "unknownApp");
-    t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
-    const sessionId = t.lastFor("ana", "app:joined").session.id;
-    t.apps.onMessage(bia, { type: "app:start", appId: "quiz" }, t.room);
-    const error = t.lastFor("bia", "app:error");
-    assert.equal(error.code, "active");
-    assert.equal(error.sessionId, sessionId);
+
+    // Eight sessions are allowed, including several of the same app.
+    for (let i = 1; i <= APP_LIMITS.maxSessionsPerRoom; i += 1) {
+      const socket = i === 1 ? ana : t.makeMember(`m${i}`, `M${i}`);
+      t.apps.onMessage(socket, { type: "app:start", appId: "quiz" }, t.room);
+    }
+    let sessions = t.lastSessions();
+    assert.equal(sessions.length, APP_LIMITS.maxSessionsPerRoom);
+    assert.ok(sessions.every((session) => session.appId === "quiz"));
+
+    const extra = t.makeMember("extra", "Extra");
+    t.apps.onMessage(extra, { type: "app:start", appId: "quiz" }, t.room);
+    assert.equal(t.lastFor("extra", "app:error").code, "roomFull");
+    sessions = t.apps.sessionsOf(t.room);
+    assert.equal(sessions.length, APP_LIMITS.maxSessionsPerRoom);
   });
 });

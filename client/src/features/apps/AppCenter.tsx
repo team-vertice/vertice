@@ -122,12 +122,14 @@ export function AppCenter({ open, onClose }: Props) {
 
         <div className="app-grid">
           {APP_CATALOG.map((app) => {
-            const active = sessions.find((item) => item.appId === app.id);
-            const disabled = !room || !canUseApps || Boolean(active);
+            const activeCount = sessions.filter(
+              (item) => item.appId === app.id,
+            ).length;
+            const disabled = !room || !canUseApps;
             return (
               <article
                 key={app.id}
-                className={`app-card${active ? " is-active" : ""}`}
+                className={`app-card${activeCount > 0 ? " is-active" : ""}`}
                 data-testid={`app-card-${app.id}`}
               >
                 <div className="app-card__top">
@@ -158,8 +160,8 @@ export function AppCenter({ open, onClose }: Props) {
                   onClick={() => start(app.id)}
                   data-testid={`app-action-${app.id}`}
                 >
-                  {active
-                    ? t("apps.center.running")
+                  {activeCount > 0
+                    ? t("apps.center.startAnother")
                     : t("apps.center.start")}
                 </button>
               </article>

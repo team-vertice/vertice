@@ -7,11 +7,12 @@ host) can resume.
 
 ## Session lifecycle
 
-A voice room can host several games at the same time — at most one session per
-app (for example Quiz and Tic-Tac-Toe running together). Each session has its
-own host, participants, relay and snapshot. A member participates in at most one
-game at a time: joining or starting another game leaves the previous one (with
-host migration if needed).
+A voice room can host several games at the same time, including several
+independent sessions of the same app (for example two Quiz tables and one
+Tic-Tac-Toe running together). Each session has its own host, participants,
+relay and snapshot. A member participates in at most one session at a time:
+joining or starting another game leaves the previous one (with host migration
+if needed).
 
 The server broadcasts `app:sessions` with the complete list whenever anything
 changes; a socket that joins or resumes the room receives the same list right
@@ -19,7 +20,7 @@ after `room-joined`/`resumed`.
 
 | Client → server | What |
 | --- | --- |
-| `app:start { appId }` | Starts a built-in app in a new session; fails with `active` if that app already has a session in the room. The sender becomes host. |
+| `app:start { appId }` | Starts a built-in app in a new session (even if the same app already has another session in the room); fails with `roomFull` at the per-room limit. The sender becomes host. |
 | `app:join { sessionId }` | Enters a session; leaves any other session of the same room, then receives `app:joined` with the current snapshot. |
 | `app:leave { sessionId }` | Leaves; the session stays alive for the others and the host is migrated if needed. |
 | `app:end { sessionId }` | Ends that session for everyone (host or room manager). |
@@ -32,7 +33,7 @@ after `room-joined`/`resumed`.
 | `app:joined { session, you, snapshot }` | Sent to the socket that started/joined; opens the app panel. |
 | `app:event { sessionId, from, data }` | Event relayed from another participant of that session. |
 | `app:snapshot { sessionId, snapshot }` | New snapshot from the session host (or sent to the promoted host). |
-| `app:error { code, appId?, sessionId? }` | `room`, `permission`, `unknownApp`, `active`, `missing`, `notJoined`, `full`, `rate`, `tooLarge`, `hostOnly`, `invalid`, `disabled`. |
+| `app:error { code, appId?, sessionId? }` | `room`, `permission`, `unknownApp`, `missing`, `notJoined`, `full`, `roomFull`, `rate`, `tooLarge`, `hostOnly`, `invalid`, `disabled`. |
 
 The `usar_apps` room permission governs starting, joining and sending in an app.
 Leaving is always allowed. A member removed from the room (or a socket whose
@@ -43,7 +44,7 @@ disappears, the next participant becomes host and receives the last snapshot.
 
 Defined in `shared/apps.js`: 8 KiB per event, 32 KiB per snapshot, 30 messages
 per second per socket (events and snapshots share the bucket), 16 participants
-(and the app manifest's own `maxPlayers`).
+(and the app manifest's own `maxPlayers`) and 8 active sessions per room.
 
 ## Sandbox and hosting
 

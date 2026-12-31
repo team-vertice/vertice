@@ -89,12 +89,6 @@ export function createApps({
     return sessionMap(room).get(id) ?? null;
   }
 
-  function sessionForApp(room, appId) {
-    for (const session of sessionMap(room).values())
-      if (session.appId === appId) return session;
-    return null;
-  }
-
   function sessionFor(socket, room) {
     if (!socket || !room) return null;
     if (room.tipo === "texto") return null;
@@ -172,13 +166,16 @@ export function createApps({
   function start(socket, room, message) {
     const app = findBuiltinApp(message.appId);
     if (!app) return error(socket, "unknownApp", { appId: String(message.appId ?? "") });
-    const existing = sessionForApp(room, app.id);
-    if (existing)
-      return error(socket, "active", {
-        appId: app.id,
-        sessionId: existing.id,
-      });
+    const sessions = sessionMap(room);
+    if (sessions.size >= APP_LIMITS.maxSessionsPerRoom) {
+      const freesSlot = [...sessions.values()].some(
+        (session) =>
+          session.participants.size === 1 && session.participants.has(socket.id),
+      );
+      if (!freesSlot) return error(socket, "roomFull", { appId: app.id });
+    }
     // One activity per member: starting a new game switches out of the old one.
+    // Other sessions of the same app stay alive for their own players.
     detachFromOtherSessions(room, socket.id);
     const session = {
       id: ids(),

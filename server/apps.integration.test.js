@@ -149,7 +149,33 @@ describe("visual apps over the real server", () => {
         message.sessions.some((session) => session.id === quizId),
     );
 
-    // Member joins Quiz.
+    // Member starts a second Quiz session: two sessions of the same app coexist.
+    const ownerSecondQuizMark = owner.mark();
+    member.speak({ type: "app:start", appId: "quiz" });
+    const memberQuiz2 = await member.wait(
+      (message) =>
+        message.type === "app:joined" &&
+        message.session?.appId === "quiz" &&
+        message.session?.id !== quizId,
+    );
+    const quiz2Id = memberQuiz2.session.id;
+    assert.notEqual(quiz2Id, quizId);
+    const twoQuizSessions = await owner.wait(
+      (message) =>
+        message.type === "app:sessions" &&
+        message.sessions.filter((session) => session.appId === "quiz").length === 2,
+      ownerSecondQuizMark,
+    );
+    assert.deepEqual(
+      twoQuizSessions.sessions
+        .filter((session) => session.appId === "quiz")
+        .map((session) => session.hostId)
+        .sort(),
+      [ownerQuiz.you, memberQuiz2.you].sort(),
+    );
+
+    // Member joins the owner's Quiz: leaves the second Quiz, which had only
+    // the member and therefore ends.
     const ownerAfterJoin = owner.mark();
     member.speak({ type: "app:join", sessionId: quizId });
     const memberQuiz = await member.wait(
@@ -159,7 +185,9 @@ describe("visual apps over the real server", () => {
     await owner.wait(
       (message) =>
         message.type === "app:sessions" &&
-        message.sessions.find((session) => session.id === quizId)?.participants.length === 2,
+        message.sessions.length === 1 &&
+        message.sessions[0].id === quizId &&
+        message.sessions[0].participants.length === 2,
       ownerAfterJoin,
     );
 

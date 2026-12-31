@@ -446,6 +446,7 @@ const APP_ERROR_KEYS = {
   missing: "apps.errors.missing",
   notJoined: "apps.errors.notJoined",
   full: "apps.errors.full",
+  roomFull: "apps.errors.roomFull",
   rate: "apps.errors.rate",
   tooLarge: "apps.errors.tooLarge",
   hostOnly: "apps.errors.hostOnly",

@@ -1602,7 +1602,8 @@
       "otherActive": "Another app is active",
       "sandboxBadge": "Vértice app",
       "sandboxNote": "Apps run in an isolated frame with no access to your account, messages or the internet. Soon the community will be able to publish apps here too.",
-      "joinGame": "Join game"
+      "joinGame": "Join game",
+      "startAnother": "Start another game"
     },
     "invite": {
       "opened": "{{name}} started {{app}}",
@@ -1643,7 +1644,8 @@
       "tooLarge": "The app data is too large.",
       "hostOnly": "Only the host can do that.",
       "invalid": "Invalid action.",
-      "disabled": "Apps are disabled on this server."
+      "disabled": "Apps are disabled on this server.",
+      "roomFull": "The room has reached the active game limit."
     },
     "activity": {
       "eyebrow": "Game in progress",

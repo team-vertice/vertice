@@ -44,6 +44,14 @@ const quiz: AppSession = {
   ],
 };
 
+const quiz2: AppSession = {
+  id: "q2",
+  appId: "quiz",
+  hostId: "caio",
+  hostName: "Caio",
+  participants: [{ id: "caio", name: "Caio" }],
+};
+
 const ticTacToe: AppSession = {
   id: "t1",
   appId: "tictactoe",
@@ -94,26 +102,36 @@ describe("app components", () => {
     expect(screen.getByTestId("app-action-quiz")).toBeDisabled();
   });
 
-  it("lists every active game with join/end controls while cards cannot start duplicates", () => {
-    appsStore.getState().setSessions([quiz, ticTacToe]);
+  it("lists every active session, including several of the same app, and starts another one from the card", () => {
+    appsStore.getState().setSessions([quiz, quiz2, ticTacToe]);
     const onClose = vi.fn();
     render(<AppCenter open onClose={onClose} />);
     expect(screen.getByTestId("app-active-q1")).toHaveTextContent("Quiz");
+    expect(screen.getByTestId("app-active-q2")).toHaveTextContent("Quiz");
     expect(screen.getByTestId("app-active-t1")).toHaveTextContent(
       "Jogo da Velha",
     );
     expect(screen.getByTestId("app-active-q1")).toHaveTextContent("Anfitrião: Ana");
+    expect(screen.getByTestId("app-active-q2")).toHaveTextContent("Anfitrião: Caio");
     expect(screen.getByTestId("app-active-t1")).toHaveTextContent("Anfitrião: Bia");
-    expect(screen.getByTestId("app-action-quiz")).toBeDisabled();
-    expect(screen.getByTestId("app-action-tictactoe")).toBeDisabled();
-    // Ana hosts Quiz, so only that row offers End.
-    expect(screen.getByTestId("app-active-end-q1")).toBeInTheDocument();
-    expect(screen.queryByTestId("app-active-end-t1")).toBeNull();
+
+    // Cards stay enabled and start another session even when the app is active.
+    const quizButton = screen.getByTestId("app-action-quiz");
+    expect(quizButton).toBeEnabled();
+    expect(quizButton).toHaveTextContent("Iniciar outra partida");
+    expect(screen.getByTestId("app-action-tictactoe")).toBeEnabled();
+    fireEvent.click(quizButton);
+    expect(startApp).toHaveBeenCalledWith("quiz");
+    expect(onClose).toHaveBeenCalledOnce();
 
     fireEvent.click(screen.getByTestId("app-active-enter-t1"));
     expect(joinApp).toHaveBeenCalledWith("t1");
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledTimes(2);
 
+    // Ana hosts q1 only; q2 belongs to Caio.
+    expect(screen.getByTestId("app-active-end-q1")).toBeInTheDocument();
+    expect(screen.queryByTestId("app-active-end-q2")).toBeNull();
+    expect(screen.queryByTestId("app-active-end-t1")).toBeNull();
     fireEvent.click(screen.getByTestId("app-active-end-q1"));
     expect(endApp).toHaveBeenCalledWith("q1");
   });
@@ -138,12 +156,13 @@ describe("app components", () => {
     expect(appsStore.getState().joinedId).toBe("t1");
   });
 
-  it("shows one invite per active game and can join or dismiss each", () => {
-    appsStore.getState().setSessions([quiz, ticTacToe]);
+  it("shows one invite per active session, including same-app sessions, and can join or dismiss each", () => {
+    appsStore.getState().setSessions([quiz, quiz2, ticTacToe]);
     useCall.setState({ myId: "davi", name: "Davi" });
     render(<AppInvite />);
     const container = screen.getByTestId("app-invite");
     expect(container).toHaveTextContent("Ana abriu Quiz");
+    expect(container).toHaveTextContent("Caio abriu Quiz");
     expect(container).toHaveTextContent("Bia abriu Jogo da Velha");
     fireEvent.click(screen.getByTestId("app-invite-join-q1"));
     expect(joinApp).toHaveBeenCalledWith("q1");
@@ -152,6 +171,9 @@ describe("app components", () => {
     expect(appsStore.getState().dismissed).toContain("t1");
     expect(screen.getByTestId("app-invite").textContent).not.toContain(
       "Jogo da Velha",
+    );
+    expect(screen.getByTestId("app-invite").textContent).toContain(
+      "Caio abriu Quiz",
     );
   });
 

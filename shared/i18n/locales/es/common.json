@@ -1602,7 +1602,8 @@
       "otherActive": "Otra app está activa",
       "sandboxBadge": "App Vértice",
       "sandboxNote": "Las apps se ejecutan en un marco aislado, sin acceso a tu cuenta, mensajes ni internet. Pronto la comunidad también podrá publicar apps aquí.",
-      "joinGame": "Entrar al juego"
+      "joinGame": "Entrar al juego",
+      "startAnother": "Iniciar otra partida"
     },
     "invite": {
       "opened": "{{name}} abrió {{app}}",
@@ -1643,7 +1644,8 @@
       "tooLarge": "Los datos de la aplicación son demasiado grandes.",
       "hostOnly": "Solo el anfitrión puede hacer eso.",
       "invalid": "Acción inválida.",
-      "disabled": "Las aplicaciones están desactivadas en este servidor."
+      "disabled": "Las aplicaciones están desactivadas en este servidor.",
+      "roomFull": "La sala ya alcanzó el límite de juegos activos."
     },
     "activity": {
       "eyebrow": "Juego en curso",

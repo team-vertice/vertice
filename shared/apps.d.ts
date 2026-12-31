@@ -15,5 +15,6 @@ export const APP_LIMITS: {
   maxSnapshotBytes: number;
   maxMessagesPerSecond: number;
   maxParticipants: number;
+  maxSessionsPerRoom: number;
 };
 export function findBuiltinApp(id: string): BuiltinApp | null;
