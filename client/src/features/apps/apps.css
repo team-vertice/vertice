@@ -442,16 +442,19 @@
 .app-invites {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  width: 100%;
+  margin: 0 auto 14px;
 }
 
 .app-invite {
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 14px;
+  width: min(100%, 480px);
+  flex-wrap: nowrap;
+  padding: 10px 12px 10px 14px;
   border: 1px solid color-mix(in srgb, var(--lime) 30%, var(--line));
   border-radius: 12px;
   background: color-mix(in srgb, var(--panel) 88%, transparent);
@@ -472,7 +475,7 @@
   flex-direction: column;
   gap: 2px;
   flex: 1;
-  min-width: 160px;
+  min-width: 0;
 }
 
 .app-invite__copy strong {
@@ -486,12 +489,15 @@
 
 .app-invite__actions {
   display: flex;
+  align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex: none;
+  flex-wrap: nowrap;
 }
 
 .app-invite__actions .primary-button,
 .app-invite__actions .secondary-button {
+  width: auto;
   margin-top: 0;
   padding: 7px 13px;
   font-size: 11px;
@@ -775,9 +781,17 @@ body.in-room .app-shell .content-scroll.is-app {
   .app-panel__head {
     padding: 10px 12px;
   }
+}
 
+@media (max-width: 480px) {
   .app-invite {
     align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .app-invite__actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 
