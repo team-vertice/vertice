@@ -216,6 +216,8 @@ interface YouTubePlayer {
     callback?: (value: unknown) => void,
   ) => unknown;
   setOption?: (module: string, option: string, value: unknown) => void;
+  setPlaybackRate?: (rate: number) => void;
+  getPlaybackRate?: () => number;
 }
 
 const youtubeApiPromises = new WeakMap<Window, Promise<YouTubeApi>>();
@@ -294,6 +296,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
     const pendingRef = useRef<PendingLoad | null>(null);
     const startSettlingRef = useRef<number | null>(null);
     const startSettlingSinceRef = useRef(0);
+    const playbackRateRef = useRef(1);
     const desiredPlayingRef = useRef(false);
     const hasPlayedRef = useRef(false);
     const tokenRef = useRef(0);
@@ -410,6 +413,16 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       }
     }
 
+    function applyPlaybackRate(player?: YouTubePlayer | null) {
+      const target = player ?? playerRef.current;
+      if (!target) return;
+      try {
+        target.setPlaybackRate?.(playbackRateRef.current);
+      } catch {
+        /* not ready */
+      }
+    }
+
     function applyPreferencesToPlayer() {
       const player = playerRef.current;
       if (!player) return;
@@ -422,6 +435,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
         /* not ready */
       }
       applyCaptions();
+      applyPlaybackRate(player);
     }
 
     function readCaptions() {
@@ -563,6 +577,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
     ) {
       if (token !== tokenRef.current) return;
       destroyPlayer();
+      playbackRateRef.current = 1;
       pendingRef.current = pending;
       desiredPlayingRef.current = pending.playing;
       suppressSeekUntilRef.current = performance.now() + 1500;
@@ -948,10 +963,6 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
         suppressSeekUntilRef.current,
         now + 1500,
       );
-      ignoreUserControlUntilRef.current = Math.max(
-        ignoreUserControlUntilRef.current,
-        now + 1000,
-      );
       lastTimeRef.current = time;
       lastSampleAtRef.current = now;
       if (
@@ -1108,6 +1119,12 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
         case "set-readonly":
           setReadOnly(Boolean(command.readonly));
           return;
+        case "set-rate": {
+          const rate = clampNumber(command.rate, 0.25, 2, 1);
+          playbackRateRef.current = rate;
+          applyPlaybackRate();
+          return;
+        }
         case "notice":
           showNotice(String(command.text ?? "").trim().slice(0, 300));
           return;
