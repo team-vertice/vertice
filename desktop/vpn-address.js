@@ -21,6 +21,21 @@ export function vpnId(address) {
   return `vpn:${address}`;
 }
 
+/**
+ * Stable default loopback port for a VPN server entry. The actual port is
+ * saved in the config after the first connection, but deriving a value in a
+ * fixed non-ephemeral range makes the first page origin deterministic and
+ * avoids collisions with outgoing ports.
+ */
+export function vpnTunnelPort(address) {
+  const parsed = parseVpnAddress(address);
+  const key = parsed?.address ?? String(address ?? "").trim().toLowerCase();
+  let hash = 0;
+  for (const char of key)
+    hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+  return 20000 + (hash % 10000);
+}
+
 export function isVpnId(value) {
   return (
     typeof value === "string" &&

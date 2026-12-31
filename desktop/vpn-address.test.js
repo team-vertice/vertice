@@ -5,6 +5,7 @@ import {
   parseVpnAddress,
   vpnEntry,
   vpnId,
+  vpnTunnelPort,
 } from "./vpn-address.js";
 
 describe("local VPN address", () => {
@@ -71,5 +72,13 @@ describe("local VPN address", () => {
     assert.equal(defaultName.vpnPassword, "");
     assert.equal(defaultName.addedAt, 99);
     assert.equal(vpnEntry("https://example.com"), null);
+  });
+
+  it("derives a stable non-ephemeral loopback port", () => {
+    const first = vpnTunnelPort("a1b2c3d4e5f60708.nuuvia.vpn");
+    assert.equal(first, vpnTunnelPort("A1B2C3D4E5F60708.nuuvia.vpn"));
+    assert.ok(first >= 20000 && first < 30000);
+    assert.notEqual(first, vpnTunnelPort("1111222233334444.nuuvia.vpn"));
+    assert.ok(vpnTunnelPort("") >= 20000);
   });
 });

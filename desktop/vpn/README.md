@@ -193,6 +193,11 @@ creates a Nuuvia room directly on the mesh.
 - the app discovers the host's virtual IP by matching the tag against the `tag`
   peer and points signaling at `http://<host-ip>:<port>`. The page is still
   served by the local server; only signaling/chat go over the TAP.
+- in the server rail, the VPN host page is opened through a loopback tunnel
+  (`http://127.0.0.1:<port>`): Chromium only grants microphone, camera and
+  screen capture in a secure context, and the host's plain HTTP mesh IP is not
+  one. The tunnel listens on loopback only and forwards TCP (HTTP, WebSocket,
+  uploads) to the host through the VPN.
 - capacity: 32 peers in the Nuuvia room. The agent sends `max_peers=32`; the
   relay must accept that limit.
 - the room is persisted in `localStorage` to reconnect on boot; a boot failure

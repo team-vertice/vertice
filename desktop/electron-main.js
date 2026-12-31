@@ -45,7 +45,14 @@ import { desktopLanguage, normalizeLanguage, translate } from "./i18n.js";
 import { MAX_STACK, stackPosition } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
 import { createVpnAgent } from "./vpn/agent.js";
-import { isVpnId, parseVpnAddress, vpnEntry, vpnId } from "./vpn-address.js";
+import {
+  isVpnId,
+  parseVpnAddress,
+  vpnEntry,
+  vpnId,
+  vpnTunnelPort,
+} from "./vpn-address.js";
+import { openVpnTunnel } from "./vpn-tunnel.js";
 import { createSessionJob } from "./session-job.js";
 import {
   createUpdater,
@@ -962,6 +969,24 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function shellVpnTunnelPort(id) {
+  const saved = Number(readConfig()?.vpnTunnelPorts?.[id]);
+  if (Number.isInteger(saved) && saved >= 1024 && saved <= 65535)
+    return saved;
+  return vpnTunnelPort(id);
+}
+
+function rememberShellVpnTunnelPort(id, port) {
+  const raw = readConfig() ?? {};
+  const current =
+    raw.vpnTunnelPorts && typeof raw.vpnTunnelPorts === "object"
+      ? { ...raw.vpnTunnelPorts }
+      : {};
+  if (Number(current[id]) === port) return;
+  current[id] = port;
+  writeConfig({ vpnTunnelPorts: current });
+}
+
 async function stopShellVpn() {
   const current = shellVpn;
   shellVpn = null;
@@ -970,6 +995,11 @@ async function stopShellVpn() {
     return;
   }
   shellVpnStop = shellVpnStop.then(async () => {
+    try {
+      await current.tunnel?.close();
+    } catch {
+      /* listener already closed */
+    }
     try {
       await ensureVpnAgent().disconnect(current.roomCode);
     } catch {
@@ -991,16 +1021,22 @@ async function shellVpnRoom(roomCode) {
  * Joins the local VPN room and waits for the host's virtual IP. The host
  * server is probed through the mesh before the content view opens it, so a
  * wrong address/password becomes a clear offline state instead of a blank page.
+ *
+ * The page is loaded through a loopback tunnel: the host serves plain HTTP on
+ * its mesh IP, which Chromium treats as an insecure context (no microphone,
+ * camera or screen capture). A 127.0.0.1 origin is secure and forwards the
+ * same HTTP/WebSocket traffic to the host over the VPN.
  */
 async function resolveShellVpnServer(entry) {
   const parsed = parseVpnAddress(entry.vpnAddress ?? entry.url);
   if (!parsed) throw new Error("Invalid VPN address.");
   const roomCode = `vpn:${parsed.address}`;
-  if (shellVpn?.id === entry.id && shellVpn.url) {
+  if (shellVpn?.id === entry.id && shellVpn.url && shellVpn.targetUrl) {
     const { room } = await shellVpnRoom(roomCode);
     if (room && room.phase !== "error" && room.phase !== "stopped") {
-      const check = await verifyServer(shellVpn.url, 4000);
-      if (!check.error) return shellVpn.url;
+      const check = await verifyServer(shellVpn.targetUrl, 4000);
+      if (!check.error)
+        return { pageUrl: shellVpn.url, targetUrl: shellVpn.targetUrl };
     }
     await stopShellVpn();
   }
@@ -1012,10 +1048,18 @@ async function resolveShellVpnServer(entry) {
     capacity: 32,
     create: false,
   });
-  shellVpn = { id: entry.id, roomCode, url: null };
+  const session = {
+    id: entry.id,
+    roomCode,
+    url: null,
+    targetUrl: null,
+    tunnel: null,
+  };
+  shellVpn = session;
   const deadline = Date.now() + 60_000;
   let lastError = "";
   while (Date.now() < deadline) {
+    if (shellVpn !== session) throw new Error("VPN connection was cancelled.");
     const { room, error } = await shellVpnRoom(roomCode);
     if (room?.phase === "error" || error)
       throw new Error(room?.error || error || "VPN connection failed.");
@@ -1023,11 +1067,26 @@ async function resolveShellVpnServer(entry) {
       (item) => item.tag === parsed.tag && item.ip,
     );
     if (peer?.ip) {
-      const url = `http://${peer.ip}:${parsed.port}`;
-      const check = await verifyServer(url, 4000);
+      const targetUrl = `http://${peer.ip}:${parsed.port}`;
+      const check = await verifyServer(targetUrl, 4000);
       if (!check.error) {
-        shellVpn.url = url;
-        return url;
+        const tunnel = await openVpnTunnel({
+          host: peer.ip,
+          port: parsed.port,
+          preferredPort: shellVpnTunnelPort(entry.id),
+        });
+        if (shellVpn !== session) {
+          await tunnel.close();
+          throw new Error("VPN connection was cancelled.");
+        }
+        rememberShellVpnTunnelPort(entry.id, tunnel.port);
+        session.targetUrl = targetUrl;
+        session.tunnel = tunnel;
+        session.url = tunnel.url;
+        log(
+          `vpn ${entry.name || parsed.address}: ${targetUrl} -> ${tunnel.url}`,
+        );
+        return { pageUrl: tunnel.url, targetUrl };
       }
       lastError = check.error || "unreachable";
     }
@@ -1044,10 +1103,13 @@ async function loadContentView({ reload = false } = {}) {
   const id = selectedViewId();
   const entry = selectedEntry();
   const previousFailed = Boolean(metaFor(id).failed);
+  let vpnTarget = "";
   if (entry?.kind === "vpn") {
     // The rail opened a VPN room: join it, find the host through the mesh and
     // load the host's own Vértice server (a distinct origin, so its local
-    // storage/themes/badges stay isolated from other servers).
+    // storage/themes/badges stay isolated from other servers). The load goes
+    // through a loopback tunnel; the direct mesh URL is HTTP and Chromium
+    // would hide the microphone API on that insecure origin.
     setViewMeta(id, {
       status: "loading",
       error: "",
@@ -1058,7 +1120,9 @@ async function loadContentView({ reload = false } = {}) {
     });
     sendToShell("vertice:shell-content", metaFor(id));
     try {
-      appUrl = await resolveShellVpnServer(entry);
+      const resolved = await resolveShellVpnServer(entry);
+      appUrl = resolved.pageUrl;
+      vpnTarget = resolved.targetUrl;
     } catch (error) {
       if (loadSeq !== contentLoadSeq) return;
       setViewMeta(id, {
@@ -1075,6 +1139,7 @@ async function loadContentView({ reload = false } = {}) {
     setViewMeta(id, {
       url: appUrl,
       resolvedUrl: appUrl,
+      vpnTarget,
       name: entry.name,
       failed: false,
     });
@@ -1117,9 +1182,13 @@ async function loadContentView({ reload = false } = {}) {
     if (otherId !== id) other.setVisible(false);
   }
   const loaded = view.webContents.getURL();
+  const targetChanged =
+    entry?.kind === "vpn" &&
+    Boolean(metaFor(id).vpnTarget) &&
+    metaFor(id).vpnTarget !== vpnTarget;
   if (
     shouldReloadContentView({
-      reload,
+      reload: reload || targetChanged,
       failed: previousFailed || Boolean(metaFor(id).failed),
       loadedUrl: loaded,
       targetUrl: appUrl,
@@ -1136,6 +1205,7 @@ async function loadContentView({ reload = false } = {}) {
       url: appUrl,
       name: entry?.name ?? "Local",
       failed: false,
+      ...(entry?.kind === "vpn" ? { vpnTarget } : {}),
     });
     view.setVisible(false);
     const targetUrl = new URL(appUrl);
@@ -1176,7 +1246,9 @@ async function loadContentView({ reload = false } = {}) {
       failed: false,
       url: appUrl,
       name: entry?.name ?? "Local",
-      ...(entry?.kind === "vpn" ? { resolvedUrl: appUrl } : {}),
+      ...(entry?.kind === "vpn"
+        ? { resolvedUrl: appUrl, vpnTarget }
+        : {}),
     });
   }
   contentStatus = { ...metaFor(id) };
@@ -1687,7 +1759,11 @@ const insecureOrigins = (() => {
     origins.add(origin);
   };
   add(configuredServer());
-  for (const server of configState().servers) add(server.url);
+  for (const server of configState().servers) {
+    // VPN entries resolve to a mesh IP whose page is loaded through the
+    // loopback tunnel; the `.nuuvia.vpn` name itself is not an HTTP server.
+    if (server.kind !== "vpn") add(server.url);
+  }
   return [...origins];
 })();
 const insecureServer = (() => {
