@@ -816,14 +816,13 @@ const RAW_QUESTIONS = [
     const inRound = questionInRound();
     const done = answeredCount();
     const totalPlayers = Math.max(1, participants().length);
-    const roundProgress = h("div", { class: "progress", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(((state.index + (state.phase === "reveal" ? 1 : 0)) / TOTAL_QUESTIONS) * 100) + "%" }));
+    const roundProgress = h("div", { class: "progress", style: "margin-top:20px", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(((state.index + (state.phase === "reveal" ? 1 : 0)) / TOTAL_QUESTIONS) * 100) + "%" }));
     const dots = Array.from({ length: QUESTIONS_PER_ROUND }, (_, index) =>
       h("i", { class: index < inRound || (index === inRound && state.phase === "reveal") ? "is-done" : index === inRound ? "is-current" : "" }),
     );
     const theme = themeById(state.theme);
     const content = [
-      roundProgress,
-      h("div", { class: "badges", style: "margin-top:16px" },
+      h("div", { class: "badges" },
         h("span", { class: "badge is-gold", "data-testid": "quiz-theme-badge" }, t(theme.nameKey)),
         h("span", { class: "badge", "data-testid": "quiz-round" }, t("round", { current: round + 1, total: ROUNDS })),
         h("span", { class: "badge is-gold", "data-testid": "quiz-question-count" }, t("question", { n: inRound + 1, total: QUESTIONS_PER_ROUND })),
@@ -866,6 +865,7 @@ const RAW_QUESTIONS = [
         ));
       }
     }
+    content.push(roundProgress);
     return h("div", { class: "app" }, h("div", { class: "players-bar" }, renderPlayers()), h("div", { class: "card" }, content));
   }
   function renderReady() {
