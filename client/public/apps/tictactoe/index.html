@@ -213,26 +213,45 @@
   .celebration-glow {
     inset: 0;
     background:
-      radial-gradient(ellipse 52% 48% at 50% 42%, rgba(255, 214, 120, 0.28), transparent 68%),
-      radial-gradient(ellipse 82% 62% at 50% 102%, rgba(76, 195, 255, 0.1), transparent 70%);
+      radial-gradient(ellipse 58% 54% at 50% 42%, rgba(255, 214, 120, 0.26), transparent 68%),
+      radial-gradient(ellipse 90% 84% at 50% 50%, rgba(76, 195, 255, 0.08), transparent 72%);
   }
   .celebration-rays {
     left: 50%;
-    top: 42%;
-    width: min(140%, 980px);
-    height: min(150%, 980px);
+    top: 50%;
+    width: 200%;
+    height: auto;
+    aspect-ratio: 1;
     border-radius: 50%;
     background:
-      conic-gradient(from -8deg at 50% 50%, transparent 0deg 12deg, rgba(255, 220, 130, 0.16) 16deg 22deg, transparent 26deg 68deg, rgba(76, 195, 255, 0.12) 72deg 78deg, transparent 82deg 128deg, rgba(255, 220, 130, 0.16) 132deg 138deg, transparent 142deg 188deg, rgba(76, 195, 255, 0.12) 192deg 198deg, transparent 202deg 248deg, rgba(255, 220, 130, 0.16) 252deg 258deg, transparent 262deg 308deg, rgba(76, 195, 255, 0.12) 312deg 318deg, transparent 322deg 360deg);
-    filter: blur(22px);
-    opacity: 0.78;
-    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 8%, #000 26%, rgba(0, 0, 0, 0.62) 48%, transparent 72%);
-    mask-image: radial-gradient(circle at 50% 50%, transparent 0 8%, #000 26%, rgba(0, 0, 0, 0.62) 48%, transparent 72%);
-    animation: celebration-breathe 6s ease-in-out infinite alternate;
+      conic-gradient(from 0deg,
+        rgba(255, 220, 130, 0) 0deg,
+        rgba(255, 220, 130, 0.28) 18deg,
+        rgba(255, 220, 130, 0.05) 38deg,
+        rgba(76, 195, 255, 0) 58deg,
+        rgba(76, 195, 255, 0.22) 82deg,
+        rgba(76, 195, 255, 0.04) 104deg,
+        rgba(255, 220, 130, 0) 126deg,
+        rgba(255, 220, 130, 0.28) 150deg,
+        rgba(255, 220, 130, 0.05) 172deg,
+        rgba(76, 195, 255, 0) 194deg,
+        rgba(76, 195, 255, 0.22) 218deg,
+        rgba(76, 195, 255, 0.04) 242deg,
+        rgba(255, 220, 130, 0) 264deg,
+        rgba(255, 220, 130, 0.28) 288deg,
+        rgba(255, 220, 130, 0.05) 310deg,
+        rgba(76, 195, 255, 0) 332deg,
+        rgba(76, 195, 255, 0.22) 346deg,
+        rgba(255, 220, 130, 0) 360deg);
+    filter: blur(18px);
+    opacity: 0.72;
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: celebration-rotate 26s linear infinite;
   }
-  @keyframes celebration-breathe {
-    from { transform: translate(-50%, -50%) scale(0.97); opacity: 0.62; }
-    to { transform: translate(-50%, -50%) scale(1.04); opacity: 0.92; }
+  @keyframes celebration-rotate {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
   }
   .celebration::before {
     content: "";
@@ -378,6 +397,34 @@
       /* audio unavailable */
     }
   }
+  function noiseBurst(duration = 0.5, gain = 0.025, delay = 0) {
+    const ctx = audioContext();
+    if (!ctx) return;
+    resumeAudio();
+    try {
+      const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let index = 0; index < length; index += 1) {
+        data[index] = (Math.random() * 2 - 1) * (1 - index / length);
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.value = 2200;
+      const envelope = ctx.createGain();
+      const start = ctx.currentTime + Math.max(0, delay);
+      envelope.gain.setValueAtTime(Math.max(0.0002, gain), start);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      source.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(ctx.destination);
+      source.start(start);
+    } catch {
+      /* audio unavailable */
+    }
+  }
   function sequence(frequencies, options = {}) {
     const gap = options.gap ?? 0.075;
     const base = options.delay ?? 0;
@@ -416,13 +463,17 @@
   }
   function soundMatchEnd(winner) {
     if (winner === "draw") {
-      sequence([329.63, 261.63, 220], { type: "triangle", gain: 0.045, duration: 0.28, gap: 0.12 });
+      sequence([392, 329.63, 261.63], { type: "triangle", gain: 0.045, duration: 0.28, gap: 0.12 });
       return;
     }
-    const root = winner === "X" ? 392 : 329.63;
-    sequence([root, root * 1.25, root * 1.5, root * 2], { type: "triangle", gain: 0.055, duration: 0.24, gap: 0.1 });
-    sequence([root * 2, root * 2.5, root * 3], { type: "sine", gain: 0.032, duration: 0.34, gap: 0.09, delay: 0.46 });
-    tone(root / 2, 0.8, { type: "sine", gain: 0.028, delay: 0.46 });
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    sequence(notes, { type: "triangle", gain: 0.065, duration: 0.24, gap: 0.13 });
+    sequence(notes, { type: "sawtooth", gain: 0.022, duration: 0.2, gap: 0.13 });
+    notes.forEach((frequency, index) => {
+      tone(frequency, 1.15, { type: index < 2 ? "triangle" : "sine", gain: 0.04, delay: 0.64 });
+    });
+    sequence([1046.5, 1318.51, 1567.98], { type: "sine", gain: 0.035, duration: 0.38, gap: 0.1, delay: 0.74 });
+    noiseBurst(0.95, 0.024, 0.64);
   }
   function soundRematch() {
     tone(392, 0.1, { type: "triangle", gain: 0.04, endFrequency: 640 });

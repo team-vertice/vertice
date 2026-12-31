@@ -437,6 +437,34 @@ const RAW_QUESTIONS = [
       /* audio unavailable */
     }
   }
+  function noiseBurst(duration = 0.5, gain = 0.025, delay = 0) {
+    const ctx = audioContext();
+    if (!ctx) return;
+    resumeAudio();
+    try {
+      const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let index = 0; index < length; index += 1) {
+        data[index] = (Math.random() * 2 - 1) * (1 - index / length);
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.value = 2200;
+      const envelope = ctx.createGain();
+      const start = ctx.currentTime + Math.max(0, delay);
+      envelope.gain.setValueAtTime(Math.max(0.0002, gain), start);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      source.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(ctx.destination);
+      source.start(start);
+    } catch {
+      /* audio unavailable */
+    }
+  }
   function playSequence(frequencies, options = {}) {
     const gap = options.gap ?? 0.07;
     const baseDelay = options.delay ?? 0;
@@ -477,10 +505,14 @@ const RAW_QUESTIONS = [
     tone(440, 0.09, { type: "sine", gain: 0.03, endFrequency: 320 });
   }
   function soundFanfare() {
-    playSequence([523.25, 659.25, 783.99, 1046.5], { type: "triangle", gain: 0.055, duration: 0.26, gap: 0.11 });
-    playSequence([1046.5, 1318.51, 1567.98], { type: "sine", gain: 0.034, duration: 0.36, gap: 0.09, delay: 0.52 });
-    tone(261.63, 0.78, { type: "sine", gain: 0.03, delay: 0.52 });
-    tone(392, 0.7, { type: "triangle", gain: 0.022, delay: 0.58 });
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    playSequence(notes, { type: "triangle", gain: 0.065, duration: 0.24, gap: 0.12 });
+    playSequence(notes, { type: "sawtooth", gain: 0.022, duration: 0.2, gap: 0.12 });
+    notes.forEach((frequency, index) => {
+      tone(frequency, 1.15, { type: index < 2 ? "triangle" : "sine", gain: 0.04, delay: 0.64 });
+    });
+    playSequence([1046.5, 1318.51, 1567.98], { type: "sine", gain: 0.035, duration: 0.38, gap: 0.1, delay: 0.74 });
+    noiseBurst(0.95, 0.024, 0.64);
   }
 
   const TEXT = {
