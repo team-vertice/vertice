@@ -196,6 +196,31 @@ describe("app components", () => {
     expect(leaveApp).toHaveBeenCalledWith("q1");
   });
 
+  it("panel has a fullscreen control that requests fullscreen", async () => {
+    appsStore.getState().joinedSession(quiz, null);
+    const requestFullscreen = vi.fn(async () => undefined);
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "requestFullscreen",
+    );
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value: requestFullscreen,
+    });
+    try {
+      render(<AppPanel />);
+      const button = screen.getByTestId("app-fullscreen");
+      expect(button).toHaveAccessibleName("Tela cheia");
+      fireEvent.click(button);
+      await Promise.resolve();
+      expect(requestFullscreen).toHaveBeenCalledOnce();
+    } finally {
+      if (original)
+        Object.defineProperty(HTMLElement.prototype, "requestFullscreen", original);
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>).requestFullscreen;
+    }
+  });
+
   it("panel bridges init, events and app messages through a private MessageChannel", async () => {
     class FakePort {
       onmessage: ((event: { data: unknown }) => void) | null = null;

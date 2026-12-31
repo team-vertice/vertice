@@ -1617,7 +1617,9 @@
       "unknownHost": "alguien de la sala",
       "participants": "{{count}} en la app",
       "back": "Salir de la app",
-      "connecting": "Cargando aplicación…"
+      "connecting": "Cargando aplicación…",
+      "fullscreen": "Pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa"
     },
     "catalog": {
       "quiz": {

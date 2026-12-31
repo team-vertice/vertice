@@ -816,7 +816,7 @@ export function App() {
           ) : (
             <>
               <section
-                className={`content-scroll${home ? " is-home" : ""}`}
+                className={`content-scroll${home ? " is-home" : ""}${!home && room && appJoined ? " is-app" : ""}`}
               >
                 {peekedRoom ? (
                   // Reading a room's chat is seeing the room: its stage occupies the

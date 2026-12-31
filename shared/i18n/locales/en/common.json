@@ -1617,7 +1617,9 @@
       "unknownHost": "someone in the room",
       "participants": "{{count}} in the app",
       "back": "Leave app",
-      "connecting": "Loading app…"
+      "connecting": "Loading app…",
+      "fullscreen": "Fullscreen",
+      "exitFullscreen": "Exit fullscreen"
     },
     "catalog": {
       "quiz": {

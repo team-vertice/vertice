@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Icon } from "@/components/Icon";
 import { i18n } from "@/i18n";
 import { leaveApp, saveAppSnapshot, sendAppMessage } from "@/lib/runtime";
 import { useApps } from "@/stores/apps";
@@ -60,12 +61,23 @@ function AppPanelInner({
   const { t } = useTranslation();
   const snapshot = useApps((state) => state.snapshot);
   const events = useApps((state) => state.events);
+  const panelRef = useRef<HTMLElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const portRef = useRef<MessagePort | null>(null);
   const lastContextKey = useRef<string | null>(null);
   const lastSnapshotKey = useRef<string | null>(null);
   const lastEventSeq = useRef(0);
   const [ready, setReady] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    const doc = panelRef.current?.ownerDocument ?? document;
+    const sync = () =>
+      setFullscreen(Boolean(doc.fullscreenElement?.contains(panelRef.current)));
+    doc.addEventListener("fullscreenchange", sync);
+    sync();
+    return () => doc.removeEventListener("fullscreenchange", sync);
+  }, []);
 
   useEffect(() => {
     const onWindowMessage = (event: MessageEvent) => {
@@ -156,8 +168,26 @@ function AppPanelInner({
 
   const exit = useCallback(() => leaveApp(session.id), [session.id]);
 
+  const toggleFullscreen = useCallback(async () => {
+    const panel = panelRef.current;
+    const doc = panel?.ownerDocument ?? document;
+    try {
+      if (doc.fullscreenElement) {
+        await doc.exitFullscreen();
+        return;
+      }
+      // Goes fullscreen with the call dock, like the voice stage does.
+      const target =
+        panel?.closest<HTMLElement>(".main-content") ?? panel;
+      if (!target?.requestFullscreen) return;
+      await target.requestFullscreen();
+    } catch (failure) {
+      console.warn("Fullscreen refused:", failure);
+    }
+  }, []);
+
   return (
-    <section className="app-panel" data-testid="app-panel">
+    <section ref={panelRef} className="app-panel" data-testid="app-panel">
       <header className="app-panel__head">
         <div className="app-panel__identity">
           <span
@@ -188,6 +218,30 @@ function AppPanelInner({
           >
             {session.participants.map((person) => person.name).join(" · ")}
           </span>
+          <button
+            type="button"
+            className="secondary-button app-panel__fullscreen"
+            onClick={() => void toggleFullscreen()}
+            aria-pressed={fullscreen}
+            aria-label={
+              fullscreen
+                ? t("apps.panel.exitFullscreen")
+                : t("apps.panel.fullscreen")
+            }
+            title={
+              fullscreen
+                ? t("apps.panel.exitFullscreen")
+                : t("apps.panel.fullscreen")
+            }
+            data-testid="app-fullscreen"
+          >
+            <Icon name={fullscreen ? "collapse" : "expand"} size={15} />
+            <span>
+              {fullscreen
+                ? t("apps.panel.exitFullscreen")
+                : t("apps.panel.fullscreen")}
+            </span>
+          </button>
           <button
             type="button"
             className="secondary-button app-panel__exit"

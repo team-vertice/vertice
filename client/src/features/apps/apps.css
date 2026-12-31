@@ -252,6 +252,23 @@
   font-size: 11px;
 }
 
+/* The running app takes the whole room area between the top bar and the call
+   controls (sound/microphone dock stays visible at the bottom). */
+body.in-room .app-shell .content-scroll.is-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.app-shell .content-scroll.is-app > .lazy-skeleton--content {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .app-panel {
   display: flex;
   flex-direction: column;
@@ -261,6 +278,17 @@
   background: color-mix(in srgb, var(--panel) 90%, transparent);
   overflow: hidden;
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.24);
+}
+
+.app-shell .content-scroll.is-app > .app-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .app-panel__head {
@@ -328,10 +356,22 @@
   white-space: nowrap;
 }
 
-.app-panel__exit {
+.app-panel__exit,
+.app-panel__fullscreen {
   margin-top: 0 !important;
   padding: 8px 13px;
   font-size: 11px;
+}
+
+.app-panel__fullscreen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-panel__fullscreen svg {
+  display: block;
+  flex: none;
 }
 
 .app-panel__stage {
@@ -339,6 +379,12 @@
   width: 100%;
   height: clamp(420px, 64vh, 700px);
   background: #0b0f0d;
+}
+
+.app-shell .content-scroll.is-app .app-panel__stage {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
 }
 
 .app-panel__frame {
@@ -465,6 +511,14 @@
 
   .app-panel__stage {
     height: clamp(420px, 68dvh, 620px);
+  }
+
+  .app-shell .content-scroll.is-app .app-panel__stage {
+    height: auto;
+  }
+
+  .app-panel__fullscreen span {
+    display: none;
   }
 
   .app-panel__head {
