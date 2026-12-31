@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { StatusIcons } from "@/components/Icons/status";
 import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
+import { useApps } from "@/stores/apps";
 import { useCall } from "@/stores/call";
 import type { RoomSummary } from "@/types/signaling";
 
@@ -17,7 +18,12 @@ import type { RoomSummary } from "@/types/signaling";
 export function RoomPreview({ room }: { room: RoomSummary }) {
   const { t } = useTranslation();
   const current = useCall((state) => state.room);
+  const sessions = useApps((state) => state.sessions);
   const people = room.participants ?? [];
+  const inApp = (id: string) =>
+    sessions.some((session) =>
+      session.participants.some((person) => person.id === id),
+    );
 
   return (
     <section
@@ -77,7 +83,8 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
                 {(person.deafened ||
                   person.muted ||
                   person.screenSharing ||
-                  person.camera) && (
+                  person.camera ||
+                  inApp(person.id)) && (
                   <span
                     className={`control-icon ${
                       person.deafened || person.muted ? "is-off" : "is-on"
@@ -95,6 +102,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
                       .join(" ")}
                   >
                     <StatusIcons
+                      participantId={person.id}
                       muted={person.muted}
                       deafened={person.deafened}
                       sharing={person.screenSharing}

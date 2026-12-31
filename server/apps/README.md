@@ -7,33 +7,37 @@ host) can resume.
 
 ## Session lifecycle
 
-One active session per voice room. The server sends `app:session` to the room
-whenever the host, participants or session change; a socket that joins or
-resumes the room also receives the current `app:session` right after
-`room-joined`/`resumed`.
+A voice room can host several games at the same time — at most one session per
+app (for example Quiz and Tic-Tac-Toe running together). Each session has its
+own host, participants, relay and snapshot. A member participates in at most one
+game at a time: joining or starting another game leaves the previous one (with
+host migration if needed).
+
+The server broadcasts `app:sessions` with the complete list whenever anything
+changes; a socket that joins or resumes the room receives the same list right
+after `room-joined`/`resumed`.
 
 | Client → server | What |
 | --- | --- |
-| `app:start { appId }` | Starts a built-in app; the sender becomes host. Fails with `active` if a session exists. |
-| `app:join { sessionId }` | Enters the active session; receives `app:joined` with the current snapshot. |
+| `app:start { appId }` | Starts a built-in app in a new session; fails with `active` if that app already has a session in the room. The sender becomes host. |
+| `app:join { sessionId }` | Enters a session; leaves any other session of the same room, then receives `app:joined` with the current snapshot. |
 | `app:leave { sessionId }` | Leaves; the session stays alive for the others and the host is migrated if needed. |
-| `app:end { sessionId }` | Ends the session for everyone (host or room manager). |
-| `app:message { sessionId, data }` | Relays an opaque JSON value to the other participants. |
-| `app:snapshot { sessionId, data }` | Host only: replaces the snapshot broadcast to participants and sent to late joiners. |
+| `app:end { sessionId }` | Ends that session for everyone (host or room manager). |
+| `app:message { sessionId, data }` | Relays an opaque JSON value to the other participants of that session. |
+| `app:snapshot { sessionId, data }` | Host only: replaces that session's snapshot, broadcast to its participants and sent to late joiners. |
 
 | Server → client | What |
 | --- | --- |
-| `app:session { session \| null }` | Room-wide summary: `{ id, appId, hostId, hostName, participants: [{ id, name }] }`. |
+| `app:sessions { sessions }` | Complete list of active sessions: `{ id, appId, hostId, hostName, participants: [{ id, name }] }`. |
 | `app:joined { session, you, snapshot }` | Sent to the socket that started/joined; opens the app panel. |
-| `app:left { sessionId }` | Acknowledgement for the socket that left. |
-| `app:event { sessionId, from, data }` | Event relayed from another participant. |
-| `app:snapshot { sessionId, snapshot }` | New snapshot from the host (or sent to the promoted host). |
+| `app:event { sessionId, from, data }` | Event relayed from another participant of that session. |
+| `app:snapshot { sessionId, snapshot }` | New snapshot from the session host (or sent to the promoted host). |
 | `app:error { code, appId?, sessionId? }` | `room`, `permission`, `unknownApp`, `active`, `missing`, `notJoined`, `full`, `rate`, `tooLarge`, `hostOnly`, `invalid`, `disabled`. |
 
 The `usar_apps` room permission governs starting, joining and sending in an app.
 Leaving is always allowed. A member removed from the room (or a socket whose
-resume window expires) is removed from the session; if the host disappears, the
-next participant becomes host and receives the last snapshot.
+resume window expires) is removed from every session in that room; if a host
+disappears, the next participant becomes host and receives the last snapshot.
 
 ## Limits
 
@@ -64,5 +68,8 @@ posts `{ type: "vertice-app:ready" }`. The parent sends `vertice-app:init`
 3. Add localized name/description/player labels in
    `shared/i18n/locales/{pt,en,es}/common.json` and map visuals in
    `client/src/features/apps/catalog.ts`.
+
+Participants in an activity get the controller icon in the presence indicators;
+hovering/focusing it shows the app name and a button to join that game.
 
 The community catalog (packages, external origin, moderation) is phase 2.

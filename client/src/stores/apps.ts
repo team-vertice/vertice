@@ -10,118 +10,129 @@ export interface AppIncomingEvent {
 const MAX_BUFFERED_EVENTS = 200;
 
 interface AppsState {
-  /** Active visual app of the current room, or null. */
-  session: AppSession | null;
-  /** The local user joined the session and the iframe is open. */
-  joined: boolean;
+  /** Every active app session in the current room (one per app). */
+  sessions: AppSession[];
+  /** Session the local user is participating in, or null. */
+  joinedId: string | null;
+  /** The app panel is visible in the room. */
   panelOpen: boolean;
+  /** Snapshot of the joined session (host updates and host migration). */
   snapshot: unknown;
   events: AppIncomingEvent[];
   storeOpen: boolean;
-  dismissedSessionId: string | null;
+  /** Sessions whose join banner the local user dismissed. */
+  dismissed: string[];
   nextSeq: number;
 
   setStoreOpen: (open: boolean) => void;
-  setSession: (session: AppSession | null) => void;
+  setSessions: (sessions: AppSession[]) => void;
   joinedSession: (session: AppSession, snapshot: unknown) => void;
   leaveLocal: () => void;
   setPanelOpen: (open: boolean) => void;
-  dismissInvite: () => void;
-  receiveEvent: (from: string, data: unknown) => void;
-  setSnapshot: (snapshot: unknown) => void;
+  dismissInvite: (sessionId: string) => void;
+  receiveEvent: (sessionId: string, from: string, data: unknown) => void;
+  setSnapshot: (sessionId: string, snapshot: unknown) => void;
   reset: () => void;
 }
 
 export const useApps = create<AppsState>((set) => ({
-  session: null,
-  joined: false,
+  sessions: [],
+  joinedId: null,
   panelOpen: false,
   snapshot: null,
   events: [],
   storeOpen: false,
-  dismissedSessionId: null,
+  dismissed: [],
   nextSeq: 0,
 
   setStoreOpen: (storeOpen) => set({ storeOpen }),
 
-  setSession: (session) =>
+  setSessions: (raw) =>
     set((state) => {
-      if (!session) {
-        return {
-          session: null,
-          joined: false,
-          panelOpen: false,
-          snapshot: null,
-          events: [],
-          nextSeq: 0,
-          dismissedSessionId: null,
-        };
-      }
-      if (state.session?.id === session.id) {
-        return { session };
+      const sessions = Array.isArray(raw) ? raw : [];
+      const stillThere = state.joinedId
+        ? sessions.some((item) => item.id === state.joinedId)
+        : false;
+      const activeIds = new Set(sessions.map((item) => item.id));
+      const dismissed = state.dismissed.filter((id) => activeIds.has(id));
+      if (stillThere) {
+        return { sessions, dismissed };
       }
       return {
-        session,
-        joined: false,
+        sessions,
+        joinedId: null,
         panelOpen: false,
         snapshot: null,
         events: [],
         nextSeq: 0,
-        dismissedSessionId:
-          state.dismissedSessionId === session.id
-            ? state.dismissedSessionId
-            : null,
+        dismissed,
       };
     }),
 
   joinedSession: (session, snapshot) =>
-    set({
-      session,
-      joined: true,
-      panelOpen: true,
-      snapshot,
-      events: [],
-      nextSeq: 0,
-      dismissedSessionId: null,
+    set((state) => {
+      const sessions = state.sessions.some((item) => item.id === session.id)
+        ? state.sessions.map((item) => (item.id === session.id ? session : item))
+        : [...state.sessions, session];
+      return {
+        sessions,
+        joinedId: session.id,
+        panelOpen: true,
+        snapshot,
+        events: [],
+        nextSeq: 0,
+        dismissed: state.dismissed.filter((id) => id !== session.id),
+      };
     }),
 
   leaveLocal: () =>
     set((state) => ({
-      joined: false,
+      joinedId: null,
       panelOpen: false,
       snapshot: null,
       events: [],
       nextSeq: 0,
-      dismissedSessionId: state.session?.id ?? state.dismissedSessionId,
+      dismissed:
+        state.joinedId && !state.dismissed.includes(state.joinedId)
+          ? [...state.dismissed, state.joinedId]
+          : state.dismissed,
     })),
 
-  setPanelOpen: (panelOpen) => set({ panelOpen }),
+  setPanelOpen: (panelOpen) =>
+    set((state) => ({ panelOpen: Boolean(panelOpen && state.joinedId) })),
 
-  dismissInvite: () =>
-    set((state) => ({ dismissedSessionId: state.session?.id ?? null })),
+  dismissInvite: (sessionId) =>
+    set((state) => ({
+      dismissed: state.dismissed.includes(sessionId)
+        ? state.dismissed
+        : [...state.dismissed, sessionId],
+    })),
 
-  receiveEvent: (from, data) =>
+  receiveEvent: (sessionId, from, data) =>
     set((state) => {
-      if (!state.joined) return state;
+      if (!state.joinedId || state.joinedId !== sessionId) return state;
       const seq = state.nextSeq + 1;
-      const events = [
-        ...state.events,
-        { seq, from, data },
-      ].slice(-MAX_BUFFERED_EVENTS);
+      const events = [...state.events, { seq, from, data }].slice(
+        -MAX_BUFFERED_EVENTS,
+      );
       return { events, nextSeq: seq };
     }),
 
-  setSnapshot: (snapshot) => set({ snapshot }),
+  setSnapshot: (sessionId, snapshot) =>
+    set((state) => {
+      if (state.joinedId !== sessionId) return state;
+      return { snapshot };
+    }),
 
   reset: () =>
     set({
-      session: null,
-      joined: false,
+      sessions: [],
+      joinedId: null,
       panelOpen: false,
       snapshot: null,
       events: [],
       storeOpen: false,
-      dismissedSessionId: null,
+      dismissed: [],
       nextSeq: 0,
     }),
 }));

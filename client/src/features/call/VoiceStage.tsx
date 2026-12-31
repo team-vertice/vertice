@@ -47,6 +47,7 @@ function describeParticipant(person: Partial<Participant>) {
     return <AiOutlineDisconnect size="12px" />;
   return (
     <StatusIcons
+      participantId={person.id}
       muted={person.muted}
       deafened={person.deafened}
       sharing={person.sharing}
@@ -186,7 +187,7 @@ function FeaturedStage({
         <span
           className={`control-icon ${deafened || muted ? "is-off" : "is-on"}`}
         >
-          {describeParticipant({ muted: muted, deafened: deafened, sharing: sharing })}
+          {describeParticipant({ id, muted: muted, deafened: deafened, sharing: sharing })}
         </span>
       </div>
     </article>
@@ -701,6 +702,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
                     className={`control-icon ${muted || deafened ? "is-off" : "is-on"}`}
                   >
                     {describeParticipant({
+                      id: myId ?? undefined,
                       muted,
                       sharing,
                       deafened,
@@ -734,6 +736,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
                   className={`control-icon ${muted || deafened ? "is-off" : "is-on"}`}
                 >
                   {describeParticipant({
+                    id: myId ?? undefined,
                     muted,
                     sharing,
                     deafened,

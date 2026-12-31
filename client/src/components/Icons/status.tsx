@@ -1,9 +1,11 @@
+import { AppActivityIcon } from "@/features/apps/AppActivityIcon";
 import { CameraIcon } from "./camera";
 import { MicIcon } from "./mic";
 import { PhoneIcon } from "./phone";
 import { ScreenIcon } from "./screen";
 
 interface Props {
+  participantId?: string;
   muted?: boolean;
   deafened?: boolean;
   sharing?: boolean;
@@ -15,7 +17,13 @@ interface Props {
  * headset, one screen and one camera. Used by the stage card, the peeked room
  * and the room list so all of them stay equivalent.
  */
-export function StatusIcons({ muted, deafened, sharing, camera }: Props) {
+export function StatusIcons({
+  participantId,
+  muted,
+  deafened,
+  sharing,
+  camera,
+}: Props) {
   return (
     <>
       {sharing ? (
@@ -36,6 +44,9 @@ export function StatusIcons({ muted, deafened, sharing, camera }: Props) {
         <span className="status-icon status-icon-audio">
           <MicIcon isMuted />
         </span>
+      ) : null}
+      {participantId ? (
+        <AppActivityIcon participantId={participantId} />
       ) : null}
     </>
   );

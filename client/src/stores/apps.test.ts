@@ -2,54 +2,97 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useApps } from "./apps";
 import type { AppSession } from "@/types/signaling";
 
-const session: AppSession = {
-  id: "s1",
+const quiz: AppSession = {
+  id: "q1",
   appId: "quiz",
   hostId: "ana",
   hostName: "Ana",
   participants: [{ id: "ana", name: "Ana" }],
 };
 
+const ticTacToe: AppSession = {
+  id: "t1",
+  appId: "tictactoe",
+  hostId: "bia",
+  hostName: "Bia",
+  participants: [{ id: "bia", name: "Bia" }],
+};
+
 describe("apps store", () => {
   beforeEach(() => useApps.getState().reset());
 
-  it("stores the room session without opening the panel for invitees", () => {
-    useApps.getState().setSession(session);
-    expect(useApps.getState().session).toEqual(session);
-    expect(useApps.getState().joined).toBe(false);
+  it("keeps all active sessions of the room without joining any", () => {
+    useApps.getState().setSessions([quiz, ticTacToe]);
+    expect(useApps.getState().sessions).toEqual([quiz, ticTacToe]);
+    expect(useApps.getState().joinedId).toBeNull();
     expect(useApps.getState().panelOpen).toBe(false);
   });
 
-  it("join opens the panel and clears the events from a previous session", () => {
-    useApps.getState().receiveEvent("old", { ignored: true });
-    useApps.getState().joinedSession(session, { phase: "ready" });
+  it("joining opens the panel, adds the session and clears its invite dismissal", () => {
+    useApps.getState().dismissInvite("q1");
+    useApps.getState().joinedSession(quiz, { phase: "ready" });
     const state = useApps.getState();
-    expect(state.joined).toBe(true);
+    expect(state.joinedId).toBe("q1");
     expect(state.panelOpen).toBe(true);
+    expect(state.sessions).toContainEqual(quiz);
     expect(state.snapshot).toEqual({ phase: "ready" });
+    expect(state.events).toEqual([]);
+    expect(state.dismissed).not.toContain("q1");
+  });
+
+  it("switching games keeps both sessions and replaces the joined one", () => {
+    useApps.getState().setSessions([quiz, ticTacToe]);
+    useApps.getState().joinedSession(quiz, null);
+    useApps.getState().joinedSession(ticTacToe, { board: [] });
+    const state = useApps.getState();
+    expect(state.sessions).toHaveLength(2);
+    expect(state.joinedId).toBe("t1");
+    expect(state.snapshot).toEqual({ board: [] });
+  });
+
+  it("updating the session list keeps the join while the session exists", () => {
+    useApps.getState().setSessions([quiz, ticTacToe]);
+    useApps.getState().joinedSession(quiz, { phase: "question" });
+    const updated = {
+      ...quiz,
+      participants: [...quiz.participants, { id: "bia", name: "Bia" }],
+    };
+    useApps.getState().setSessions([updated, ticTacToe]);
+    expect(useApps.getState().joinedId).toBe("q1");
+    expect(useApps.getState().sessions[0]?.participants).toHaveLength(2);
+
+    // The joined session ended: the panel closes but other games remain.
+    useApps.getState().setSessions([ticTacToe]);
+    const state = useApps.getState();
+    expect(state.sessions).toEqual([ticTacToe]);
+    expect(state.joinedId).toBeNull();
+    expect(state.panelOpen).toBe(false);
+    expect(state.snapshot).toBeNull();
     expect(state.events).toEqual([]);
   });
 
-  it("updates participants and host without dropping the local join", () => {
-    useApps.getState().joinedSession(session, null);
-    useApps.getState().setSession({
-      ...session,
-      hostId: "bia",
-      participants: [...session.participants, { id: "bia", name: "Bia" }],
-    });
+  it("leaving locally keeps the session in the room and dismisses its invite", () => {
+    useApps.getState().setSessions([quiz, ticTacToe]);
+    useApps.getState().joinedSession(quiz, null);
+    useApps.getState().leaveLocal();
     const state = useApps.getState();
-    expect(state.joined).toBe(true);
-    expect(state.session?.participants).toHaveLength(2);
-    expect(state.session?.hostId).toBe("bia");
+    expect(state.joinedId).toBeNull();
+    expect(state.panelOpen).toBe(false);
+    expect(state.sessions).toHaveLength(2);
+    expect(state.dismissed).toContain("q1");
   });
 
-  it("buffers events only while joined and caps the buffer", () => {
-    useApps.getState().receiveEvent("ana", { before: true });
+  it("buffers events only from the joined session and caps the buffer", () => {
+    useApps.getState().setSessions([quiz, ticTacToe]);
+    useApps.getState().receiveEvent("q1", "ana", { before: true });
     expect(useApps.getState().events).toEqual([]);
 
-    useApps.getState().joinedSession(session, null);
+    useApps.getState().joinedSession(quiz, null);
+    useApps.getState().receiveEvent("t1", "bia", { ignored: true });
+    expect(useApps.getState().events).toEqual([]);
+
     for (let i = 0; i < 205; i += 1) {
-      useApps.getState().receiveEvent("bia", { i });
+      useApps.getState().receiveEvent("q1", "bia", { i });
     }
     const events = useApps.getState().events;
     expect(events).toHaveLength(200);
@@ -57,42 +100,36 @@ describe("apps store", () => {
     expect(events.at(-1)?.seq).toBe(205);
   });
 
-  it("leaving locally dismisses the invite but keeps the session for the room", () => {
-    useApps.getState().setSession(session);
-    useApps.getState().joinedSession(session, null);
-    useApps.getState().leaveLocal();
-    const state = useApps.getState();
-    expect(state.joined).toBe(false);
-    expect(state.panelOpen).toBe(false);
-    expect(state.session?.id).toBe("s1");
-    expect(state.dismissedSessionId).toBe("s1");
+  it("only accepts snapshots for the joined session", () => {
+    useApps.getState().joinedSession(quiz, { phase: "ready" });
+    useApps.getState().setSnapshot("t1", { ignored: true });
+    expect(useApps.getState().snapshot).toEqual({ phase: "ready" });
+    useApps.getState().setSnapshot("q1", { phase: "question" });
+    expect(useApps.getState().snapshot).toEqual({ phase: "question" });
   });
 
-  it("a new session and an ended session clear the previous state", () => {
-    useApps.getState().joinedSession(session, {});
-    useApps.getState().setSession({ ...session, id: "s2", appId: "tictactoe" });
-    expect(useApps.getState().joined).toBe(false);
-    expect(useApps.getState().session?.id).toBe("s2");
-    expect(useApps.getState().snapshot).toBeNull();
-
-    useApps.getState().setSession(null);
-    expect(useApps.getState().session).toBeNull();
-    expect(useApps.getState().joined).toBe(false);
-    expect(useApps.getState().dismissedSessionId).toBeNull();
+  it("dismisses invites per session and forgets ended sessions", () => {
+    useApps.getState().setSessions([quiz, ticTacToe]);
+    useApps.getState().dismissInvite("q1");
+    useApps.getState().dismissInvite("t1");
+    expect(useApps.getState().dismissed).toEqual(["q1", "t1"]);
+    useApps.getState().setSessions([ticTacToe]);
+    expect(useApps.getState().dismissed).toEqual(["t1"]);
   });
 
   it("reset clears everything including the modal", () => {
-    useApps.getState().joinedSession(session, {});
+    useApps.getState().setSessions([quiz, ticTacToe]);
+    useApps.getState().joinedSession(quiz, {});
     useApps.getState().setStoreOpen(true);
     useApps.getState().reset();
     expect(useApps.getState()).toMatchObject({
-      session: null,
-      joined: false,
+      sessions: [],
+      joinedId: null,
       panelOpen: false,
       snapshot: null,
       events: [],
       storeOpen: false,
-      dismissedSessionId: null,
+      dismissed: [],
     });
   });
 });

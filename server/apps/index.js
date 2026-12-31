@@ -1,5 +1,6 @@
-// Visual room apps: one active session per voice room, opaque event relay and
-// host snapshot. The server never interprets app data and runs no app code.
+// Visual room apps: several apps can run at the same time in a voice room (one
+// session per app), each with its own host, relay and snapshot. The server
+// never interprets app data and runs no app code.
 import { randomUUID } from "node:crypto";
 import { APP_LIMITS, findBuiltinApp } from "../../shared/apps.js";
 
@@ -63,13 +64,36 @@ export function createApps({
   now = () => Date.now(),
   ids = () => randomUUID(),
 } = {}) {
-  /** @type {Map<string, {id:string, appId:string, hostId:string, participants:Set<string>, snapshot:unknown}>} */
-  const sessions = new Map();
+  /** @type {Map<string, Map<string, {id:string, appId:string, hostId:string, participants:Set<string>, snapshot:unknown}>>} */
+  const sessionsByRoom = new Map();
 
   const error = (socket, code, extra = {}) =>
     send(socket, { type: "app:error", code, ...extra });
 
-  const activeSession = (room) => sessions.get(room.code) ?? null;
+  function roomSessions(roomCode) {
+    let sessions = sessionsByRoom.get(roomCode);
+    if (!sessions) {
+      sessions = new Map();
+      sessionsByRoom.set(roomCode, sessions);
+    }
+    return sessions;
+  }
+
+  function sessionMap(room) {
+    return sessionsByRoom.get(room.code) ?? new Map();
+  }
+
+  function sessionById(room, sessionId) {
+    const id = String(sessionId ?? "");
+    if (!id) return null;
+    return sessionMap(room).get(id) ?? null;
+  }
+
+  function sessionForApp(room, appId) {
+    for (const session of sessionMap(room).values())
+      if (session.appId === appId) return session;
+    return null;
+  }
 
   function sessionFor(socket, room) {
     if (!socket || !room) return null;
@@ -88,19 +112,25 @@ export function createApps({
     }
   }
 
-  function announce(room, session) {
-    broadcast(room, {
-      type: "app:session",
-      session: session ? publicSession(room, session) : null,
-    });
+  function announceSessions(room) {
+    const sessions = [...sessionMap(room).values()].map((session) =>
+      publicSession(room, session),
+    );
+    broadcast(room, { type: "app:sessions", sessions });
+  }
+
+  function pruneRoomIfEmpty(roomCode) {
+    const sessions = sessionsByRoom.get(roomCode);
+    if (sessions && sessions.size === 0) sessionsByRoom.delete(roomCode);
   }
 
   function removeParticipant(room, session, memberId) {
-    if (!session.participants.delete(memberId)) return;
+    if (!session.participants.delete(memberId)) return false;
+    const sessions = sessionMap(room);
     if (session.participants.size === 0) {
-      sessions.delete(room.code);
-      broadcast(room, { type: "app:session", session: null });
-      return;
+      sessions.delete(session.id);
+      pruneRoomIfEmpty(room.code);
+      return true;
     }
     if (!session.participants.has(session.hostId)) {
       const nextHost = session.participants.values().next().value;
@@ -113,7 +143,18 @@ export function createApps({
           snapshot: session.snapshot ?? null,
         });
     }
-    broadcast(room, { type: "app:session", session: publicSession(room, session) });
+    return true;
+  }
+
+  function detachFromOtherSessions(room, memberId, exceptId = null) {
+    let changed = false;
+    for (const session of [...sessionMap(room).values()]) {
+      if (exceptId && session.id === exceptId) continue;
+      if (!session.participants.has(memberId)) continue;
+      removeParticipant(room, session, memberId);
+      changed = true;
+    }
+    return changed;
   }
 
   function allowEvent(socket) {
@@ -130,13 +171,15 @@ export function createApps({
 
   function start(socket, room, message) {
     const app = findBuiltinApp(message.appId);
-    if (!app) return error(socket, "unknownApp");
-    const existing = activeSession(room);
+    if (!app) return error(socket, "unknownApp", { appId: String(message.appId ?? "") });
+    const existing = sessionForApp(room, app.id);
     if (existing)
       return error(socket, "active", {
-        appId: existing.appId,
+        appId: app.id,
         sessionId: existing.id,
       });
+    // One activity per member: starting a new game switches out of the old one.
+    detachFromOtherSessions(room, socket.id);
     const session = {
       id: ids(),
       appId: app.id,
@@ -144,21 +187,19 @@ export function createApps({
       participants: new Set([socket.id]),
       snapshot: null,
     };
-    sessions.set(room.code, session);
+    roomSessions(room.code).set(session.id, session);
     send(socket, {
       type: "app:joined",
       session: publicSession(room, session),
       you: socket.id,
       snapshot: null,
     });
-    announce(room, session);
+    announceSessions(room);
   }
 
   function join(socket, room, message) {
-    const session = activeSession(room);
-    if (!session) return error(socket, "missing");
-    if (message.sessionId && String(message.sessionId) !== session.id)
-      return error(socket, "missing");
+    const session = sessionById(room, message.sessionId);
+    if (!session) return error(socket, "missing", { sessionId: message.sessionId ?? null });
     const app = findBuiltinApp(session.appId);
     const maxPlayers = Math.min(
       app?.maxPlayers ?? APP_LIMITS.maxParticipants,
@@ -166,49 +207,54 @@ export function createApps({
     );
     const already = session.participants.has(socket.id);
     if (!already && session.participants.size >= maxPlayers)
-      return error(socket, "full", { sessionId: session.id });
-    if (!already) session.participants.add(socket.id);
+      return error(socket, "full", { sessionId: session.id, appId: session.appId });
+    if (!already) {
+      // Switching games leaves the previous one, migrating its host if needed.
+      detachFromOtherSessions(room, socket.id, session.id);
+      session.participants.add(socket.id);
+    }
     send(socket, {
       type: "app:joined",
       session: publicSession(room, session),
       you: socket.id,
       snapshot: session.snapshot ?? null,
     });
-    if (!already) announce(room, session);
+    if (!already) announceSessions(room);
   }
 
   function leave(socket, room, message) {
-    const session = activeSession(room);
+    const session = sessionById(room, message.sessionId);
     if (!session) return;
-    if (message.sessionId && String(message.sessionId) !== session.id) return;
-    const wasParticipant = session.participants.has(socket.id);
-    if (wasParticipant) removeParticipant(room, session, socket.id);
-    send(socket, { type: "app:left", sessionId: session.id });
+    if (removeParticipant(room, session, socket.id))
+      announceSessions(room);
   }
 
   function end(socket, room, message) {
-    const session = activeSession(room);
-    if (!session) return error(socket, "missing");
-    if (message.sessionId && String(message.sessionId) !== session.id)
-      return error(socket, "missing");
+    const session = sessionById(room, message.sessionId);
+    if (!session) return error(socket, "missing", { sessionId: message.sessionId ?? null });
     if (socket.id !== session.hostId && !canManage(socket, room))
-      return error(socket, "hostOnly", { sessionId: session.id });
-    sessions.delete(room.code);
-    announce(room, null);
+      return error(socket, "hostOnly", { sessionId: session.id, appId: session.appId });
+    sessionMap(room).delete(session.id);
+    pruneRoomIfEmpty(room.code);
+    announceSessions(room);
   }
 
   function relay(socket, room, message) {
-    const session = activeSession(room);
-    if (!session) return error(socket, "missing");
-    if (message.sessionId && String(message.sessionId) !== session.id)
-      return error(socket, "missing");
+    const session = sessionById(room, message.sessionId);
+    if (!session) return error(socket, "missing", { sessionId: message.sessionId ?? null });
     if (!session.participants.has(socket.id))
-      return error(socket, "notJoined", { sessionId: session.id });
+      return error(socket, "notJoined", {
+        sessionId: session.id,
+        appId: session.appId,
+      });
     if (!allowEvent(socket))
-      return error(socket, "rate", { sessionId: session.id });
+      return error(socket, "rate", { sessionId: session.id, appId: session.appId });
     const data = normalizeData(message.data);
     if (jsonBytes(data) > APP_LIMITS.maxMessageBytes)
-      return error(socket, "tooLarge", { sessionId: session.id });
+      return error(socket, "tooLarge", {
+        sessionId: session.id,
+        appId: session.appId,
+      });
     sendToParticipants(
       room,
       session,
@@ -223,19 +269,26 @@ export function createApps({
   }
 
   function saveSnapshot(socket, room, message) {
-    const session = activeSession(room);
-    if (!session) return error(socket, "missing");
-    if (message.sessionId && String(message.sessionId) !== session.id)
-      return error(socket, "missing");
+    const session = sessionById(room, message.sessionId);
+    if (!session) return error(socket, "missing", { sessionId: message.sessionId ?? null });
     if (!session.participants.has(socket.id))
-      return error(socket, "notJoined", { sessionId: session.id });
+      return error(socket, "notJoined", {
+        sessionId: session.id,
+        appId: session.appId,
+      });
     if (socket.id !== session.hostId)
-      return error(socket, "hostOnly", { sessionId: session.id });
+      return error(socket, "hostOnly", {
+        sessionId: session.id,
+        appId: session.appId,
+      });
     if (!allowEvent(socket))
-      return error(socket, "rate", { sessionId: session.id });
+      return error(socket, "rate", { sessionId: session.id, appId: session.appId });
     const snapshot = normalizeData(message.data);
     if (jsonBytes(snapshot) > APP_LIMITS.maxSnapshotBytes)
-      return error(socket, "tooLarge", { sessionId: session.id });
+      return error(socket, "tooLarge", {
+        sessionId: session.id,
+        appId: session.appId,
+      });
     session.snapshot = snapshot;
     sendToParticipants(room, session, {
       type: "app:snapshot",
@@ -272,35 +325,42 @@ export function createApps({
       }
     },
 
-    /** Sends the current session to a socket that just joined/resumed the room. */
+    /** Sends the list of active sessions to a socket that just joined/resumed the room. */
     onRoomJoined(socket, room) {
       if (!socket || !room) return;
-      const session = activeSession(room);
-      send(socket, {
-        type: "app:session",
-        session: session ? publicSession(room, session) : null,
-      });
+      const sessions = [...sessionMap(room).values()].map((session) =>
+        publicSession(room, session),
+      );
+      send(socket, { type: "app:sessions", sessions });
     },
 
-    /** A room member left or timed out: drop them from the session and migrate host. */
+    /** A room member left or timed out: drop them from every session in the room. */
     onMemberRemoved(room, memberId) {
       if (!room) return;
-      const session = activeSession(room);
-      if (!session) return;
-      removeParticipant(room, session, memberId);
+      let changed = false;
+      for (const session of [...sessionMap(room).values()]) {
+        if (removeParticipant(room, session, memberId)) changed = true;
+      }
+      if (changed) {
+        announceSessions(room);
+        pruneRoomIfEmpty(room.code);
+      }
     },
 
     onRoomRemoved(roomCode) {
-      sessions.delete(roomCode);
+      sessionsByRoom.delete(roomCode);
     },
 
-    sessionOf(room) {
-      const session = room && activeSession(room);
-      return session ? publicSession(room, session) : null;
+    sessionsOf(room) {
+      if (!room) return [];
+      return [...sessionMap(room).values()].map((session) =>
+        publicSession(room, session),
+      );
     },
 
-    snapshotOf(room) {
-      return activeSession(room)?.snapshot ?? null;
+    snapshotOf(room, sessionId) {
+      const session = room && sessionById(room, sessionId);
+      return session ? (session.snapshot ?? null) : null;
     },
   };
 }

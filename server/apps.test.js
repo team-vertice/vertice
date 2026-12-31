@@ -1,4 +1,5 @@
-// Visual app sessions: room isolation, relay, snapshots, limits and host migration.
+// Visual app sessions: several games per room, per-app isolation, relay,
+// snapshots, limits and host migration.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createApps } from "./apps/index.js";
@@ -25,16 +26,14 @@ function setup(options = {}) {
     sent.filter((entry) => entry.to === id).map((entry) => entry.message);
   const lastFor = (id, type) =>
     [...forSocket(id)].reverse().find((message) => message.type === type);
-  const lastBroadcast = (type = "app:session") =>
-    [...broadcasts].reverse().find((message) => message.type === type);
-  const joinRoom = (socket) => {
-    room.members.set(socket.id, { id: socket.id, name: socket.name, socket });
-  };
-  return { apps, room, sent, broadcasts, makeMember, forSocket, lastFor, lastBroadcast, joinRoom };
+  const lastSessions = () =>
+    [...broadcasts].reverse().find((message) => message.type === "app:sessions")
+      ?.sessions ?? [];
+  return { apps, room, sent, broadcasts, makeMember, forSocket, lastFor, lastSessions };
 }
 
 describe("visual app sessions", () => {
-  it("starts a built-in app and broadcasts the session to the room", () => {
+  it("starts a built-in app and announces the session list to the room", () => {
     const t = setup();
     const ana = t.makeMember("ana-id", "Ana");
     t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
@@ -45,115 +44,191 @@ describe("visual app sessions", () => {
     assert.equal(joined.snapshot, null);
     assert.deepEqual(joined.session.participants, [{ id: "ana-id", name: "Ana" }]);
     assert.equal(joined.session.hostId, "ana-id");
-    const broadcast = t.lastBroadcast();
-    assert.equal(broadcast.type, "app:session");
-    assert.equal(broadcast.session.id, joined.session.id);
+    const sessions = t.lastSessions();
+    assert.equal(sessions.length, 1);
+    assert.equal(sessions[0].id, joined.session.id);
   });
 
-  it("only one app can be active per room, and unknown apps are refused", () => {
-    const t = setup();
-    const ana = t.makeMember("ana", "Ana");
-    const bia = t.makeMember("bia", "Bia");
-    t.apps.onMessage(ana, { type: "app:start", appId: "unknown" }, t.room);
-    assert.equal(t.lastFor("ana", "app:error").code, "unknownApp");
-
-    t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
-    t.apps.onMessage(bia, { type: "app:start", appId: "tictactoe" }, t.room);
-    const error = t.lastFor("bia", "app:error");
-    assert.equal(error.code, "active");
-    assert.equal(error.appId, "quiz");
-  });
-
-  it("relays events to the other participants and validates the sender", () => {
+  it("allows several different games active in the same room", () => {
     const t = setup();
     const ana = t.makeMember("ana", "Ana");
     const bia = t.makeMember("bia", "Bia");
     const caio = t.makeMember("caio", "Caio");
     t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
-    t.apps.onMessage(bia, { type: "app:join", sessionId: t.lastBroadcast().session.id }, t.room);
-    const sessionId = t.lastBroadcast().session.id;
+    t.apps.onMessage(bia, { type: "app:start", appId: "tictactoe" }, t.room);
+    assert.equal(t.lastFor("bia", "app:joined").session.appId, "tictactoe");
 
-    t.apps.onMessage(caio, { type: "app:message", sessionId, data: { kind: "state" } }, t.room);
+    let sessions = t.lastSessions();
+    assert.equal(sessions.length, 2);
+    assert.deepEqual(
+      sessions.map((session) => session.appId).sort(),
+      ["quiz", "tictactoe"],
+    );
+    assert.equal(t.lastFor("caio", "app:joined"), undefined);
+
+    // Starting the same app again in the same room is refused.
+    t.apps.onMessage(caio, { type: "app:start", appId: "quiz" }, t.room);
+    const error = t.lastFor("caio", "app:error");
+    assert.equal(error.code, "active");
+    assert.equal(error.appId, "quiz");
+    assert.equal(sessions.length, 2);
+  });
+
+  it("switching games leaves the previous session and migrates its host", () => {
+    const t = setup();
+    const ana = t.makeMember("ana", "Ana");
+    const bia = t.makeMember("bia", "Bia");
+    t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
+    const quizId = t.lastFor("ana", "app:joined").session.id;
+    t.apps.onMessage(bia, { type: "app:join", sessionId: quizId }, t.room);
+    t.apps.onMessage(ana, { type: "app:snapshot", sessionId: quizId, data: { q: 1 } }, t.room);
+
+    // Ana starts Tic-Tac-Toe: she leaves Quiz, and Bia becomes its host.
+    t.apps.onMessage(ana, { type: "app:start", appId: "tictactoe" }, t.room);
+    const ttt = t.lastFor("ana", "app:joined").session;
+    assert.equal(ttt.appId, "tictactoe");
+    let sessions = t.lastSessions();
+    const quiz = sessions.find((session) => session.id === quizId);
+    assert.equal(quiz.hostId, "bia");
+    assert.deepEqual(quiz.participants.map((person) => person.id), ["bia"]);
+    assert.deepEqual(t.lastFor("bia", "app:snapshot").snapshot, { q: 1 });
+    assert.equal(sessions.length, 2);
+
+    // Now Bia joins Tic-Tac-Toe: she leaves Quiz, which had only her and ends.
+    t.apps.onMessage(bia, { type: "app:join", sessionId: ttt.id }, t.room);
+    sessions = t.lastSessions();
+    assert.equal(sessions.length, 1);
+    assert.equal(sessions[0].id, ttt.id);
+    assert.deepEqual(
+      sessions[0].participants.map((person) => person.id).sort(),
+      ["ana", "bia"],
+    );
+  });
+
+  it("relays events only between participants of the same session", () => {
+    const t = setup();
+    const ana = t.makeMember("ana", "Ana");
+    const bia = t.makeMember("bia", "Bia");
+    const caio = t.makeMember("caio", "Caio");
+    t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
+    const quizId = t.lastFor("ana", "app:joined").session.id;
+    t.apps.onMessage(bia, { type: "app:join", sessionId: quizId }, t.room);
+    t.apps.onMessage(caio, { type: "app:start", appId: "tictactoe" }, t.room);
+    const tttId = t.lastFor("caio", "app:joined").session.id;
+
+    t.apps.onMessage(caio, { type: "app:message", sessionId: quizId, data: { x: 1 } }, t.room);
     assert.equal(t.lastFor("caio", "app:error").code, "notJoined");
     assert.equal(t.lastFor("ana", "app:event"), undefined);
 
-    t.apps.onMessage(ana, { type: "app:message", sessionId, data: { kind: "state", n: 1 } }, t.room);
-    const received = t.lastFor("bia", "app:event");
-    assert.deepEqual(received, {
+    t.apps.onMessage(ana, { type: "app:message", sessionId: quizId, data: { kind: "state", n: 1 } }, t.room);
+    assert.deepEqual(t.lastFor("bia", "app:event"), {
       type: "app:event",
-      sessionId,
+      sessionId: quizId,
       from: "ana",
       data: { kind: "state", n: 1 },
     });
-    assert.equal(t.lastFor("ana", "app:event"), undefined, "sender does not receive its own event");
+    assert.equal(t.lastFor("caio", "app:event"), undefined);
+    assert.equal(t.lastFor("ana", "app:event"), undefined);
+
+    t.apps.onMessage(caio, { type: "app:message", sessionId: tttId, data: { move: 4 } }, t.room);
+    assert.deepEqual(t.lastFor("caio", "app:event"), undefined);
+    assert.equal(t.lastFor("ana", "app:event"), undefined);
   });
 
-  it("stores the host snapshot and sends it to late joiners", () => {
+  it("stores one snapshot per session and sends it to late joiners", () => {
     const t = setup();
     const ana = t.makeMember("ana", "Ana");
     const bia = t.makeMember("bia", "Bia");
     const caio = t.makeMember("caio", "Caio");
     t.apps.onMessage(ana, { type: "app:start", appId: "tictactoe" }, t.room);
-    const sessionId = t.lastBroadcast().session.id;
-    t.apps.onMessage(bia, { type: "app:join", sessionId }, t.room);
+    const sessionId = t.lastFor("ana", "app:joined").session.id;
+    t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
+    const quizId = t.lastFor("ana", "app:joined").session.id;
+    // Starting Quiz moved Ana out of Tic-Tac-Toe, which had only her and ended.
+    assert.equal(t.lastSessions().length, 1);
+    assert.equal(t.lastSessions()[0].id, quizId);
 
-    t.apps.onMessage(bia, { type: "app:snapshot", sessionId, data: { board: [] } }, t.room);
+    t.apps.onMessage(bia, { type: "app:join", sessionId: quizId }, t.room);
+    t.apps.onMessage(bia, { type: "app:snapshot", sessionId: quizId, data: { board: [] } }, t.room);
     assert.equal(t.lastFor("bia", "app:error").code, "hostOnly");
 
-    t.apps.onMessage(ana, { type: "app:snapshot", sessionId, data: { board: Array(9).fill(null) } }, t.room);
+    t.apps.onMessage(ana, { type: "app:snapshot", sessionId: quizId, data: { board: Array(9).fill(null) } }, t.room);
     assert.deepEqual(t.lastFor("bia", "app:snapshot"), {
       type: "app:snapshot",
-      sessionId,
+      sessionId: quizId,
       snapshot: { board: Array(9).fill(null) },
     });
-    assert.deepEqual(t.apps.snapshotOf(t.room), { board: Array(9).fill(null) });
+    assert.deepEqual(t.apps.snapshotOf(t.room, quizId), { board: Array(9).fill(null) });
+    assert.equal(t.apps.snapshotOf(t.room, sessionId), null);
 
-    t.apps.onMessage(caio, { type: "app:join", sessionId }, t.room);
+    t.apps.onMessage(caio, { type: "app:join", sessionId: quizId }, t.room);
     assert.deepEqual(t.lastFor("caio", "app:joined").snapshot, {
       board: Array(9).fill(null),
     });
   });
 
-  it("migrates the host when they leave and closes the session with the last participant", () => {
+  it("removes members from their session and keeps other games running", () => {
     const t = setup();
     const ana = t.makeMember("ana", "Ana");
     const bia = t.makeMember("bia", "Bia");
+    const caio = t.makeMember("caio", "Caio");
+    const davi = t.makeMember("davi", "Davi");
     t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
-    const sessionId = t.lastBroadcast().session.id;
-    t.apps.onMessage(bia, { type: "app:join", sessionId }, t.room);
-    t.apps.onMessage(ana, { type: "app:snapshot", sessionId, data: { phase: "question" } }, t.room);
+    const quizId = t.lastFor("ana", "app:joined").session.id;
+    t.apps.onMessage(bia, { type: "app:join", sessionId: quizId }, t.room);
+    t.apps.onMessage(ana, { type: "app:snapshot", sessionId: quizId, data: { phase: "question" } }, t.room);
+    t.apps.onMessage(caio, { type: "app:start", appId: "tictactoe" }, t.room);
+    const tttId = t.lastFor("caio", "app:joined").session.id;
+    t.apps.onMessage(davi, { type: "app:join", sessionId: tttId }, t.room);
 
+    // Host leaves the room: the other participant takes over.
     t.room.members.delete("ana");
     t.apps.onMemberRemoved(t.room, "ana");
-    const promoted = t.lastBroadcast();
-    assert.equal(promoted.session.hostId, "bia");
-    assert.deepEqual(promoted.session.participants.map((p) => p.id), ["bia"]);
+    let sessions = t.lastSessions();
+    const quiz = sessions.find((session) => session.id === quizId);
+    assert.equal(quiz.hostId, "bia");
     assert.equal(t.lastFor("bia", "app:snapshot").snapshot.phase, "question");
+    assert.equal(sessions.length, 2);
 
+    // Last participant of Quiz leaves: only Tic-Tac-Toe remains.
     t.room.members.delete("bia");
     t.apps.onMemberRemoved(t.room, "bia");
-    assert.equal(t.lastBroadcast().session, null);
+    sessions = t.lastSessions();
+    assert.deepEqual(sessions.map((session) => session.id), [tttId]);
+
+    // Last participant of Tic-Tac-Toe leaves: list becomes empty.
+    t.room.members.delete("caio");
+    t.apps.onMemberRemoved(t.room, "caio");
+    t.room.members.delete("davi");
+    t.apps.onMemberRemoved(t.room, "davi");
+    assert.deepEqual(t.lastSessions(), []);
   });
 
-  it("ends a session only for the host or a room manager", () => {
+  it("ends only the targeted session, and only for its host or a manager", () => {
     const t = setup({ canManage: (socket) => socket.id === "mod" });
     const ana = t.makeMember("ana", "Ana");
     const bia = t.makeMember("bia", "Bia");
     const mod = t.makeMember("mod", "Mod");
+    const caio = t.makeMember("caio", "Caio");
     t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
-    const sessionId = t.lastBroadcast().session.id;
-    t.apps.onMessage(bia, { type: "app:join", sessionId }, t.room);
+    const quizId = t.lastFor("ana", "app:joined").session.id;
+    t.apps.onMessage(bia, { type: "app:join", sessionId: quizId }, t.room);
+    t.apps.onMessage(caio, { type: "app:start", appId: "tictactoe" }, t.room);
+    const tttId = t.lastFor("caio", "app:joined").session.id;
 
-    t.apps.onMessage(bia, { type: "app:end", sessionId }, t.room);
+    t.apps.onMessage(bia, { type: "app:end", sessionId: quizId }, t.room);
     assert.equal(t.lastFor("bia", "app:error").code, "hostOnly");
-    t.apps.onMessage(mod, { type: "app:end", sessionId }, t.room);
-    assert.equal(t.lastBroadcast().session, null);
+    t.apps.onMessage(mod, { type: "app:end", sessionId: quizId }, t.room);
+    assert.deepEqual(t.lastSessions().map((session) => session.id), [tttId]);
+    t.apps.onMessage(caio, { type: "app:end", sessionId: tttId }, t.room);
+    assert.deepEqual(t.lastSessions(), []);
   });
 
   it("checks room membership, permission, rate and size limits", () => {
     let allowed = true;
     let clock = 1000;
-    const t = setup({ canUse: () => allowed, now: () => clock, ids: () => "sess-1" });
+    let counter = 0;
+    const t = setup({ canUse: () => allowed, now: () => clock, ids: () => `sess-${++counter}` });
     const ana = t.makeMember("ana", "Ana");
     const bia = t.makeMember("bia", "Bia");
     t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, { ...t.room, code: "OUTRA" });
@@ -168,7 +243,7 @@ describe("visual app sessions", () => {
     assert.equal(t.lastFor("bia", "app:error").code, "permission");
     // Leaving is always allowed even when the permission was removed.
     t.apps.onMessage(bia, { type: "app:leave", sessionId }, t.room);
-    assert.equal(t.lastFor("bia", "app:left").sessionId, sessionId);
+    assert.deepEqual(t.lastSessions()[0].participants.map((p) => p.id), ["ana"]);
 
     allowed = true;
     t.apps.onMessage(ana, {
@@ -189,18 +264,33 @@ describe("visual app sessions", () => {
     assert.equal(t.lastFor("bia", "app:event").data.i, 1000);
   });
 
-  it("announces the current session when a socket joins or resumes the room", () => {
+  it("announces every active session when a socket joins or resumes the room", () => {
     const t = setup();
     const ana = t.makeMember("ana", "Ana");
     const bia = t.makeMember("bia", "Bia");
     t.apps.onRoomJoined(bia, t.room);
-    assert.equal(t.lastFor("bia", "app:session").session, null);
+    assert.deepEqual(t.lastFor("bia", "app:sessions").sessions, []);
 
     t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
-    t.apps.onRoomJoined(bia, t.room);
-    const current = t.lastFor("bia", "app:session").session;
-    assert.equal(current.id, t.lastBroadcast().session.id);
-    assert.equal(current.appId, "quiz");
-    assert.deepEqual(current.participants.map((p) => p.id), ["ana"]);
+    t.apps.onMessage(bia, { type: "app:start", appId: "tictactoe" }, t.room);
+    const caio = t.makeMember("caio", "Caio");
+    t.apps.onRoomJoined(caio, t.room);
+    const sessions = t.lastFor("caio", "app:sessions").sessions;
+    assert.deepEqual(sessions.map((session) => session.appId).sort(), ["quiz", "tictactoe"]);
+    assert.ok(sessions.every((session) => session.participants.length === 1));
+  });
+
+  it("refuses unknown apps and refuses starting the same app twice", () => {
+    const t = setup();
+    const ana = t.makeMember("ana", "Ana");
+    const bia = t.makeMember("bia", "Bia");
+    t.apps.onMessage(ana, { type: "app:start", appId: "unknown" }, t.room);
+    assert.equal(t.lastFor("ana", "app:error").code, "unknownApp");
+    t.apps.onMessage(ana, { type: "app:start", appId: "quiz" }, t.room);
+    const sessionId = t.lastFor("ana", "app:joined").session.id;
+    t.apps.onMessage(bia, { type: "app:start", appId: "quiz" }, t.room);
+    const error = t.lastFor("bia", "app:error");
+    assert.equal(error.code, "active");
+    assert.equal(error.sessionId, sessionId);
   });
 });

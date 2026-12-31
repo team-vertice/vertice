@@ -160,7 +160,7 @@ export function App() {
   const customTopics = Boolean(homeContent?.topics.length);
   const canEditHome = canEditHomeScreen(profile, { local: mode === "local" });
   const chatOpen = useChat((state) => state.open);
-  const appJoined = useApps((state) => state.joined);
+  const appJoined = useApps((state) => state.joinedId !== null);
   const selectorOpen = useStreaming((state) => state.selectorOpen);
   const stageDetached = useStreaming((state) => state.stageDetached);
   const readingOutside = useChat((state) => state.outside);

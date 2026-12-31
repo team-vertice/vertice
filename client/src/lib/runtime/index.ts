@@ -371,23 +371,24 @@ export function startApp(appId: string): void {
   signaling.send({ type: "app:start", appId });
 }
 
-/** Joins the active visual app session of the current room. */
-export function joinApp(sessionId?: string): void {
-  const id = sessionId ?? useApps.getState().session?.id;
-  if (!id) return;
-  signaling.send({ type: "app:join", sessionId: id });
+/** Joins an active visual app session of the current room. */
+export function joinApp(sessionId: string): void {
+  if (!sessionId) return;
+  signaling.send({ type: "app:join", sessionId });
 }
 
-/** Leaves the active app session locally and tells the server. */
+/** Leaves the joined app session locally and tells the server. */
 export function leaveApp(sessionId?: string): void {
-  const id = sessionId ?? useApps.getState().session?.id;
-  if (id) signaling.send({ type: "app:leave", sessionId: id });
-  useApps.getState().leaveLocal();
+  const state = useApps.getState();
+  const id = sessionId ?? state.joinedId;
+  if (!id) return;
+  signaling.send({ type: "app:leave", sessionId: id });
+  if (!sessionId || sessionId === state.joinedId) state.leaveLocal();
 }
 
-/** Ends the active app session for everyone (host or room manager). */
+/** Ends an app session for everyone (host or room manager). */
 export function endApp(sessionId?: string): void {
-  const id = sessionId ?? useApps.getState().session?.id;
+  const id = sessionId ?? useApps.getState().joinedId;
   if (!id) return;
   signaling.send({ type: "app:end", sessionId: id });
 }
@@ -404,27 +405,25 @@ function fitsAppJson(value: unknown, limit: number): boolean {
 
 /** Sends an opaque app event to the other participants of the session. */
 export function sendAppMessage(data: unknown): boolean {
-  const session = useApps.getState().session;
-  const joined = useApps.getState().joined;
-  if (!session || !joined) return false;
+  const sessionId = useApps.getState().joinedId;
+  if (!sessionId) return false;
   if (!fitsAppJson(data, APP_LIMITS.maxMessageBytes)) {
     notify(i18n.t("apps.errors.tooLarge"));
     return false;
   }
-  signaling.send({ type: "app:message", sessionId: session.id, data });
+  signaling.send({ type: "app:message", sessionId, data });
   return true;
 }
 
 /** Saves the host snapshot so late joiners and a new host resume the game. */
 export function saveAppSnapshot(data: unknown): boolean {
-  const session = useApps.getState().session;
-  const joined = useApps.getState().joined;
-  if (!session || !joined) return false;
+  const sessionId = useApps.getState().joinedId;
+  if (!sessionId) return false;
   if (!fitsAppJson(data, APP_LIMITS.maxSnapshotBytes)) {
     notify(i18n.t("apps.errors.tooLarge"));
     return false;
   }
-  signaling.send({ type: "app:snapshot", sessionId: session.id, data });
+  signaling.send({ type: "app:snapshot", sessionId, data });
   return true;
 }
 
@@ -586,27 +585,23 @@ function handleMessage(message: ServerMessage): void {
       );
       return;
     }
-    case "app:session":
-      useApps.getState().setSession(message.session);
+    case "app:sessions":
+      useApps.getState().setSessions(message.sessions);
       return;
     case "app:joined":
       useApps
         .getState()
         .joinedSession(message.session, message.snapshot ?? null);
       return;
-    case "app:left":
-      if (
-        !useApps.getState().session ||
-        useApps.getState().session?.id === message.sessionId
-      )
-        useApps.getState().leaveLocal();
-      return;
     case "app:event":
-      useApps.getState().receiveEvent(message.from, message.data);
+      useApps
+        .getState()
+        .receiveEvent(message.sessionId, message.from, message.data);
       return;
     case "app:snapshot":
-      if (useApps.getState().session?.id === message.sessionId)
-        useApps.getState().setSnapshot(message.snapshot ?? null);
+      useApps
+        .getState()
+        .setSnapshot(message.sessionId, message.snapshot ?? null);
       return;
     case "app:error": {
       const key =

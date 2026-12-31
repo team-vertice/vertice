@@ -7,6 +7,7 @@ import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { openTextRoom, peekChat } from "@/lib/chat/client";
 import { requestNotificationPermission } from "@/lib/notifications/notify";
 import { joinRoom, moveMember } from "@/lib/runtime";
+import { useApps } from "@/stores/apps";
 import type { ListParticipant, RoomSummary } from "@/types/signaling";
 import type {
   KeyboardEvent as KeyboardEventDoReact,
@@ -71,9 +72,15 @@ function RoomMember({
   canMove: boolean;
 }) {
   const { t } = useTranslation();
+  const sessions = useApps((state) => state.sessions);
+  const inApp = sessions.some((session) =>
+    session.participants.some((participant) => participant.id === person.id),
+  );
   const talking = speaking.has(selfId ? SELF : person.id);
   // Only voice rooms have participants; text room is a channel and does not go here.
-  const state = participantState(person);
+  const state = [participantState(person), inApp ? "in-app" : ""]
+    .filter(Boolean)
+    .join(" ");
   // `data-state` is internal contract (the CSS reads "transmitting"); the title is
   // interface text and follows the language.
   const spokenState = [
@@ -193,6 +200,7 @@ function RoomMember({
         title={spokenState || t("rooms.room.speaking")}
       >
         <StatusIcons
+          participantId={person.id}
           muted={person.muted}
           deafened={person.deafened}
           sharing={person.screenSharing}

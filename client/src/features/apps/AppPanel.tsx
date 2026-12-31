@@ -19,7 +19,8 @@ function jsonKey(value: unknown): string {
 function currentContext(locale: string) {
   const apps = useApps.getState();
   const call = useCall.getState();
-  const current = apps.session;
+  const current =
+    apps.sessions.find((item) => item.id === apps.joinedId) ?? null;
   if (!current) return null;
   const me = current.participants.find((person) => person.id === call.myId);
   return {
@@ -85,7 +86,9 @@ function AppPanelInner({
         if (data.type === "vertice-app:snapshot") {
           const state = useApps.getState();
           const call = useCall.getState();
-          if (!state.session || state.session.hostId !== call.myId) return;
+          const current =
+            state.sessions.find((item) => item.id === state.joinedId) ?? null;
+          if (!current || current.hostId !== call.myId) return;
           const key = jsonKey(data.data);
           if (saveAppSnapshot(data.data)) lastSnapshotKey.current = key;
         }
@@ -217,8 +220,13 @@ function AppPanelInner({
 }
 
 export function AppPanel() {
-  const session = useApps((state) => state.session);
-  const app = session ? appById(session.appId) : null;
-  if (!session || !app) return null;
+  const joinedId = useApps((state) => state.joinedId);
+  const session = useApps(
+    (state) =>
+      state.sessions.find((item) => item.id === state.joinedId) ?? null,
+  );
+  if (!joinedId || !session) return null;
+  const app = appById(session.appId);
+  if (!app) return null;
   return <AppPanelInner key={session.id} session={session} app={app} />;
 }

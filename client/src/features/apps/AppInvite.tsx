@@ -6,53 +6,66 @@ import "./apps.css";
 
 export function AppInvite() {
   const { t } = useTranslation();
-  const session = useApps((state) => state.session);
-  const joined = useApps((state) => state.joined);
-  const dismissed = useApps((state) => state.dismissedSessionId);
-  if (!session || joined || dismissed === session.id) return null;
-  const app = appById(session.appId);
-  if (!app) return null;
+  const sessions = useApps((state) => state.sessions);
+  const joinedId = useApps((state) => state.joinedId);
+  const dismissed = useApps((state) => state.dismissed);
+  if (joinedId) return null;
+  const visible = sessions.filter(
+    (session) =>
+      session.id !== joinedId &&
+      !dismissed.includes(session.id) &&
+      appById(session.appId),
+  );
+  if (visible.length === 0) return null;
 
   return (
-    <section className="app-invite" data-testid="app-invite">
-      <span
-        className="app-invite__icon"
-        style={{ background: app.accent }}
-        aria-hidden="true"
-      >
-        {app.icon}
-      </span>
-      <div className="app-invite__copy">
-        <strong>
-          {t("apps.invite.opened", {
-            name: session.hostName || t("apps.panel.unknownHost"),
-            app: t(app.titleKey),
-          })}
-        </strong>
-        <span>
-          {t("apps.invite.participants", {
-            count: session.participants.length,
-          })}
-        </span>
-      </div>
-      <div className="app-invite__actions">
-        <button
-          type="button"
-          className="primary-button"
-          onClick={() => joinApp(session.id)}
-          data-testid="app-invite-join"
-        >
-          {t("apps.invite.join")}
-        </button>
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={() => useApps.getState().dismissInvite()}
-          data-testid="app-invite-dismiss"
-        >
-          {t("apps.invite.dismiss")}
-        </button>
-      </div>
-    </section>
+    <div className="app-invites" data-testid="app-invite">
+      {visible.map((session) => {
+        const app = appById(session.appId);
+        if (!app) return null;
+        return (
+          <section className="app-invite" key={session.id}>
+            <span
+              className="app-invite__icon"
+              style={{ background: app.accent }}
+              aria-hidden="true"
+            >
+              {app.icon}
+            </span>
+            <div className="app-invite__copy">
+              <strong>
+                {t("apps.invite.opened", {
+                  name: session.hostName || t("apps.panel.unknownHost"),
+                  app: t(app.titleKey),
+                })}
+              </strong>
+              <span>
+                {t("apps.invite.participants", {
+                  count: session.participants.length,
+                })}
+              </span>
+            </div>
+            <div className="app-invite__actions">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => joinApp(session.id)}
+                data-testid={`app-invite-join-${session.id}`}
+              >
+                {t("apps.invite.join")}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => useApps.getState().dismissInvite(session.id)}
+                data-testid={`app-invite-dismiss-${session.id}`}
+              >
+                {t("apps.invite.dismiss")}
+              </button>
+            </div>
+          </section>
+        );
+      })}
+    </div>
   );
 }

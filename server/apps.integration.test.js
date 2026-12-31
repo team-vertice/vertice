@@ -1,5 +1,5 @@
-// Visual apps through the real WebSocket: permission, session relay, snapshot,
-// host migration and the sandbox headers on built-in app files.
+// Visual apps through the real WebSocket: room permission, several concurrent
+// games, session relay, snapshots, switching and the sandbox headers.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -54,7 +54,7 @@ async function client() {
   abertos.push(ws);
   await new Promise((resolve) => ws.once("open", resolve));
   const speak = (message) => ws.send(JSON.stringify(message));
-  const wait = async (predicate, timeout = 4000, from = 0) => {
+  const wait = async (predicate, from = 0, timeout = 4000) => {
     const deadline = Date.now() + timeout;
     while (Date.now() < deadline) {
       const found = received.slice(from).find(predicate);
@@ -63,9 +63,10 @@ async function client() {
     }
     throw new Error("message did not arrive");
   };
+  const mark = () => received.length;
   speak({ type: "client", protocol: 2, version: "2.17.1" });
   await wait((message) => message.type === "auth-config");
-  return { ws, speak, wait, received };
+  return { ws, speak, wait, mark, received };
 }
 
 async function register(name) {
@@ -88,7 +89,7 @@ async function joinPatio(c) {
 }
 
 describe("visual apps over the real server", () => {
-  it("checks the room permission, relays events, saves snapshots and migrates the host", async () => {
+  it("supports several concurrent games, permission checks, relay, snapshots and switching", async () => {
     const owner = await register("dono-apps");
     const member = await register("marina-apps");
     assert.equal(owner.auth.profile.owner, true);
@@ -113,11 +114,14 @@ describe("visual apps over the real server", () => {
           (room) => room.code === "PATIO" && room.canUseApps === false,
         ),
     );
+    const deniedMark = member.mark();
     member.speak({ type: "app:start", appId: "quiz" });
-    const denied = await member.wait((message) => message.type === "app:error");
+    const denied = await member.wait(
+      (message) => message.type === "app:error",
+      deniedMark,
+    );
     assert.equal(denied.code, "permission");
 
-    // Give the permission back and let the member join.
     owner.speak({
       type: "room:permission",
       code: "PATIO",
@@ -133,72 +137,108 @@ describe("visual apps over the real server", () => {
         ),
     );
 
+    // Owner starts Quiz.
     owner.speak({ type: "app:start", appId: "quiz" });
-    const ownerJoined = await owner.wait(
-      (message) => message.type === "app:joined",
-    );
-    const sessionId = ownerJoined.session.id;
-    assert.equal(ownerJoined.session.appId, "quiz");
-    assert.equal(ownerJoined.session.hostId, ownerJoined.you);
-
-    const memberSession = await member.wait(
+    const ownerQuiz = await owner.wait((message) => message.type === "app:joined");
+    const quizId = ownerQuiz.session.id;
+    assert.equal(ownerQuiz.session.appId, "quiz");
+    assert.equal(ownerQuiz.session.hostId, ownerQuiz.you);
+    await member.wait(
       (message) =>
-        message.type === "app:session" &&
-        message.session?.id === sessionId,
+        message.type === "app:sessions" &&
+        message.sessions.some((session) => session.id === quizId),
     );
-    assert.equal(memberSession.session.appId, "quiz");
 
-    member.speak({ type: "app:join", sessionId });
-    const memberJoined = await member.wait(
-      (message) => message.type === "app:joined",
+    // Member joins Quiz.
+    const ownerAfterJoin = owner.mark();
+    member.speak({ type: "app:join", sessionId: quizId });
+    const memberQuiz = await member.wait(
+      (message) => message.type === "app:joined" && message.session?.id === quizId,
     );
-    assert.equal(memberJoined.you, memberJoined.session.participants.find((p) => p.name === "marina-apps")?.id);
+    assert.equal(memberQuiz.you, memberQuiz.session.participants.find((p) => p.name === "marina-apps")?.id);
     await owner.wait(
       (message) =>
-        message.type === "app:session" &&
-        message.session?.participants.length === 2,
+        message.type === "app:sessions" &&
+        message.sessions.find((session) => session.id === quizId)?.participants.length === 2,
+      ownerAfterJoin,
     );
 
+    // Relay and snapshot stay in their own session.
+    const ownerEventMark = owner.mark();
     member.speak({
       type: "app:message",
-      sessionId,
+      sessionId: quizId,
       data: { kind: "answer", question: 0, option: 2 },
     });
     const relayed = await owner.wait(
-      (message) =>
-        message.type === "app:event" && message.data?.kind === "answer",
+      (message) => message.type === "app:event" && message.sessionId === quizId,
+      ownerEventMark,
     );
-    assert.equal(relayed.from, memberJoined.you);
+    assert.equal(relayed.from, memberQuiz.you);
     assert.deepEqual(relayed.data, { kind: "answer", question: 0, option: 2 });
 
+    const memberSnapMark = member.mark();
     owner.speak({
       type: "app:snapshot",
-      sessionId,
+      sessionId: quizId,
       data: { phase: "question", index: 0 },
     });
     const snapshot = await member.wait(
-      (message) => message.type === "app:snapshot",
+      (message) =>
+        message.type === "app:snapshot" && message.sessionId === quizId,
+      memberSnapMark,
     );
     assert.deepEqual(snapshot.snapshot, { phase: "question", index: 0 });
 
-    // The host leaves the room: the remaining participant becomes the host.
-    owner.speak({ type: "leave-room" });
-    const promoted = await member.wait(
+    // Member starts Tic-Tac-Toe in the same room: Quiz keeps running with the owner.
+    const ownerTwoMark = owner.mark();
+    member.speak({ type: "app:start", appId: "tictactoe" });
+    const memberTtt = await member.wait(
+      (message) => message.type === "app:joined" && message.session?.appId === "tictactoe",
+    );
+    const tttId = memberTtt.session.id;
+    const twoSessions = await owner.wait(
       (message) =>
-        message.type === "app:session" &&
-        message.session?.hostId === memberJoined.you,
+        message.type === "app:sessions" &&
+        message.sessions.length === 2 &&
+        message.sessions.every((session) => session.participants.length === 1),
+      ownerTwoMark,
     );
-    assert.equal(promoted.session.participants.length, 1);
-    assert.equal(promoted.session.hostId, memberJoined.you);
+    const quizSession = twoSessions.sessions.find((session) => session.id === quizId);
+    const tttSession = twoSessions.sessions.find((session) => session.id === tttId);
+    assert.deepEqual(quizSession.participants.map((p) => p.name), ["dono-apps"]);
+    assert.deepEqual(tttSession.participants.map((p) => p.name), ["marina-apps"]);
 
-    const beforeEnd = member.received.length;
-    member.speak({ type: "app:end", sessionId });
-    const ended = await member.wait(
-      (message) => message.type === "app:session" && message.session === null,
-      4000,
-      beforeEnd,
+    // Owner joins Tic-Tac-Toe, leaving Quiz (which had only the owner and ends).
+    const memberOneMark = member.mark();
+    owner.speak({ type: "app:join", sessionId: tttId });
+    const ownerTtt = await owner.wait(
+      (message) => message.type === "app:joined" && message.session?.id === tttId,
     );
-    assert.equal(ended.session, null);
+    assert.equal(ownerTtt.session.hostId, memberTtt.you);
+    const onlyTtt = await member.wait(
+      (message) =>
+        message.type === "app:sessions" &&
+        message.sessions.length === 1 &&
+        message.sessions[0].id === tttId,
+      memberOneMark,
+    );
+    assert.equal(onlyTtt.sessions[0].participants.length, 2);
+
+    // Host ends Tic-Tac-Toe: the room has no active games again.
+    const memberEndMark = member.mark();
+    const ownerEndMark = owner.mark();
+    member.speak({ type: "app:end", sessionId: tttId });
+    const emptyForMember = await member.wait(
+      (message) => message.type === "app:sessions" && message.sessions.length === 0,
+      memberEndMark,
+    );
+    const emptyForOwner = await owner.wait(
+      (message) => message.type === "app:sessions" && message.sessions.length === 0,
+      ownerEndMark,
+    );
+    assert.deepEqual(emptyForMember.sessions, []);
+    assert.deepEqual(emptyForOwner.sessions, []);
   });
 
   it("serves built-in app files with the sandbox CSP header", async () => {

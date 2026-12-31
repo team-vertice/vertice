@@ -1601,7 +1601,8 @@
       "running": "Running",
       "otherActive": "Another app is active",
       "sandboxBadge": "Vértice app",
-      "sandboxNote": "Apps run in an isolated frame with no access to your account, messages or the internet. Soon the community will be able to publish apps here too."
+      "sandboxNote": "Apps run in an isolated frame with no access to your account, messages or the internet. Soon the community will be able to publish apps here too.",
+      "joinGame": "Join game"
     },
     "invite": {
       "opened": "{{name}} started {{app}}",
@@ -1634,7 +1635,7 @@
       "room": "Join a voice room to use apps.",
       "permission": "You don't have permission to use apps in this room.",
       "unknownApp": "App not found.",
-      "active": "There is already an active app in this room.",
+      "active": "A game of this app is already running in this room.",
       "missing": "That app is no longer active.",
       "notJoined": "You are not taking part in this app.",
       "full": "The app is full.",
@@ -1643,6 +1644,12 @@
       "hostOnly": "Only the host can do that.",
       "invalid": "Invalid action.",
       "disabled": "Apps are disabled on this server."
+    },
+    "activity": {
+      "eyebrow": "Game in progress",
+      "join": "Join game",
+      "back": "Back to game",
+      "aria": "In activity: {{app}}"
     }
   }
 }

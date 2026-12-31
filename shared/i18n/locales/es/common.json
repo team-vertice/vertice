@@ -1601,7 +1601,8 @@
       "running": "En curso",
       "otherActive": "Otra app está activa",
       "sandboxBadge": "App Vértice",
-      "sandboxNote": "Las apps se ejecutan en un marco aislado, sin acceso a tu cuenta, mensajes ni internet. Pronto la comunidad también podrá publicar apps aquí."
+      "sandboxNote": "Las apps se ejecutan en un marco aislado, sin acceso a tu cuenta, mensajes ni internet. Pronto la comunidad también podrá publicar apps aquí.",
+      "joinGame": "Entrar al juego"
     },
     "invite": {
       "opened": "{{name}} abrió {{app}}",
@@ -1634,7 +1635,7 @@
       "room": "Entra en una sala de voz para usar aplicaciones.",
       "permission": "No tienes permiso para usar aplicaciones en esta sala.",
       "unknownApp": "Aplicación no encontrada.",
-      "active": "Ya hay una aplicación activa en esta sala.",
+      "active": "Ya hay una partida de esta aplicación en curso en esta sala.",
       "missing": "Esa aplicación ya no está activa.",
       "notJoined": "No estás participando en esta aplicación.",
       "full": "La aplicación está llena.",
@@ -1643,6 +1644,12 @@
       "hostOnly": "Solo el anfitrión puede hacer eso.",
       "invalid": "Acción inválida.",
       "disabled": "Las aplicaciones están desactivadas en este servidor."
+    },
+    "activity": {
+      "eyebrow": "Juego en curso",
+      "join": "Entrar al juego",
+      "back": "Volver al juego",
+      "aria": "En actividad: {{app}}"
     }
   }
 }

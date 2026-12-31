@@ -1,20 +1,23 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { StatusIcons } from "@/components/Icons/status";
 import { useApps } from "@/stores/apps";
 import { useCall } from "@/stores/call";
-import type { Room } from "@/types/signaling";
+import type { AppSession, Room } from "@/types/signaling";
 
-const startApp = vi.fn();
-const joinApp = vi.fn();
-const endApp = vi.fn();
-const leaveApp = vi.fn();
+const startApp = vi.fn((..._args: unknown[]) => undefined);
+const joinApp = vi.fn((..._args: unknown[]) => undefined);
+const endApp = vi.fn((..._args: unknown[]) => undefined);
+const leaveApp = vi.fn((..._args: unknown[]) => undefined);
+const sendAppMessage = vi.fn((..._args: unknown[]) => true);
+const saveAppSnapshot = vi.fn((..._args: unknown[]) => true);
 vi.mock("@/lib/runtime", () => ({
   startApp: (...args: unknown[]) => startApp(...args),
   joinApp: (...args: unknown[]) => joinApp(...args),
   endApp: (...args: unknown[]) => endApp(...args),
   leaveApp: (...args: unknown[]) => leaveApp(...args),
-  sendAppMessage: vi.fn(() => true),
-  saveAppSnapshot: vi.fn(() => true),
+  sendAppMessage: (...args: unknown[]) => sendAppMessage(...args),
+  saveAppSnapshot: (...args: unknown[]) => saveAppSnapshot(...args),
 }));
 
 const { AppCenter } = await import("./AppCenter");
@@ -30,12 +33,26 @@ const room: Room = {
   canUseApps: true,
 };
 
-const session = {
-  id: "s1",
+const quiz: AppSession = {
+  id: "q1",
   appId: "quiz",
   hostId: "ana",
   hostName: "Ana",
-  participants: [{ id: "ana", name: "Ana" }],
+  participants: [
+    { id: "ana", name: "Ana" },
+    { id: "bia", name: "Bia" },
+  ],
+};
+
+const ticTacToe: AppSession = {
+  id: "t1",
+  appId: "tictactoe",
+  hostId: "bia",
+  hostName: "Bia",
+  participants: [
+    { id: "bia", name: "Bia" },
+    { id: "caio", name: "Caio" },
+  ],
 };
 
 describe("app components", () => {
@@ -44,7 +61,7 @@ describe("app components", () => {
     useApps.getState().reset();
     useCall.setState({
       room,
-      rooms: [{ ...room, count: 1 }],
+      rooms: [{ ...room, count: 2 }],
       myId: "ana",
       name: "Ana",
     });
@@ -77,45 +94,76 @@ describe("app components", () => {
     expect(screen.getByTestId("app-action-quiz")).toBeDisabled();
   });
 
-  it("shows the active session, joins it and lets the host end it", () => {
-    appsStore.getState().setSession(session);
+  it("lists every active game with join/end controls while cards cannot start duplicates", () => {
+    appsStore.getState().setSessions([quiz, ticTacToe]);
     const onClose = vi.fn();
     render(<AppCenter open onClose={onClose} />);
-    const active = screen.getByTestId("app-active");
-    expect(active).toHaveTextContent("Quiz");
+    expect(screen.getByTestId("app-active-q1")).toHaveTextContent("Quiz");
+    expect(screen.getByTestId("app-active-t1")).toHaveTextContent(
+      "Jogo da Velha",
+    );
+    expect(screen.getByTestId("app-active-q1")).toHaveTextContent("Anfitrião: Ana");
+    expect(screen.getByTestId("app-active-t1")).toHaveTextContent("Anfitrião: Bia");
     expect(screen.getByTestId("app-action-quiz")).toBeDisabled();
-    fireEvent.click(screen.getByTestId("app-active-enter"));
-    expect(joinApp).toHaveBeenCalledWith("s1");
+    expect(screen.getByTestId("app-action-tictactoe")).toBeDisabled();
+    // Ana hosts Quiz, so only that row offers End.
+    expect(screen.getByTestId("app-active-end-q1")).toBeInTheDocument();
+    expect(screen.queryByTestId("app-active-end-t1")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("app-active-enter-t1"));
+    expect(joinApp).toHaveBeenCalledWith("t1");
     expect(onClose).toHaveBeenCalledOnce();
 
-    fireEvent.click(screen.getByTestId("app-active-end"));
-    expect(endApp).toHaveBeenCalledWith("s1");
+    fireEvent.click(screen.getByTestId("app-active-end-q1"));
+    expect(endApp).toHaveBeenCalledWith("q1");
   });
 
-  it("returns to the running app when already joined", () => {
-    appsStore.getState().joinedSession(session, null);
+  it("returns to the joined game or joins another active one", () => {
+    appsStore.getState().setSessions([quiz, ticTacToe]);
+    appsStore.getState().joinedSession(quiz, null);
     appsStore.getState().setPanelOpen(false);
     render(<AppCenter open onClose={() => {}} />);
-    fireEvent.click(screen.getByTestId("app-active-enter"));
+    expect(screen.getByTestId("app-active-enter-q1")).toHaveTextContent(
+      "Voltar para o app",
+    );
+    expect(screen.getByTestId("app-active-enter-t1")).toHaveTextContent(
+      "Entrar no jogo",
+    );
+    fireEvent.click(screen.getByTestId("app-active-enter-q1"));
     expect(appsStore.getState().panelOpen).toBe(true);
     expect(joinApp).not.toHaveBeenCalled();
+
+    appsStore.getState().joinedSession(ticTacToe, null);
+    fireEvent.click(screen.getByTestId("app-active-enter-t1"));
+    expect(appsStore.getState().joinedId).toBe("t1");
   });
 
-  it("invite joins or dismisses without opening for the host", () => {
-    appsStore.getState().setSession(session);
-    useCall.setState({ myId: "bia" });
-    const { rerender } = render(<AppInvite />);
-    expect(screen.getByTestId("app-invite")).toHaveTextContent("Ana abriu Quiz");
-    fireEvent.click(screen.getByTestId("app-invite-join"));
-    expect(joinApp).toHaveBeenCalledWith("s1");
+  it("shows one invite per active game and can join or dismiss each", () => {
+    appsStore.getState().setSessions([quiz, ticTacToe]);
+    useCall.setState({ myId: "davi", name: "Davi" });
+    render(<AppInvite />);
+    const container = screen.getByTestId("app-invite");
+    expect(container).toHaveTextContent("Ana abriu Quiz");
+    expect(container).toHaveTextContent("Bia abriu Jogo da Velha");
+    fireEvent.click(screen.getByTestId("app-invite-join-q1"));
+    expect(joinApp).toHaveBeenCalledWith("q1");
 
-    fireEvent.click(screen.getByTestId("app-invite-dismiss"));
-    rerender(<AppInvite />);
-    expect(screen.queryByTestId("app-invite")).toBeNull();
+    fireEvent.click(screen.getByTestId("app-invite-dismiss-t1"));
+    expect(appsStore.getState().dismissed).toContain("t1");
+    expect(screen.getByTestId("app-invite").textContent).not.toContain(
+      "Jogo da Velha",
+    );
+  });
+
+  it("hides invites once the user is inside a game", () => {
+    appsStore.getState().setSessions([quiz, ticTacToe]);
+    appsStore.getState().joinedSession(quiz, null);
+    const { container } = render(<AppInvite />);
+    expect(container.firstChild).toBeNull();
   });
 
   it("panel embeds the app in a sandboxed iframe without same-origin", () => {
-    appsStore.getState().joinedSession(session, null);
+    appsStore.getState().joinedSession(quiz, null);
     render(<AppPanel />);
     const frame = screen.getByTestId("app-frame");
     expect(frame).toHaveAttribute("sandbox", "allow-scripts");
@@ -123,7 +171,7 @@ describe("app components", () => {
     expect(frame).toHaveAttribute("referrerpolicy", "no-referrer");
     expect(screen.getByTestId("app-loading")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("app-leave"));
-    expect(leaveApp).toHaveBeenCalledWith("s1");
+    expect(leaveApp).toHaveBeenCalledWith("q1");
   });
 
   it("panel bridges init, events and app messages through a private MessageChannel", async () => {
@@ -146,11 +194,10 @@ describe("app components", () => {
         this.port2.peer = this.port1;
       }
     }
-    const runtime = await import("@/lib/runtime");
-    vi.mocked(runtime.sendAppMessage).mockClear();
-    vi.mocked(runtime.saveAppSnapshot).mockClear();
+    sendAppMessage.mockClear();
+    saveAppSnapshot.mockClear();
     vi.stubGlobal("MessageChannel", FakeChannel);
-    appsStore.getState().joinedSession(session, { phase: "ready" });
+    appsStore.getState().joinedSession(quiz, { phase: "ready" });
     const { unmount } = render(<AppPanel />);
     const frame = screen.getByTestId("app-frame") as HTMLIFrameElement;
     const postMessage = vi.fn();
@@ -181,15 +228,15 @@ describe("app components", () => {
     expect(screen.queryByTestId("app-loading")).toBeNull();
     const port2 = transfer[0];
 
-    // App -> parent: event and snapshot go to the runtime actions.
     port2.postMessage({ type: "vertice-app:send", data: { kind: "state" } });
-    expect(runtime.sendAppMessage).toHaveBeenCalledWith({ kind: "state" });
+    expect(sendAppMessage).toHaveBeenCalledWith({ kind: "state" });
     port2.postMessage({ type: "vertice-app:snapshot", data: { board: [] } });
-    expect(runtime.saveAppSnapshot).toHaveBeenCalledWith({ board: [] });
+    expect(saveAppSnapshot).toHaveBeenCalledWith({ board: [] });
 
-    // Parent -> app: room events queued by the runtime are forwarded to the port.
     const port1 = port2.peer!;
-    act(() => appsStore.getState().receiveEvent("bia", { kind: "move", index: 4 }));
+    act(() =>
+      appsStore.getState().receiveEvent("q1", "bia", { kind: "move", index: 4 }),
+    );
     expect(port1.sent).toContainEqual({
       type: "vertice-app:event",
       from: "bia",
@@ -197,5 +244,39 @@ describe("app components", () => {
     });
     unmount();
     vi.unstubAllGlobals();
+  });
+
+  it("activity icon shows in the presence indicators and its popover joins the game", () => {
+    appsStore.getState().setSessions([quiz, ticTacToe]);
+    useCall.setState({ myId: "davi", name: "Davi" });
+    render(<StatusIcons participantId="ana" muted />);
+    const icon = screen.getByTestId("activity-icon-ana");
+    expect(icon).toBeInTheDocument();
+    expect(icon).toHaveAttribute("aria-label", "Em atividade: Quiz");
+    fireEvent.mouseEnter(icon);
+    const popover = screen.getByTestId("activity-popover-ana");
+    expect(popover).toHaveTextContent("Quiz");
+    expect(popover).toHaveTextContent("Anfitrião: Ana");
+    const button = screen.getByTestId("activity-join-ana");
+    expect(button).toHaveTextContent("Entrar no jogo");
+    fireEvent.click(button);
+    expect(joinApp).toHaveBeenCalledWith("q1");
+    expect(screen.queryByTestId("activity-popover-ana")).toBeNull();
+  });
+
+  it("activity icon does not appear without a session and offers 'back' when already playing", () => {
+    const first = render(<StatusIcons participantId="ana" />);
+    expect(screen.queryByTestId("activity-icon-ana")).toBeNull();
+    first.unmount();
+
+    appsStore.getState().joinedSession(quiz, null);
+    useCall.setState({ myId: "ana", name: "Ana" });
+    render(<StatusIcons participantId="ana" />);
+    fireEvent.mouseEnter(screen.getByTestId("activity-icon-ana"));
+    const button = screen.getByTestId("activity-join-ana");
+    expect(button).toHaveTextContent("Voltar para o jogo");
+    appsStore.getState().setPanelOpen(false);
+    fireEvent.click(button);
+    expect(appsStore.getState().panelOpen).toBe(true);
   });
 });

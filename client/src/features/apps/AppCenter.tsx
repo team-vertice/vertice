@@ -18,18 +18,13 @@ export function AppCenter({ open, onClose }: Props) {
   const summary = useCall((state) =>
     state.rooms.find((item) => item.code === state.room?.code),
   );
-  const session = useApps((state) => state.session);
-  const joined = useApps((state) => state.joined);
+  const sessions = useApps((state) => state.sessions);
+  const joinedId = useApps((state) => state.joinedId);
   const canUseApps = (summary ?? room)?.canUseApps !== false;
-  const activeApp = session ? appById(session.appId) : null;
-  const canEnd = Boolean(
-    session && (session.hostId === myId || room?.manage),
-  );
 
-  const enterActive = () => {
-    if (!session) return;
-    if (joined) useApps.getState().setPanelOpen(true);
-    else joinApp(session.id);
+  const enter = (sessionId: string) => {
+    if (joinedId === sessionId) useApps.getState().setPanelOpen(true);
+    else joinApp(sessionId);
     onClose();
   };
 
@@ -58,65 +53,81 @@ export function AppCenter({ open, onClose }: Props) {
           </p>
         )}
 
-        {session && activeApp && (
+        {sessions.length > 0 && (
           <section className="app-active" data-testid="app-active">
-            <div className="app-active__identity">
-              <span
-                className="app-active__icon"
-                style={{ background: activeApp.accent }}
-                aria-hidden="true"
-              >
-                {activeApp.icon}
-              </span>
-              <div>
-                <span className="app-active__eyebrow">
-                  {t("apps.center.active")}
-                </span>
-                <strong>{t(activeApp.titleKey)}</strong>
-                <small>
-                  {t("apps.center.host", {
-                    name: session.hostName || t("apps.panel.unknownHost"),
-                  })}{" "}
-                  ·{" "}
-                  {t("apps.center.inSession", {
-                    count: session.participants.length,
-                  })}
-                </small>
-              </div>
-            </div>
-            <div className="app-active__actions">
-              <button
-                type="button"
-                className="primary-button"
-                onClick={enterActive}
-                disabled={!canUseApps}
-                data-testid="app-active-enter"
-              >
-                {joined ? t("apps.center.backToApp") : t("apps.center.join")}
-              </button>
-              {canEnd && (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => endApp(session.id)}
-                  data-testid="app-active-end"
+            {sessions.map((session) => {
+              const activeApp = appById(session.appId);
+              if (!activeApp) return null;
+              const joined = joinedId === session.id;
+              const canEnd = session.hostId === myId || Boolean(room?.manage);
+              return (
+                <div
+                  className="app-active__row"
+                  data-testid={`app-active-${session.id}`}
+                  key={session.id}
                 >
-                  {t("apps.center.end")}
-                </button>
-              )}
-            </div>
+                  <div className="app-active__identity">
+                    <span
+                      className="app-active__icon"
+                      style={{ background: activeApp.accent }}
+                      aria-hidden="true"
+                    >
+                      {activeApp.icon}
+                    </span>
+                    <div>
+                      <span className="app-active__eyebrow">
+                        {t("apps.center.active")}
+                      </span>
+                      <strong>{t(activeApp.titleKey)}</strong>
+                      <small>
+                        {t("apps.center.host", {
+                          name:
+                            session.hostName || t("apps.panel.unknownHost"),
+                        })}{" "}
+                        ·{" "}
+                        {t("apps.center.inSession", {
+                          count: session.participants.length,
+                        })}
+                      </small>
+                    </div>
+                  </div>
+                  <div className="app-active__actions">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={() => enter(session.id)}
+                      disabled={!canUseApps}
+                      data-testid={`app-active-enter-${session.id}`}
+                    >
+                      {joined
+                        ? t("apps.center.backToApp")
+                        : t("apps.center.joinGame")}
+                    </button>
+                    {canEnd && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => endApp(session.id)}
+                        data-testid={`app-active-end-${session.id}`}
+                      >
+                        {t("apps.center.end")}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </section>
         )}
 
         <div className="app-grid">
           {APP_CATALOG.map((app) => {
-            const isActive = session?.appId === app.id;
-            const blockedByOther = Boolean(session && !isActive);
-            const disabled = !room || !canUseApps || Boolean(session);
+            const active = sessions.find((item) => item.appId === app.id);
+            const disabled = !room || !canUseApps || Boolean(active);
             return (
               <article
                 key={app.id}
-                className={`app-card${isActive ? " is-active" : ""}`}
+                className={`app-card${active ? " is-active" : ""}`}
                 data-testid={`app-card-${app.id}`}
               >
                 <div className="app-card__top">
@@ -147,11 +158,9 @@ export function AppCenter({ open, onClose }: Props) {
                   onClick={() => start(app.id)}
                   data-testid={`app-action-${app.id}`}
                 >
-                  {isActive
+                  {active
                     ? t("apps.center.running")
-                    : blockedByOther
-                      ? t("apps.center.otherActive")
-                      : t("apps.center.start")}
+                    : t("apps.center.start")}
                 </button>
               </article>
             );
