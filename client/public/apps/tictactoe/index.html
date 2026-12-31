@@ -100,6 +100,84 @@
   @media (prefers-reduced-motion: reduce) {
     .celebration-rays, .confetti i { animation-duration: 2.4s; }
   }
+
+  /* ---- Distinct visual identity: warm paper & wooden board game ---- */
+  :root { --lime: #1f6f9e; --coral: #d9532b; --gold: #b87a12; --ink: #2b231b; --muted: #6c5f50; --faint: #8b7c67; --line: rgba(70, 52, 32, 0.18); }
+  body {
+    background:
+      radial-gradient(circle at 16% -6%, rgba(255, 255, 255, 0.95), transparent 40%),
+      radial-gradient(circle at 84% 8%, rgba(240, 190, 106, 0.3), transparent 44%),
+      repeating-linear-gradient(0deg, rgba(120, 92, 54, 0.045) 0 1px, transparent 1px 26px),
+      #f2e7d3;
+    color: var(--ink);
+  }
+  .seat {
+    background: rgba(255, 250, 240, 0.93);
+    border-color: var(--line);
+    box-shadow: 0 8px 20px rgba(91, 66, 34, 0.12);
+  }
+  .seat.is-mine { border-color: rgba(184, 122, 18, 0.55); background: #fff1cc; }
+  .seat-symbol { background: rgba(70, 52, 32, 0.08); color: var(--ink); }
+  .seat.x .seat-symbol { color: var(--lime); }
+  .seat.o .seat-symbol { color: var(--coral); }
+  .seat-copy strong { color: var(--ink); }
+  .seat-copy small { color: var(--faint); }
+  .seat-occupied { color: var(--muted); }
+  .card {
+    background: linear-gradient(180deg, #fffaf0, #f7ecd9);
+    border-color: var(--line);
+    box-shadow: 0 24px 56px rgba(92, 66, 32, 0.18);
+    color: var(--ink);
+  }
+  .badge { background: rgba(184, 122, 18, 0.14); color: #8a5a0c; }
+  .score-chip { background: rgba(255, 255, 255, 0.5); border-color: var(--line); color: var(--muted); }
+  .score-chip strong { color: var(--ink); }
+  .score-chip.x strong { color: var(--lime); }
+  .score-chip.o strong { color: var(--coral); }
+  .score-chip.is-turn { border-color: rgba(184, 122, 18, 0.55); background: #fff1cc; }
+  .cell {
+    background: #fffdf7;
+    border-color: #d7c6a8;
+    color: var(--ink);
+    box-shadow: 0 5px 12px rgba(92, 66, 32, 0.08);
+  }
+  .cell:hover:not(:disabled) { border-color: #2b85b0; background: #f0f8fc; }
+  .cell.x { color: var(--lime); }
+  .cell.o { color: var(--coral); }
+  .cell.is-win { border-color: #d59b16; background: #fff1b8; box-shadow: inset 0 0 0 1px rgba(180, 128, 27, 0.25), 0 0 20px rgba(213, 155, 22, 0.25); }
+  .status { color: #5a4b3a; }
+  .status.is-win { color: #9a6508; }
+  .status.is-draw { color: #b0581f; }
+  .status small { color: var(--faint); }
+  .spectators { color: var(--faint); }
+  .btn-primary { background: linear-gradient(135deg, #2f83ad, #1f5f80); color: #fffaf0; box-shadow: 0 8px 18px rgba(31, 95, 128, 0.22); }
+  .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #3797c5, #256f93); }
+  .btn-ghost { background: rgba(255, 255, 255, 0.42); border-color: rgba(70, 52, 32, 0.26); color: var(--ink); }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--lime); background: rgba(255, 255, 255, 0.72); }
+  .btn-gold { background: linear-gradient(145deg, #ffe28a, #d9a72c); color: #2b1e04; }
+  .card.celebration-card {
+    background: radial-gradient(circle at 50% 18%, #1a3d61, #0a1c30 78%);
+    border-color: rgba(246, 211, 101, 0.38);
+    box-shadow: 0 24px 60px rgba(5, 20, 38, 0.45);
+    color: #f3e7c7;
+  }
+  .celebration-eyebrow { color: #f6d365; }
+  .winner-name { color: #f6d365; }
+  .winner-sub { color: #f3e7c7; }
+  .final-score { border-color: rgba(246, 211, 101, 0.42); color: #fff1c7; background: rgba(246, 211, 101, 0.12); }
+  .rematch-note { color: rgba(243, 231, 199, 0.62); }
+  .celebration-rays {
+    background: conic-gradient(from 0deg, transparent 0deg 10deg, rgba(246, 211, 101, 0.38) 14deg 24deg, transparent 28deg 56deg, rgba(74, 190, 214, 0.3) 60deg 70deg, transparent 74deg 104deg, rgba(246, 211, 101, 0.38) 108deg 118deg, transparent 122deg 152deg, rgba(74, 190, 214, 0.3) 156deg 166deg, transparent 170deg 200deg, rgba(246, 211, 101, 0.38) 204deg 214deg, transparent 218deg 248deg, rgba(74, 190, 214, 0.3) 252deg 262deg, transparent 266deg 296deg, rgba(246, 211, 101, 0.38) 300deg 310deg, transparent 314deg 360deg);
+  }
+
+  .board { width: min(100%, 390px); gap: 9px; }
+  .cell { border-radius: 16px; }
+  .card { justify-content: center; }
+  .app { justify-content: flex-start; }
+  .round-bar { width: min(100%, 440px); }
+  @media (max-width: 560px) {
+    .board { width: min(100%, 300px); }
+  }
 </style>
 </head>
 <body>
@@ -170,7 +248,138 @@
   const MAX_ROUNDS = 3;
   const WINS_NEEDED = 2;
   const ROUND_PAUSE_MS = 2400;
-  const CONFETTI_COLORS = ["#f6d365", "#c7f277", "#ef806b", "#7dd3fc", "#f0c674", "#ffffff"];
+  const CONFETTI_COLORS = ["#f6d365", "#1f6f9e", "#d9532b", "#2a9d8f", "#ffffff", "#e9c46a"];
+
+  // ---- synthesized sounds (warm marimba/woodblock style) -----------------
+  let audioCtx = null;
+  function audioContext() {
+    if (audioCtx) return audioCtx;
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    try { audioCtx = new Ctor(); } catch { return null; }
+    return audioCtx;
+  }
+  function resumeAudio() {
+    const ctx = audioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      const pending = ctx.resume();
+      if (pending && typeof pending.catch === "function") pending.catch(() => {});
+    }
+  }
+  window.addEventListener("pointerdown", resumeAudio, { passive: true });
+  window.addEventListener("keydown", resumeAudio, { passive: true });
+  function tone(frequency, duration, options = {}) {
+    const ctx = audioContext();
+    if (!ctx || !Number.isFinite(frequency)) return;
+    resumeAudio();
+    const type = options.type || "sine";
+    const gain = options.gain ?? 0.05;
+    const delay = options.delay ?? 0;
+    const endFrequency = options.endFrequency;
+    const start = ctx.currentTime + Math.max(0, delay);
+    try {
+      const osc = ctx.createOscillator();
+      const envelope = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, frequency), start);
+      if (endFrequency) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), start + duration);
+      }
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), start + 0.01);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(envelope);
+      envelope.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.04);
+    } catch {
+      /* audio unavailable */
+    }
+  }
+  function sequence(frequencies, options = {}) {
+    const gap = options.gap ?? 0.075;
+    const base = options.delay ?? 0;
+    frequencies.forEach((frequency, index) => {
+      tone(frequency, options.duration ?? 0.17, { ...options, delay: base + index * gap });
+    });
+  }
+  function soundPlace(symbol) {
+    if (symbol === "X") {
+      tone(520, 0.09, { type: "triangle", gain: 0.055, endFrequency: 760 });
+      tone(780, 0.1, { type: "sine", gain: 0.03, delay: 0.035 });
+    } else {
+      tone(360, 0.11, { type: "triangle", gain: 0.05, endFrequency: 270 });
+      tone(250, 0.13, { type: "sine", gain: 0.035, delay: 0.045 });
+    }
+  }
+  function soundSeat(kind) {
+    if (kind === "sit") {
+      tone(300, 0.1, { type: "triangle", gain: 0.04, endFrequency: 470 });
+      tone(520, 0.12, { type: "sine", gain: 0.025, delay: 0.06 });
+    } else {
+      tone(430, 0.11, { type: "triangle", gain: 0.038, endFrequency: 270 });
+      tone(240, 0.13, { type: "sine", gain: 0.023, delay: 0.055 });
+    }
+  }
+  function soundRoundStart() {
+    tone(330, 0.13, { type: "triangle", gain: 0.04 });
+    tone(494, 0.18, { type: "sine", gain: 0.03, delay: 0.09 });
+  }
+  function soundRoundWin() {
+    sequence([523.25, 659.25, 783.99], { type: "triangle", gain: 0.05, duration: 0.16, gap: 0.075 });
+    tone(1046.5, 0.24, { type: "sine", gain: 0.025, delay: 0.24 });
+  }
+  function soundRoundDraw() {
+    sequence([392, 329.63, 261.63], { type: "sine", gain: 0.04, duration: 0.18, gap: 0.085 });
+  }
+  function soundMatchEnd(winner) {
+    if (winner === "draw") {
+      sequence([329.63, 261.63, 220], { type: "triangle", gain: 0.045, duration: 0.28, gap: 0.12 });
+      return;
+    }
+    const root = winner === "X" ? 392 : 329.63;
+    sequence([root, root * 1.25, root * 1.5, root * 2], { type: "triangle", gain: 0.055, duration: 0.24, gap: 0.1 });
+    sequence([root * 2, root * 2.5, root * 3], { type: "sine", gain: 0.032, duration: 0.34, gap: 0.09, delay: 0.46 });
+    tone(root / 2, 0.8, { type: "sine", gain: 0.028, delay: 0.46 });
+  }
+  function soundRematch() {
+    tone(392, 0.1, { type: "triangle", gain: 0.04, endFrequency: 640 });
+    tone(659.25, 0.13, { type: "triangle", gain: 0.035, delay: 0.07 });
+    tone(880, 0.16, { type: "sine", gain: 0.025, delay: 0.14 });
+  }
+  function soundTransition(previous, next) {
+    if (!previous || !next || previous === next) return;
+    if (Array.isArray(previous.board) && Array.isArray(next.board) && previous.board.length === 9 && next.board.length === 9) {
+      const added = [];
+      for (let index = 0; index < 9; index += 1) {
+        if (!previous.board[index] && next.board[index]) added.push(next.board[index]);
+      }
+      if (added.length === 1) soundPlace(added[0]);
+    }
+    const prevPlayers = previous.players || {};
+    const nextPlayers = next.players || {};
+    for (const seat of ["X", "O"]) {
+      if (nextPlayers[seat] && nextPlayers[seat] !== prevPlayers[seat]) {
+        soundSeat("sit");
+      } else if (prevPlayers[seat] && !nextPlayers[seat]) {
+        soundSeat("stand");
+      }
+    }
+    if ((next.matchWinner || null) !== (previous.matchWinner || null)) {
+      if (next.matchWinner) soundMatchEnd(next.matchWinner);
+      else if (previous.matchWinner) soundRematch();
+      return;
+    }
+    if ((next.winner || null) !== (previous.winner || null)) {
+      if (next.winner && !previous.winner) {
+        if (next.winner === "X" || next.winner === "O") soundRoundWin();
+        else soundRoundDraw();
+      } else if (!next.winner && previous.winner) {
+        soundRoundStart();
+      }
+    }
+  }
 
   const TEXT = {
     pt: {
@@ -336,6 +545,7 @@
       roundTimer = null;
       if (!isHost || !state.winner || state.matchWinner) return;
       const nextRound = Math.min(MAX_ROUNDS, (state.round || 1) + 1);
+      const previous = state;
       state = {
         ...state,
         board: Array(9).fill(null),
@@ -343,6 +553,7 @@
         round: nextRound,
         winner: null,
       };
+      soundTransition(previous, state);
       render();
       broadcastState();
     }, ROUND_PAUSE_MS);
@@ -375,7 +586,9 @@
       const other = seat === "X" ? "O" : "X";
       if (state.players[other] === actorId) return;
       clearRoundTimer();
+      const previous = state;
       state = freshMatch(state, { ...state.players, [seat]: actorId });
+      soundTransition(previous, state);
       render();
       broadcastState();
       return;
@@ -384,7 +597,9 @@
       const seat = action.seat === "O" ? "O" : action.seat === "X" ? "X" : null;
       if (!seat || state.players[seat] !== actorId) return;
       clearRoundTimer();
+      const previous = state;
       state = freshMatch(state, { ...state.players, [seat]: null });
+      soundTransition(previous, state);
       render();
       broadcastState();
       return;
@@ -392,7 +607,9 @@
     if (type === "rematch") {
       if (!state.matchWinner) return;
       clearRoundTimer();
+      const previous = state;
       state = freshMatch(state, state.players);
+      soundTransition(previous, state);
       render();
       broadcastState();
       return;
@@ -428,7 +645,9 @@
       } else {
         next.turn = symbol === "X" ? "O" : "X";
       }
+      const previous = state;
       state = next;
+      soundTransition(previous, state);
       render();
       broadcastState();
       if (state.winner && !state.matchWinner) scheduleNextRound();
@@ -724,7 +943,9 @@
       if (isHost && data.kind === "action") {
         hostApplyAction(message.from, data.action);
       } else if (!isHost && data.kind === "state" && message.from === context.hostId && validState(data.state)) {
+        const previous = state;
         state = normalizeState(data.state);
+        soundTransition(previous, state);
         render();
       }
     }

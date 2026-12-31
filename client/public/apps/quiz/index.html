@@ -123,6 +123,87 @@
   @media (prefers-reduced-motion: reduce) {
     .spotlights, .confetti i { animation-duration: 2.4s; }
   }
+
+  /* ---- Distinct visual identity: neon game-show (violet / cyan / magenta) ---- */
+  :root { --lime: #58e6ff; --gold: #ffd166; --ink: #f3f0ff; --muted: #b9b2e3; --faint: #8b82b8; --line: rgba(160, 180, 255, 0.2); }
+  body {
+    background:
+      radial-gradient(circle at 12% -4%, rgba(255, 106, 213, 0.3), transparent 46%),
+      radial-gradient(circle at 88% 8%, rgba(88, 230, 255, 0.24), transparent 44%),
+      linear-gradient(160deg, #140b33 0%, #0b071c 100%);
+    color: var(--ink);
+  }
+  .app { background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px); background-size: 22px 22px; }
+  .card {
+    border-color: rgba(133, 210, 255, 0.26);
+    border-radius: 26px;
+    background: linear-gradient(165deg, rgba(45, 27, 96, 0.94), rgba(21, 12, 52, 0.96));
+    box-shadow: 0 28px 72px rgba(4, 1, 18, 0.55), inset 0 0 0 1px rgba(255, 106, 213, 0.08);
+  }
+  .eyebrow { color: #ff9ee8; }
+  .chip { background: rgba(88, 230, 255, 0.08); border-color: rgba(88, 230, 255, 0.2); color: #dcd7ff; }
+  .chip strong { color: #58e6ff; }
+  .chip.is-you { border-color: rgba(255, 106, 213, 0.5); color: #ffe5fa; }
+  .badge { background: rgba(88, 230, 255, 0.12); color: #8ceeff; }
+  .badge.is-gold { background: rgba(255, 106, 213, 0.15); color: #ffb1ea; }
+  .btn-primary { background: linear-gradient(135deg, #58e6ff, #9b7bff 52%, #ff6ad5); color: #120a2e; box-shadow: 0 12px 28px rgba(155, 123, 255, 0.3); }
+  .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #8df0ff, #b397ff 52%, #ff8ce0); }
+  .btn-ghost { border-color: rgba(160, 180, 255, 0.28); color: var(--ink); }
+  .btn-ghost:hover:not(:disabled) { border-color: #58e6ff; }
+  .btn-gold { background: linear-gradient(145deg, #ffe28a, #f2b93b); color: #2a1900; }
+  .option { background: rgba(88, 230, 255, 0.045); border-color: rgba(160, 180, 255, 0.2); }
+  .option:hover:not(:disabled) { border-color: #58e6ff; background: rgba(88, 230, 255, 0.1); }
+  .option .letter { background: rgba(255, 106, 213, 0.16); color: #ffd1f5; }
+  .option.is-selected { border-color: #58e6ff; background: rgba(88, 230, 255, 0.13); }
+  .option.is-correct { border-color: #5ef2b0; background: rgba(94, 242, 176, 0.14); }
+  .option.is-wrong { border-color: #ff7b9c; background: rgba(255, 123, 156, 0.14); }
+  .progress { background: rgba(255, 255, 255, 0.1); }
+  .progress > i { background: linear-gradient(90deg, #58e6ff, #ff6ad5); }
+  .round-dots i.is-done { background: #58e6ff; }
+  .round-dots i.is-current { background: #ff6ad5; box-shadow: 0 0 0 2px rgba(255, 106, 213, 0.28); }
+  .theme-card { background: rgba(88, 230, 255, 0.055); border-color: rgba(160, 180, 255, 0.2); }
+  .theme-card:hover { border-color: #58e6ff; background: rgba(88, 230, 255, 0.1); }
+  .theme-card.is-selected { border-color: #58e6ff; background: rgba(88, 230, 255, 0.13); box-shadow: inset 0 0 0 1px rgba(88, 230, 255, 0.2); }
+  .theme-card small { color: #a9a1dc; }
+  .theme-mark.theme-all { background: linear-gradient(90deg, #58e6ff, #9b7bff, #ff6ad5, #ffd166); }
+  .theme-mark.theme-science { background: linear-gradient(90deg, #58e6ff, #5ef2b0); }
+  .theme-mark.theme-geography { background: linear-gradient(90deg, #ffd166, #ff7b9c); }
+  .theme-mark.theme-culture { background: linear-gradient(90deg, #ff6ad5, #9b7bff, #58e6ff); }
+  .result-row, .rank-row { background: rgba(88, 230, 255, 0.06); }
+  .result-row .who, .rank-row .who { color: var(--ink); }
+  .hint { color: var(--faint); }
+  .spotlights {
+    background: conic-gradient(from 0deg, transparent 0deg 12deg, rgba(88, 230, 255, 0.5) 18deg 30deg, transparent 36deg 72deg, rgba(255, 106, 213, 0.46) 78deg 90deg, transparent 96deg 132deg, rgba(255, 209, 102, 0.5) 138deg 150deg, transparent 156deg 192deg, rgba(88, 230, 255, 0.46) 198deg 210deg, transparent 216deg 252deg, rgba(255, 106, 213, 0.5) 258deg 270deg, transparent 276deg 312deg, rgba(255, 209, 102, 0.46) 318deg 330deg, transparent 336deg 360deg);
+    opacity: 0.78;
+  }
+  .podium-glow { background: radial-gradient(ellipse at center, rgba(255, 106, 213, 0.26), rgba(88, 230, 255, 0.1) 42%, transparent 68%); }
+  .podium-title { color: #ffd166; text-shadow: 0 0 26px rgba(255, 106, 213, 0.4), 0 0 48px rgba(88, 230, 255, 0.22); }
+  .podium-sub { color: #ded9ff; }
+  .podium-spot .name { color: #f7f5ff; }
+  .podium-spot .pts { color: #bbb4e6; }
+  .podium-spot .prize-label { color: #ffd166; }
+  .podium-spot.p1 .name, .champion { color: #ffd166; text-shadow: 0 0 22px rgba(255, 209, 102, 0.4); }
+  .podium-spot.p1 .block { background: linear-gradient(180deg, #ffe99a, #e7b539); }
+  .podium-spot.p2 .block { background: linear-gradient(180deg, #e9edff, #aab5df); }
+  .podium-spot.p3 .block { background: linear-gradient(180deg, #ffc59c, #d97f52); }
+  .podium-spot .block { border-color: rgba(255, 255, 255, 0.2); }
+
+  .app { justify-content: center; padding-top: 20px; padding-bottom: 22px; }
+  .players-bar { position: absolute; top: 14px; right: clamp(14px, 3vw, 28px); z-index: 4; }
+  .card { flex: 0 1 auto; position: relative; overflow: hidden; padding-top: clamp(22px, 4vw, 36px); padding-bottom: clamp(22px, 4vw, 36px); }
+  .card::before, .card::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; filter: blur(2px); }
+  .card::before { width: 280px; height: 280px; top: -130px; right: -90px; background: radial-gradient(circle, rgba(88, 230, 255, 0.22), transparent 68%); }
+  .card::after { width: 300px; height: 300px; left: -120px; bottom: -160px; background: radial-gradient(circle, rgba(255, 106, 213, 0.2), transparent 68%); }
+  .card > * { position: relative; z-index: 1; }
+  .card.center { justify-content: center; }
+  .final-app { justify-content: flex-start; padding-top: 16px; }
+  .final-app .players-bar { display: none; }
+  .final-app .podium-stage { flex: 1; }
+  @media (max-width: 560px) {
+    .app { justify-content: flex-start; padding-top: 12px; }
+    .players-bar { position: static; justify-content: flex-start; }
+    .final-app { justify-content: flex-start; }
+  }
 </style>
 </head>
 <body>
@@ -301,7 +382,100 @@ const RAW_QUESTIONS = [
   const ROUNDS = 5;
   const QUESTIONS_PER_ROUND = 5;
   const TOTAL_QUESTIONS = ROUNDS * QUESTIONS_PER_ROUND;
-  const CONFETTI_COLORS = ["#f6d365", "#c7f277", "#ef806b", "#7dd3fc", "#f0c674", "#ffffff"];
+  const CONFETTI_COLORS = ["#58e6ff", "#ff6ad5", "#ffd166", "#9b7bff", "#5ef2b0", "#ffffff"];
+
+  // ---- synthesized sounds (Web Audio API, no external files) ------------
+  let audioCtx = null;
+  function audioContext() {
+    if (audioCtx) return audioCtx;
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    try { audioCtx = new Ctor(); } catch { return null; }
+    return audioCtx;
+  }
+  function resumeAudio() {
+    const ctx = audioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      const pending = ctx.resume();
+      if (pending && typeof pending.catch === "function") pending.catch(() => {});
+    }
+  }
+  window.addEventListener("pointerdown", resumeAudio, { passive: true });
+  window.addEventListener("keydown", resumeAudio, { passive: true });
+  function tone(frequency, duration, options = {}) {
+    const ctx = audioContext();
+    if (!ctx || !Number.isFinite(frequency)) return;
+    resumeAudio();
+    const type = options.type || "sine";
+    const gain = options.gain ?? 0.05;
+    const delay = options.delay ?? 0;
+    const endFrequency = options.endFrequency;
+    const start = ctx.currentTime + Math.max(0, delay);
+    try {
+      const osc = ctx.createOscillator();
+      const envelope = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, frequency), start);
+      if (endFrequency) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), start + duration);
+      }
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), start + 0.012);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(envelope);
+      envelope.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.04);
+    } catch {
+      /* audio unavailable */
+    }
+  }
+  function playSequence(frequencies, options = {}) {
+    const gap = options.gap ?? 0.07;
+    const baseDelay = options.delay ?? 0;
+    frequencies.forEach((frequency, index) => {
+      tone(frequency, options.duration ?? 0.16, { ...options, delay: baseDelay + index * gap });
+    });
+  }
+  function soundClick() {
+    tone(600, 0.07, { type: "triangle", gain: 0.032, endFrequency: 760 });
+  }
+  function soundAnswerMark() {
+    tone(520, 0.08, { type: "triangle", gain: 0.04, endFrequency: 700 });
+    tone(780, 0.1, { type: "sine", gain: 0.026, delay: 0.045 });
+  }
+  function soundReveal(result) {
+    if (result === "correct") {
+      playSequence([523.25, 659.25, 783.99, 1046.5], { type: "sine", gain: 0.055, duration: 0.2, gap: 0.075 });
+      tone(1567.98, 0.32, { type: "sine", gain: 0.02, delay: 0.32 });
+    } else if (result === "wrong") {
+      tone(230, 0.17, { type: "triangle", gain: 0.042, endFrequency: 160 });
+      tone(155, 0.24, { type: "sine", gain: 0.03, delay: 0.11, endFrequency: 112 });
+    } else {
+      tone(440, 0.12, { type: "sine", gain: 0.034 });
+      tone(392, 0.18, { type: "sine", gain: 0.028, delay: 0.09 });
+    }
+  }
+  function soundStart() {
+    playSequence([392, 523.25, 659.25, 783.99], { type: "triangle", gain: 0.05, duration: 0.18, gap: 0.08 });
+  }
+  function soundRoundBell() {
+    tone(659.25, 0.2, { type: "sine", gain: 0.04 });
+    tone(987.77, 0.3, { type: "sine", gain: 0.03, delay: 0.11 });
+  }
+  function soundNextQuestion() {
+    tone(620, 0.07, { type: "triangle", gain: 0.03, endFrequency: 880 });
+  }
+  function soundReset() {
+    tone(440, 0.09, { type: "sine", gain: 0.03, endFrequency: 320 });
+  }
+  function soundFanfare() {
+    playSequence([523.25, 659.25, 783.99, 1046.5], { type: "triangle", gain: 0.055, duration: 0.26, gap: 0.11 });
+    playSequence([1046.5, 1318.51, 1567.98], { type: "sine", gain: 0.034, duration: 0.36, gap: 0.09, delay: 0.52 });
+    tone(261.63, 0.78, { type: "sine", gain: 0.03, delay: 0.52 });
+    tone(392, 0.7, { type: "triangle", gain: 0.022, delay: 0.58 });
+  }
 
   const TEXT = {
     pt: {
@@ -431,11 +605,39 @@ const RAW_QUESTIONS = [
       source.slice(round * QUESTIONS_PER_ROUND, (round + 1) * QUESTIONS_PER_ROUND),
     );
   }
-  function poolIndex() {
-    const round = Math.floor((state.index || 0) / QUESTIONS_PER_ROUND);
-    const position = (state.index || 0) % QUESTIONS_PER_ROUND;
-    const id = state.rounds[round] && state.rounds[round][position];
+  function poolIndexFor(value) {
+    const round = Math.floor((value.index || 0) / QUESTIONS_PER_ROUND);
+    const position = (value.index || 0) % QUESTIONS_PER_ROUND;
+    const id = value.rounds && value.rounds[round] ? value.rounds[round][position] : undefined;
     return Number.isInteger(id) ? id : 0;
+  }
+  function poolIndex() {
+    return poolIndexFor(state);
+  }
+  function soundTransition(previous, next) {
+    if (!previous || !next || previous === next) return;
+    if (next.phase === previous.phase) return;
+    if (next.phase === "question") {
+      if (previous.phase === "ready" || previous.phase === "final") {
+        soundStart();
+      } else if (previous.phase === "reveal") {
+        if ((next.index % QUESTIONS_PER_ROUND) === 0) soundRoundBell();
+        else soundNextQuestion();
+      }
+      return;
+    }
+    if (next.phase === "reveal") {
+      const me = context && context.you ? context.you.id : null;
+      const chosen = me && next.answers ? next.answers[me] : undefined;
+      const answer = questionOf(poolIndexFor(next)).answer;
+      soundReveal(chosen === undefined ? "none" : chosen === answer ? "correct" : "wrong");
+      return;
+    }
+    if (next.phase === "final") {
+      soundFanfare();
+      return;
+    }
+    if (next.phase === "ready") soundReset();
   }
   function questionOf(poolId) {
     const item = QUESTIONS[poolId % QUESTIONS.length];
@@ -490,8 +692,10 @@ const RAW_QUESTIONS = [
     app.send({ kind: "state", state: clone(state) });
     app.saveSnapshot(clone(state));
   }
-  function applyHostState(next) {
+  function applyHostState(next, previousState = null) {
+    const previous = previousState || state;
     state = next;
+    soundTransition(previous, state);
     render();
     broadcastState();
   }
@@ -501,7 +705,9 @@ const RAW_QUESTIONS = [
       selectedOption = null;
       selectedQuestion = -1;
     }
+    const previous = state;
     state = normalizeState(next);
+    soundTransition(previous, state);
     render();
   }
   function hostRecordAnswer(playerId, option) {
@@ -517,6 +723,7 @@ const RAW_QUESTIONS = [
     if (!context || state.phase !== "question" || selectedOption !== null) return;
     selectedOption = option;
     selectedQuestion = state.index;
+    soundAnswerMark();
     if (isHost) hostRecordAnswer(context.you.id, option);
     else {
       app.send({ kind: "answer", index: state.index, option });
@@ -529,7 +736,9 @@ const RAW_QUESTIONS = [
     selectedQuestion = -1;
     const theme = themeById(selectedTheme);
     selectedTheme = theme.id;
+    const previous = state;
     state = { version: 2, phase: "question", index: 0, theme: theme.id, rounds: drawRounds(theme.id), answers: {}, scores: {} };
+    soundTransition(previous, state);
     render();
     broadcastState();
   }
@@ -542,25 +751,29 @@ const RAW_QUESTIONS = [
       if (!valid.has(id)) continue;
       if (option === question.answer) scores[id] = scoreOf(id) + 100;
     }
+    const previous = state;
     state = { ...state, phase: "reveal", scores };
-    applyHostState(state);
+    applyHostState(state, previous);
   }
   function nextStep() {
     if (!isHost || state.phase !== "reveal") return;
     selectedOption = null;
     selectedQuestion = -1;
+    const previous = state;
     if (state.index + 1 >= TOTAL_QUESTIONS) {
       state = { ...state, phase: "final", answers: {} };
     } else {
       state = { ...state, phase: "question", index: state.index + 1, answers: {} };
     }
-    applyHostState(state);
+    applyHostState(state, previous);
   }
   function playAgain() {
     if (!isHost) return;
     selectedOption = null;
     selectedQuestion = -1;
+    const previous = state;
     state = defaultState();
+    soundTransition(previous, state);
     render();
     broadcastState();
   }
@@ -665,6 +878,7 @@ const RAW_QUESTIONS = [
         disabled: !isHost,
         onclick: () => {
           if (!isHost) return;
+          soundClick();
           selectedTheme = theme.id;
           render();
         },
