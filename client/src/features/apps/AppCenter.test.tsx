@@ -340,7 +340,7 @@ describe("app components", () => {
     expect(appsStore.getState().panelOpen).toBe(true);
   });
 
-  it("panel action buttons are icon-only with a speaker icon for report", () => {
+  it("panel action buttons are icon-only with a megaphone icon for report", () => {
     appsStore.getState().joinedSession(quiz, null);
     render(<AppPanel />);
     const fullscreen = screen.getByTestId("app-fullscreen");
@@ -354,7 +354,7 @@ describe("app components", () => {
     const report = screen.getByTestId("app-report-button");
     expect(report).toHaveTextContent("");
     expect(report).toHaveAccessibleName("Denunciar");
-    expect(report.querySelector('[data-theme-icon="speaker"]')).toBeTruthy();
+    expect(report.querySelector('[data-theme-icon="megaphone"]')).toBeTruthy();
     const leave = screen.getByTestId("app-leave");
     expect(leave).toHaveTextContent("");
     expect(leave).toHaveAccessibleName("Sair do app");

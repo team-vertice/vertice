@@ -427,7 +427,7 @@ function AppPanelInner({
                 title={t("apps.panel.report")}
                 data-testid="app-report-button"
               >
-                <Icon name="speaker" size={15} />
+                <Icon name="megaphone" size={15} />
               </button>
             </>
           )}
