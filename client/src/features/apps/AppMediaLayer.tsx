@@ -196,6 +196,10 @@ interface YouTubePlayer {
   playVideo?: () => void;
   pauseVideo?: () => void;
   seekTo?: (seconds: number, allowSeekAhead?: boolean) => void;
+  cueVideoById?: (options: {
+    videoId: string;
+    startSeconds?: number;
+  }) => void;
   mute?: () => void;
   unMute?: () => void;
   setVolume?: (volume: number) => void;
@@ -278,12 +282,14 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
     const playerRef = useRef<YouTubePlayer | null>(null);
     const pendingRef = useRef<PendingLoad | null>(null);
     const desiredPlayingRef = useRef(false);
+    const hasPlayedRef = useRef(false);
     const tokenRef = useRef(0);
     const pollRef = useRef<number | null>(null);
     const blockedTimerRef = useRef<number | null>(null);
     const captionsTimerRef = useRef<number | null>(null);
     const noticeTimerRef = useRef<number | null>(null);
     const suppressSeekUntilRef = useRef(0);
+    const ignoreUserControlUntilRef = useRef(0);
     const lastTimeRef = useRef(0);
     const lastSampleAtRef = useRef(0);
     const captionsLoadedRef = useRef(false);
@@ -342,6 +348,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       }
       const host = hostRef.current;
       if (host) host.replaceChildren();
+      hasPlayedRef.current = false;
       captionsLoadedRef.current = false;
       safeSetBlocked(false);
     }
@@ -531,6 +538,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       pendingRef.current = pending;
       desiredPlayingRef.current = pending.playing;
       suppressSeekUntilRef.current = performance.now() + 1500;
+      ignoreUserControlUntilRef.current = performance.now() + 2000;
       lastSampleAtRef.current = 0;
       lastTimeRef.current = pending.start;
       const preferences = preferencesRef.current;
@@ -567,12 +575,33 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
             if (startApplied) return;
             startApplied = true;
             const start = clampNumber(pending.start, 0, 1e9, 0);
+            suppressSeekUntilRef.current = performance.now() + 1500;
+            lastTimeRef.current = start;
+            lastSampleAtRef.current = performance.now();
+            if (pendingRef.current?.playing) {
+              if (start > 0) {
+                try {
+                  player.seekTo?.(start, true);
+                } catch {
+                  /* ignore */
+                }
+              }
+              return;
+            }
+            // Paused entry: cue at the saved position instead of seeking a
+            // cued video (some players start playing on an early seekTo).
             if (start > 0) {
-              suppressSeekUntilRef.current = performance.now() + 1500;
-              lastTimeRef.current = start;
-              lastSampleAtRef.current = performance.now();
               try {
-                player.seekTo?.(start, true);
+                player.cueVideoById?.({ videoId, startSeconds: start });
+              } catch {
+                try {
+                  player.seekTo?.(start, false);
+                } catch {
+                  /* ignore */
+                }
+              }
+              try {
+                player.pauseVideo?.();
               } catch {
                 /* ignore */
               }
@@ -633,6 +662,8 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
                   readCaptions();
                 }, 800);
                 applyStart(player);
+                ignoreUserControlUntilRef.current =
+                  performance.now() + 1000;
                 const wantsPlay =
                   pendingRef.current?.playing ?? pending.playing;
                 if (wantsPlay) {
@@ -666,20 +697,34 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
                 } catch {
                   /* ignore */
                 }
-                const playing = status === 1;
+                let playing = status === 1;
                 const ended = status === 0;
+                const ignoringUserControl =
+                  performance.now() < ignoreUserControlUntilRef.current;
                 if (status === 1) {
+                  hasPlayedRef.current = true;
                   safeSetBlocked(false);
                   if (blockedTimerRef.current !== null) {
                     window.clearTimeout(blockedTimerRef.current);
                     blockedTimerRef.current = null;
                   }
                   if (!desiredPlayingRef.current) {
-                    desiredPlayingRef.current = true;
-                    emitEvent({ type: "user-control", action: "play" });
+                    if (ignoringUserControl) {
+                      // Entering the app or applying shared state must never
+                      // start playback when the room was not already playing.
+                      try {
+                        player.pauseVideo?.();
+                      } catch {
+                        /* ignore */
+                      }
+                      playing = false;
+                    } else {
+                      desiredPlayingRef.current = true;
+                      emitEvent({ type: "user-control", action: "play" });
+                    }
                   }
                 } else if (status === 2) {
-                  if (desiredPlayingRef.current) {
+                  if (desiredPlayingRef.current && !ignoringUserControl) {
                     desiredPlayingRef.current = false;
                     emitEvent({ type: "user-control", action: "pause" });
                   }
@@ -849,10 +894,40 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
         stateRef.current.ready &&
         !stateRef.current.loading
       ) {
-        try {
-          playerRef.current.seekTo?.(time, true);
-        } catch {
-          /* ignore */
+        const videoId = stateRef.current.videoId;
+        if (desiredPlayingRef.current) {
+          try {
+            playerRef.current.seekTo?.(time, true);
+          } catch {
+            /* ignore */
+          }
+        } else if (videoId) {
+          if (!hasPlayedRef.current) {
+            // A never-started (cued) player may start playing on seekTo; cue
+            // at the requested position only when it is not zero.
+            if (time > 0) {
+              try {
+                playerRef.current.cueVideoById?.({ videoId, startSeconds: time });
+              } catch {
+                try {
+                  playerRef.current.seekTo?.(time, false);
+                } catch {
+                  /* ignore */
+                }
+              }
+              try {
+                playerRef.current.pauseVideo?.();
+              } catch {
+                /* ignore */
+              }
+            }
+          } else {
+            try {
+              playerRef.current.seekTo?.(time, false);
+            } catch {
+              /* ignore */
+            }
+          }
         }
       }
       patchState({ currentTime: time }, false);
