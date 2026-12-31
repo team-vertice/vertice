@@ -1645,6 +1645,8 @@
       "connecting": "Carregando aplicativo…",
       "fullscreen": "Tela cheia",
       "exitFullscreen": "Sair da tela cheia",
+      "detach": "Destacar jogo em outra janela",
+      "attach": "Trazer jogo de volta para a sala",
       "rate": "Avaliar",
       "report": "Denunciar"
     },

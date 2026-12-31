@@ -584,11 +584,30 @@ body.in-room .app-shell .content-scroll.is-app {
   min-width: 0;
 }
 
+.app-panel__title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
 .app-panel__titles strong {
   font:
     600 15px/1.2 "Space Grotesk",
     sans-serif;
   color: var(--ink);
+}
+
+.app-panel__detach {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.app-panel__detach svg {
+  display: block;
 }
 
 .app-panel__titles small {
@@ -661,6 +680,38 @@ body.in-room .app-shell .content-scroll.is-app {
   color: var(--muted);
   font-size: 12px;
   pointer-events: none;
+}
+
+/* The app in its own window: same panel, filling the popup. */
+body.app-window {
+  margin: 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+.app-window-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  background: transparent;
+}
+
+.app-window-root .app-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.app-window-root .app-panel__stage {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
 }
 
 /* Presence indicator: controller icon and its hover/focus popover. */

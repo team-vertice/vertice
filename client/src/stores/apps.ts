@@ -32,6 +32,8 @@ interface AppsState {
   joinedId: string | null;
   /** The app panel is visible in the room. */
   panelOpen: boolean;
+  /** The joined app is open in its own window, leaving the room stage visible. */
+  detached: boolean;
   /** Snapshot of the joined session (host updates and host migration). */
   snapshot: unknown;
   events: AppIncomingEvent[];
@@ -56,6 +58,8 @@ interface AppsState {
   joinedSession: (session: AppSession, snapshot: unknown) => void;
   leaveLocal: () => void;
   setPanelOpen: (open: boolean) => void;
+  detachApp: () => void;
+  attachApp: () => void;
   dismissInvite: (sessionId: string) => void;
   receiveEvent: (sessionId: string, from: string, data: unknown) => void;
   setSnapshot: (sessionId: string, snapshot: unknown) => void;
@@ -72,6 +76,7 @@ export const useApps = create<AppsState>((set) => ({
   sessions: [],
   joinedId: null,
   panelOpen: false,
+  detached: false,
   snapshot: null,
   events: [],
   storeOpen: false,
@@ -118,6 +123,7 @@ export const useApps = create<AppsState>((set) => ({
         sessions,
         joinedId: null,
         panelOpen: false,
+        detached: false,
         snapshot: null,
         events: [],
         nextSeq: 0,
@@ -134,6 +140,7 @@ export const useApps = create<AppsState>((set) => ({
         sessions,
         joinedId: session.id,
         panelOpen: true,
+        detached: false,
         snapshot,
         events: [],
         nextSeq: 0,
@@ -145,6 +152,7 @@ export const useApps = create<AppsState>((set) => ({
     set((state) => ({
       joinedId: null,
       panelOpen: false,
+      detached: false,
       snapshot: null,
       events: [],
       nextSeq: 0,
@@ -156,6 +164,12 @@ export const useApps = create<AppsState>((set) => ({
 
   setPanelOpen: (panelOpen) =>
     set((state) => ({ panelOpen: Boolean(panelOpen && state.joinedId) })),
+
+  detachApp: () =>
+    set((state) => (state.joinedId ? { detached: true, panelOpen: false } : state)),
+
+  attachApp: () =>
+    set((state) => (state.detached ? { detached: false, panelOpen: true } : state)),
 
   dismissInvite: (sessionId) =>
     set((state) => ({
@@ -185,6 +199,7 @@ export const useApps = create<AppsState>((set) => ({
       sessions: [],
       joinedId: null,
       panelOpen: false,
+      detached: false,
       snapshot: null,
       events: [],
       storeOpen: false,

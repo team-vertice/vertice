@@ -74,6 +74,7 @@ import { LazyLoad } from "./Lazy";
 import {
   LazyAppCenter,
   LazyAppPanel,
+  LazyAppWindow,
   LazyAudioPanel,
   LazyChatDrawer,
   LazyChatWindow,
@@ -162,6 +163,7 @@ export function App() {
   const canEditHome = canEditHomeScreen(profile, { local: mode === "local" });
   const chatOpen = useChat((state) => state.open);
   const appJoined = useApps((state) => state.joinedId !== null);
+  const appDetached = useApps((state) => state.detached);
   const selectorOpen = useStreaming((state) => state.selectorOpen);
   const stageDetached = useStreaming((state) => state.stageDetached);
   const readingOutside = useChat((state) => state.outside);
@@ -222,6 +224,10 @@ export function App() {
   useEffect(() => {
     if (chatOpen) void preloadChat();
   }, [chatOpen]);
+
+  useEffect(() => {
+    if (appJoined) void LazyAppWindow.preload();
+  }, [appJoined]);
 
   // The persistent shell shows the unread badge and the room name in its own
   // top bar. The client remains the source of truth for both.
@@ -821,7 +827,7 @@ export function App() {
           ) : (
             <>
               <section
-                className={`content-scroll${home ? " is-home" : ""}${!home && room && appJoined ? " is-app" : ""}`}
+                className={`content-scroll${home ? " is-home" : ""}${!home && room && appJoined && !appDetached ? " is-app" : ""}`}
               >
                 {peekedRoom ? (
                   // Reading a room's chat is seeing the room: its stage occupies the
@@ -838,7 +844,7 @@ export function App() {
                     {!home && room ? (
                       <>
                         {!appJoined && <AppInvite />}
-                        {appJoined ? (
+                        {appJoined && !appDetached ? (
                           <LazyLoad variant="content" skeleton="stage">
                             <LazyAppPanel />
                           </LazyLoad>
@@ -1017,6 +1023,11 @@ export function App() {
       {room && stageDetached && (
         <LazyLoad variant="content" skeleton="none">
           <LazyStageWindow onOpenVolume={openVolume} />
+        </LazyLoad>
+      )}
+      {room && appJoined && appDetached && (
+        <LazyLoad variant="content" skeleton="none">
+          <LazyAppWindow />
         </LazyLoad>
       )}
       {/*

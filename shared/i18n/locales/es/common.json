@@ -1645,6 +1645,8 @@
       "connecting": "Cargando aplicación…",
       "fullscreen": "Pantalla completa",
       "exitFullscreen": "Salir de pantalla completa",
+      "detach": "Destacar juego en otra ventana",
+      "attach": "Traer el juego de vuelta a la sala",
       "rate": "Evaluar",
       "report": "Denunciar"
     },

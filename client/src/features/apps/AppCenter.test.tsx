@@ -320,6 +320,26 @@ describe("app components", () => {
     expect(leaveApp).toHaveBeenCalledWith("q1");
   });
 
+  it("panel has a detach button next to the app name that toggles the detached window", () => {
+    appsStore.getState().joinedSession(quiz, null);
+    const { rerender } = render(<AppPanel />);
+    const detach = screen.getByTestId("app-detach");
+    expect(detach).toHaveAccessibleName("Destacar jogo em outra janela");
+    expect(detach.closest(".app-panel__title-row")).toContainElement(
+      screen.getByText("Quiz"),
+    );
+    fireEvent.click(detach);
+    expect(appsStore.getState().detached).toBe(true);
+    expect(appsStore.getState().panelOpen).toBe(false);
+
+    rerender(<AppPanel detached />);
+    const attach = screen.getByTestId("app-attach");
+    expect(attach).toHaveAccessibleName("Trazer jogo de volta para a sala");
+    fireEvent.click(attach);
+    expect(appsStore.getState().detached).toBe(false);
+    expect(appsStore.getState().panelOpen).toBe(true);
+  });
+
   it("panel has a fullscreen control that requests fullscreen", async () => {
     appsStore.getState().joinedSession(quiz, null);
     const requestFullscreen = vi.fn(async () => undefined);

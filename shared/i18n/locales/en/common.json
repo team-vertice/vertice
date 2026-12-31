@@ -1645,6 +1645,8 @@
       "connecting": "Loading app…",
       "fullscreen": "Fullscreen",
       "exitFullscreen": "Exit fullscreen",
+      "detach": "Pop out game into a separate window",
+      "attach": "Bring game back to the room",
       "rate": "Rate",
       "report": "Report"
     },

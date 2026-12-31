@@ -244,8 +244,13 @@ export function AppCenter({ open, onClose }: Props) {
   }, [open, canSubmit]);
 
   const enter = (sessionId: string) => {
-    if (joinedId === sessionId) useApps.getState().setPanelOpen(true);
-    else joinApp(sessionId);
+    if (joinedId === sessionId) {
+      const apps = useApps.getState();
+      apps.setPanelOpen(true);
+      if (apps.detached) apps.attachApp();
+    } else {
+      joinApp(sessionId);
+    }
     onClose();
   };
 

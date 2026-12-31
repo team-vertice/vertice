@@ -71,6 +71,45 @@ describe("apps store", () => {
     expect(state.events).toEqual([]);
   });
 
+  it("detaches the joined app to another window and attaches it back", () => {
+    useApps.getState().detachApp();
+    expect(useApps.getState().detached).toBe(false);
+
+    useApps.getState().joinedSession(quiz, null);
+    useApps.getState().detachApp();
+    expect(useApps.getState()).toMatchObject({
+      detached: true,
+      panelOpen: false,
+      joinedId: "q1",
+    });
+
+    useApps.getState().attachApp();
+    expect(useApps.getState()).toMatchObject({
+      detached: false,
+      panelOpen: true,
+      joinedId: "q1",
+    });
+
+    useApps.getState().detachApp();
+    useApps.getState().setSessions([ticTacToe]);
+    expect(useApps.getState()).toMatchObject({
+      joinedId: null,
+      detached: false,
+    });
+  });
+
+  it("rejoining or leaving clears the detached state", () => {
+    useApps.getState().setSessions([quiz, ticTacToe]);
+    useApps.getState().joinedSession(quiz, null);
+    useApps.getState().detachApp();
+    useApps.getState().joinedSession(ticTacToe, null);
+    expect(useApps.getState().detached).toBe(false);
+
+    useApps.getState().detachApp();
+    useApps.getState().leaveLocal();
+    expect(useApps.getState().detached).toBe(false);
+  });
+
   it("leaving locally keeps the session in the room and dismisses its invite", () => {
     useApps.getState().setSessions([quiz, ticTacToe]);
     useApps.getState().joinedSession(quiz, null);

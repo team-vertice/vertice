@@ -75,11 +75,15 @@ function flushEvents(port: MessagePort, lastSeq: { current: number }) {
 function AppPanelInner({
   session,
   app,
+  detached = false,
 }: {
   session: AppSession;
   app: AppCatalogEntry;
+  detached?: boolean;
 }) {
   const { t } = useTranslation();
+  const detachApp = useApps((state) => state.detachApp);
+  const attachApp = useApps((state) => state.attachApp);
   const snapshot = useApps((state) => state.snapshot);
   const events = useApps((state) => state.events);
   const panelRef = useRef<HTMLElement>(null);
@@ -120,6 +124,14 @@ function AppPanelInner({
   }, []);
 
   useEffect(() => {
+    const ownerWindow =
+      (iframeRef.current?.ownerDocument?.defaultView ?? window) as Window & {
+        __verticePostTo?: (
+          target: Window,
+          message: unknown,
+          transfer?: Transferable[],
+        ) => boolean;
+      };
     const onWindowMessage = (event: MessageEvent) => {
       const source = event.source;
       if (!source || source !== iframeRef.current?.contentWindow) return;
@@ -179,21 +191,22 @@ function AppPanelInner({
       lastContextKey.current = jsonKey(context);
       lastSnapshotKey.current = jsonKey(initialSnapshot);
       lastEventSeq.current = 0;
-      source.postMessage(
-        {
-          type: "vertice-app:init",
-          context,
-          snapshot: initialSnapshot,
-        },
-        "*",
-        [channel.port2],
-      );
+      const init = {
+        type: "vertice-app:init",
+        context,
+        snapshot: initialSnapshot,
+      };
+      if (typeof ownerWindow.__verticePostTo === "function") {
+        ownerWindow.__verticePostTo(source, init, [channel.port2]);
+      } else {
+        source.postMessage(init, "*", [channel.port2]);
+      }
       flushEvents(channel.port1, lastEventSeq);
       setReady(true);
     };
-    window.addEventListener("message", onWindowMessage);
+    ownerWindow.addEventListener("message", onWindowMessage);
     return () => {
-      window.removeEventListener("message", onWindowMessage);
+      ownerWindow.removeEventListener("message", onWindowMessage);
       portRef.current?.close();
       portRef.current = null;
     };
@@ -340,7 +353,23 @@ function AppPanelInner({
           </span>
           <div className="app-panel__titles">
             <span className="eyebrow">{t("apps.panel.eyebrow")}</span>
-            <strong>{appTitle(app, t)}</strong>
+            <div className="app-panel__title-row">
+              <strong>{appTitle(app, t)}</strong>
+              <button
+                type="button"
+                className="icon-button app-panel__detach"
+                onClick={() => (detached ? attachApp() : detachApp())}
+                aria-label={
+                  detached ? t("apps.panel.attach") : t("apps.panel.detach")
+                }
+                title={
+                  detached ? t("apps.panel.attach") : t("apps.panel.detach")
+                }
+                data-testid={detached ? "app-attach" : "app-detach"}
+              >
+                <Icon name={detached ? "collapse" : "pop-out"} size={14} />
+              </button>
+            </div>
             <small>
               {t("apps.panel.host", {
                 name: session.hostName || t("apps.panel.unknownHost"),
@@ -608,7 +637,7 @@ function AppPanelInner({
   );
 }
 
-export function AppPanel() {
+export function AppPanel({ detached = false }: { detached?: boolean }) {
   const joinedId = useApps((state) => state.joinedId);
   const session = useApps(
     (state) =>
@@ -619,5 +648,12 @@ export function AppPanel() {
   if (!joinedId || !session) return null;
   const app = findCatalogApp(session.appId, catalog, officialCatalog);
   if (!app) return null;
-  return <AppPanelInner key={session.id} session={session} app={app} />;
+  return (
+    <AppPanelInner
+      key={session.id}
+      session={session}
+      app={app}
+      detached={detached}
+    />
+  );
 }

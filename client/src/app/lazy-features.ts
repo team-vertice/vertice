@@ -70,6 +70,11 @@ export const LazyAppPanel = lazyWithPreload(() =>
     default: module.AppPanel,
   })),
 );
+export const LazyAppWindow = lazyWithPreload(() =>
+  import("@/features/apps/AppWindow").then((module) => ({
+    default: module.AppWindow,
+  })),
+);
 
 export const LazyCreateRoomModal = lazyWithPreload(() =>
   import("@/features/rooms/CreateRoomModal").then((module) => ({
@@ -140,6 +145,7 @@ export const preloadMedia = () =>
   Promise.all([
     LazyVoiceStage.preload(),
     LazyStageWindow.preload(),
+    LazyAppWindow.preload(),
     LazyScreenSelector.preload(),
   ]).catch(() => undefined);
 
