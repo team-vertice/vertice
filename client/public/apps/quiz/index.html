@@ -196,17 +196,18 @@
   .card::after { width: 300px; height: 300px; left: -120px; bottom: -160px; background: radial-gradient(circle, rgba(255, 106, 213, 0.2), transparent 68%); }
   .card > * { position: relative; z-index: 1; }
   .card.center { justify-content: center; }
-  .card.quiz-progress-card { display: grid; grid-template-rows: 1fr auto 1fr; gap: 12px; min-height: min(560px, calc(100dvh - 96px)); padding-top: clamp(20px, 3vw, 30px); padding-bottom: clamp(20px, 3vw, 30px); }
-  .question-top, .question-bottom { min-height: 0; display: flex; flex-direction: column; justify-content: center; width: 100%; }
+  .card.quiz-progress-card { display: flex; flex-direction: column; gap: 12px; padding-top: clamp(20px, 3vw, 32px); padding-bottom: clamp(20px, 3vw, 32px); }
+  .question-top, .question-bottom { min-height: 0; display: flex; flex-direction: column; width: 100%; }
   .question-progress { width: 100%; padding: 2px 0; }
   .question-progress .progress { margin: 0; }
+  .quiz-progress-card .options { margin-top: 0; }
   .final-app { justify-content: flex-start; padding-top: 16px; }
   .final-app .players-bar { display: none; }
   .final-app .podium-stage { flex: 1; }
   @media (max-width: 560px) {
     .app { justify-content: flex-start; padding-top: 12px; }
     .players-bar { position: static; justify-content: flex-start; }
-    .card.quiz-progress-card { min-height: 0; grid-template-rows: auto auto auto; gap: 16px; }
+    .card.quiz-progress-card { gap: 14px; }
     .final-app { justify-content: flex-start; }
   }
 </style>
