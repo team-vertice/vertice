@@ -761,6 +761,24 @@ function contentWindowOpenHandler({ url, frameName }) {
         },
       },
     };
+  if (frameName === "vertice-app" && (url === "" || url === "about:blank"))
+    return {
+      action: "allow",
+      overrideBrowserWindowOptions: {
+        title: "App — Vértice",
+        width: 1080,
+        height: 760,
+        minWidth: 520,
+        minHeight: 420,
+        backgroundColor: "#101312",
+        autoHideMenuBar: true,
+        webPreferences: {
+          contextIsolation: true,
+          nodeIntegration: false,
+          sandbox: true,
+        },
+      },
+    };
   if (url.startsWith("http")) shell.openExternal(url).catch(() => {});
   return { action: "deny" };
 }
