@@ -272,6 +272,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
     const [blocked, setBlocked] = useState(false);
     const [loading, setLoading] = useState(false);
     const [videoFullscreen, setVideoFullscreen] = useState(false);
+    const [readOnly, setReadOnly] = useState(false);
     const [notice, setNotice] = useState("");
 
     const mountedRef = useRef(true);
@@ -1040,6 +1041,9 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
             muted: Boolean(command.muted),
           });
           return;
+        case "set-readonly":
+          setReadOnly(Boolean(command.readonly));
+          return;
         case "notice":
           showNotice(String(command.text ?? "").trim().slice(0, 300));
           return;
@@ -1112,6 +1116,12 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
     }, [iframeRef, updateFullscreenState]);
 
     useEffect(() => {
+      const host = hostRef.current;
+      if (!host) return;
+      host.toggleAttribute("inert", readOnly);
+    }, [readOnly]);
+
+    useEffect(() => {
       const element = noticeRef.current;
       if (!element) return;
       const supportsPopover =
@@ -1148,7 +1158,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
         ref={wrapperRef}
         className={`app-media-layer${blocked ? " is-blocked" : ""}${
           loading ? " is-busy" : ""
-        }`}
+        }${readOnly ? " is-readonly" : ""}`}
         style={style}
         data-testid="app-media-layer"
       >

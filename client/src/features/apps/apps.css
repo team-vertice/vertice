@@ -1000,6 +1000,10 @@ body.app-window {
   pointer-events: auto;
 }
 
+.app-media-layer.is-readonly .app-media-layer__host {
+  pointer-events: none;
+}
+
 .app-media-layer__host > div,
 .app-media-layer__host iframe {
   position: absolute;

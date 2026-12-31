@@ -25,7 +25,13 @@
   .players { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
   .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(233, 233, 226, 0.045); color: #cfd3cd; font-size: 10px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chip.is-you { border-color: rgba(255, 107, 107, 0.4); color: #ffdada; }
+  .chip.is-host { border-color: rgba(255, 107, 107, 0.5); background: var(--accent-soft); color: #ffe2e2; }
   .chip.is-host::before { content: "★"; color: var(--accent); font-size: 9px; }
+  .chip.is-toggle { cursor: pointer; }
+  .chip.is-toggle:hover { border-color: rgba(255, 107, 107, 0.7); background: rgba(255, 107, 107, 0.18); }
+  .chip.is-toggle:focus-visible { outline: 2px solid rgba(255, 107, 107, 0.6); outline-offset: 2px; }
+  .add-form input:disabled { opacity: 0.55; cursor: not-allowed; }
+  .track-main:disabled { opacity: 1; cursor: default; }
   .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 318px); gap: 14px; }
   .player-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; height: 100%; }
   .player-shell { position: relative; flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #050706; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34); }
@@ -93,6 +99,7 @@
       <strong id="now-title" class="now-title" data-testid="ourtube-now-playing"></strong>
     </div>
     <div class="top-side">
+      <span id="role-badge" class="badge" data-testid="ourtube-role-badge" hidden></span>
       <span id="provider" class="badge" data-testid="ourtube-provider" hidden></span>
       <span id="sync-badge" class="badge" data-i18n="synced"></span>
       <div id="players" class="players" data-testid="ourtube-players"></div>
@@ -157,6 +164,9 @@
       moveUp: "Mover para cima",
       moveDown: "Mover para baixo",
       nowPlaying: "Tocando agora",
+      giveStar: "Dar estrelinha a {{name}}",
+      removeStar: "Tirar estrelinha de {{name}}",
+      viewOnly: "Só assistindo",
       invalidLink: "Link do YouTube inválido.",
       duplicate: "Esse vídeo já está na lista.",
       listFull: "A lista atingiu o limite de 60 vídeos.",
@@ -210,6 +220,9 @@
       moveUp: "Move up",
       moveDown: "Move down",
       nowPlaying: "Now playing",
+      giveStar: "Give a star to {{name}}",
+      removeStar: "Remove the star from {{name}}",
+      viewOnly: "View only",
       invalidLink: "Invalid YouTube link.",
       duplicate: "That video is already in the playlist.",
       listFull: "The playlist reached the limit of 60 videos.",
@@ -263,6 +276,9 @@
       moveUp: "Subir",
       moveDown: "Bajar",
       nowPlaying: "Sonando ahora",
+      giveStar: "Dar una estrella a {{name}}",
+      removeStar: "Quitar la estrella a {{name}}",
+      viewOnly: "Solo mirando",
       invalidLink: "Enlace de YouTube inválido.",
       duplicate: "Ese vídeo ya está en la lista.",
       listFull: "La lista alcanzó el límite de 60 vídeos.",
@@ -371,6 +387,7 @@
     toast: $("toast"),
     players: $("players"),
     provider: $("provider"),
+    roleBadge: $("role-badge"),
     nowTitle: $("now-title"),
     syncBadge: $("sync-badge"),
     playerShell: document.querySelector(".player-shell"),
@@ -403,6 +420,8 @@
   let stateAppliedAt = Date.now();
   let latestNoticeId = null;
   let dragId = null;
+  let lastDeniedNoticeAt = 0;
+  let appliedReadOnly = null;
   let toastTimer = null;
   let hostSyncTimer = null;
   let saveTimer = null;
@@ -423,6 +442,7 @@
       actionSeq: 0,
       seekSeq: 0,
       notice: null,
+      starredIds: [],
       starterId: starterId || null,
       starterName: starterName || "",
       updatedAt: Date.now(),
@@ -454,6 +474,33 @@
   function participantName(id) {
     const found = participants().find((person) => person.id === id);
     return found ? found.name : t("someone");
+  }
+  function hostParticipantId() {
+    return (context && context.hostId) || hostId || (isHost ? myId() : null);
+  }
+  function starredIds() {
+    return Array.isArray(state.starredIds) ? state.starredIds : [];
+  }
+  function isStarredPerson(personId) {
+    if (!personId) return false;
+    return personId === hostParticipantId() || (isHost && personId === myId()) || starredIds().includes(personId);
+  }
+  function canControlNow() {
+    if (isHost) return true;
+    const id = myId();
+    return Boolean(id && starredIds().includes(id));
+  }
+  function canActorControl(actorId) {
+    if (!actorId) return false;
+    return actorId === hostParticipantId() || (isHost && actorId === myId()) || starredIds().includes(actorId);
+  }
+  function syncReadOnly() {
+    const readOnly = !canControlNow();
+    const root = document.getElementById("root");
+    if (root) root.classList.toggle("is-viewer", readOnly);
+    if (appliedReadOnly === readOnly) return;
+    appliedReadOnly = readOnly;
+    app.media({ action: "set-readonly", readonly: readOnly });
   }
   function parseVideoId(value) {
     const clean = String(value || "").trim();
@@ -517,6 +564,14 @@
     const position = Math.max(0, Math.min(86400, Number(raw.position) || 0));
     const actionSeq = Number.isInteger(raw.actionSeq) && raw.actionSeq >= 0 ? raw.actionSeq : 0;
     const seekSeq = Number.isInteger(raw.seekSeq) && raw.seekSeq >= 0 ? raw.seekSeq : 0;
+    const starredIds = [];
+    if (Array.isArray(raw.starredIds)) {
+      for (const value of raw.starredIds) {
+        const id = typeof value === "string" ? value.trim().slice(0, 128) : "";
+        if (id && !starredIds.includes(id)) starredIds.push(id);
+        if (starredIds.length >= 64) break;
+      }
+    }
     return {
       version: 1,
       playlist,
@@ -526,6 +581,7 @@
       actionSeq,
       seekSeq,
       notice: normalizeNotice(raw.notice),
+      starredIds,
       starterId: typeof raw.starterId === "string" && raw.starterId ? raw.starterId : (fallbackStarterId || null),
       starterName: String(raw.starterName || fallbackStarterName || "").slice(0, 80),
       updatedAt: Number(raw.updatedAt) || Date.now(),
@@ -713,11 +769,32 @@
     el.nowTitle.textContent = title || t("nothingPlaying");
     el.nowTitle.title = title || "";
     el.nowTitle.classList.toggle("is-empty", !title);
+    const host = hostParticipantId();
+    const canControl = canControlNow();
+    if (el.addInput) el.addInput.disabled = !canControl;
+    if (el.addButton) el.addButton.disabled = !canControl;
+    if (el.roleBadge) {
+      el.roleBadge.hidden = canControl;
+      el.roleBadge.textContent = canControl ? "" : t("viewOnly");
+    }
     el.players.replaceChildren(...participants().map((person) => {
       const isYou = person.id === myId();
-      const isHostPerson = person.id === (hostId || (context && context.hostId));
-      return h("span", { class: "chip" + (isYou ? " is-you" : "") + (isHostPerson ? " is-host" : ""), title: person.name }, person.name + (isYou ? ` (${t("you")})` : ""));
+      const hasStar = isStarredPerson(person.id);
+      const canToggle = isHost && stateReady && person.id !== host;
+      const toggleLabel = canToggle
+        ? t(hasStar ? "removeStar" : "giveStar", { name: person.name })
+        : person.name;
+      return h(canToggle ? "button" : "span", {
+        class: "chip" + (isYou ? " is-you" : "") + (hasStar ? " is-host" : "") + (canToggle ? " is-toggle" : ""),
+        type: canToggle ? "button" : null,
+        title: toggleLabel,
+        "aria-label": canToggle ? toggleLabel : null,
+        "aria-pressed": canToggle ? (hasStar ? "true" : "false") : null,
+        "data-testid": "ourtube-chip-" + person.id,
+        onclick: canToggle ? () => toggleStar(person.id) : null,
+      }, person.name + (isYou ? ` (${t("you")})` : ""));
     }));
+    syncReadOnly();
     const provider = media && media.provider;
     if (provider === "youtube") {
       el.provider.hidden = false;
@@ -737,11 +814,25 @@
   }
   function requestAction(action) {
     if (!context || !stateReady) return;
+    if (!canControlNow()) {
+      enforceSharedMedia();
+      return;
+    }
     if (isHost) hostApplyAction(myId(), myName(), action);
     else app.send({ kind: "action", action });
   }
+  function toggleStar(personId) {
+    if (!isHost || !stateReady || !personId) return;
+    if (!participants().some((person) => person.id === personId)) return;
+    if (personId === hostParticipantId()) return;
+    const current = starredIds();
+    const has = current.includes(personId);
+    const next = has ? current.filter((id) => id !== personId) : [...current, personId];
+    commitHostState({ ...state, starredIds: next });
+  }
   function renderPlaylist() {
     const items = state.playlist;
+    const canControl = canControlNow();
     el.count.textContent = t("playlistCount", { n: items.length });
     const rows = items.map((item, index) => {
       const current = item.id === state.currentId;
@@ -753,7 +844,7 @@
       const row = h("li", {
         class: "track" + (current ? " is-current" : ""),
         "data-id": item.id,
-        draggable: "true",
+        draggable: canControl ? "true" : "false",
         "data-testid": "ourtube-track-" + item.id,
       },
       h("span", { class: "track-index", "aria-hidden": "true" }, current && state.playing ? "▶" : String(index + 1)),
@@ -762,6 +853,7 @@
         class: "track-main",
         title: itemTitle(item),
         "aria-label": `${itemTitle(item)} — ${current ? t("nowPlaying") : t("playTitle")}`,
+        disabled: !canControl,
         onclick: () => requestAction({ type: "select", id: item.id }),
       },
       h("span", { class: "track-thumb", style: `background:linear-gradient(135deg,hsl(${hue} 58% 38%),hsl(${(hue + 45) % 360} 50% 22%))`, "aria-hidden": "true" }, current && state.playing ? "♫" : "▶"),
@@ -770,11 +862,12 @@
         h("small", { class: "track-meta" }, metaParts.join(" · "))
       )),
       h("span", { class: "track-actions" },
-        h("button", { type: "button", title: t("moveUp"), "aria-label": t("moveUp"), disabled: index === 0, onclick: (event) => { event.stopPropagation(); moveAction(item.id, "up"); } }, "↑"),
-        h("button", { type: "button", title: t("moveDown"), "aria-label": t("moveDown"), disabled: index === items.length - 1, onclick: (event) => { event.stopPropagation(); moveAction(item.id, "down"); } }, "↓"),
-        h("button", { type: "button", class: "remove", title: t("remove"), "aria-label": t("remove"), onclick: (event) => { event.stopPropagation(); requestAction({ type: "remove", id: item.id }); } }, "✕")
+        h("button", { type: "button", title: t("moveUp"), "aria-label": t("moveUp"), disabled: !canControl || index === 0, onclick: (event) => { event.stopPropagation(); moveAction(item.id, "up"); } }, "↑"),
+        h("button", { type: "button", title: t("moveDown"), "aria-label": t("moveDown"), disabled: !canControl || index === items.length - 1, onclick: (event) => { event.stopPropagation(); moveAction(item.id, "down"); } }, "↓"),
+        h("button", { type: "button", class: "remove", title: t("remove"), "aria-label": t("remove"), disabled: !canControl, onclick: (event) => { event.stopPropagation(); requestAction({ type: "remove", id: item.id }); } }, "✕")
       ));
       row.addEventListener("dragstart", (event) => {
+        if (!canControl) { event.preventDefault(); return; }
         dragId = item.id;
         row.classList.add("is-dragging");
         try {
@@ -787,12 +880,13 @@
         for (const node of el.playlist.querySelectorAll(".track")) node.classList.remove("is-dragging", "is-drop-target");
       });
       row.addEventListener("dragover", (event) => {
-        if (!dragId || dragId === item.id) return;
+        if (!canControl || !dragId || dragId === item.id) return;
         event.preventDefault();
         row.classList.add("is-drop-target");
       });
       row.addEventListener("dragleave", () => row.classList.remove("is-drop-target"));
       row.addEventListener("drop", (event) => {
+        if (!canControl) return;
         event.preventDefault();
         row.classList.remove("is-drop-target");
         const dragged = dragId || (event.dataTransfer && event.dataTransfer.getData("text/plain"));
@@ -970,8 +1064,28 @@
     renderMediaStatus();
     updateHostMetaFromMedia();
   }
+  function enforceSharedMedia() {
+    if (!stateReady || !state.currentId) return;
+    const position = state.playing ? estimatePosition() : state.position;
+    if (state.playing) {
+      app.media({ action: "seek", time: position });
+      app.media({ action: "play" });
+    } else {
+      app.media({ action: "pause" });
+      app.media({ action: "seek", time: position });
+    }
+    const now = Date.now();
+    if (now - lastDeniedNoticeAt > 2500) {
+      lastDeniedNoticeAt = now;
+      showToast(t("viewOnly"));
+    }
+  }
   function onMediaEvent(event) {
     if (!event || typeof event !== "object") return;
+    if (!canControlNow()) {
+      if (event.type === "user-control" || event.type === "click") enforceSharedMedia();
+      return;
+    }
     if (event.type === "click") {
       if (!state.currentId || !stateReady) return;
       requestAction({ type: state.playing ? "pause" : "play" });
@@ -1061,6 +1175,7 @@
   }
   function hostApplyAction(actorId, actorName, action) {
     if (!isHost || !stateReady || !action || typeof action !== "object") return;
+    if (!canActorControl(actorId)) return;
     const type = String(action.type || "");
     const name = actorName || participantName(actorId) || t("someone");
     const playlist = state.playlist;
@@ -1347,7 +1462,7 @@
 
   el.addInput.addEventListener("input", () => { el.addError.textContent = ""; });
   function addFromInput() {
-    if (!stateReady) return;
+    if (!stateReady || !canControlNow()) return;
     const raw = el.addInput.value;
     const id = parseVideoId(raw);
     if (!id) {
