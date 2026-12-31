@@ -1651,12 +1651,12 @@
     "catalog": {
       "quiz": {
         "name": "Quiz",
-        "description": "Group trivia: everyone picks an answer and the scoreboard updates live.",
+        "description": "Five rounds of questions drawn from 100, with live scores and a prize podium at the end.",
         "players": "1–12 players"
       },
       "tictactoe": {
         "name": "Tic-Tac-Toe",
-        "description": "Classic X and O duel in turns, with a scoreboard and room to watch.",
+        "description": "X and O duel with open seats, best-of-three rounds and a rematch challenge with laurels and confetti.",
         "players": "2 players + spectators"
       },
       "playersRange": "{{min}} to {{max}} players",

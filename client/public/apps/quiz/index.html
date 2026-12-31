@@ -6,71 +6,116 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Quiz — Vértice</title>
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: dark; --lime: #c7f277; --gold: #f6d365; --ink: #e9e9e2; --muted: #a7aca5; --faint: #7d837d; --line: rgba(233, 233, 226, 0.12); }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body {
     background: radial-gradient(circle at 50% -20%, rgba(199, 242, 119, 0.16), transparent 55%), #0b0f0d;
-    color: #e9e9e2;
+    color: var(--ink);
     font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     overflow: auto;
   }
   button { font: inherit; cursor: pointer; }
-  .app { min-height: 100%; display: flex; flex-direction: column; padding: 18px clamp(14px, 3vw, 28px) 22px; gap: 14px; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  button:disabled { cursor: default; }
+  .app { position: relative; min-height: 100%; display: flex; flex-direction: column; padding: 18px clamp(14px, 3vw, 28px) 22px; gap: 14px; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: relative; z-index: 2; }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: #c7f277; color: #101312; display: grid; place-items: center; font-size: 20px; }
+  .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--lime); color: #101312; display: grid; place-items: center; font-size: 20px; }
   .brand-copy { display: flex; flex-direction: column; line-height: 1.15; }
-  .brand-copy small { color: #8e938e; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .brand-copy small { color: var(--faint); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
   .brand-copy strong { font-size: 15px; }
   .players { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; background: rgba(233, 233, 226, 0.07); border: 1px solid rgba(233, 233, 226, 0.1); font-size: 11px; color: #cfd3cd; }
-  .chip strong { color: #c7f277; font-size: 11px; }
+  .chip strong { color: var(--lime); font-size: 11px; }
   .chip.is-you { border-color: rgba(199, 242, 119, 0.35); }
-  .card { flex: 1; display: flex; flex-direction: column; justify-content: center; width: min(100%, 760px); margin: 0 auto; padding: clamp(18px, 4vw, 34px); border: 1px solid rgba(233, 233, 226, 0.11); border-radius: 18px; background: linear-gradient(180deg, #1c201e, #151917); box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35); }
-  .eyebrow { color: #c7f277; font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  .card { flex: 1; display: flex; flex-direction: column; justify-content: center; width: min(100%, 760px); margin: 0 auto; padding: clamp(18px, 4vw, 34px); border: 1px solid rgba(233, 233, 226, 0.11); border-radius: 18px; background: linear-gradient(180deg, #1c201e, #151917); box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35); position: relative; z-index: 2; }
+  .eyebrow { color: var(--lime); font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
   h1 { margin: 8px 0 0; font-size: clamp(24px, 4vw, 36px); line-height: 1.08; letter-spacing: -0.03em; font-family: "Space Grotesk", system-ui, sans-serif; }
   h1.small { font-size: clamp(20px, 3vw, 27px); }
-  p { margin: 10px 0 0; color: #a7aca5; font-size: 13px; line-height: 1.55; }
+  p { margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
   .center { text-align: center; align-items: center; }
   .center .players { justify-content: center; }
   .actions { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
   .btn { border: 1px solid transparent; border-radius: 10px; padding: 11px 18px; font-size: 13px; font-weight: 700; transition: transform .15s ease, background .15s ease, border-color .15s ease; }
-  .btn:hover { transform: translateY(-1px); }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
   .btn:disabled { opacity: .45; cursor: default; transform: none; }
-  .btn-primary { background: #c7f277; color: #101312; }
-  .btn-primary:hover { background: #d4f68e; }
-  .btn-ghost { background: transparent; color: #e9e9e2; border-color: rgba(233, 233, 226, 0.18); }
-  .btn-ghost:hover { border-color: rgba(199, 242, 119, 0.55); }
+  .btn-primary { background: var(--lime); color: #101312; }
+  .btn-primary:hover:not(:disabled) { background: #d4f68e; }
+  .btn-ghost { background: transparent; color: var(--ink); border-color: rgba(233, 233, 226, 0.18); }
+  .btn-ghost:hover:not(:disabled) { border-color: rgba(199, 242, 119, 0.55); }
+  .btn-gold { background: linear-gradient(145deg, #ffe28a, #d9a72c); color: #2b1e04; }
+  .badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; background: rgba(199, 242, 119, 0.1); color: var(--lime); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .badge.is-gold { color: var(--gold); background: rgba(246, 211, 101, 0.12); }
+  .round-dots { display: inline-flex; gap: 4px; align-items: center; margin-left: 4px; }
+  .round-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(233, 233, 226, 0.18); display: block; }
+  .round-dots i.is-done { background: var(--lime); }
+  .round-dots i.is-current { background: #fff; box-shadow: 0 0 0 2px rgba(199, 242, 119, 0.35); }
   .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
-  .option { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 13px 15px; text-align: left; border: 1px solid rgba(233, 233, 226, 0.13); border-radius: 12px; background: rgba(233, 233, 226, 0.04); color: #e9e9e2; font-size: 13px; line-height: 1.35; transition: border-color .15s ease, background .15s ease; }
+  .option { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 13px 15px; text-align: left; border: 1px solid rgba(233, 233, 226, 0.13); border-radius: 12px; background: rgba(233, 233, 226, 0.04); color: var(--ink); font-size: 13px; line-height: 1.35; transition: border-color .15s ease, background .15s ease; }
   .option:hover:not(:disabled) { border-color: rgba(199, 242, 119, 0.55); background: rgba(199, 242, 119, 0.08); }
   .option:disabled { cursor: default; }
-  .option .letter { flex: none; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 7px; background: rgba(233, 233, 226, 0.09); color: #c7f277; font-size: 11px; font-weight: 700; }
-  .option.is-selected { border-color: #c7f277; background: rgba(199, 242, 119, 0.13); }
+  .option .letter { flex: none; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 7px; background: rgba(233, 233, 226, 0.09); color: var(--lime); font-size: 11px; font-weight: 700; }
+  .option.is-selected { border-color: var(--lime); background: rgba(199, 242, 119, 0.13); }
   .option.is-correct { border-color: #44c27a; background: rgba(68, 194, 122, 0.16); }
   .option.is-wrong { border-color: #ef806b; background: rgba(239, 128, 107, 0.13); }
   .option .tag { margin-left: auto; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #8e938e; }
   .option.is-correct .tag { color: #6ee7a4; }
   .option.is-wrong .tag { color: #ef806b; }
-  .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; color: #a7aca5; font-size: 12px; }
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; color: var(--muted); font-size: 12px; }
   .progress { height: 5px; width: 100%; margin-top: 18px; border-radius: 99px; background: rgba(233, 233, 226, 0.09); overflow: hidden; }
-  .progress > i { display: block; height: 100%; border-radius: inherit; background: #c7f277; transition: width .25s ease; }
+  .progress > i { display: block; height: 100%; border-radius: inherit; background: var(--lime); transition: width .25s ease; }
   .result-list, .ranking { display: flex; flex-direction: column; gap: 7px; margin-top: 16px; }
   .result-row, .rank-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(233, 233, 226, 0.045); font-size: 12px; }
-  .result-row strong, .rank-row strong { color: #e9e9e2; }
+  .result-row strong, .rank-row strong { color: var(--ink); }
   .result-row .who, .rank-row .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .result-row .gain { color: #6ee7a4; font-weight: 700; }
   .result-row .loss { color: #8e938e; }
-  .rank-row .pos { width: 22px; color: #c7f277; font-weight: 700; }
-  .rank-row .score { color: #c7f277; font-weight: 700; }
-  .hint { margin-top: 12px; color: #7d837d; font-size: 11px; }
-  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; background: rgba(199, 242, 119, 0.1); color: #c7f277; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .rank-row .pos { width: 22px; color: var(--lime); font-weight: 700; }
+  .rank-row .score { color: var(--lime); font-weight: 700; }
+  .hint { margin-top: 12px; color: var(--faint); font-size: 11px; }
+  .final-app { justify-content: flex-start; }
+  .final-app .top { flex: none; }
+  .podium-stage { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 380px; margin: 0 auto; padding: 22px clamp(10px, 2vw, 24px) 14px; overflow: hidden; }
+  .spotlights { position: absolute; inset: -45%; z-index: 0; pointer-events: none; background: conic-gradient(from 0deg, transparent 0deg 12deg, rgba(255, 226, 138, 0.55) 18deg 30deg, transparent 36deg 72deg, rgba(199, 242, 119, 0.42) 78deg 90deg, transparent 96deg 132deg, rgba(255, 226, 138, 0.5) 138deg 150deg, transparent 156deg 192deg, rgba(199, 242, 119, 0.42) 198deg 210deg, transparent 216deg 252deg, rgba(255, 226, 138, 0.55) 258deg 270deg, transparent 276deg 312deg, rgba(199, 242, 119, 0.42) 318deg 330deg, transparent 336deg 360deg); filter: blur(3px); opacity: .72; animation: spotlight-spin 22s linear infinite; }
+  .podium-glow { position: absolute; left: 50%; bottom: 12%; width: min(88vw, 650px); height: 300px; transform: translateX(-50%); background: radial-gradient(ellipse at center, rgba(246, 211, 101, 0.28), transparent 68%); pointer-events: none; z-index: 0; }
+  @keyframes spotlight-spin { to { transform: rotate(360deg); } }
+  .podium-wrap { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .podium-title { margin: 0; text-align: center; color: var(--gold); font-family: "Space Grotesk", system-ui, sans-serif; font-size: clamp(22px, 4vw, 34px); letter-spacing: -0.03em; text-shadow: 0 0 24px rgba(246, 211, 101, 0.35); }
+  .podium-sub { margin: 0; color: #d8dbc9; font-size: 12px; text-align: center; }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 1.6vw, 18px); width: 100%; margin-top: 8px; min-height: 218px; }
+  .podium-spot { flex: 1 1 0; max-width: 190px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; text-align: center; }
+  .podium-spot .medal { font-size: 26px; line-height: 1; filter: drop-shadow(0 0 12px rgba(246, 211, 101, 0.45)); }
+  .podium-spot .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: #f4f4e8; }
+  .podium-spot .pts { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .podium-spot .prize-label { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+  .podium-spot .block { width: 100%; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px 12px 6px 6px; color: #16140d; font-family: "Space Grotesk", system-ui, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.02em; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35); }
+  .podium-spot.p1 .block { height: 126px; background: linear-gradient(180deg, #ffe99a, #e7b539); }
+  .podium-spot.p2 .block { height: 94px; background: linear-gradient(180deg, #e6ebf2, #a8b4c2); }
+  .podium-spot.p3 .block { height: 74px; background: linear-gradient(180deg, #f0bd8f, #bc7c45); }
+  .podium-spot.p1 .medal { font-size: 34px; }
+  .podium-spot.p1 .name { font-size: 14px; color: var(--gold); text-shadow: 0 0 18px rgba(246, 211, 101, 0.4); }
+  .champion { margin: 2px 0 0; text-align: center; color: var(--gold); font-family: "Space Grotesk", system-ui, sans-serif; font-size: clamp(16px, 2.6vw, 22px); font-weight: 700; letter-spacing: -0.02em; }
+  .champion small { display: block; margin-top: 3px; color: var(--muted); font-family: "DM Sans", system-ui, sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 0; }
+  .also-ranked { width: min(100%, 480px); margin-top: 4px; }
+  .also-ranked .rank-row { justify-content: space-between; }
+  .confetti { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+  .confetti i { position: absolute; top: -12vh; left: var(--x); width: 8px; height: 14px; border-radius: 1px; background: var(--c); opacity: 0; transform: rotate(var(--r)); animation: confetti-fall var(--d) linear infinite; animation-delay: var(--delay); }
+  @keyframes confetti-fall {
+    0% { transform: translate3d(0, -12vh, 0) rotate(0deg); opacity: 0; }
+    8% { opacity: 1; }
+    100% { transform: translate3d(var(--drift), 112vh, 0) rotate(var(--spin)); opacity: .92; }
+  }
   @media (max-width: 560px) {
     .app { padding: 12px 12px 16px; }
     .options { grid-template-columns: 1fr; }
     .card { padding: 18px 14px; border-radius: 14px; }
     .players { justify-content: flex-start; }
+    .podium-stage { min-height: 330px; }
+    .podium-spot .name { font-size: 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spotlights, .confetti i { animation-duration: 2.4s; }
   }
 </style>
 </head>
@@ -134,62 +179,152 @@
 </script>
 <script>
 (() => {
-  const QUESTIONS = [
-    {
-      pt: { q: "Qual planeta é conhecido como Planeta Vermelho?", options: ["Marte", "Vênus", "Júpiter", "Mercúrio"], answer: 0 },
-      en: { q: "Which planet is known as the Red Planet?", options: ["Mars", "Venus", "Jupiter", "Mercury"], answer: 0 },
-      es: { q: "¿Qué planeta es conocido como el Planeta Rojo?", options: ["Marte", "Venus", "Júpiter", "Mercurio"], answer: 0 },
-    },
-    {
-      pt: { q: "Qual é o maior oceano da Terra?", options: ["Pacífico", "Atlântico", "Índico", "Ártico"], answer: 0 },
-      en: { q: "What is the largest ocean on Earth?", options: ["Pacific", "Atlantic", "Indian", "Arctic"], answer: 0 },
-      es: { q: "¿Cuál es el océano más grande de la Tierra?", options: ["Pacífico", "Atlántico", "Índico", "Ártico"], answer: 0 },
-    },
-    {
-      pt: { q: "Quantos lados tem um hexágono?", options: ["5", "6", "7", "8"], answer: 1 },
-      en: { q: "How many sides does a hexagon have?", options: ["5", "6", "7", "8"], answer: 1 },
-      es: { q: "¿Cuántos lados tiene un hexágono?", options: ["5", "6", "7", "8"], answer: 1 },
-    },
-    {
-      pt: { q: "Em que país fica a Torre Eiffel?", options: ["Itália", "França", "Espanha", "Alemanha"], answer: 1 },
-      en: { q: "In which country is the Eiffel Tower?", options: ["Italy", "France", "Spain", "Germany"], answer: 1 },
-      es: { q: "¿En qué país está la Torre Eiffel?", options: ["Italia", "Francia", "España", "Alemania"], answer: 1 },
-    },
-    {
-      pt: { q: "Qual é o resultado de 7 × 8?", options: ["54", "56", "64", "48"], answer: 1 },
-      en: { q: "What is 7 × 8?", options: ["54", "56", "64", "48"], answer: 1 },
-      es: { q: "¿Cuánto es 7 × 8?", options: ["54", "56", "64", "48"], answer: 1 },
-    },
-    {
-      pt: { q: "Qual gás as plantas absorvem para fazer fotossíntese?", options: ["Oxigênio", "Gás carbônico", "Nitrogênio", "Hélio"], answer: 1 },
-      en: { q: "Which gas do plants absorb for photosynthesis?", options: ["Oxygen", "Carbon dioxide", "Nitrogen", "Helium"], answer: 1 },
-      es: { q: "¿Qué gas absorben las plantas para la fotosíntesis?", options: ["Oxígeno", "Dióxido de carbono", "Nitrógeno", "Helio"], answer: 1 },
-    },
-  ];
+const RAW_QUESTIONS = [
+  [0, "Qual planeta é conhecido como Planeta Vermelho?", "Marte|Vênus|Júpiter|Mercúrio", "Which planet is known as the Red Planet?", "Mars|Venus|Jupiter|Mercury", "¿Qué planeta es conocido como el Planeta Rojo?", "Marte|Venus|Júpiter|Mercurio"],
+  [0, "Qual é o maior oceano da Terra?", "Pacífico|Atlântico|Índico|Ártico", "What is the largest ocean on Earth?", "Pacific|Atlantic|Indian|Arctic", "¿Cuál es el océano más grande de la Tierra?", "Pacífico|Atlántico|Índico|Ártico"],
+  [1, "Quantos lados tem um hexágono?", "5|6|7|8", "How many sides does a hexagon have?", "5|6|7|8", "¿Cuántos lados tiene un hexágono?", "5|6|7|8"],
+  [1, "Em que país fica a Torre Eiffel?", "Itália|França|Espanha|Alemanha", "In which country is the Eiffel Tower?", "Italy|France|Spain|Germany", "¿En qué país está la Torre Eiffel?", "Italia|Francia|España|Alemania"],
+  [1, "Qual é o resultado de 7 × 8?", "54|56|64|48", "What is 7 × 8?", "54|56|64|48", "¿Cuánto es 7 × 8?", "54|56|64|48"],
+  [1, "Qual gás as plantas absorvem para fazer fotossíntese?", "Oxigênio|Gás carbônico|Nitrogênio|Hélio", "Which gas do plants absorb for photosynthesis?", "Oxygen|Carbon dioxide|Nitrogen|Helium", "¿Qué gas absorben las plantas para la fotosíntesis?", "Oxígeno|Dióxido de carbono|Nitrógeno|Helio"],
+  [0, "Qual é a capital do Brasil?", "Brasília|Rio de Janeiro|São Paulo|Salvador", "What is the capital of Brazil?", "Brasília|Rio de Janeiro|São Paulo|Salvador", "¿Cuál es la capital de Brasil?", "Brasilia|Río de Janeiro|São Paulo|Salvador"],
+  [1, "Qual é o maior planeta do Sistema Solar?", "Marte|Júpiter|Saturno|Terra", "What is the largest planet in the Solar System?", "Mars|Jupiter|Saturn|Earth", "¿Cuál es el planeta más grande del Sistema Solar?", "Marte|Júpiter|Saturno|Tierra"],
+  [1, "Qual é o símbolo químico do ouro?", "Ag|Au|Gd|Go", "What is the chemical symbol for gold?", "Ag|Au|Gd|Go", "¿Cuál es el símbolo químico del oro?", "Ag|Au|Gd|Go"],
+  [0, "Quem escreveu o livro Dom Casmurro?", "Machado de Assis|José de Alencar|Clarice Lispector|Graciliano Ramos", "Who wrote the book Dom Casmurro?", "Machado de Assis|José de Alencar|Clarice Lispector|Graciliano Ramos", "¿Quién escribió el libro Dom Casmurro?", "Machado de Assis|José de Alencar|Clarice Lispector|Graciliano Ramos"],
+  [1, "Quantos estados tem o Brasil?", "25|26|27|28", "How many states does Brazil have?", "25|26|27|28", "¿Cuántos estados tiene Brasil?", "25|26|27|28"],
+  [0, "Qual é o idioma oficial do Brasil?", "Português|Espanhol|Inglês|Francês", "What is the official language of Brazil?", "Portuguese|Spanish|English|French", "¿Cuál es el idioma oficial de Brasil?", "Portugués|Español|Inglés|Francés"],
+  [0, "Qual é o maior país da América do Sul?", "Brasil|Argentina|Peru|Colômbia", "What is the largest country in South America?", "Brazil|Argentina|Peru|Colombia", "¿Cuál es el país más grande de América del Sur?", "Brasil|Argentina|Perú|Colombia"],
+  [0, "Qual planeta está mais próximo do Sol?", "Mercúrio|Vênus|Terra|Marte", "Which planet is closest to the Sun?", "Mercury|Venus|Earth|Mars", "¿Qué planeta está más cerca del Sol?", "Mercurio|Venus|Tierra|Marte"],
+  [2, "A que temperatura a água ferve ao nível do mar?", "50 °C|80 °C|100 °C|120 °C", "At what temperature does water boil at sea level?", "50 °C|80 °C|100 °C|120 °C", "¿A qué temperatura hierve el agua al nivel del mar?", "50 °C|80 °C|100 °C|120 °C"],
+  [0, "A que temperatura a água congela?", "0 °C|10 °C|-10 °C|100 °C", "At what temperature does water freeze?", "0 °C|10 °C|-10 °C|100 °C", "¿A qué temperatura se congela el agua?", "0 °C|10 °C|-10 °C|100 °C"],
+  [2, "Qual é o maior mamífero do mundo?", "Elefante|Girafa|Baleia-azul|Hipopótamo", "What is the largest mammal in the world?", "Elephant|Giraffe|Blue whale|Hippopotamus", "¿Cuál es el mamífero más grande del mundo?", "Elefante|Jirafa|Ballena azul|Hipopótamo"],
+  [1, "Qual é o animal terrestre mais rápido?", "Leão|Guepardo|Cavalo|Antílope", "What is the fastest land animal?", "Lion|Cheetah|Horse|Antelope", "¿Cuál es el animal terrestre más rápido?", "León|Guepardo|Caballo|Antílope"],
+  [2, "Quantas cores tem o arco-íris?", "5|6|7|8", "How many colors are in a rainbow?", "5|6|7|8", "¿Cuántos colores tiene el arcoíris?", "5|6|7|8"],
+  [0, "Qual é a fórmula química da água?", "H2O|CO2|O2|NaCl", "What is the chemical formula for water?", "H2O|CO2|O2|NaCl", "¿Cuál es la fórmula química del agua?", "H2O|CO2|O2|NaCl"],
+  [1, "Qual é a moeda do Japão?", "Won|Iene|Yuan|Dólar", "What is the currency of Japan?", "Won|Yen|Yuan|Dollar", "¿Cuál es la moneda de Japón?", "Won|Yen|Yuan|Dólar"],
+  [2, "Qual é a capital do Japão?", "Osaka|Quioto|Tóquio|Nagoya", "What is the capital of Japan?", "Osaka|Kyoto|Tokyo|Nagoya", "¿Cuál es la capital de Japón?", "Osaka|Kioto|Tokio|Nagoya"],
+  [0, "Em qual continente fica o Egito?", "África|Ásia|Europa|Oceania", "On which continent is Egypt?", "Africa|Asia|Europe|Oceania", "¿En qué continente está Egipto?", "África|Asia|Europa|Oceanía"],
+  [0, "Qual é o maior deserto quente do mundo?", "Saara|Gobi|Kalahari|Atacama", "What is the largest hot desert in the world?", "Sahara|Gobi|Kalahari|Atacama", "¿Cuál es el desierto cálido más grande del mundo?", "Sahara|Gobi|Kalahari|Atacama"],
+  [0, "Qual órgão bombeia o sangue pelo corpo?", "Coração|Fígado|Pulmão|Estômago", "Which organ pumps blood around the body?", "Heart|Liver|Lung|Stomach", "¿Qué órgano bombea la sangre por el cuerpo?", "Corazón|Hígado|Pulmón|Estómago"],
+  [2, "Quantos ossos tem o corpo humano adulto?", "186|196|206|216", "How many bones are in the adult human body?", "186|196|206|216", "¿Cuántos huesos tiene el cuerpo humano adulto?", "186|196|206|216"],
+  [1, "Qual gás é mais abundante na atmosfera da Terra?", "Oxigênio|Nitrogênio|Gás carbônico|Argônio", "Which gas is most abundant in Earth's atmosphere?", "Oxygen|Nitrogen|Carbon dioxide|Argon", "¿Qué gas es más abundante en la atmósfera terrestre?", "Oxígeno|Nitrógeno|Dióxido de carbono|Argón"],
+  [0, "Qual é o símbolo químico do sódio?", "Na|S|So|Sn", "What is the chemical symbol for sodium?", "Na|S|So|Sn", "¿Cuál es el símbolo químico del sodio?", "Na|S|So|Sn"],
+  [1, "Quem pintou a Mona Lisa?", "Michelangelo|Leonardo da Vinci|Van Gogh|Picasso", "Who painted the Mona Lisa?", "Michelangelo|Leonardo da Vinci|Van Gogh|Picasso", "¿Quién pintó la Mona Lisa?", "Miguel Ángel|Leonardo da Vinci|Van Gogh|Picasso"],
+  [0, "Em qual país nasceu o samba?", "Brasil|Argentina|Cuba|Portugal", "In which country did samba originate?", "Brazil|Argentina|Cuba|Portugal", "¿En qué país nació la samba?", "Brasil|Argentina|Cuba|Portugal"],
+  [2, "Qual é a maior ilha do mundo?", "Madagascar|Bornéu|Groenlândia|Nova Guiné", "What is the largest island in the world?", "Madagascar|Borneo|Greenland|New Guinea", "¿Cuál es la isla más grande del mundo?", "Madagascar|Borneo|Groenlandia|Nueva Guinea"],
+  [0, "Qual é o rio mais extenso da América do Sul?", "Amazonas|Orinoco|Paraná|São Francisco", "Which is the longest river in South America?", "Amazon|Orinoco|Paraná|São Francisco", "¿Cuál es el río más largo de América del Sur?", "Amazonas|Orinoco|Paraná|São Francisco"],
+  [1, "Qual planeta é famoso pelos seus anéis visíveis?", "Júpiter|Saturno|Urano|Netuno", "Which planet is famous for its visible rings?", "Jupiter|Saturn|Uranus|Neptune", "¿Qué planeta es famoso por sus anillos visibles?", "Júpiter|Saturno|Urano|Neptuno"],
+  [0, "Quantos minutos tem duas horas?", "120|90|100|150", "How many minutes are in two hours?", "120|90|100|150", "¿Cuántos minutos hay en dos horas?", "120|90|100|150"],
+  [1, "Qual é a raiz quadrada de 81?", "8|9|10|11", "What is the square root of 81?", "8|9|10|11", "¿Cuál es la raíz cuadrada de 81?", "8|9|10|11"],
+  [0, "Quanto é 10% de 250?", "25|20|30|50", "What is 10% of 250?", "25|20|30|50", "¿Cuánto es el 10% de 250?", "25|20|30|50"],
+  [1, "Qual idioma é falado na Argentina?", "Português|Espanhol|Inglês|Italiano", "Which language is spoken in Argentina?", "Portuguese|Spanish|English|Italian", "¿Qué idioma se habla en Argentina?", "Portugués|Español|Inglés|Italiano"],
+  [0, "Qual é a capital da Argentina?", "Buenos Aires|Córdoba|Rosário|Mendoza", "What is the capital of Argentina?", "Buenos Aires|Córdoba|Rosario|Mendoza", "¿Cuál es la capital de Argentina?", "Buenos Aires|Córdoba|Rosario|Mendoza"],
+  [0, "Qual é a capital da França?", "Paris|Lyon|Marselha|Nice", "What is the capital of France?", "Paris|Lyon|Marseille|Nice", "¿Cuál es la capital de Francia?", "París|Lyon|Marsella|Niza"],
+  [1, "Qual é a capital da Itália?", "Milão|Roma|Nápoles|Turim", "What is the capital of Italy?", "Milan|Rome|Naples|Turin", "¿Cuál es la capital de Italia?", "Milán|Roma|Nápoles|Turín"],
+  [0, "Qual país é conhecido pelos cangurus?", "Austrália|África do Sul|Índia|Canadá", "Which country is known for kangaroos?", "Australia|South Africa|India|Canada", "¿Qué país es conocido por los canguros?", "Australia|Sudáfrica|India|Canadá"],
+  [0, "Qual é o maior país do mundo em área?", "Rússia|Canadá|China|Estados Unidos", "What is the largest country in the world by area?", "Russia|Canada|China|United States", "¿Cuál es el país más grande del mundo por área?", "Rusia|Canadá|China|Estados Unidos"],
+  [1, "Qual é o menor país do mundo?", "Mônaco|Vaticano|San Marino|Malta", "What is the smallest country in the world?", "Monaco|Vatican City|San Marino|Malta", "¿Cuál es el país más pequeño del mundo?", "Mónaco|Ciudad del Vaticano|San Marino|Malta"],
+  [2, "Quantos dias tem um ano bissexto?", "364|365|366|367", "How many days are in a leap year?", "364|365|366|367", "¿Cuántos días tiene un año bisiesto?", "364|365|366|367"],
+  [0, "Qual mês tem 28 ou 29 dias?", "Fevereiro|Janeiro|Março|Abril", "Which month has 28 or 29 days?", "February|January|March|April", "¿Qué mes tiene 28 o 29 días?", "Febrero|Enero|Marzo|Abril"],
+  [2, "Qual é a capital da Espanha?", "Sevilha|Valência|Madri|Barcelona", "What is the capital of Spain?", "Seville|Valencia|Madrid|Barcelona", "¿Cuál es la capital de España?", "Sevilla|Valencia|Madrid|Barcelona"],
+  [0, "Qual é a moeda oficial do Brasil?", "Real|Peso|Dólar|Euro", "What is the official currency of Brazil?", "Real|Peso|Dollar|Euro", "¿Cuál es la moneda oficial de Brasil?", "Real|Peso|Dólar|Euro"],
+  [1, "Qual instrumento musical tem 88 teclas?", "Violão|Piano|Acordeão|Órgão", "Which musical instrument has 88 keys?", "Guitar|Piano|Accordion|Organ", "¿Qué instrumento musical tiene 88 teclas?", "Guitarra|Piano|Acordeón|Órgano"],
+  [1, "Quantas cordas tem um violão comum?", "4|6|7|12", "How many strings does a common acoustic guitar have?", "4|6|7|12", "¿Cuántas cuerdas tiene una guitarra común?", "4|6|7|12"],
+  [0, "Qual esporte usa uma cesta e uma bola?", "Basquete|Futebol|Tênis|Vôlei", "Which sport uses a hoop and a ball?", "Basketball|Football|Tennis|Volleyball", "¿Qué deporte usa una canasta y un balón?", "Baloncesto|Fútbol|Tenis|Voleibol"],
+  [1, "Em qual esporte se usa o termo ace?", "Golfe|Tênis|Boxe|Natação", "In which sport is the term ace used?", "Golf|Tennis|Boxing|Swimming", "¿En qué deporte se usa el término ace?", "Golf|Tenis|Boxeo|Natación"],
+  [2, "Quantos jogadores de cada time entram em campo no futebol?", "9|10|11|12", "How many players from each team are on the field in football?", "9|10|11|12", "¿Cuántos jugadores de cada equipo hay en el campo en el fútbol?", "9|10|11|12"],
+  [1, "Quantos jogadores de cada time ficam em quadra no vôlei?", "5|6|7|8", "How many players from each team are on the court in volleyball?", "5|6|7|8", "¿Cuántos jugadores de cada equipo hay en la cancha en voleibol?", "5|6|7|8"],
+  [3, "Qual é o planeta mais distante do Sol?", "Marte|Júpiter|Urano|Netuno", "Which planet is farthest from the Sun?", "Mars|Jupiter|Uranus|Neptune", "¿Cuál es el planeta más lejano del Sol?", "Marte|Júpiter|Urano|Neptuno"],
+  [0, "Qual estrela ilumina e aquece a Terra?", "Sol|Sirius|Polar|Alfa Centauri", "Which star lights and warms Earth?", "Sun|Sirius|Polaris|Alpha Centauri", "¿Qué estrella ilumina y calienta la Tierra?", "Sol|Sirio|Polar|Alfa Centauri"],
+  [0, "Qual é o satélite natural da Terra?", "Lua|Marte|Vênus|Titã", "What is Earth's natural satellite?", "Moon|Mars|Venus|Titan", "¿Cuál es el satélite natural de la Tierra?", "Luna|Marte|Venus|Titán"],
+  [1, "Qual gás os seres humanos precisam respirar para viver?", "Nitrogênio|Oxigênio|Hidrogênio|Hélio", "Which gas do humans need to breathe to live?", "Nitrogen|Oxygen|Hydrogen|Helium", "¿Qué gas necesitan respirar los seres humanos para vivir?", "Nitrógeno|Oxígeno|Hidrógeno|Helio"],
+  [1, "Qual parte da planta realiza a fotossíntese?", "Raiz|Folha|Caule|Semente", "Which part of the plant performs photosynthesis?", "Root|Leaf|Stem|Seed", "¿Qué parte de la planta realiza la fotosíntesis?", "Raíz|Hoja|Tallo|Semilla"],
+  [0, "Qual animal é conhecido como o rei da selva?", "Leão|Tigre|Elefante|Lobo", "Which animal is known as the king of the jungle?", "Lion|Tiger|Elephant|Wolf", "¿Qué animal es conocido como el rey de la selva?", "León|Tigre|Elefante|Lobo"],
+  [2, "Qual ave não voa e vive na Antártida?", "Águia|Papagaio|Pinguim|Coruja", "Which bird cannot fly and lives in Antarctica?", "Eagle|Parrot|Penguin|Owl", "¿Qué ave no vuela y vive en la Antártida?", "Águila|Loro|Pingüino|Búho"],
+  [0, "Qual é o maior animal terrestre?", "Elefante africano|Rinoceronte|Hipopótamo|Girafa", "What is the largest land animal?", "African elephant|Rhinoceros|Hippopotamus|Giraffe", "¿Cuál es el animal terrestre más grande?", "Elefante africano|Rinoceronte|Hipopótamo|Jirafa"],
+  [1, "Quantas patas tem uma aranha?", "6|8|10|12", "How many legs does a spider have?", "6|8|10|12", "¿Cuántas patas tiene una araña?", "6|8|10|12"],
+  [0, "Qual inseto produz mel?", "Abelha|Formiga|Borboleta|Besouro", "Which insect produces honey?", "Bee|Ant|Butterfly|Beetle", "¿Qué insecto produce miel?", "Abeja|Hormiga|Mariposa|Escarabajo"],
+  [2, "Qual é o principal ingrediente do guacamole?", "Tomate|Pimentão|Abacate|Cebola", "What is the main ingredient of guacamole?", "Tomato|Pepper|Avocado|Onion", "¿Cuál es el ingrediente principal del guacamole?", "Tomate|Pimiento|Aguacate|Cebolla"],
+  [0, "Qual fruta é amarela e rica em potássio?", "Banana|Maçã|Uva|Morango", "Which yellow fruit is rich in potassium?", "Banana|Apple|Grape|Strawberry", "¿Qué fruta amarilla es rica en potasio?", "Plátano|Manzana|Uva|Fresa"],
+  [0, "Qual país é a origem da pizza?", "Itália|Grécia|França|Espanha", "Which country is the origin of pizza?", "Italy|Greece|France|Spain", "¿Cuál es el país de origen de la pizza?", "Italia|Grecia|Francia|España"],
+  [1, "Qual país é famoso pelo sushi?", "China|Japão|Tailândia|Coreia do Sul", "Which country is famous for sushi?", "China|Japan|Thailand|South Korea", "¿Qué país es famoso por el sushi?", "China|Japón|Tailandia|Corea del Sur"],
+  [2, "Qual bebida é feita a partir de uvas?", "Cerveja|Café|Vinho|Chá", "Which drink is made from grapes?", "Beer|Coffee|Wine|Tea", "¿Qué bebida se elabora con uvas?", "Cerveza|Café|Vino|Té"],
+  [0, "Qual é o maior estado do Brasil em área?", "Amazonas|Pará|Mato Grosso|Bahia", "Which is the largest Brazilian state by area?", "Amazonas|Pará|Mato Grosso|Bahia", "¿Cuál es el estado más grande de Brasil por área?", "Amazonas|Pará|Mato Grosso|Bahía"],
+  [1, "Qual é a capital do estado da Bahia?", "Recife|Salvador|Fortaleza|Natal", "What is the capital of the state of Bahia?", "Recife|Salvador|Fortaleza|Natal", "¿Cuál es la capital del estado de Bahía?", "Recife|Salvador|Fortaleza|Natal"],
+  [2, "Qual é a capital de Minas Gerais?", "Uberlândia|Juiz de Fora|Belo Horizonte|Ouro Preto", "What is the capital of Minas Gerais?", "Uberlândia|Juiz de Fora|Belo Horizonte|Ouro Preto", "¿Cuál es la capital de Minas Gerais?", "Uberlandia|Juiz de Fora|Belo Horizonte|Ouro Preto"],
+  [1, "Qual bioma brasileiro é conhecido pela maior biodiversidade?", "Cerrado|Amazônia|Caatinga|Pampa", "Which Brazilian biome is known for the greatest biodiversity?", "Cerrado|Amazon|Caatinga|Pampa", "¿Qué bioma brasileño es conocido por la mayor biodiversidad?", "Cerrado|Amazonía|Caatinga|Pampa"],
+  [3, "Qual rio passa pela cidade de Paris?", "Tâmisa|Danúbio|Tejo|Sena", "Which river flows through Paris?", "Thames|Danube|Tagus|Seine", "¿Qué río pasa por París?", "Támesis|Danubio|Tajo|Sena"],
+  [0, "Qual é a capital de Portugal?", "Lisboa|Porto|Faro|Coimbra", "What is the capital of Portugal?", "Lisbon|Porto|Faro|Coimbra", "¿Cuál es la capital de Portugal?", "Lisboa|Oporto|Faro|Coímbra"],
+  [1, "Qual é a capital da Alemanha?", "Munique|Berlim|Hamburgo|Colônia", "What is the capital of Germany?", "Munich|Berlin|Hamburg|Cologne", "¿Cuál es la capital de Alemania?", "Múnich|Berlín|Hamburgo|Colonia"],
+  [0, "Qual país tem o formato de uma bota?", "Itália|França|Portugal|Grécia", "Which country is shaped like a boot?", "Italy|France|Portugal|Greece", "¿Qué país tiene forma de bota?", "Italia|Francia|Portugal|Grecia"],
+  [2, "Em qual continente fica a Austrália?", "Europa|Ásia|Oceania|África", "On which continent is Australia?", "Europe|Asia|Oceania|Africa", "¿En qué continente está Australia?", "Europa|Asia|Oceanía|África"],
+  [1, "Qual oceano fica entre a América e a Europa?", "Pacífico|Atlântico|Índico|Ártico", "Which ocean lies between the Americas and Europe?", "Pacific|Atlantic|Indian|Arctic", "¿Qué océano está entre América y Europa?", "Pacífico|Atlántico|Índico|Ártico"],
+  [0, "Qual é a montanha mais alta do mundo?", "Monte Everest|Monte Fuji|Kilimanjaro|Alpes", "What is the highest mountain in the world?", "Mount Everest|Mount Fuji|Kilimanjaro|Alps", "¿Cuál es la montaña más alta del mundo?", "Monte Everest|Monte Fuji|Kilimanjaro|Alpes"],
+  [1, "Qual país é conhecido como Terra do Sol Nascente?", "China|Japão|Coreia do Sul|Vietnã", "Which country is known as the Land of the Rising Sun?", "China|Japan|South Korea|Vietnam", "¿Qué país es conocido como la Tierra del Sol Naciente?", "China|Japón|Corea del Sur|Vietnam"],
+  [0, "Quantos lados tem um triângulo?", "3|4|5|6", "How many sides does a triangle have?", "3|4|5|6", "¿Cuántos lados tiene un triángulo?", "3|4|5|6"],
+  [2, "Qual é o resultado de 15 × 2?", "20|25|30|35", "What is 15 × 2?", "20|25|30|35", "¿Cuánto es 15 × 2?", "20|25|30|35"],
+  [1, "Qual é o resultado de 100 − 37?", "53|63|67|73", "What is 100 − 37?", "53|63|67|73", "¿Cuánto es 100 − 37?", "53|63|67|73"],
+  [2, "Qual é o antecessor de 100?", "101|98|99|90", "What is the number before 100?", "101|98|99|90", "¿Cuál es el número anterior a 100?", "101|98|99|90"],
+  [0, "Qual é o resultado de 8²?", "64|16|48|72", "What is 8 squared?", "64|16|48|72", "¿Cuánto es 8 al cuadrado?", "64|16|48|72"],
+  [1, "Qual é o nome da transformação da lagarta em borboleta?", "Fotossíntese|Metamorfose|Germinação|Polinização", "What is the process of a caterpillar becoming a butterfly called?", "Photosynthesis|Metamorphosis|Germination|Pollination", "¿Cómo se llama el proceso de una oruga que se convierte en mariposa?", "Fotosíntesis|Metamorfosis|Germinación|Polinización"],
+  [1, "Qual órgão humano produz a insulina?", "Fígado|Pâncreas|Rim|Baço", "Which human organ produces insulin?", "Liver|Pancreas|Kidney|Spleen", "¿Qué órgano humano produce insulina?", "Hígado|Páncreas|Riñón|Bazo"],
+  [2, "Qual é o maior órgão do corpo humano?", "Fígado|Pulmão|Pele|Intestino", "What is the largest organ of the human body?", "Liver|Lung|Skin|Intestine", "¿Cuál es el órgano más grande del cuerpo humano?", "Hígado|Pulmón|Piel|Intestino"],
+  [3, "Quantos dentes permanentes tem um adulto?", "20|24|28|32", "How many permanent teeth does an adult have?", "20|24|28|32", "¿Cuántos dientes permanentes tiene un adulto?", "20|24|28|32"],
+  [1, "Qual vitamina a pele produz com a luz do sol?", "Vitamina A|Vitamina D|Vitamina C|Vitamina B12", "Which vitamin does the skin produce with sunlight?", "Vitamin A|Vitamin D|Vitamin C|Vitamin B12", "¿Qué vitamina produce la piel con la luz del sol?", "Vitamina A|Vitamina D|Vitamina C|Vitamina B12"],
+  [0, "Qual doença é prevenida pela vacina BCG?", "Tuberculose|Sarampo|Gripe|Poliomielite", "Which disease is prevented by the BCG vaccine?", "Tuberculosis|Measles|Flu|Polio", "¿Qué enfermedad previene la vacuna BCG?", "Tuberculosis|Sarampión|Gripe|Poliomielitis"],
+  [1, "Quem escreveu Romeu e Julieta?", "Charles Dickens|William Shakespeare|Victor Hugo|Mark Twain", "Who wrote Romeo and Juliet?", "Charles Dickens|William Shakespeare|Victor Hugo|Mark Twain", "¿Quién escribió Romeo y Julieta?", "Charles Dickens|William Shakespeare|Victor Hugo|Mark Twain"],
+  [2, "Quem escreveu O Pequeno Príncipe?", "Júlio Verne|Monteiro Lobato|Antoine de Saint-Exupéry|Hans Christian Andersen", "Who wrote The Little Prince?", "Jules Verne|Monteiro Lobato|Antoine de Saint-Exupéry|Hans Christian Andersen", "¿Quién escribió El Principito?", "Julio Verne|Monteiro Lobato|Antoine de Saint-Exupéry|Hans Christian Andersen"],
+  [0, "Quem pintou A Noite Estrelada?", "Vincent van Gogh|Claude Monet|Pablo Picasso|Salvador Dalí", "Who painted The Starry Night?", "Vincent van Gogh|Claude Monet|Pablo Picasso|Salvador Dalí", "¿Quién pintó La noche estrellada?", "Vincent van Gogh|Claude Monet|Pablo Picasso|Salvador Dalí"],
+  [0, "Qual é o livro sagrado do cristianismo?", "Bíblia|Alcorão|Torá|Vedas", "What is the sacred book of Christianity?", "Bible|Quran|Torah|Vedas", "¿Cuál es el libro sagrado del cristianismo?", "Biblia|Corán|Torá|Vedas"],
+  [1, "Qual civilização construiu as pirâmides de Gizé?", "Romanos|Egípcios|Gregos|Persas", "Which civilization built the pyramids of Giza?", "Romans|Egyptians|Greeks|Persians", "¿Qué civilización construyó las pirámides de Guiza?", "Romanos|Egipcios|Griegos|Persas"],
+  [2, "Em que ano o Brasil proclamou sua independência?", "1808|1815|1822|1889", "In what year did Brazil declare independence?", "1808|1815|1822|1889", "¿En qué año Brasil proclamó su independencia?", "1808|1815|1822|1889"],
+  [1, "Em que ano o ser humano pisou na Lua pela primeira vez?", "1959|1969|1972|1979", "In what year did humans first walk on the Moon?", "1959|1969|1972|1979", "¿En qué año el ser humano pisó la Luna por primera vez?", "1959|1969|1972|1979"],
+  [0, "Quantos jogadores de cada time ficam em quadra no basquete?", "5|6|7|8", "How many players from each team are on the court in basketball?", "5|6|7|8", "¿Cuántos jugadores de cada equipo hay en la cancha en baloncesto?", "5|6|7|8"],
+  [0, "Qual animal é o símbolo da Austrália?", "Canguru|Panda|Elefante|Tigre", "Which animal is a symbol of Australia?", "Kangaroo|Panda|Elephant|Tiger", "¿Qué animal es un símbolo de Australia?", "Canguro|Panda|Elefante|Tigre"],
+];
+  const QUESTIONS = RAW_QUESTIONS.map(([answer, qPt, oPt, qEn, oEn, qEs, oEs]) => ({
+    pt: { q: qPt, options: oPt.split("|"), answer },
+    en: { q: qEn, options: oEn.split("|"), answer },
+    es: { q: qEs, options: oEs.split("|"), answer },
+  }));
+  const ROUNDS = 5;
+  const QUESTIONS_PER_ROUND = 5;
+  const TOTAL_QUESTIONS = ROUNDS * QUESTIONS_PER_ROUND;
+  const CONFETTI_COLORS = ["#f6d365", "#c7f277", "#ef806b", "#7dd3fc", "#f0c674", "#ffffff"];
+
   const TEXT = {
     pt: {
-      eyebrow: "Quiz da sala", title: "Perguntas rápidas para a galera", intro: "Cada pessoa joga pelo próprio celular ou computador. O anfitrião conduz as rodadas e o placar aparece para todos.",
-      start: "Começar quiz", waitingHost: "Aguardando o anfitrião começar…", question: "Pergunta {{n}} de {{total}}", answered: "{{done}} de {{total}} responderam",
-      sent: "Resposta enviada", choose: "Escolha uma alternativa", reveal: "Revelar resposta", next: "Próxima pergunta", finish: "Ver resultado",
-      correct: "Correta", wrong: "Sua escolha", correctAnswer: "Resposta correta", results: "Respostas da rodada", final: "Fim de jogo!",
-      winner: "Campeão", noAnswers: "Ninguém respondeu desta vez.", playAgain: "Jogar de novo", you: "você", host: "anfitrião",
-      soloHint: "Dá para testar sozinho — chame mais gente para disputar de verdade.", players: "Jogadores", points: "{{n}} pts", round: "Rodada {{n}}", scoreboard: "Placar",
+      eyebrow: "Quiz da sala",
+      title: "Perguntas rápidas para a galera",
+      intro: "São 5 rodadas com 5 perguntas sorteadas de 100. Cada pessoa responde pelo próprio celular ou computador; o anfitrião conduz e o placar aparece para todos.",
+      start: "Começar quiz", waitingHost: "Aguardando o anfitrião começar…", question: "Pergunta {{n}} de {{total}}", round: "Rodada {{current}} de {{total}}",
+      answered: "{{done}} de {{total}} responderam", sent: "Resposta enviada", choose: "Escolha uma alternativa", reveal: "Revelar resposta",
+      nextQuestion: "Próxima pergunta", nextRound: "Próxima rodada", finish: "Ver pódio dos prêmios", correct: "Correta", wrong: "Sua escolha",
+      correctAnswer: "Resposta correta", results: "Respostas da rodada", final: "Fim de jogo!", podiumTitle: "Pódio dos prêmios",
+      champion: "Campeão", podiumSub: "Cinco rodadas, vinte e cinco perguntas e muita disputa!", noAnswers: "Ninguém respondeu desta vez.",
+      playAgain: "Jogar de novo", you: "você", host: "anfitrião", soloHint: "Dá para testar sozinho — chame mais gente para disputar de verdade.",
+      players: "Jogadores", points: "{{n}} pts", scoreboard: "Placar", alsoRanked: "Também pontuaram", gold: "Ouro", silver: "Prata", bronze: "Bronze",
     },
     en: {
-      eyebrow: "Room quiz", title: "Quick questions for the group", intro: "Everyone plays from their own phone or computer. The host runs the rounds and the scoreboard updates for everyone.",
-      start: "Start quiz", waitingHost: "Waiting for the host to start…", question: "Question {{n}} of {{total}}", answered: "{{done}} of {{total}} answered",
-      sent: "Answer sent", choose: "Pick an option", reveal: "Reveal answer", next: "Next question", finish: "See results",
-      correct: "Correct", wrong: "Your choice", correctAnswer: "Correct answer", results: "Round answers", final: "Game over!",
-      winner: "Winner", noAnswers: "Nobody answered this time.", playAgain: "Play again", you: "you", host: "host",
-      soloHint: "You can test alone — invite more people for a real match.", players: "Players", points: "{{n}} pts", round: "Round {{n}}", scoreboard: "Scores",
+      eyebrow: "Room quiz", title: "Quick questions for the group",
+      intro: "Five rounds with five questions drawn from 100. Everyone answers on their own phone or computer; the host runs the rounds and the scoreboard updates for everyone.",
+      start: "Start quiz", waitingHost: "Waiting for the host to start…", question: "Question {{n}} of {{total}}", round: "Round {{current}} of {{total}}",
+      answered: "{{done}} of {{total}} answered", sent: "Answer sent", choose: "Pick an option", reveal: "Reveal answer",
+      nextQuestion: "Next question", nextRound: "Next round", finish: "See prize podium", correct: "Correct", wrong: "Your choice",
+      correctAnswer: "Correct answer", results: "Round answers", final: "Game over!", podiumTitle: "Prize podium",
+      champion: "Champion", podiumSub: "Five rounds, twenty-five questions and a lot of competition!", noAnswers: "Nobody answered this time.",
+      playAgain: "Play again", you: "you", host: "host", soloHint: "You can test alone — invite more people for a real match.",
+      players: "Players", points: "{{n}} pts", scoreboard: "Scores", alsoRanked: "Also scored", gold: "Gold", silver: "Silver", bronze: "Bronze",
     },
     es: {
-      eyebrow: "Quiz de la sala", title: "Preguntas rápidas para el grupo", intro: "Cada persona juega desde su teléfono u ordenador. El anfitrión dirige las rondas y la puntuación se actualiza para todos.",
-      start: "Comenzar quiz", waitingHost: "Esperando a que el anfitrión empiece…", question: "Pregunta {{n}} de {{total}}", answered: "{{done}} de {{total}} respondieron",
-      sent: "Respuesta enviada", choose: "Elige una opción", reveal: "Revelar respuesta", next: "Siguiente pregunta", finish: "Ver resultado",
-      correct: "Correcta", wrong: "Tu elección", correctAnswer: "Respuesta correcta", results: "Respuestas de la ronda", final: "¡Fin del juego!",
-      winner: "Campeón", noAnswers: "Nadie respondió esta vez.", playAgain: "Jugar de nuevo", you: "tú", host: "anfitrión",
-      soloHint: "Puedes probar solo — invita a más gente para una partida de verdad.", players: "Jugadores", points: "{{n}} pts", round: "Ronda {{n}}", scoreboard: "Marcador",
+      eyebrow: "Quiz de la sala", title: "Preguntas rápidas para el grupo",
+      intro: "Son 5 rondas con 5 preguntas sorteadas de 100. Cada persona responde desde su teléfono u ordenador; el anfitrión dirige y la puntuación aparece para todos.",
+      start: "Comenzar quiz", waitingHost: "Esperando a que el anfitrión empiece…", question: "Pregunta {{n}} de {{total}}", round: "Ronda {{current}} de {{total}}",
+      answered: "{{done}} de {{total}} respondieron", sent: "Respuesta enviada", choose: "Elige una opción", reveal: "Revelar respuesta",
+      nextQuestion: "Siguiente pregunta", nextRound: "Siguiente ronda", finish: "Ver podio de premios", correct: "Correcta", wrong: "Tu elección",
+      correctAnswer: "Respuesta correcta", results: "Respuestas de la ronda", final: "¡Fin del juego!", podiumTitle: "Podio de premios",
+      champion: "Campeón", podiumSub: "¡Cinco rondas, veinticinco preguntas y mucha competencia!", noAnswers: "Nadie respondió esta vez.",
+      playAgain: "Jugar de nuevo", you: "tú", host: "anfitrión", soloHint: "Puedes probar solo — invita a más gente para una partida de verdad.",
+      players: "Jugadores", points: "{{n}} pts", scoreboard: "Marcador", alsoRanked: "También puntuaron", gold: "Oro", silver: "Plata", bronze: "Bronce",
     },
   };
 
@@ -204,19 +339,17 @@
   let locale = "pt";
 
   function defaultState() {
-    return { version: 1, phase: "ready", index: 0, answers: {}, scores: {} };
+    return { version: 2, phase: "ready", index: 0, rounds: [], answers: {}, scores: {} };
   }
-  function clone(value) {
-    return value == null ? value : JSON.parse(JSON.stringify(value));
-  }
+  function clone(value) { return value == null ? value : JSON.parse(JSON.stringify(value)); }
   function validState(value) {
-    return Boolean(
-      value && typeof value === "object" &&
-      ["ready", "question", "reveal", "final"].includes(value.phase) &&
-      Number.isInteger(value.index) &&
-      value.answers && typeof value.answers === "object" &&
-      value.scores && typeof value.scores === "object"
-    );
+    if (!value || typeof value !== "object") return false;
+    if (!["ready", "question", "reveal", "final"].includes(value.phase)) return false;
+    if (!value.answers || typeof value.answers !== "object" || !value.scores || typeof value.scores !== "object") return false;
+    if (value.phase === "ready") return true;
+    if (!Number.isInteger(value.index) || value.index < 0 || value.index >= TOTAL_QUESTIONS) return false;
+    if (!Array.isArray(value.rounds) || value.rounds.length !== ROUNDS) return false;
+    return value.rounds.every((round) => Array.isArray(round) && round.length === QUESTIONS_PER_ROUND && round.every((id) => Number.isInteger(id) && id >= 0 && id < QUESTIONS.length));
   }
   function normalizeLocale(value) {
     const raw = String(value || "pt").toLowerCase();
@@ -231,16 +364,42 @@
     }
     return value;
   }
-  function questionOf(index) {
-    const item = QUESTIONS[index % QUESTIONS.length];
-    return item[locale] || item.pt;
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+  function drawRounds() {
+    const pool = shuffle(Array.from({ length: QUESTIONS.length }, (_, index) => index));
+    return Array.from({ length: ROUNDS }, (_, round) =>
+      pool.slice(round * QUESTIONS_PER_ROUND, (round + 1) * QUESTIONS_PER_ROUND),
+    );
+  }
+  function poolIndex() {
+    const round = Math.floor((state.index || 0) / QUESTIONS_PER_ROUND);
+    const position = (state.index || 0) % QUESTIONS_PER_ROUND;
+    const id = state.rounds[round] && state.rounds[round][position];
+    return Number.isInteger(id) ? id : 0;
+  }
+  function questionOf(poolId) {
+    const item = QUESTIONS[poolId % QUESTIONS.length];
+    const original = item[locale] || item.pt;
+    // Rotate the options deterministically so the right answer is not always
+    // in the same position while every client renders the same order.
+    const shift = poolId % original.options.length;
+    const options = original.options.map((_, index) => original.options[(index + shift) % original.options.length]);
+    const answer = (original.answer - shift + original.options.length) % original.options.length;
+    return { q: original.q, options, answer };
   }
   function participants() {
     return context && Array.isArray(context.participants) ? context.participants : [];
   }
   function participantName(id) {
     const found = participants().find((person) => person.id === id);
-    return found ? found.name : "?";
+    return found ? found.name : t("waitingHost");
   }
   function scoreOf(id) {
     return Number(state.scores && state.scores[id]) || 0;
@@ -249,13 +408,20 @@
     const valid = new Set(participants().map((person) => person.id));
     return Object.keys(state.answers || {}).filter((id) => valid.has(id)).length;
   }
+  function currentRound() {
+    return Math.floor((state.index || 0) / QUESTIONS_PER_ROUND);
+  }
+  function questionInRound() {
+    return (state.index || 0) % QUESTIONS_PER_ROUND;
+  }
   function h(tag, attrs, ...children) {
     const node = document.createElement(tag);
     if (attrs) {
       for (const [key, value] of Object.entries(attrs)) {
         if (value === false || value === null || value === undefined) continue;
         if (key === "class") node.className = value;
-        else if (key === "onclick") node.addEventListener("click", value);
+        else if (key === "style") node.style.cssText = value;
+        else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
         else if (key === "disabled") node.disabled = Boolean(value);
         else node.setAttribute(key, value === true ? "" : String(value));
       }
@@ -274,6 +440,7 @@
   function applyHostState(next) {
     state = next;
     render();
+    broadcastState();
   }
   function applyRemoteState(next) {
     if (!validState(next)) return;
@@ -292,15 +459,13 @@
     state.answers = { ...state.answers, [playerId]: option };
     if (playerId === (context && context.you && context.you.id)) selectedOption = option;
     applyHostState(state);
-    broadcastState();
   }
   function submitAnswer(option) {
     if (!context || state.phase !== "question" || selectedOption !== null) return;
     selectedOption = option;
     selectedQuestion = state.index;
-    if (isHost) {
-      hostRecordAnswer(context.you.id, option);
-    } else {
+    if (isHost) hostRecordAnswer(context.you.id, option);
+    else {
       app.send({ kind: "answer", index: state.index, option });
       render();
     }
@@ -309,13 +474,13 @@
     if (!isHost) return;
     selectedOption = null;
     selectedQuestion = -1;
-    state = { version: 1, phase: "question", index: 0, answers: {}, scores: {} };
+    state = { version: 2, phase: "question", index: 0, rounds: drawRounds(), answers: {}, scores: {} };
     render();
     broadcastState();
   }
   function revealAnswer() {
     if (!isHost || state.phase !== "question") return;
-    const question = questionOf(state.index);
+    const question = questionOf(poolIndex());
     const scores = { ...state.scores };
     const valid = new Set(participants().map((person) => person.id));
     for (const [id, option] of Object.entries(state.answers || {})) {
@@ -324,21 +489,17 @@
     }
     state = { ...state, phase: "reveal", scores };
     applyHostState(state);
-    broadcastState();
   }
   function nextStep() {
-    if (!isHost) return;
-    if (state.phase === "reveal") {
-      selectedOption = null;
-      selectedQuestion = -1;
-      if (state.index + 1 >= QUESTIONS.length) {
-        state = { ...state, phase: "final", answers: {} };
-      } else {
-        state = { ...state, phase: "question", index: state.index + 1, answers: {} };
-      }
-      applyHostState(state);
-      broadcastState();
+    if (!isHost || state.phase !== "reveal") return;
+    selectedOption = null;
+    selectedQuestion = -1;
+    if (state.index + 1 >= TOTAL_QUESTIONS) {
+      state = { ...state, phase: "final", answers: {} };
+    } else {
+      state = { ...state, phase: "question", index: state.index + 1, answers: {} };
     }
+    applyHostState(state);
   }
   function playAgain() {
     if (!isHost) return;
@@ -353,12 +514,20 @@
     const list = participants().map((person) =>
       h("span", { class: "chip" + (context.you && person.id === context.you.id ? " is-you" : "") },
         h("span", null, person.name),
-        h("strong", null, scoreOf(person.id))
-      )
+        h("strong", null, scoreOf(person.id)),
+      ),
     );
     return h("div", { class: "players", "aria-label": t("scoreboard") }, list);
   }
-
+  function renderHeader() {
+    return h("div", { class: "top" },
+      h("div", { class: "brand" },
+        h("span", { class: "brand-icon" }, "🧠"),
+        h("div", { class: "brand-copy" }, h("small", null, t("eyebrow")), h("strong", null, t("title"))),
+      ),
+      renderPlayers(),
+    );
+  }
   function renderOption(option, index, question, phase) {
     const chosen = state.answers[context.you.id];
     const isChosen = chosen === index || (selectedOption === index && selectedQuestion === state.index);
@@ -370,6 +539,7 @@
         type: "button",
         class: className,
         disabled: selectedOption !== null,
+        "data-testid": "quiz-option-" + index,
         onclick: () => submitAnswer(index),
       }, h("span", { class: "letter" }, "ABCD"[index]), h("span", null, option), tag ? h("span", { class: "tag" }, tag) : null);
     }
@@ -377,40 +547,41 @@
     const userChosen = chosen === index;
     if (correct) { className += " is-correct"; tag = t("correct"); }
     else if (userChosen) { className += " is-wrong"; tag = t("wrong"); }
-    return h("button", { type: "button", class: className, disabled: true },
-      h("span", { class: "letter" }, "ABCD"[index]), h("span", null, option), tag ? h("span", { class: "tag" }, tag) : null
+    return h("button", { type: "button", class: className, disabled: true, "data-testid": "quiz-option-" + index },
+      h("span", { class: "letter" }, "ABCD"[index]), h("span", null, option), tag ? h("span", { class: "tag" }, tag) : null,
     );
   }
-
   function renderQuestion() {
-    const question = questionOf(state.index);
-    const total = QUESTIONS.length;
+    const question = questionOf(poolIndex());
+    const round = currentRound();
+    const inRound = questionInRound();
     const done = answeredCount();
     const totalPlayers = Math.max(1, participants().length);
     const header = [
-      h("div", { class: "top" },
-        h("div", { class: "brand" },
-          h("span", { class: "brand-icon" }, "🧠"),
-          h("div", { class: "brand-copy" }, h("small", null, t("eyebrow")), h("strong", null, t("title")))
-        ),
-        renderPlayers()
-      ),
-      h("div", { class: "progress", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(((state.index + (state.phase === "reveal" ? 1 : 0)) / total) * 100) + "%" })),
+      renderHeader(),
+      h("div", { class: "progress", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(((state.index + (state.phase === "reveal" ? 1 : 0)) / TOTAL_QUESTIONS) * 100) + "%" })),
     ];
+    const dots = Array.from({ length: QUESTIONS_PER_ROUND }, (_, index) =>
+      h("i", { class: index < inRound || (index === inRound && state.phase === "reveal") ? "is-done" : index === inRound ? "is-current" : "" }),
+    );
     const content = [
-      h("span", { class: "badge" }, t("question", { n: state.index + 1, total })),
-      h("h1", { class: "small" }, question.q),
+      h("div", { class: "badges" },
+        h("span", { class: "badge", "data-testid": "quiz-round" }, t("round", { current: round + 1, total: ROUNDS })),
+        h("span", { class: "badge is-gold", "data-testid": "quiz-question-count" }, t("question", { n: inRound + 1, total: QUESTIONS_PER_ROUND })),
+        h("span", { class: "round-dots", "aria-hidden": "true" }, dots),
+      ),
+      h("h1", { class: "small", "data-testid": "quiz-question" }, question.q),
       h("div", { class: "options" }, question.options.map((option, index) => renderOption(option, index, question, state.phase))),
     ];
     if (state.phase === "question") {
       const iAmDone = state.answers[context.you.id] !== undefined || selectedOption !== null;
       content.push(h("div", { class: "status" },
         h("span", null, iAmDone ? t("sent") : t("choose")),
-        h("span", null, t("answered", { done, total: totalPlayers }))
+        h("span", null, t("answered", { done, total: totalPlayers })),
       ));
       if (isHost) {
         content.push(h("div", { class: "actions" },
-          h("button", { type: "button", class: "btn btn-primary", onclick: revealAnswer }, t("reveal"))
+          h("button", { type: "button", class: "btn btn-primary", onclick: revealAnswer, "data-testid": "quiz-reveal" }, t("reveal")),
         ));
       }
     } else {
@@ -421,22 +592,23 @@
         return h("div", { class: "result-row" },
           h("span", { class: "who" }, person.name + (person.id === context.you.id ? " (" + t("you") + ")" : "")),
           h("span", null, question.options[chosen] || "—"),
-          h("span", { class: ok ? "gain" : "loss" }, ok ? "+100" : "0")
+          h("span", { class: ok ? "gain" : "loss" }, ok ? "+100" : "0"),
         );
       }).filter(Boolean);
       if (!rows.length) rows.push(h("div", { class: "hint" }, t("noAnswers")));
       content.push(h("div", { class: "status" }, h("span", null, t("results")), h("span", null, t("correctAnswer") + ": " + question.options[question.answer])));
       content.push(h("div", { class: "result-list" }, rows));
       if (isHost) {
-        const last = state.index + 1 >= total;
+        const lastQuestion = state.index + 1 >= TOTAL_QUESTIONS;
+        const lastOfRound = inRound + 1 >= QUESTIONS_PER_ROUND;
+        const nextLabel = lastQuestion ? t("finish") : lastOfRound ? t("nextRound") : t("nextQuestion");
         content.push(h("div", { class: "actions" },
-          h("button", { type: "button", class: "btn btn-primary", onclick: nextStep }, last ? t("finish") : t("next"))
+          h("button", { type: "button", class: "btn btn-primary", onclick: nextStep, "data-testid": "quiz-next" }, nextLabel),
         ));
       }
     }
     return h("div", { class: "app" }, header, h("div", { class: "card" }, content));
   }
-
   function renderReady() {
     const content = [
       h("span", { class: "eyebrow" }, t("eyebrow")),
@@ -445,63 +617,94 @@
       h("p", { class: "hint" }, t("soloHint")),
       h("div", { class: "actions" },
         isHost
-          ? h("button", { type: "button", class: "btn btn-primary", onclick: startQuiz }, t("start"))
-          : h("span", { class: "badge" }, t("waitingHost"))
+          ? h("button", { type: "button", class: "btn btn-primary", onclick: startQuiz, "data-testid": "quiz-start" }, t("start"))
+          : h("span", { class: "badge" }, t("waitingHost")),
       ),
     ];
     return h("div", { class: "app" },
-      h("div", { class: "top" },
-        h("div", { class: "brand" },
-          h("span", { class: "brand-icon" }, "🧠"),
-          h("div", { class: "brand-copy" }, h("small", null, t("eyebrow")), h("strong", null, t("title")))
-        ),
-        renderPlayers()
-      ),
-      h("div", { class: "card center" }, content)
+      renderHeader(),
+      h("div", { class: "card center" }, content),
     );
   }
-
+  function createConfetti() {
+    const pieces = [];
+    for (let index = 0; index < 80; index += 1) {
+      const color = CONFETTI_COLORS[index % CONFETTI_COLORS.length];
+      const left = Math.round(Math.random() * 100);
+      const duration = (2.8 + Math.random() * 2.8).toFixed(2);
+      const delay = (-Math.random() * 5).toFixed(2);
+      const drift = Math.round((Math.random() - 0.5) * 220);
+      const spin = Math.round(360 + Math.random() * 900);
+      pieces.push(h("i", {
+        style: `--x:${left}%;--c:${color};--delay:${delay}s;--d:${duration}s;--drift:${drift}px;--spin:${spin}deg;--r:${Math.round(Math.random() * 360)}deg`,
+      }));
+    }
+    return h("div", { class: "confetti", "aria-hidden": "true", "data-testid": "quiz-confetti" }, pieces);
+  }
   function renderFinal() {
     const ranking = participants().map((person) => ({ ...person, score: scoreOf(person.id) }))
       .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-    const winner = ranking[0] || null;
-    const rows = ranking.map((person, index) =>
-      h("div", { class: "rank-row" },
-        h("span", { class: "pos" }, index + 1),
-        h("span", { class: "who" }, person.name + (context.you && person.id === context.you.id ? " (" + t("you") + ")" : "")),
-        h("span", { class: "score" }, t("points", { n: person.score }))
-      )
+    const first = ranking[0] || null;
+    const second = ranking[1] || null;
+    const third = ranking[2] || null;
+    const rest = ranking.slice(3);
+    const podiumSpot = (person, position, medal, label) => {
+      if (!person) return null;
+      return h("div", { class: `podium-spot p${position}`, "data-testid": `quiz-podium-${position}` },
+        h("span", { class: "medal", "aria-hidden": "true" }, medal),
+        h("span", { class: "name" }, person.name + (person.id === context.you.id ? " (" + t("you") + ")" : "")),
+        h("span", { class: "pts" }, t("points", { n: person.score })),
+        h("span", { class: "prize-label" }, label),
+        h("span", { class: "block", "aria-label": label }, position),
+      );
+    };
+    const podium = h("div", { class: "podium", "data-testid": "quiz-podium" },
+      podiumSpot(second, 2, "🥈", t("silver")),
+      podiumSpot(first, 1, "🥇", t("gold")),
+      podiumSpot(third, 3, "🥉", t("bronze")),
     );
-    return h("div", { class: "app" },
-      h("div", { class: "top" },
-        h("div", { class: "brand" },
-          h("span", { class: "brand-icon" }, "🧠"),
-          h("div", { class: "brand-copy" }, h("small", null, t("eyebrow")), h("strong", null, t("title")))
-        ),
-        renderPlayers()
-      ),
-      h("div", { class: "card center" },
-        h("span", { class: "eyebrow" }, t("final")),
-        h("h1", null, winner ? t("winner") + ": " + winner.name : t("final")),
-        h("div", { class: "ranking", style: "width:100%" }, rows),
-        h("div", { class: "actions" },
-          isHost ? h("button", { type: "button", class: "btn btn-primary", onclick: playAgain }, t("playAgain")) : null
+    const restList = rest.length
+      ? h("div", { class: "also-ranked" },
+          h("p", { class: "hint", style: "text-align:center;margin-bottom:8px" }, t("alsoRanked")),
+          rest.map((person, index) =>
+            h("div", { class: "rank-row" },
+              h("span", { class: "pos" }, index + 4),
+              h("span", { class: "who" }, person.name + (person.id === context.you.id ? " (" + t("you") + ")" : "")),
+              h("span", { class: "score" }, t("points", { n: person.score })),
+            ),
+          ),
         )
-      )
+      : null;
+    const stage = h("div", { class: "podium-stage", "data-testid": "quiz-podium-stage" },
+      h("div", { class: "spotlights", "aria-hidden": "true" }),
+      h("div", { class: "podium-glow", "aria-hidden": "true" }),
+      createConfetti(),
+      h("div", { class: "podium-wrap" },
+        h("span", { class: "eyebrow" }, t("final")),
+        h("h1", { class: "podium-title", "data-testid": "quiz-podium-title" }, t("podiumTitle")),
+        h("p", { class: "podium-sub" }, t("podiumSub")),
+        podium,
+        first ? h("p", { class: "champion", "data-testid": "quiz-champion" }, `${t("champion")}: ${first.name}`, h("small", null, t("points", { n: first.score }))) : null,
+        restList,
+        isHost
+          ? h("div", { class: "actions" },
+              h("button", { type: "button", class: "btn btn-gold", onclick: playAgain, "data-testid": "quiz-play-again" }, t("playAgain")),
+            )
+          : null,
+      ),
     );
+    return h("div", { class: "app final-app" }, renderHeader(), stage);
   }
-
   function render() {
     if (!context) {
       root.replaceChildren(h("div", { class: "card center" }, h("p", null, "…")));
       return;
     }
     locale = normalizeLocale(context.locale);
-    const node = state.phase === "ready"
-      ? renderReady()
-      : state.phase === "final"
-        ? renderFinal()
-        : renderQuestion();
+    let node;
+    if (state.phase === "ready") node = renderReady();
+    else if (state.phase === "final") node = renderFinal();
+    else node = renderQuestion();
     root.replaceChildren(...[...node.childNodes]);
   }
 

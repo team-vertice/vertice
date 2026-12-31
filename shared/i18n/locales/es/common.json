@@ -1651,12 +1651,12 @@
     "catalog": {
       "quiz": {
         "name": "Quiz",
-        "description": "Preguntas y respuestas en grupo: cada persona elige una opción y la puntuación se actualiza en vivo.",
+        "description": "Cinco rondas de preguntas sorteadas de 100, con marcador en vivo y podio de premios al final.",
         "players": "1 a 12 jugadores"
       },
       "tictactoe": {
         "name": "Tres en línea",
-        "description": "Duelo clásico de X y O por turnos, con marcador y espacio para que la sala mire.",
+        "description": "Duelo de X y O con asientos libres, mejor de tres rondas y desafío de revancha con laureles y confeti.",
         "players": "2 jugadores + espectadores"
       },
       "playersRange": "{{min}} a {{max}} jugadores",

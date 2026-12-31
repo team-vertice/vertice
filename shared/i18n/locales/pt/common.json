@@ -1651,12 +1651,12 @@
     "catalog": {
       "quiz": {
         "name": "Quiz",
-        "description": "Perguntas e respostas em grupo: cada pessoa escolhe uma alternativa e o placar aparece ao vivo.",
+        "description": "Cinco rodadas de perguntas sorteadas de um banco de 100, com placar ao vivo e pódio dos prêmios no final.",
         "players": "1 a 12 jogadores"
       },
       "tictactoe": {
         "name": "Jogo da Velha",
-        "description": "Duelo clássico de X e O em turnos, com placar e lugar para a sala assistir.",
+        "description": "Duelo de X e O com assentos livres, melhor de três rounds e desafio de revanche com louros e confetes.",
         "players": "2 jogadores + espectadores"
       },
       "playersRange": "{{min}} a {{max}} jogadores",
