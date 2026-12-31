@@ -250,7 +250,10 @@ describe("app components", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
 
     // Ana hosts q1 only; q2 belongs to Caio.
-    expect(screen.getByTestId("app-active-end-q1")).toBeInTheDocument();
+    const endQuiz = screen.getByTestId("app-active-end-q1");
+    expect(endQuiz).toBeInTheDocument();
+    expect(endQuiz).toHaveTextContent("✕");
+    expect(endQuiz).toHaveAccessibleName("Encerrar");
     expect(screen.queryByTestId("app-active-end-q2")).toBeNull();
     expect(screen.queryByTestId("app-active-end-t1")).toBeNull();
     fireEvent.click(screen.getByTestId("app-active-end-q1"));

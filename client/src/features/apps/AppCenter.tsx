@@ -487,11 +487,13 @@ export function AppCenter({ open, onClose }: Props) {
                     {canEnd && (
                       <button
                         type="button"
-                        className="secondary-button"
+                        className="icon-button app-active__end"
                         onClick={() => endApp(session.id)}
+                        aria-label={t("apps.center.end")}
+                        title={t("apps.center.end")}
                         data-testid={`app-active-end-${session.id}`}
                       >
-                        {t("apps.center.end")}
+                        <span aria-hidden="true">✕</span>
                       </button>
                     )}
                   </div>

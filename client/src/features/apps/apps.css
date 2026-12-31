@@ -176,14 +176,26 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  margin-left: auto;
 }
 
 .app-active__actions .primary-button,
 .app-active__actions .secondary-button {
+  width: auto;
   margin-top: 0;
   padding: 8px 14px;
   font-size: 12px;
+}
+
+.app-active__actions .app-active__end {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1;
 }
 
 .app-grid {
