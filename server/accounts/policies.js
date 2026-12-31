@@ -39,6 +39,7 @@ export const HTTP_ROUTES = [
   // Community visual apps: public catalog/files; uploads and moderation
   // authenticate inside the handler (local host allowed in desktop mode).
   { metodo: "GET", padrao: /^\/api\/apps$/, acesso: "publico" },
+  { metodo: "GET", padrao: /^\/api\/apps\/recent$/, acesso: "publico" },
   { metodo: "GET", padrao: /^\/api\/apps\/official$/, acesso: "publico" },
   {
     metodo: "GET",

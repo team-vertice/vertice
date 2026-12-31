@@ -25,6 +25,9 @@ const fetchAppSubmissions = vi.fn(
     managed: [],
   }),
 );
+const fetchRecentApps = vi.fn(
+  async (..._args: unknown[]): Promise<any> => ({ apps: [] }),
+);
 const fetchOfficialAppCatalog = vi.fn(
   async (..._args: unknown[]): Promise<any> => ({
     version: 1,
@@ -95,6 +98,7 @@ vi.mock("@/lib/runtime", () => ({
 vi.mock("@/lib/apps/client", () => ({
   fetchAppCatalog: (...args: unknown[]) => fetchAppCatalog(...args),
   fetchAppSubmissions: (...args: unknown[]) => fetchAppSubmissions(...args),
+  fetchRecentApps: (...args: unknown[]) => fetchRecentApps(...args),
   fetchOfficialAppCatalog: (...args: unknown[]) =>
     fetchOfficialAppCatalog(...args),
   uploadCommunityApp: (...args: unknown[]) => uploadCommunityApp(...args),
@@ -161,6 +165,7 @@ describe("app components", () => {
       pending: [],
       managed: [],
     });
+    fetchRecentApps.mockResolvedValue({ apps: [] });
     fetchOfficialAppCatalog.mockResolvedValue({
       version: 1,
       revision: 0,
@@ -743,6 +748,61 @@ describe("app components", () => {
     );
     expect(screen.getByTestId("app-tab-server")).toBeInTheDocument();
     expect(screen.getByTestId("app-tab-community")).toBeInTheDocument();
+  });
+
+  it("shows Recentes as the first tab with apps used recently on the server", async () => {
+    fetchRecentApps.mockResolvedValue({
+      apps: [
+        {
+          id: "recent-app",
+          name: "App Recente",
+          description: "Usado agora há pouco",
+          version: "1.0.0",
+          entry: "/community-apps/recent-app/token/index.html",
+          icon: "🕘",
+          color: "#7dd3fc",
+          minPlayers: 1,
+          maxPlayers: 8,
+          source: "community",
+          scope: "community",
+        },
+        {
+          id: "quiz",
+          name: "Quiz",
+          version: "1.0.0",
+          entry: "apps/quiz/index.html",
+          minPlayers: 1,
+          maxPlayers: 12,
+          source: "builtin",
+          scope: "server",
+          rating: { average: 4.5, count: 2 },
+        },
+      ],
+    });
+    render(<AppCenter open onClose={() => {}} />);
+    const recentTab = await screen.findByTestId("app-tab-recent");
+    expect(recentTab).toHaveTextContent("Recentes");
+    expect(screen.getAllByRole("tab")[0]).toBe(recentTab);
+    expect(recentTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("app-card-recent-app")).toHaveTextContent(
+      "App Recente",
+    );
+    expect(screen.getByTestId("app-card-quiz")).toHaveTextContent("Quiz");
+    expect(screen.getByTestId("app-card-quiz")).toHaveTextContent("4.5");
+
+    fireEvent.change(screen.getByTestId("app-filter-search"), {
+      target: { value: "recente" },
+    });
+    expect(screen.getByTestId("app-card-recent-app")).toBeInTheDocument();
+    expect(screen.queryByTestId("app-card-quiz")).toBeNull();
+    fireEvent.change(screen.getByTestId("app-filter-search"), {
+      target: { value: "" },
+    });
+    fireEvent.change(screen.getByTestId("app-filter-stars"), {
+      target: { value: "4" },
+    });
+    expect(screen.getByTestId("app-card-quiz")).toBeInTheDocument();
+    expect(screen.queryByTestId("app-card-recent-app")).toBeNull();
   });
 
   it("filters apps by name and minimum stars in the App Center modal", async () => {

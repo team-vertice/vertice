@@ -55,6 +55,7 @@ function normalizeData(value) {
  * @param {(socket: object, room: object) => boolean} [deps.canManage]
  * @param {() => number} [deps.now]
  * @param {() => string} [deps.ids]
+ * @param {(appId: string) => void} [deps.onUsed] records recent app usage
  */
 export function createApps({
   send,
@@ -62,6 +63,7 @@ export function createApps({
   canUse = () => true,
   canManage = () => false,
   findApp = findBuiltinApp,
+  onUsed = null,
   now = () => Date.now(),
   ids = () => randomUUID(),
 } = {}) {
@@ -168,6 +170,15 @@ export function createApps({
     return true;
   }
 
+  function noteUsage(appId) {
+    if (!onUsed) return;
+    try {
+      Promise.resolve(onUsed(appId)).catch(() => {});
+    } catch {
+      /* recent-app recording must not fail app usage */
+    }
+  }
+
   function start(socket, room, message) {
     const app = findApp(message.appId);
     if (!app) return error(socket, "unknownApp", { appId: String(message.appId ?? "") });
@@ -197,6 +208,7 @@ export function createApps({
       snapshot: null,
     });
     announceSessions(room);
+    noteUsage(app.id);
   }
 
   function join(socket, room, message) {
@@ -222,6 +234,7 @@ export function createApps({
       snapshot: session.snapshot ?? null,
     });
     if (!already) announceSessions(room);
+    noteUsage(session.appId);
   }
 
   function leave(socket, room, message) {

@@ -6,6 +6,7 @@ import {
   approveCommunityApp,
   fetchAppCatalog,
   fetchAppSubmissions,
+  fetchRecentApps,
   rejectCommunityApp,
   removeCommunityApp,
   setCommunityAppDisabled,
@@ -21,6 +22,7 @@ import {
   appDescription,
   appPlayers,
   appTitle,
+  buildRecentCatalog,
   findCatalogApp,
   type AppCatalogEntry,
 } from "./catalog";
@@ -31,7 +33,7 @@ interface Props {
   onClose: () => void;
 }
 
-type AppTab = "server" | "community" | "official";
+type AppTab = "recent" | "server" | "community" | "official";
 
 const KNOWN_UPLOAD_ERRORS = new Set([
   "too-large",
@@ -109,6 +111,7 @@ export function AppCenter({ open, onClose }: Props) {
   const canSubmit = localMode && Boolean(profile && (profile.id || profile.owner));
 
   const [tab, setTab] = useState<AppTab>("server");
+  const [recentApps, setRecentApps] = useState<AppCatalogEntry[]>([]);
   const [query, setQuery] = useState("");
   const [minStars, setMinStars] = useState("0");
   const [officialServer, setOfficialServer] = useState(false);
@@ -119,24 +122,31 @@ export function AppCenter({ open, onClose }: Props) {
     text: string;
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const tabTouched = useRef(false);
   const translate = t as unknown as (key: string) => string;
   const errorText = useErrorText(t);
 
   const tabs = useMemo<{ id: AppTab; labelKey: string }[]>(() => {
+    const recent: { id: AppTab; labelKey: string }[] =
+      recentApps.length > 0
+        ? [{ id: "recent", labelKey: "apps.tabs.recent" }]
+        : [];
     if (localMode) {
       return [
+        ...recent,
         { id: "server", labelKey: "apps.tabs.server" },
         { id: "official", labelKey: "apps.tabs.official" },
       ];
     }
     const list: { id: AppTab; labelKey: string }[] = [
+      ...recent,
       { id: "server", labelKey: "apps.tabs.server" },
       { id: "community", labelKey: "apps.tabs.community" },
     ];
     if (!officialServer)
       list.push({ id: "official", labelKey: "apps.tabs.official" });
     return list;
-  }, [localMode, officialServer]);
+  }, [localMode, officialServer, recentApps.length]);
 
   useEffect(() => {
     if (!tabs.some((item) => item.id === tab)) setTab("server");
@@ -144,8 +154,23 @@ export function AppCenter({ open, onClose }: Props) {
 
   useEffect(() => {
     if (!open) return;
+    tabTouched.current = false;
     setQuery("");
     setMinStars("0");
+    let alive = true;
+    void fetchRecentApps()
+      .then((data) => {
+        if (!alive) return;
+        const list = buildRecentCatalog(data.apps);
+        setRecentApps(list);
+        if (list.length > 0 && !tabTouched.current) setTab("recent");
+      })
+      .catch(() => {
+        if (alive) setRecentApps([]);
+      });
+    return () => {
+      alive = false;
+    };
   }, [open]);
 
   useEffect(() => {
@@ -372,6 +397,7 @@ export function AppCenter({ open, onClose }: Props) {
     );
     return haystack.includes(normalizedQuery);
   };
+  const filteredRecentApps = recentApps.filter(matchesFilters);
   const filteredServerApps = serverApps.filter(matchesFilters);
   const filteredCommunityApps = communityApps.filter(matchesFilters);
   const filteredOfficialServerApps =
@@ -484,7 +510,10 @@ export function AppCenter({ open, onClose }: Props) {
               aria-selected={tab === item.id}
               className={`app-tab${tab === item.id ? " is-active" : ""}`}
               data-testid={`app-tab-${item.id}`}
-              onClick={() => setTab(item.id)}
+              onClick={() => {
+                tabTouched.current = true;
+                setTab(item.id);
+              }}
             >
               {translate(item.labelKey)}
             </button>
@@ -514,6 +543,22 @@ export function AppCenter({ open, onClose }: Props) {
             <option value="1">{t("apps.center.starFilter1")}</option>
           </select>
         </div>
+
+        {tab === "recent" && (
+          <div data-testid="app-recent-tab">
+            {filteredRecentApps.length > 0 ? (
+              <div className="app-grid">
+                {filteredRecentApps.map(renderCard)}
+              </div>
+            ) : recentApps.length > 0 ? (
+              filterEmpty
+            ) : (
+              <p className="app-tab-empty" data-testid="recent-empty">
+                {t("apps.center.recentEmpty")}
+              </p>
+            )}
+          </div>
+        )}
 
         {tab === "server" && (
           <>
@@ -820,9 +865,6 @@ export function AppCenter({ open, onClose }: Props) {
           </div>
         )}
 
-        <p className="app-center__footnote">
-          {t("apps.center.sandboxNote")}
-        </p>
       </div>
     </Modal>
   );

@@ -3,7 +3,7 @@
 // Deploy mode exposes only the public catalog, the official catalog proxy and
 // the approved package files: upload/moderation moved to the developer panel.
 // Local/desktop mode keeps the inline App Center upload/moderation routes.
-import { APP_PACKAGE_LIMITS } from "../../shared/apps.js";
+import { APP_PACKAGE_LIMITS, findBuiltinApp } from "../../shared/apps.js";
 import { AppPackageError, parseAppPackage, safeAppPath } from "./package.js";
 import { AppStoreError, buildAppCatalog } from "./store.js";
 import { localOfficialCatalog } from "./official.js";
@@ -271,6 +271,55 @@ export function createAppRoutes({
           }) && true
         );
       }
+    }
+
+    if (path === "/api/apps/recent" && request.method === "GET") {
+      const usage = store.recentUsage?.() ?? [];
+      const needsOfficial = usage.some(
+        (item) =>
+          !findBuiltinApp(item.appId) && !store.findPublic(item.appId),
+      );
+      if (needsOfficial && officialApps?.getCatalog) {
+        try {
+          await officialApps.getCatalog();
+        } catch {
+          /* provider unavailable: keep the local recent apps */
+        }
+      }
+      const apps = [];
+      for (const item of usage) {
+        const id = item.appId;
+        if (store.isSuspended?.(id)) continue;
+        const builtin = findBuiltinApp(id);
+        if (builtin) {
+          apps.push({
+            ...builtin,
+            description: "",
+            source: "builtin",
+            scope: "server",
+            rating: store.ratingSummary?.(id) ?? { average: 0, count: 0 },
+            lastUsedAt: item.at ?? null,
+          });
+          continue;
+        }
+        const local = store.findPublic(id);
+        if (local) {
+          apps.push({ ...local, lastUsedAt: item.at ?? null });
+          continue;
+        }
+        const official = officialApps?.findApp?.(id);
+        if (official) {
+          const scope = official.scope === "server" ? "server" : "community";
+          apps.push({
+            ...official,
+            scope,
+            source:
+              scope === "server" ? "official-server" : "official-community",
+            lastUsedAt: item.at ?? null,
+          });
+        }
+      }
+      return json(response, 200, { apps }) && true;
     }
 
     if (path === "/api/apps" && request.method === "GET") {

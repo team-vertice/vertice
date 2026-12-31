@@ -6153,6 +6153,7 @@ export async function startVerticeServer({
     broadcast,
     canUse: (socket, code) => canInRoomFor(socket, "usar_apps", code),
     canManage: (socket, room) => canManageRoom(socket, room),
+    onUsed: (appId) => appStore?.recordAppUsage?.(appId),
     findApp: (id) =>
       appStore?.isSuspended?.(id)
         ? null

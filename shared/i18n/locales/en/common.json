@@ -1601,7 +1601,6 @@
       "running": "Running",
       "otherActive": "Another app is active",
       "sandboxBadge": "Vértice app",
-      "sandboxNote": "Apps run in an isolated frame with no access to your account, messages or the internet. Community apps are approved before appearing here.",
       "joinGame": "Join game",
       "startAnother": "Start another game",
       "communityBadge": "Community",
@@ -1628,7 +1627,8 @@
       "starFilter3": "★ 3 or more",
       "starFilter2": "★ 2 or more",
       "starFilter1": "★ 1 or more",
-      "filterEmpty": "No apps match the name search and star filter."
+      "filterEmpty": "No apps match the name search and star filter.",
+      "recentEmpty": "No apps used recently yet."
     },
     "invite": {
       "opened": "{{name}} started {{app}}",
@@ -1722,7 +1722,8 @@
     "tabs": {
       "server": "From the server",
       "community": "Community",
-      "official": "Official"
+      "official": "Official",
+      "recent": "Recent"
     },
     "feedback": {
       "rateEyebrow": "Your review",

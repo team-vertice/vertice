@@ -1601,7 +1601,6 @@
       "running": "Em andamento",
       "otherActive": "Outro app está ativo",
       "sandboxBadge": "App Vértice",
-      "sandboxNote": "Os apps rodam em um quadro isolado, sem acesso à sua conta, às mensagens ou à internet. Apps da comunidade passam por aprovação antes de aparecer aqui.",
       "joinGame": "Entrar no jogo",
       "startAnother": "Iniciar outra partida",
       "communityBadge": "Comunidade",
@@ -1628,7 +1627,8 @@
       "starFilter3": "★ 3 ou mais",
       "starFilter2": "★ 2 ou mais",
       "starFilter1": "★ 1 ou mais",
-      "filterEmpty": "Nenhum aplicativo encontrado com a busca e o filtro de estrelas."
+      "filterEmpty": "Nenhum aplicativo encontrado com a busca e o filtro de estrelas.",
+      "recentEmpty": "Nenhum aplicativo usado recentemente ainda."
     },
     "invite": {
       "opened": "{{name}} abriu {{app}}",
@@ -1722,7 +1722,8 @@
     "tabs": {
       "server": "Do servidor",
       "community": "Comunidade",
-      "official": "Oficial"
+      "official": "Oficial",
+      "recent": "Recentes"
     },
     "feedback": {
       "rateEyebrow": "Sua avaliação",

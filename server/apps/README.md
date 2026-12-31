@@ -26,6 +26,12 @@ per second per socket, 16 participants, 8 active sessions per room.
 
 ## Modes and catalog tabs
 
+When any app is started or joined in a room, the server records its recent
+usage (`GET /api/apps/recent`, persisted in `catalog.json`). The App Center then
+shows a **Recentes** tab first, listing the apps used most recently on that
+server (newest first, deduplicated; unavailable/suspended apps are omitted).
+The name search and star filter also apply to the recent list.
+
 The App Center modal changes by server mode:
 
 - **Local/desktop mode** (`VERTICE_AUTH=local` / no accounts):

@@ -333,6 +333,75 @@ describe("app HTTP routes", () => {
     }
   });
 
+  it("returns recently used apps in usage order and skips unavailable apps", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "vertice-app-http-recent-"));
+    const localStore = createAppStore({ folder: dir });
+    const { parseAppPackage } = await import("./package.js");
+    await localStore.submit(
+      await parseAppPackage(zipFor("recent-local", "1.0.0", { name: "Recent Local" })),
+      { id: "acc-owner", username: "dono", name: "Dono" },
+      { autoApprove: true, scope: "community" },
+    );
+    const officialApp = {
+      id: "official-server-app",
+      name: "Oficial do Servidor",
+      version: "1.0.0",
+      entry: "https://official.test/community-apps/official/app/index.html",
+      minPlayers: 1,
+      maxPlayers: 8,
+      scope: "server",
+      source: "server",
+    };
+    const route = createAppRoutes({
+      store: localStore,
+      accounts: { profileByAccess: async () => null },
+      officialApps: {
+        getCatalog: async () => ({
+          version: 1,
+          revision: 1,
+          server: [officialApp],
+          community: [],
+        }),
+        findApp: (id) => (id === officialApp.id ? officialApp : null),
+      },
+    });
+    const localServer = http.createServer((request, response) => {
+      const url = new URL(request.url, "http://local");
+      route(request, response, url).then((handled) => {
+        if (!handled) response.writeHead(404).end();
+      });
+    });
+    await new Promise((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${localServer.address().port}`;
+    try {
+      await localStore.recordAppUsage("quiz");
+      await localStore.recordAppUsage("recent-local");
+      await localStore.recordAppUsage("missing-app");
+      await localStore.recordAppUsage("official-server-app");
+      const response = await fetch(`${origin}/api/apps/recent`);
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.deepEqual(
+        body.apps.map((app) => app.id),
+        ["official-server-app", "recent-local", "quiz"],
+      );
+      assert.equal(body.apps[0].source, "official-server");
+      assert.equal(body.apps[1].source, "community");
+      assert.equal(body.apps[2].source, "builtin");
+      assert.equal(typeof body.apps[2].lastUsedAt, "number");
+
+      await localStore.suspendApp("quiz", { id: "admin", name: "Admin" }, { kind: "permanent", reason: "Manutenção" });
+      const after = await (await fetch(`${origin}/api/apps/recent`)).json();
+      assert.deepEqual(
+        after.apps.map((app) => app.id),
+        ["official-server-app", "recent-local"],
+      );
+    } finally {
+      await new Promise((resolve) => localServer.close(resolve));
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("keeps inline upload and moderation in local mode", async () => {
     const dir = mkdtempSync(join(tmpdir(), "vertice-app-http-local-"));
     const localStore = createAppStore({ folder: dir });

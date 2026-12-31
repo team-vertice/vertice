@@ -29,6 +29,7 @@ const emptyCatalog = () => ({
   reports: [],
   reviewReports: [],
   moderation: {},
+  recent: [],
 });
 
 const REVIEW_COMMENT_MAX = 500;
@@ -52,6 +53,15 @@ function normalizeLoadedState(parsed) {
   state.reports = Array.isArray(parsed?.reports) ? parsed.reports : [];
   state.reviewReports = Array.isArray(parsed?.reviewReports)
     ? parsed.reviewReports
+    : [];
+  state.recent = Array.isArray(parsed?.recent)
+    ? parsed.recent.filter(
+        (item) =>
+          item &&
+          typeof item.appId === "string" &&
+          item.appId.trim() &&
+          Number.isFinite(Number(item.at)),
+      )
     : [];
   state.moderation =
     parsed?.moderation &&
@@ -218,6 +228,7 @@ export function createAppStore({
   ids = randomUUID,
   maxApps = 100,
   maxPendingPerAccount = 10,
+  maxRecentApps = 20,
 } = {}) {
   if (!folder) throw new Error("createAppStore needs a folder.");
   const filesRoot = join(folder, "files");
@@ -335,6 +346,7 @@ export function createAppStore({
     state.reviewReports = state.reviewReports.filter(
       (report) => report.appId !== id,
     );
+    state.recent = state.recent.filter((item) => item.appId !== id);
   };
   const reviewPublic = (review, viewerAccountId = null) => ({
     id: review.id,
@@ -848,6 +860,23 @@ export function createAppStore({
 
     findPublic(id) {
       return publicView(findRecord(id));
+    },
+
+    recentUsage() {
+      return state.recent.map((item) => ({ ...item }));
+    },
+
+    async recordAppUsage(appId) {
+      const id = normalizeAppId(appId);
+      if (!id) return;
+      return serial(async () => {
+        const at = now();
+        state.recent = [
+          { appId: id, at },
+          ...state.recent.filter((item) => item.appId !== id),
+        ].slice(0, maxRecentApps);
+        await persist();
+      });
     },
 
     findPublished(id) {

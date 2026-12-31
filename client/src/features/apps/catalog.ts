@@ -115,6 +115,50 @@ export function buildCatalog(
   return [...builtins, ...local];
 }
 
+/** Recently used apps returned by the server, in usage order. */
+export function buildRecentCatalog(
+  items: AppCatalogItem[] = [],
+): AppCatalogEntry[] {
+  const entries: AppCatalogEntry[] = [];
+  for (const item of items) {
+    if (!item || typeof item.id !== "string" || !item.id.trim()) continue;
+    const source: AppSource =
+      item.source === "builtin"
+        ? "builtin"
+        : item.source === "server"
+          ? "server"
+          : item.source === "community"
+            ? "community"
+            : item.source === "official-server"
+              ? "official-server"
+              : item.source === "official-community"
+                ? "official-community"
+                : item.scope === "server"
+                  ? "server"
+                  : "community";
+    if (source === "builtin") {
+      const base = APP_CATALOG.find((app) => app.id === item.id);
+      if (base) {
+        entries.push({
+          ...base,
+          ...(item.rating
+            ? {
+                rating: {
+                  average: Number(item.rating.average) || 0,
+                  count: Number(item.rating.count) || 0,
+                },
+              }
+            : {}),
+        });
+        continue;
+      }
+    }
+    const entry = entryFromItem(item, source);
+    if (entry) entries.push(entry);
+  }
+  return entries;
+}
+
 /** Official provider catalogs: two read-only sections, hidden on the official server. */
 export function buildOfficialCatalog(
   serverItems: AppCatalogItem[] = [],

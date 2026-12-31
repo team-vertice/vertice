@@ -241,6 +241,38 @@ describe("app reviews, reports and moderation", () => {
     }
   });
 
+
+  it("records recently used apps in order, deduplicated and persisted", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "vertice-app-recent-"));
+    let clock = 2_000_000;
+    try {
+      const store = createAppStore({
+        folder,
+        now: () => clock,
+        maxRecentApps: 3,
+      });
+      await store.recordAppUsage("quiz");
+      clock += 1000;
+      await store.recordAppUsage("tictactoe");
+      clock += 1000;
+      await store.recordAppUsage("quiz");
+      clock += 1000;
+      await store.recordAppUsage("community-app");
+      clock += 1000;
+      await store.recordAppUsage("official-app");
+      assert.deepEqual(
+        store.recentUsage().map((item) => item.appId),
+        ["official-app", "community-app", "quiz"],
+      );
+      const reloaded = createAppStore({ folder });
+      assert.deepEqual(
+        reloaded.recentUsage().map((item) => item.appId),
+        ["official-app", "community-app", "quiz"],
+      );
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
   it("suspends with change request or permanently, hides the app and reactivates", async () => {
     const folder = mkdtempSync(join(tmpdir(), "vertice-app-moderation-"));
     const events = [];

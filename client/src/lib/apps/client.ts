@@ -155,6 +155,21 @@ export async function fetchAppCatalog(): Promise<AppCatalogResponse> {
   };
 }
 
+export async function fetchRecentApps(): Promise<{ apps: AppCatalogItem[] }> {
+  const response = await fetch(`${base()}/api/apps/recent`, {
+    headers: authHeaders({ Accept: "application/json" }),
+  });
+  if (!response.ok) throw await readError(response);
+  const body = (await response.json().catch(() => null)) as
+    | { apps?: unknown }
+    | null;
+  return {
+    apps: Array.isArray(body?.apps)
+      ? (body.apps as AppCatalogItem[])
+      : [],
+  };
+}
+
 export async function fetchOfficialAppCatalog(
   force = false,
 ): Promise<OfficialAppCatalogResponse> {

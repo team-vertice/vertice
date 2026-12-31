@@ -495,6 +495,12 @@ describe("visual apps over the real server", () => {
         message.session?.appId === "trivia-community",
     );
     const sessionId = started.session.id;
+    const recentResponse = await (
+      await fetch(`${base}/api/apps/recent`)
+    ).json();
+    assert.equal(recentResponse.apps[0].id, "trivia-community");
+    assert.equal(recentResponse.apps[0].source, "community");
+    assert.equal(recentResponse.apps[0].scope, "community");
     member.speak({ type: "app:join", sessionId });
     await member.wait(
       (message) => message.type === "app:joined" && message.session?.id === sessionId,
