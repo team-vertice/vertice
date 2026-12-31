@@ -745,6 +745,97 @@ describe("app components", () => {
     expect(screen.getByTestId("app-tab-community")).toBeInTheDocument();
   });
 
+  it("filters apps by name and minimum stars in the App Center modal", async () => {
+    isOfficialServer.mockResolvedValue(true);
+    useCall.setState({ mode: "server", profile: null, authenticated: false });
+    fetchAppCatalog.mockResolvedValue({
+      version: 1,
+      revision: 6,
+      apps: [
+        {
+          id: "alpha-app",
+          name: "Alpha Game",
+          description: "Bem avaliado",
+          version: "1.0.0",
+          entry: "/community-apps/alpha-app/token/index.html",
+          icon: "🅰️",
+          color: "#7dd3fc",
+          minPlayers: 1,
+          maxPlayers: 8,
+          source: "community",
+          scope: "community",
+          rating: { average: 4.8, count: 10 },
+        },
+        {
+          id: "beta-app",
+          name: "Beta Tool",
+          description: "Nota baixa",
+          version: "1.0.0",
+          entry: "/community-apps/beta-app/token/index.html",
+          icon: "🅱️",
+          color: "#f0c674",
+          minPlayers: 1,
+          maxPlayers: 8,
+          source: "community",
+          scope: "community",
+          rating: { average: 2.5, count: 2 },
+        },
+        {
+          id: "gamma-app",
+          name: "Gamma Sem Nota",
+          description: "Sem avaliações",
+          version: "1.0.0",
+          entry: "/community-apps/gamma-app/token/index.html",
+          icon: "🇬",
+          color: "#c7f277",
+          minPlayers: 1,
+          maxPlayers: 8,
+          source: "community",
+          scope: "community",
+        },
+      ],
+    });
+    render(<AppCenter open onClose={() => {}} />);
+    fireEvent.click(await screen.findByTestId("app-tab-community"));
+    expect(await screen.findByTestId("app-card-alpha-app")).toBeInTheDocument();
+    expect(screen.getByTestId("app-card-beta-app")).toBeInTheDocument();
+    expect(screen.getByTestId("app-card-gamma-app")).toBeInTheDocument();
+
+    const search = screen.getByTestId("app-filter-search");
+    fireEvent.change(search, { target: { value: "beta" } });
+    expect(screen.getByTestId("app-card-beta-app")).toBeInTheDocument();
+    expect(screen.queryByTestId("app-card-alpha-app")).toBeNull();
+    expect(screen.queryByTestId("app-card-gamma-app")).toBeNull();
+
+    fireEvent.change(search, { target: { value: "" } });
+    fireEvent.change(screen.getByTestId("app-filter-stars"), {
+      target: { value: "4" },
+    });
+    expect(screen.getByTestId("app-card-alpha-app")).toBeInTheDocument();
+    expect(screen.queryByTestId("app-card-beta-app")).toBeNull();
+    expect(screen.queryByTestId("app-card-gamma-app")).toBeNull();
+
+    fireEvent.change(screen.getByTestId("app-filter-stars"), {
+      target: { value: "4.5" },
+    });
+    expect(screen.getByTestId("app-card-alpha-app")).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "nao-existe" } });
+    expect(screen.queryByTestId("app-card-alpha-app")).toBeNull();
+    expect(screen.getByTestId("app-filter-empty")).toHaveTextContent(
+      "Nenhum aplicativo encontrado",
+    );
+
+    // The same filters apply to built-in names on the server tab.
+    fireEvent.change(screen.getByTestId("app-filter-stars"), {
+      target: { value: "0" },
+    });
+    fireEvent.change(search, { target: { value: "jogo" } });
+    fireEvent.click(screen.getByTestId("app-tab-server"));
+    expect(screen.getByTestId("app-card-tictactoe")).toBeInTheDocument();
+    expect(screen.queryByTestId("app-card-quiz")).toBeNull();
+  });
+
   it("renders an official provider app with its absolute entry URL", () => {
     appsStore.getState().setOfficialCatalog(
       [

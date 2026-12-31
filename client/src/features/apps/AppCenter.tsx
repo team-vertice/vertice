@@ -64,6 +64,14 @@ function useErrorText(translate: unknown) {
   );
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
 function badgeKey(app: AppCatalogEntry): string {
   switch (app.source) {
     case "builtin":
@@ -101,6 +109,8 @@ export function AppCenter({ open, onClose }: Props) {
   const canSubmit = localMode && Boolean(profile && (profile.id || profile.owner));
 
   const [tab, setTab] = useState<AppTab>("server");
+  const [query, setQuery] = useState("");
+  const [minStars, setMinStars] = useState("0");
   const [officialServer, setOfficialServer] = useState(false);
   const [submissions, setSubmissions] = useState<AppSubmissions | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -131,6 +141,12 @@ export function AppCenter({ open, onClose }: Props) {
   useEffect(() => {
     if (!tabs.some((item) => item.id === tab)) setTab("server");
   }, [tabs, tab]);
+
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    setMinStars("0");
+  }, [open]);
 
   useEffect(() => {
     if (!open || localMode) {
@@ -341,6 +357,33 @@ export function AppCenter({ open, onClose }: Props) {
     (app) => app.source === "official-community",
   );
 
+  const normalizedQuery = normalizeSearchText(query);
+  const ratingFilter = Number(minStars) || 0;
+  const hasActiveFilter = normalizedQuery.length > 0 || ratingFilter > 0;
+  const matchesFilters = (app: AppCatalogEntry): boolean => {
+    if (ratingFilter > 0) {
+      const count = Number(app.rating?.count ?? 0);
+      const average = Number(app.rating?.average ?? 0);
+      if (count <= 0 || average + 0.0001 < ratingFilter) return false;
+    }
+    if (!normalizedQuery) return true;
+    const haystack = normalizeSearchText(
+      `${appTitle(app, t)} ${app.name} ${app.id}`,
+    );
+    return haystack.includes(normalizedQuery);
+  };
+  const filteredServerApps = serverApps.filter(matchesFilters);
+  const filteredCommunityApps = communityApps.filter(matchesFilters);
+  const filteredOfficialServerApps =
+    officialServerApps.filter(matchesFilters);
+  const filteredOfficialCommunityApps =
+    officialCommunityApps.filter(matchesFilters);
+  const filterEmpty = (
+    <p className="app-tab-empty" data-testid="app-filter-empty">
+      {t("apps.center.filterEmpty")}
+    </p>
+  );
+
   return (
     <Modal
       open={open}
@@ -448,9 +491,39 @@ export function AppCenter({ open, onClose }: Props) {
           ))}
         </div>
 
+        <div className="app-filters" data-testid="app-filters">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("apps.center.searchPlaceholder")}
+            aria-label={t("apps.center.searchAria")}
+            data-testid="app-filter-search"
+          />
+          <select
+            value={minStars}
+            onChange={(event) => setMinStars(event.target.value)}
+            aria-label={t("apps.center.starFilterAria")}
+            data-testid="app-filter-stars"
+          >
+            <option value="0">{t("apps.center.starFilterAny")}</option>
+            <option value="4.5">{t("apps.center.starFilter45")}</option>
+            <option value="4">{t("apps.center.starFilter4")}</option>
+            <option value="3">{t("apps.center.starFilter3")}</option>
+            <option value="2">{t("apps.center.starFilter2")}</option>
+            <option value="1">{t("apps.center.starFilter1")}</option>
+          </select>
+        </div>
+
         {tab === "server" && (
           <>
-            <div className="app-grid">{serverApps.map(renderCard)}</div>
+            {filteredServerApps.length > 0 ? (
+              <div className="app-grid">
+                {filteredServerApps.map(renderCard)}
+              </div>
+            ) : (
+              hasActiveFilter && filterEmpty
+            )}
             {localMode && (canSubmit || submissions) && (
               <section className="app-community" data-testid="app-community">
                 <div className="app-community__head">
@@ -665,7 +738,13 @@ export function AppCenter({ open, onClose }: Props) {
         {tab === "community" && !localMode && (
           <div data-testid="app-community-tab">
             {communityApps.length > 0 ? (
-              <div className="app-grid">{communityApps.map(renderCard)}</div>
+              filteredCommunityApps.length > 0 ? (
+                <div className="app-grid">
+                  {filteredCommunityApps.map(renderCard)}
+                </div>
+              ) : (
+                filterEmpty
+              )
             ) : (
               <p className="app-tab-empty" data-testid="community-empty">
                 {t("apps.center.communityEmpty")}
@@ -695,6 +774,11 @@ export function AppCenter({ open, onClose }: Props) {
               <p className="app-tab-empty" data-testid="official-loading">
                 {t("apps.center.officialLoading")}
               </p>
+            ) : hasActiveFilter &&
+              officialCatalog.length > 0 &&
+              filteredOfficialServerApps.length === 0 &&
+              filteredOfficialCommunityApps.length === 0 ? (
+              filterEmpty
             ) : (
               <>
                 <section
@@ -702,13 +786,15 @@ export function AppCenter({ open, onClose }: Props) {
                   data-testid="official-server-section"
                 >
                   <h3>{t("apps.center.officialServerTitle")}</h3>
-                  {officialServerApps.length > 0 ? (
+                  {filteredOfficialServerApps.length > 0 ? (
                     <div className="app-grid">
-                      {officialServerApps.map(renderCard)}
+                      {filteredOfficialServerApps.map(renderCard)}
                     </div>
                   ) : (
                     <p className="app-tab-empty">
-                      {t("apps.center.officialServerEmpty")}
+                      {hasActiveFilter && officialServerApps.length > 0
+                        ? t("apps.center.filterEmpty")
+                        : t("apps.center.officialServerEmpty")}
                     </p>
                   )}
                 </section>
@@ -717,13 +803,15 @@ export function AppCenter({ open, onClose }: Props) {
                   data-testid="official-community-section"
                 >
                   <h3>{t("apps.center.officialCommunityTitle")}</h3>
-                  {officialCommunityApps.length > 0 ? (
+                  {filteredOfficialCommunityApps.length > 0 ? (
                     <div className="app-grid">
-                      {officialCommunityApps.map(renderCard)}
+                      {filteredOfficialCommunityApps.map(renderCard)}
                     </div>
                   ) : (
                     <p className="app-tab-empty">
-                      {t("apps.center.officialCommunityEmpty")}
+                      {hasActiveFilter && officialCommunityApps.length > 0
+                        ? t("apps.center.filterEmpty")
+                        : t("apps.center.officialCommunityEmpty")}
                     </p>
                   )}
                 </section>

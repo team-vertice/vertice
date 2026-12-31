@@ -1618,7 +1618,17 @@
       "officialServerEmpty": "No official server apps published.",
       "officialCommunityEmpty": "No official community apps published.",
       "ratingCount_one": "{{count}} review",
-      "ratingCount_other": "{{count}} reviews"
+      "ratingCount_other": "{{count}} reviews",
+      "searchPlaceholder": "Search by name…",
+      "searchAria": "Search apps by name",
+      "starFilterAria": "Filter by stars",
+      "starFilterAny": "Any rating",
+      "starFilter45": "★ 4.5 or more",
+      "starFilter4": "★ 4 or more",
+      "starFilter3": "★ 3 or more",
+      "starFilter2": "★ 2 or more",
+      "starFilter1": "★ 1 or more",
+      "filterEmpty": "No apps match the name search and star filter."
     },
     "invite": {
       "opened": "{{name}} started {{app}}",

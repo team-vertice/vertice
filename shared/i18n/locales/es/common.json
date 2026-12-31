@@ -1618,7 +1618,17 @@
       "officialServerEmpty": "No hay apps del servidor oficial publicadas.",
       "officialCommunityEmpty": "No hay apps de la comunidad oficial publicadas.",
       "ratingCount_one": "{{count}} evaluación",
-      "ratingCount_other": "{{count}} evaluaciones"
+      "ratingCount_other": "{{count}} evaluaciones",
+      "searchPlaceholder": "Buscar por nombre…",
+      "searchAria": "Buscar aplicaciones por nombre",
+      "starFilterAria": "Filtrar por estrellas",
+      "starFilterAny": "Cualquier valoración",
+      "starFilter45": "★ 4,5 o más",
+      "starFilter4": "★ 4 o más",
+      "starFilter3": "★ 3 o más",
+      "starFilter2": "★ 2 o más",
+      "starFilter1": "★ 1 o más",
+      "filterEmpty": "Ninguna aplicación coincide con la búsqueda y el filtro de estrellas."
     },
     "invite": {
       "opened": "{{name}} abrió {{app}}",

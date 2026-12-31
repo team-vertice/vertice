@@ -890,3 +890,34 @@ body.in-room .app-shell .content-scroll.is-app {
 .app-feedback__actions .secondary-button {
   margin-top: 0;
 }
+
+.app-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.app-filters input,
+.app-filters select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--panel-soft);
+  font: inherit;
+  font-size: 12px;
+}
+
+.app-filters input:focus,
+.app-filters select:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--lime) 55%, var(--line));
+}
+
+@media (max-width: 560px) {
+  .app-filters {
+    grid-template-columns: 1fr;
+  }
+}
