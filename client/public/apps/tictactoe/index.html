@@ -204,8 +204,54 @@
   .winner-sub { color: #f3e7c7; }
   .final-score { border-color: rgba(246, 211, 101, 0.42); color: #fff1c7; background: rgba(246, 211, 101, 0.12); }
   .rematch-note { color: rgba(243, 231, 199, 0.62); }
+  .card.celebration-card {
+    background:
+      radial-gradient(ellipse 74% 58% at 50% 18%, rgba(42, 116, 136, 0.55), transparent 70%),
+      radial-gradient(ellipse 54% 52% at 50% 56%, rgba(255, 205, 105, 0.16), transparent 72%),
+      linear-gradient(180deg, #0e2c3a, #071923 70%, #05141b);
+  }
+  .celebration-glow {
+    inset: 0;
+    background:
+      radial-gradient(ellipse 52% 48% at 50% 42%, rgba(255, 214, 120, 0.28), transparent 68%),
+      radial-gradient(ellipse 82% 62% at 50% 102%, rgba(76, 195, 255, 0.1), transparent 70%);
+  }
   .celebration-rays {
-    background: conic-gradient(from 0deg, transparent 0deg 10deg, rgba(246, 211, 101, 0.38) 14deg 24deg, transparent 28deg 56deg, rgba(74, 190, 214, 0.3) 60deg 70deg, transparent 74deg 104deg, rgba(246, 211, 101, 0.38) 108deg 118deg, transparent 122deg 152deg, rgba(74, 190, 214, 0.3) 156deg 166deg, transparent 170deg 200deg, rgba(246, 211, 101, 0.38) 204deg 214deg, transparent 218deg 248deg, rgba(74, 190, 214, 0.3) 252deg 262deg, transparent 266deg 296deg, rgba(246, 211, 101, 0.38) 300deg 310deg, transparent 314deg 360deg);
+    left: 50%;
+    top: 42%;
+    width: min(140%, 980px);
+    height: min(150%, 980px);
+    border-radius: 50%;
+    background:
+      conic-gradient(from -8deg at 50% 50%, transparent 0deg 12deg, rgba(255, 220, 130, 0.16) 16deg 22deg, transparent 26deg 68deg, rgba(76, 195, 255, 0.12) 72deg 78deg, transparent 82deg 128deg, rgba(255, 220, 130, 0.16) 132deg 138deg, transparent 142deg 188deg, rgba(76, 195, 255, 0.12) 192deg 198deg, transparent 202deg 248deg, rgba(255, 220, 130, 0.16) 252deg 258deg, transparent 262deg 308deg, rgba(76, 195, 255, 0.12) 312deg 318deg, transparent 322deg 360deg);
+    filter: blur(22px);
+    opacity: 0.78;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 8%, #000 26%, rgba(0, 0, 0, 0.62) 48%, transparent 72%);
+    mask-image: radial-gradient(circle at 50% 50%, transparent 0 8%, #000 26%, rgba(0, 0, 0, 0.62) 48%, transparent 72%);
+    animation: celebration-breathe 6s ease-in-out infinite alternate;
+  }
+  @keyframes celebration-breathe {
+    from { transform: translate(-50%, -50%) scale(0.97); opacity: 0.62; }
+    to { transform: translate(-50%, -50%) scale(1.04); opacity: 0.92; }
+  }
+  .celebration::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 22% 24%, rgba(255, 236, 170, 0.8) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 78% 20%, rgba(160, 230, 255, 0.75) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 68% 36%, rgba(255, 236, 170, 0.65) 0 1px, transparent 2px),
+      radial-gradient(circle at 30% 62%, rgba(255, 214, 120, 0.65) 0 1px, transparent 2px),
+      radial-gradient(circle at 82% 66%, rgba(255, 236, 170, 0.6) 0 1.2px, transparent 2.2px),
+      radial-gradient(circle at 18% 78%, rgba(160, 230, 255, 0.55) 0 1.2px, transparent 2.2px);
+    animation: celebration-sparkle 3.4s ease-in-out infinite alternate;
+  }
+  @keyframes celebration-sparkle {
+    from { opacity: 0.35; }
+    to { opacity: 0.95; }
   }
   @media (max-width: 560px) {
     .app { padding: 12px 12px 16px; }
