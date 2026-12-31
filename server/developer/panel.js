@@ -152,11 +152,14 @@ function errorStatus(error) {
   if (error instanceof DeveloperStoreError) {
     switch (error.code) {
       case "forbidden":
+      case "banned":
         return 403;
       case "not-found":
         return 404;
       case "pending":
       case "approved":
+      case "conflict":
+      case "not-approved":
         return 409;
       default:
         return 400;
@@ -318,7 +321,7 @@ export function createDeveloperPanel({
       actor: actorOf(profile),
       admin,
       developer,
-      canSubmit: admin || developer?.status === "approved",
+      canSubmit: admin || Boolean(developer?.canSubmit),
       scope: admin ? "server" : "community",
     };
   }
@@ -360,16 +363,24 @@ export function createDeveloperPanel({
 
   function requireDeveloper(session, response) {
     if (session?.canSubmit) return true;
-    json(response, 403, {
-      erro:
-        session?.developer?.status === "pending"
-          ? "Sua solicitação de desenvolvedor ainda está pendente."
-          : "Você precisa ser um desenvolvedor aprovado para enviar aplicativos.",
-      codigo:
-        session?.developer?.status === "pending"
-          ? "developer-pending"
-          : "developer-required",
-    });
+    const developer = session?.developer ?? null;
+    const effective = developer?.effectiveStatus ?? developer?.status ?? "";
+    let erro =
+      "Você precisa ser um desenvolvedor aprovado para enviar aplicativos.";
+    let codigo = "developer-required";
+    if (effective === "banned") {
+      erro = "Sua conta de desenvolvedor está banida.";
+      codigo = "developer-banned";
+    } else if (effective === "timeout") {
+      erro = `Seu acesso de desenvolvedor está suspenso até ${new Date(
+        Number(developer.timeoutUntil),
+      ).toLocaleString("pt-BR")}.`;
+      codigo = "developer-timeout";
+    } else if (effective === "pending") {
+      erro = "Sua solicitação de desenvolvedor ainda está pendente.";
+      codigo = "developer-pending";
+    }
+    json(response, 403, { erro, codigo });
     return false;
   }
 
@@ -394,7 +405,7 @@ export function createDeveloperPanel({
           isAdmin: admin,
         },
         developer,
-        canSubmit: admin || developer?.status === "approved",
+        canSubmit: admin || Boolean(developer?.canSubmit),
         scope: admin ? "server" : "community",
       },
     };
@@ -781,7 +792,11 @@ export function createDeveloperPanel({
         const developer = await developerStore.request(session.actor, body);
         return json(response, 200, {
           developer,
-          ...sessionPayload({ ...session, developer, canSubmit: false }),
+          ...sessionPayload({
+            ...session,
+            developer,
+            canSubmit: Boolean(developer?.canSubmit),
+          }),
         });
       } catch (error) {
         const status = errorStatus(error);
@@ -1034,24 +1049,49 @@ export function createDeveloperPanel({
     }
 
     const developerActionMatch =
-      /^\/api\/admin\/developers\/([^/]{1,64})\/(approve|reject)$/.exec(
+      /^\/api\/admin\/developers\/([^/]{1,64})\/(approve|reject|ban|unban|timeout|untimeout)$/.exec(
         pathname,
       );
     if (developerActionMatch && method === "POST") {
       if (!requireSession(session, response)) return;
       if (!requireAdmin(session, response)) return;
       const accountId = decodeURIComponent(developerActionMatch[1]);
+      const action = developerActionMatch[2];
       try {
-        if (developerActionMatch[2] === "approve") {
-          const developer = await developerStore.approve(accountId, session.actor);
-          return json(response, 200, { developer });
+        let developer;
+        if (action === "approve") {
+          developer = await developerStore.approve(accountId, session.actor);
+        } else if (action === "reject") {
+          const body = await readJson(request);
+          developer = await developerStore.reject(
+            accountId,
+            session.actor,
+            String(body.reason ?? ""),
+          );
+        } else if (action === "ban") {
+          const body = await readJson(request);
+          developer = await developerStore.ban(
+            accountId,
+            session.actor,
+            String(body.reason ?? ""),
+          );
+        } else if (action === "unban") {
+          developer = await developerStore.unban(accountId, session.actor);
+        } else if (action === "timeout") {
+          const body = await readJson(request);
+          const hours = Number(body.hours);
+          if (!Number.isFinite(hours) || hours <= 0 || hours > 24 * 365)
+            return json(response, 400, {
+              erro: "Informe o timeout em horas (1 a 8760).",
+              codigo: "invalid",
+            });
+          developer = await developerStore.timeout(accountId, session.actor, {
+            durationMs: Math.round(hours * 60 * 60 * 1000),
+            reason: String(body.reason ?? ""),
+          });
+        } else if (action === "untimeout") {
+          developer = await developerStore.untimeout(accountId, session.actor);
         }
-        const body = await readJson(request);
-        const developer = await developerStore.reject(
-          accountId,
-          session.actor,
-          String(body.reason ?? ""),
-        );
         return json(response, 200, { developer });
       } catch (error) {
         const status = errorStatus(error);

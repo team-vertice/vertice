@@ -472,6 +472,147 @@ describe("developer panel", () => {
     assert.equal(forbiddenAudit.status, 403);
   });
 
+  it("lets admins give/remove timeout and ban/unban a developer", async () => {
+    const admin = await login("admin");
+    const dev = await login("dev");
+
+    const invalid = await request("/api/admin/developers/acc-dev/timeout", {
+      cookie: admin.cookie,
+      method: "POST",
+      json: { hours: 0, reason: "Inválido" },
+    });
+    assert.equal(invalid.status, 400);
+
+    const timedResponse = await request("/api/admin/developers/acc-dev/timeout", {
+      cookie: admin.cookie,
+      method: "POST",
+      json: { hours: 2, reason: "Revisar envios" },
+    });
+    assert.equal(timedResponse.status, 200);
+    const timed = (await timedResponse.json()).developer;
+    assert.equal(timed.status, "approved");
+    assert.equal(timed.effectiveStatus, "timeout");
+    assert.equal(timed.timeoutActive, true);
+    assert.equal(timed.canSubmit, false);
+    assert.ok(timed.timeoutUntil > Date.now());
+    assert.equal(timed.timeoutReason, "Revisar envios");
+
+    const devSession = await (
+      await request("/api/session", { cookie: dev.cookie })
+    ).json();
+    assert.equal(devSession.canSubmit, false);
+    assert.equal(devSession.developer.effectiveStatus, "timeout");
+    const blockedTimeout = await request("/api/apps", {
+      cookie: dev.cookie,
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: packageZip("blocked-timeout"),
+    });
+    assert.equal(blockedTimeout.status, 403);
+    assert.equal((await blockedTimeout.json()).codigo, "developer-timeout");
+
+    const removedTimeout = await request(
+      "/api/admin/developers/acc-dev/untimeout",
+      { cookie: admin.cookie, method: "POST", json: {} },
+    );
+    assert.equal(removedTimeout.status, 200);
+    const active = (await removedTimeout.json()).developer;
+    assert.equal(active.effectiveStatus, "approved");
+    assert.equal(active.timeoutActive, false);
+    assert.equal(active.canSubmit, true);
+    assert.equal(
+      (await (await request("/api/session", { cookie: dev.cookie })).json())
+        .canSubmit,
+      true,
+    );
+
+    const bannedResponse = await request("/api/admin/developers/acc-dev/ban", {
+      cookie: admin.cookie,
+      method: "POST",
+      json: { reason: "Publicou app malicioso" },
+    });
+    assert.equal(bannedResponse.status, 200);
+    const banned = (await bannedResponse.json()).developer;
+    assert.equal(banned.status, "banned");
+    assert.equal(banned.effectiveStatus, "banned");
+    assert.equal(banned.banned, true);
+    assert.equal(banned.canSubmit, false);
+    assert.equal(banned.banReason, "Publicou app malicioso");
+
+    const bannedSession = await (
+      await request("/api/session", { cookie: dev.cookie })
+    ).json();
+    assert.equal(bannedSession.canSubmit, false);
+    assert.equal(bannedSession.developer.effectiveStatus, "banned");
+    const blockedBan = await request("/api/apps", {
+      cookie: dev.cookie,
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: packageZip("blocked-ban"),
+    });
+    assert.equal(blockedBan.status, 403);
+    assert.equal((await blockedBan.json()).codigo, "developer-banned");
+
+    const reapply = await request("/api/developer/request", {
+      cookie: dev.cookie,
+      method: "POST",
+      json: {
+        fullName: "Dev Um Completo",
+        email: "dev@example.test",
+        address: "Rua das Flores, 123, São Paulo - SP, 01000-000, Brasil",
+      },
+    });
+    assert.equal(reapply.status, 403);
+    assert.equal((await reapply.json()).codigo, "banned");
+
+    const duplicate = await request("/api/admin/developers/acc-dev/ban", {
+      cookie: admin.cookie,
+      method: "POST",
+      json: {},
+    });
+    assert.equal(duplicate.status, 409);
+
+    const list = await (
+      await request("/api/admin/developers", { cookie: admin.cookie })
+    ).json();
+    assert.equal(
+      list.developers.find((item) => item.accountId === "acc-dev").effectiveStatus,
+      "banned",
+    );
+
+    const unban = await request("/api/admin/developers/acc-dev/unban", {
+      cookie: admin.cookie,
+      method: "POST",
+      json: {},
+    });
+    assert.equal(unban.status, 200);
+    const restored = (await unban.json()).developer;
+    assert.equal(restored.status, "approved");
+    assert.equal(restored.effectiveStatus, "approved");
+    assert.equal(restored.canSubmit, true);
+    assert.equal(
+      (await (await request("/api/session", { cookie: dev.cookie })).json())
+        .canSubmit,
+      true,
+    );
+
+    const auditEvents = (
+      await (await request("/api/admin/audit", { cookie: admin.cookie })).json()
+    ).events;
+    const actions = new Set(auditEvents.map((event) => event.action));
+    assert.ok(actions.has("developer_timed_out"));
+    assert.ok(actions.has("developer_timeout_removed"));
+    assert.ok(actions.has("developer_banned"));
+    assert.ok(actions.has("developer_unbanned"));
+
+    const forbidden = await request("/api/admin/developers/acc-dev/ban", {
+      cookie: dev.cookie,
+      method: "POST",
+      json: {},
+    });
+    assert.equal(forbidden.status, 403);
+  });
+
   it("reports the official Vértice login as unavailable when not wired", async () => {
     const response = await request("/api/central/start", {
       method: "POST",

@@ -64,6 +64,57 @@ function cleanReason(value, fallback) {
   return cleanLine(value, 300) || fallback;
 }
 
+function adminRef(admin) {
+  return {
+    id: String(admin?.id ?? ""),
+    name: String(admin?.name ?? admin?.username ?? "").trim(),
+  };
+}
+
+function emptyModeration() {
+  return {
+    bannedAt: null,
+    bannedBy: null,
+    banReason: "",
+    banPreviousStatus: null,
+    timeoutUntil: null,
+    timeoutAt: null,
+    timeoutBy: null,
+    timeoutReason: "",
+  };
+}
+
+function present(record, current) {
+  if (!record) return null;
+  const status = String(record.status ?? "");
+  const banned = status === "banned";
+  const timeoutUntil = Number(record.timeoutUntil) || null;
+  const timeoutActive =
+    status === "approved" && timeoutUntil !== null && timeoutUntil > current;
+  const effectiveStatus = banned
+    ? "banned"
+    : timeoutActive
+      ? "timeout"
+      : status;
+  return {
+    ...record,
+    banned,
+    timeoutUntil,
+    timeoutAt: Number(record.timeoutAt) || null,
+    timeoutActive,
+    effectiveStatus,
+    canSubmit: status === "approved" && !timeoutActive,
+  };
+}
+
+function assertNotSelf(admin, accountId) {
+  if (admin?.id && String(admin.id) === String(accountId))
+    throw new DeveloperStoreError(
+      "forbidden",
+      "Você não pode moderar a própria conta.",
+    );
+}
+
 export function createDeveloperStore({
   folder,
   audit = null,
@@ -102,30 +153,35 @@ export function createDeveloperStore({
 
   return {
     get(accountId) {
-      const item = find(accountId);
-      return item ? { ...item } : null;
+      return present(find(accountId), now());
     },
 
     isApproved(accountId) {
-      return find(accountId)?.status === "approved";
+      const item = present(find(accountId), now());
+      return Boolean(item?.canSubmit);
     },
 
     listAll() {
-      return [...state.developers].sort((a, b) => {
-        const order = { pending: 0, approved: 1, rejected: 2 };
-        return (
-          (order[a.status] ?? 9) - (order[b.status] ?? 9) ||
-          Number(b.requestedAt || 0) - Number(a.requestedAt || 0)
-        );
-      });
+      const current = now();
+      return [...state.developers]
+        .sort((a, b) => {
+          const order = { pending: 0, approved: 1, banned: 2, rejected: 3 };
+          return (
+            (order[a.status] ?? 9) - (order[b.status] ?? 9) ||
+            Number(b.requestedAt || 0) - Number(a.requestedAt || 0)
+          );
+        })
+        .map((item) => present(item, current));
     },
 
     listPending() {
+      const current = now();
       return state.developers
         .filter((item) => item.status === "pending")
         .sort(
           (a, b) => Number(b.requestedAt || 0) - Number(a.requestedAt || 0),
-        );
+        )
+        .map((item) => present(item, current));
     },
 
     async request(actor, input = {}) {
@@ -138,6 +194,11 @@ export function createDeveloperStore({
       const fields = cleanDeveloperRequest(input);
       return serial(async () => {
         const existing = find(accountId);
+        if (existing?.status === "banned")
+          throw new DeveloperStoreError(
+            "banned",
+            "Sua conta de desenvolvedor está banida. Fale com um administrador.",
+          );
         if (existing?.status === "pending")
           throw new DeveloperStoreError(
             "pending",
@@ -167,6 +228,7 @@ export function createDeveloperStore({
           decidedAt: null,
           decidedBy: null,
           reason: "",
+          ...emptyModeration(),
         };
         if (existing) Object.assign(existing, record);
         else state.developers.push(record);
@@ -179,7 +241,7 @@ export function createDeveloperStore({
           fullName: fields.fullName,
           email: fields.email,
         });
-        return { ...record };
+        return present(record, now());
       });
     },
 
@@ -193,23 +255,22 @@ export function createDeveloperStore({
             "Solicitação de desenvolvedor pendente não encontrada.",
           );
         const at = now();
+        const actor = adminRef(admin);
         record.status = "approved";
         record.decidedAt = at;
-        record.decidedBy = {
-          id: String(admin?.id ?? ""),
-          name: String(admin?.name ?? admin?.username ?? "").trim(),
-        };
+        record.decidedBy = actor;
         record.reason = "";
+        Object.assign(record, emptyModeration());
         bump();
         await persist();
         await recordAudit({
           action: "developer_approved",
           accountId: id,
           username: record.username,
-          actorId: String(admin?.id ?? ""),
-          actorName: record.decidedBy.name,
+          actorId: actor.id,
+          actorName: actor.name,
         });
-        return { ...record };
+        return present(record, at);
       });
     },
 
@@ -223,12 +284,10 @@ export function createDeveloperStore({
             "Solicitação de desenvolvedor pendente não encontrada.",
           );
         const at = now();
+        const actor = adminRef(admin);
         record.status = "rejected";
         record.decidedAt = at;
-        record.decidedBy = {
-          id: String(admin?.id ?? ""),
-          name: String(admin?.name ?? admin?.username ?? "").trim(),
-        };
+        record.decidedBy = actor;
         record.reason = cleanReason(reason, "Solicitação recusada.");
         bump();
         await persist();
@@ -236,11 +295,173 @@ export function createDeveloperStore({
           action: "developer_rejected",
           accountId: id,
           username: record.username,
-          actorId: String(admin?.id ?? ""),
-          actorName: record.decidedBy.name,
+          actorId: actor.id,
+          actorName: actor.name,
           reason: record.reason,
         });
-        return { ...record };
+        return present(record, at);
+      });
+    },
+
+    async ban(accountId, admin = {}, reason = "") {
+      const id = String(accountId ?? "").trim();
+      return serial(async () => {
+        const record = find(id);
+        if (!record)
+          throw new DeveloperStoreError(
+            "not-found",
+            "Desenvolvedor não encontrado.",
+          );
+        if (record.status === "banned")
+          throw new DeveloperStoreError(
+            "conflict",
+            "Este desenvolvedor já está banido.",
+          );
+        assertNotSelf(admin, id);
+        const at = now();
+        const actor = adminRef(admin);
+        const textReason = cleanReason(reason, "Desenvolvedor banido.");
+        record.banPreviousStatus = record.status;
+        record.status = "banned";
+        record.bannedAt = at;
+        record.bannedBy = actor;
+        record.banReason = textReason;
+        record.timeoutUntil = null;
+        record.timeoutAt = null;
+        record.timeoutBy = null;
+        record.timeoutReason = "";
+        bump();
+        await persist();
+        await recordAudit({
+          action: "developer_banned",
+          accountId: id,
+          username: record.username,
+          actorId: actor.id,
+          actorName: actor.name,
+          reason: textReason,
+        });
+        return present(record, at);
+      });
+    },
+
+    async unban(accountId, admin = {}) {
+      const id = String(accountId ?? "").trim();
+      return serial(async () => {
+        const record = find(id);
+        if (!record || record.status !== "banned")
+          throw new DeveloperStoreError(
+            "not-found",
+            "Desenvolvedor banido não encontrado.",
+          );
+        const at = now();
+        const actor = adminRef(admin);
+        const previous = ["approved", "pending", "rejected"].includes(
+          record.banPreviousStatus,
+        )
+          ? record.banPreviousStatus
+          : "rejected";
+        const previousReason = record.banReason ?? "";
+        record.status = previous;
+        record.decidedAt = at;
+        record.decidedBy = actor;
+        if (previous === "approved") record.reason = "";
+        record.bannedAt = null;
+        record.bannedBy = null;
+        record.banReason = "";
+        record.banPreviousStatus = null;
+        bump();
+        await persist();
+        await recordAudit({
+          action: "developer_unbanned",
+          accountId: id,
+          username: record.username,
+          actorId: actor.id,
+          actorName: actor.name,
+          reason: previousReason,
+        });
+        return present(record, at);
+      });
+    },
+
+    async timeout(
+      accountId,
+      admin = {},
+      { durationMs = 0, reason = "" } = {},
+    ) {
+      const id = String(accountId ?? "").trim();
+      if (
+        !Number.isFinite(Number(durationMs)) ||
+        Number(durationMs) <= 0 ||
+        Number(durationMs) > 365 * 24 * 60 * 60 * 1000
+      )
+        throw new DeveloperStoreError(
+          "invalid",
+          "Informe um tempo de timeout entre 1 hora e 365 dias.",
+        );
+      return serial(async () => {
+        const record = find(id);
+        if (!record || record.status !== "approved")
+          throw new DeveloperStoreError(
+            "not-approved",
+            "Só é possível dar timeout em desenvolvedores aprovados.",
+          );
+        assertNotSelf(admin, id);
+        const at = now();
+        const actor = adminRef(admin);
+        const until = at + Math.round(Number(durationMs));
+        const textReason = cleanReason(reason, "Timeout aplicado.");
+        record.timeoutUntil = until;
+        record.timeoutAt = at;
+        record.timeoutBy = actor;
+        record.timeoutReason = textReason;
+        bump();
+        await persist();
+        await recordAudit({
+          action: "developer_timed_out",
+          accountId: id,
+          username: record.username,
+          actorId: actor.id,
+          actorName: actor.name,
+          until,
+          reason: textReason,
+        });
+        return present(record, at);
+      });
+    },
+
+    async untimeout(accountId, admin = {}) {
+      const id = String(accountId ?? "").trim();
+      return serial(async () => {
+        const record = find(id);
+        if (
+          !record ||
+          record.status !== "approved" ||
+          !Number(record.timeoutUntil)
+        )
+          throw new DeveloperStoreError(
+            "not-found",
+            "Este desenvolvedor não está com timeout ativo.",
+          );
+        const at = now();
+        const actor = adminRef(admin);
+        const previousUntil = Number(record.timeoutUntil);
+        const previousReason = record.timeoutReason ?? "";
+        record.timeoutUntil = null;
+        record.timeoutAt = null;
+        record.timeoutBy = null;
+        record.timeoutReason = "";
+        bump();
+        await persist();
+        await recordAudit({
+          action: "developer_timeout_removed",
+          accountId: id,
+          username: record.username,
+          actorId: actor.id,
+          actorName: actor.name,
+          until: previousUntil,
+          reason: previousReason,
+        });
+        return present(record, at);
       });
     },
   };

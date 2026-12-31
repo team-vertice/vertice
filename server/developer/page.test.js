@@ -24,6 +24,11 @@ describe("developer panel page", () => {
     assert.match(page, /\/api\/central\/start/);
     assert.match(page, /\/api\/central\/handle/);
     assert.match(page, /vertice-central-link/);
+    assert.match(page, /Dar timeout/);
+    assert.match(page, /Remover timeout/);
+    assert.match(page, /Banir/);
+    assert.match(page, /Desbanir/);
+    assert.match(page, /effectiveStatus/);
   });
 
   it("has unique element ids", () => {

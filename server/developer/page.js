@@ -318,6 +318,19 @@ export const PAGE = `<!doctype html>
     const reason = $("request-reason");
     const form = $("request-form");
     $("request-error").textContent = "";
+    const effective = dev ? (dev.effectiveStatus || dev.status) : "";
+    if (effective === "banned") {
+      status.textContent = "Sua conta de desenvolvedor foi banida. Você não pode enviar nem gerenciar aplicativos.";
+      reason.textContent = dev.banReason ? "Motivo: " + dev.banReason : "";
+      form.hidden = true;
+      return;
+    }
+    if (effective === "timeout") {
+      status.textContent = "Seu acesso de desenvolvedor está suspenso até " + fmtDate(dev.timeoutUntil) + ". O acesso volta automaticamente após esse prazo; recarregue a página para continuar.";
+      reason.textContent = dev.timeoutReason ? "Motivo: " + dev.timeoutReason : "";
+      form.hidden = true;
+      return;
+    }
     if (dev && dev.status === "pending") {
       status.textContent = "Sua solicitação está pendente de aprovação. Você receberá acesso após um administrador analisar.";
       reason.textContent = "";
@@ -502,6 +515,10 @@ export const PAGE = `<!doctype html>
       setNotice(error.message || String(error), "error");
     } finally {
       state.busy = false;
+      // Lists are often re-rendered while the request was still in flight,
+      // which left their action buttons disabled. Release them now.
+      for (const button of document.querySelectorAll("#dashboard-view button.action"))
+        button.disabled = false;
     }
   }
 
@@ -677,22 +694,54 @@ export const PAGE = `<!doctype html>
       return;
     }
     for (const dev of state.developers) {
+      const effective = dev.effectiveStatus || dev.status;
       const card = el("div", { class: "dev-card" });
       const copy = el("div", { class: "grow" });
-      const statusKind = dev.status === "pending" ? "pending" : dev.status === "approved" ? "ok" : "bad";
+      const statusKind =
+        effective === "pending" || effective === "timeout"
+          ? "pending"
+          : effective === "approved"
+            ? "ok"
+            : "bad";
+      const statusText =
+        effective === "pending"
+          ? "Pendente"
+          : effective === "approved"
+            ? "Aprovado"
+            : effective === "timeout"
+              ? "Suspenso"
+              : effective === "banned"
+                ? "Banido"
+                : "Recusado";
       copy.append(
         el("div", { class: "row" },
           el("span", { class: "title", text: dev.fullName || dev.username }),
           el("span", { class: "sub", text: "@" + (dev.username || "?") }),
-          badge(dev.status === "pending" ? "Pendente" : dev.status === "approved" ? "Aprovado" : "Recusado", statusKind)
+          badge(statusText, statusKind)
         ),
         el("div", { class: "sub", text: "E-mail: " + (dev.email || "—") }),
         el("div", { class: "sub", text: "Endereço: " + (dev.address || "—") }),
         el("div", { class: "sub", text: "Solicitado em " + fmtDate(dev.requestedAt) + (dev.decidedAt ? " · decidido em " + fmtDate(dev.decidedAt) + (dev.decidedBy?.name ? " por " + dev.decidedBy.name : "") : "") + (dev.reason ? " · " + dev.reason : "") })
       );
+      if (effective === "timeout" && dev.timeoutUntil) {
+        copy.append(
+          el("div", { class: "sub", text:
+            "Suspenso até " + fmtDate(dev.timeoutUntil) +
+            (dev.timeoutBy?.name ? " por " + dev.timeoutBy.name : "") +
+            (dev.timeoutReason ? " · motivo: " + dev.timeoutReason : "") })
+        );
+      }
+      if (effective === "banned" && dev.bannedAt) {
+        copy.append(
+          el("div", { class: "sub", text:
+            "Banido em " + fmtDate(dev.bannedAt) +
+            (dev.bannedBy?.name ? " por " + dev.bannedBy.name : "") +
+            (dev.banReason ? " · motivo: " + dev.banReason : "") })
+        );
+      }
       card.append(copy);
-      if (dev.status === "pending") {
-        const actions = el("div", { class: "actions" });
+      const actions = el("div", { class: "actions" });
+      if (effective === "pending") {
         actions.append(
           el("button", {
             type: "button",
@@ -709,7 +758,85 @@ export const PAGE = `<!doctype html>
             onclick: () => rejectDeveloper(dev),
           })
         );
-        card.append(actions);
+      }
+      if (effective === "approved") {
+        actions.append(
+          el("button", {
+            type: "button",
+            class: "action",
+            disabled: state.busy,
+            text: "Dar timeout",
+            onclick: () => { dev._timeoutOpen = true; renderDevelopers(); },
+          })
+        );
+      } else if (effective === "timeout") {
+        actions.append(
+          el("button", {
+            type: "button",
+            class: "action",
+            disabled: state.busy,
+            text: "Remover timeout",
+            onclick: () => removeTimeoutDeveloper(dev),
+          })
+        );
+      }
+      if (effective === "banned") {
+        actions.append(
+          el("button", {
+            type: "button",
+            class: "action",
+            disabled: state.busy,
+            text: "Desbanir",
+            onclick: () => unbanDeveloper(dev),
+          })
+        );
+      } else {
+        actions.append(
+          el("button", {
+            type: "button",
+            class: "action danger",
+            disabled: state.busy,
+            text: "Banir",
+            onclick: () => banDeveloper(dev),
+          })
+        );
+      }
+      if (actions.childNodes.length) card.append(actions);
+      if (effective === "approved" && dev._timeoutOpen) {
+        const duration = el("select", { "aria-label": "Duração do timeout" },
+          el("option", { value: "1", text: "1 hora" }),
+          el("option", { value: "24", text: "24 horas (1 dia)" }),
+          el("option", { value: "168", text: "7 dias" }),
+          el("option", { value: "720", text: "30 dias" })
+        );
+        duration.value = "24";
+        const reasonInput = el("input", {
+          type: "text",
+          placeholder: "Motivo do timeout (opcional)",
+          maxlength: "300",
+        });
+        reasonInput.style.flex = "1";
+        reasonInput.style.minWidth = "180px";
+        card.append(
+          el("div", { class: "row", style: "width:100%" },
+            duration,
+            reasonInput,
+            el("button", {
+              type: "button",
+              class: "action primary",
+              disabled: state.busy,
+              text: "Aplicar",
+              onclick: () => timeoutDeveloper(dev, Number(duration.value), reasonInput.value),
+            }),
+            el("button", {
+              type: "button",
+              class: "action",
+              disabled: state.busy,
+              text: "Cancelar",
+              onclick: () => { dev._timeoutOpen = false; renderDevelopers(); },
+            })
+          )
+        );
       }
       root.append(card);
     }
@@ -731,6 +858,53 @@ export const PAGE = `<!doctype html>
         json: { reason },
       });
       setNotice("Solicitação de desenvolvedor recusada.", "ok");
+      await loadDevelopers();
+    });
+  }
+
+  async function timeoutDeveloper(dev, hours, reason) {
+    await withBusy(async () => {
+      await api("/api/admin/developers/" + encodeURIComponent(dev.accountId) + "/timeout", {
+        method: "POST",
+        json: { hours, reason: String(reason || "").trim() },
+      });
+      dev._timeoutOpen = false;
+      setNotice("Timeout aplicado.", "ok");
+      await loadDevelopers();
+    });
+  }
+
+  async function removeTimeoutDeveloper(dev) {
+    await withBusy(async () => {
+      await api("/api/admin/developers/" + encodeURIComponent(dev.accountId) + "/untimeout", {
+        method: "POST",
+        json: {},
+      });
+      setNotice("Timeout removido.", "ok");
+      await loadDevelopers();
+    });
+  }
+
+  async function banDeveloper(dev) {
+    const reason = window.prompt("Banir @" + (dev.username || dev.accountId) + "? Motivo (opcional):", "");
+    if (reason === null) return;
+    await withBusy(async () => {
+      await api("/api/admin/developers/" + encodeURIComponent(dev.accountId) + "/ban", {
+        method: "POST",
+        json: { reason },
+      });
+      setNotice("Desenvolvedor banido.", "ok");
+      await loadDevelopers();
+    });
+  }
+
+  async function unbanDeveloper(dev) {
+    await withBusy(async () => {
+      await api("/api/admin/developers/" + encodeURIComponent(dev.accountId) + "/unban", {
+        method: "POST",
+        json: {},
+      });
+      setNotice("Banimento removido.", "ok");
       await loadDevelopers();
     });
   }
@@ -759,6 +933,7 @@ export const PAGE = `<!doctype html>
       if (event.version) parts.push("v" + event.version);
       if (event.accountId) parts.push("conta: " + event.accountId + (event.username ? " (@" + event.username + ")" : ""));
       if (event.reason) parts.push("motivo: " + event.reason);
+      if (event.until) parts.push("até: " + fmtDate(event.until));
       if (event.zipHash) parts.push("sha256: " + String(event.zipHash).slice(0, 16) + "…");
       root.append(
         el("div", { class: "audit-item" },

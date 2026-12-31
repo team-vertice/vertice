@@ -84,6 +84,24 @@ Environment:
    `<data>/apps/developers.json`; actions are appended to
    `<data>/apps/audit.jsonl`.
 
+### Developer moderation
+
+In the same **Desenvolvedores** tab, administrators can also moderate developer
+access:
+
+- **Dar timeout**: suspends an approved developer for a chosen duration (UI
+  presets from 1 hour to 30 days; the API accepts hours from 1 to 8760) with an
+  optional reason. While suspended the account can still enter the panel but
+  sees the suspension notice and cannot publish, update or request removal
+  (`403 developer-timeout`). The access resumes automatically when the time
+  expires; **Remover timeout** ends it immediately.
+- **Banir**: blocks developer actions and new developer requests
+  (`403 developer-banned`). A banned account sees the ban notice and reason
+  when signing in to the panel; **Desbanir** restores its previous status
+  (usually `approved`). Existing apps are not deleted automatically —
+  administrators still decide pending app requests individually.
+- Every timeout, removal, ban and unban is recorded in the audit trail.
+
 ### App requests
 
 Approved developers and administrators can upload apps (ZIP with
