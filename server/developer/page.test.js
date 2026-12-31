@@ -37,6 +37,11 @@ describe("developer panel page", () => {
     assert.match(page, /id="panel-catalog"/);
     assert.match(page, /id="catalog-search"/);
     assert.match(page, /id="catalog-sort"/);
+    assert.match(page, /data-tab="reports"/);
+    assert.match(page, /id="panel-reports"/);
+    assert.match(page, /id="reports-list"/);
+    assert.match(page, /id="reports-status"/);
+    assert.match(page, /id="reports-type"/);
     assert.match(page, /Solicitar alteração/);
     assert.match(page, /Suspensão permanente/);
     assert.match(page, /Denunciar avaliação/);

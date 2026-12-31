@@ -147,6 +147,7 @@ export const PAGE = `<!doctype html>
       <button type="button" data-tab="profile" id="tab-profile" hidden data-i18n="profile.tab">Meus dados</button>
       <button type="button" data-tab="review" id="tab-review" hidden data-i18n="tabs.review">Solicitações</button>
       <button type="button" data-tab="catalog" id="tab-catalog" hidden data-i18n="tabs.catalog">Aplicativos</button>
+      <button type="button" data-tab="reports" id="tab-reports" hidden data-i18n="tabs.reports">Denúncias</button>
       <button type="button" data-tab="developers" id="tab-developers" hidden data-i18n="tabs.developers">Desenvolvedores</button>
       <button type="button" data-tab="audit" id="tab-audit" hidden data-i18n="tabs.audit">Auditoria</button>
     </nav>
@@ -205,6 +206,23 @@ export const PAGE = `<!doctype html>
         </select>
       </div>
       <div id="catalog-list" class="stack"></div>
+    </section>
+
+    <section id="panel-reports" hidden>
+      <div class="toolbar">
+        <select id="reports-status" aria-label="Filtrar denúncias por status" data-i18n-aria-label="reports.statusFilterAria">
+          <option value="open" data-i18n="reports.statusOpen">Abertas</option>
+          <option value="all" data-i18n="reports.statusAll">Todas</option>
+          <option value="resolved" data-i18n="reports.statusResolved">Resolvidas</option>
+          <option value="dismissed" data-i18n="reports.statusDismissed">Ignoradas</option>
+        </select>
+        <select id="reports-type" aria-label="Filtrar por tipo" data-i18n-aria-label="reports.typeFilterAria">
+          <option value="all" data-i18n="reports.typeAll">Todos os tipos</option>
+          <option value="app" data-i18n="reports.typeApp">Apps</option>
+          <option value="review" data-i18n="reports.typeReview">Avaliações</option>
+        </select>
+      </div>
+      <div id="reports-list" class="stack"></div>
     </section>
 
     <section id="panel-developers" hidden>
@@ -277,6 +295,9 @@ export const PAGE = `<!doctype html>
     catalogApps: [],
     catalogSearch: "",
     catalogSort: "score-desc",
+    reports: [],
+    reportsStatus: "open",
+    reportsType: "all",
     audit: [],
     busy: false,
     central: { popup: null, continuation: null, busy: false, handleBusy: false },
@@ -561,6 +582,7 @@ export const PAGE = `<!doctype html>
     $("tab-profile").hidden = !session.developer;
     $("tab-review").hidden = !isAdmin;
     $("tab-catalog").hidden = !isAdmin;
+    $("tab-reports").hidden = !isAdmin;
     $("tab-developers").hidden = !isAdmin;
     $("tab-audit").hidden = !isAdmin;
     if (!session.canSubmit) {
@@ -573,6 +595,7 @@ export const PAGE = `<!doctype html>
       (state.tab === "profile" && !session.developer) ||
       (state.tab === "review" && !isAdmin) ||
       (state.tab === "catalog" && !isAdmin) ||
+      (state.tab === "reports" && !isAdmin) ||
       (state.tab === "developers" && !isAdmin) ||
       (state.tab === "audit" && !isAdmin);
     setTab(invalidTab ? "apps" : state.tab);
@@ -650,13 +673,14 @@ export const PAGE = `<!doctype html>
     for (const button of $("tabs").querySelectorAll("button[data-tab]")) {
       button.classList.toggle("active", button.getAttribute("data-tab") === tab);
     }
-    for (const name of ["apps", "profile", "review", "catalog", "developers", "audit"]) {
+    for (const name of ["apps", "profile", "review", "catalog", "reports", "developers", "audit"]) {
       $("panel-" + name).hidden = name !== tab;
     }
     if (tab === "apps") void loadDashboard();
     if (tab === "profile") renderProfileView();
     if (tab === "review") void loadReview();
     if (tab === "catalog") void loadCatalogApps();
+    if (tab === "reports") void loadReports();
     if (tab === "developers") void loadDevelopers();
     if (tab === "audit") void loadAudit();
   }
@@ -1438,6 +1462,188 @@ export const PAGE = `<!doctype html>
     });
   }
 
+  async function loadReports() {
+    try {
+      const data = await api("/api/admin/reports");
+      state.reports = Array.isArray(data.reports) ? data.reports : [];
+      renderReports();
+    } catch (error) {
+      setNotice(error.message, "error");
+    }
+  }
+
+  function renderReports() {
+    const root = $("reports-list");
+    root.replaceChildren();
+    const statusFilter = state.reportsStatus;
+    const typeFilter = state.reportsType;
+    const reports = state.reports.filter(
+      (report) =>
+        (statusFilter === "all" || report.status === statusFilter) &&
+        (typeFilter === "all" || report.type === typeFilter)
+    );
+    if (!reports.length) {
+      root.append(el("div", { class: "empty", text: t("reports.empty") }));
+      return;
+    }
+    for (const report of reports) {
+      const card = el("div", { class: "request-card" });
+      card.append(appIcon({ color: report.appColor, icon: report.appIcon }));
+      const copy = el("div", { class: "grow" });
+      const statusKey =
+        report.status === "open"
+          ? "reports.badgeOpen"
+          : report.status === "resolved"
+            ? "reports.badgeResolved"
+            : "reports.badgeDismissed";
+      const statusKind =
+        report.status === "open"
+          ? "pending"
+          : report.status === "resolved"
+            ? "ok"
+            : "";
+      copy.append(
+        el("div", { class: "row" },
+          el("span", { class: "title", text: report.appName || report.appId }),
+          badge(
+            report.type === "review"
+              ? t("reports.badgeReview")
+              : t("reports.badgeApp"),
+            report.type === "review" ? "pending" : "blue"
+          ),
+          badge(t(statusKey), statusKind)
+        ),
+        el("div", { class: "sub", text: t("reports.appLine", {
+          name: report.appName || report.appId,
+          id: report.appId,
+        }) }),
+        el("div", { class: "sub", text: t("reports.reporterLine", {
+          name: report.reporter?.name || t("common.user"),
+          username: report.reporter?.username
+            ? " (@" + report.reporter.username + ")"
+            : "",
+          date: fmtDate(report.createdAt),
+        }) }),
+        el("div", { class: "sub", text: t("reports.reasonLine", { reason: report.reason }) })
+      );
+      if (report.type === "review" && report.review) {
+        copy.append(
+          el("div", { class: "details", text: t("reports.reviewLine", {
+            user:
+              report.review.displayName ||
+              report.review.userName ||
+              t("common.user"),
+            rating: report.review.rating,
+            comment: report.review.comment
+              ? " — " + report.review.comment
+              : "",
+            hidden: report.review.hidden
+              ? t("reports.reviewHiddenSuffix")
+              : "",
+          }) })
+        );
+      }
+      if (
+        report.status !== "open" &&
+        (report.resolvedAt || report.resolvedBy?.name)
+      ) {
+        copy.append(
+          el("div", { class: "sub", text: t("reports.resolvedLine", {
+            date: fmtDate(report.resolvedAt),
+            by: report.resolvedBy?.name
+              ? " " + t("apps.decisionBy", { name: report.resolvedBy.name })
+              : "",
+          }) })
+        );
+      }
+      card.append(copy);
+      if (report.status === "open") {
+        const actions = el("div", { class: "actions" });
+        if (report.type === "review") {
+          actions.append(
+            el("button", {
+              type: "button",
+              class: "action danger",
+              disabled: state.busy,
+              text: t("catalog.hideReview"),
+              onclick: () => resolveAdminReviewReport(report, "resolved", true),
+            }),
+            el("button", {
+              type: "button",
+              class: "action primary",
+              disabled: state.busy,
+              text: t("catalog.resolve"),
+              onclick: () => resolveAdminReviewReport(report, "resolved", false),
+            }),
+            el("button", {
+              type: "button",
+              class: "action",
+              disabled: state.busy,
+              text: t("catalog.ignore"),
+              onclick: () => resolveAdminReviewReport(report, "dismissed", false),
+            })
+          );
+        } else {
+          actions.append(
+            el("button", {
+              type: "button",
+              class: "action primary",
+              disabled: state.busy,
+              text: t("catalog.resolve"),
+              onclick: () => resolveAdminAppReport(report, "resolved"),
+            }),
+            el("button", {
+              type: "button",
+              class: "action",
+              disabled: state.busy,
+              text: t("catalog.ignore"),
+              onclick: () => resolveAdminAppReport(report, "dismissed"),
+            })
+          );
+        }
+        card.append(actions);
+      }
+      root.append(card);
+    }
+  }
+
+  async function resolveAdminAppReport(report, status) {
+    await withBusy(async () => {
+      await api(
+        "/api/admin/apps/" + encodeURIComponent(report.appId) + "/reports/" + encodeURIComponent(report.id) + "/resolve",
+        { method: "POST", json: { status } }
+      );
+      setNotice(
+        status === "resolved"
+          ? t("catalog.reportResolvedNotice")
+          : t("catalog.reportIgnoredNotice"),
+        "ok"
+      );
+      await loadReports();
+    });
+  }
+
+  async function resolveAdminReviewReport(report, status, hideReview) {
+    await withBusy(async () => {
+      await api(
+        "/api/admin/apps/" + encodeURIComponent(report.appId) + "/review-reports/" + encodeURIComponent(report.id) + "/resolve",
+        {
+          method: "POST",
+          json: { status, hideReview: Boolean(hideReview) },
+        }
+      );
+      setNotice(
+        hideReview
+          ? t("catalog.reviewHiddenNotice")
+          : status === "dismissed"
+            ? t("catalog.reviewReportIgnoredNotice")
+            : t("reports.reviewResolvedNotice"),
+        "ok"
+      );
+      await loadReports();
+    });
+  }
+
   async function loadDevelopers() {
     try {
       const data = await api("/api/admin/developers");
@@ -2135,6 +2341,15 @@ export const PAGE = `<!doctype html>
   $("catalog-sort").addEventListener("change", () => {
     state.catalogSort = $("catalog-sort").value;
     renderCatalogApps();
+  });
+
+  $("reports-status").addEventListener("change", () => {
+    state.reportsStatus = $("reports-status").value;
+    renderReports();
+  });
+  $("reports-type").addEventListener("change", () => {
+    state.reportsType = $("reports-type").value;
+    renderReports();
   });
 
   $("language-select").addEventListener("change", () => {

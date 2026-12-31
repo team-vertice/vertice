@@ -1117,6 +1117,76 @@ export function createDeveloperPanel({
       return json(response, 200, { apps: appStore.adminApps() });
     }
 
+    if (pathname === "/api/admin/reports" && method === "GET") {
+      if (!requireSession(session, response)) return;
+      if (!requireAdmin(session, response)) return;
+      const reports = [];
+      for (const app of appStore.adminApps()) {
+        for (const report of app.reports ?? []) {
+          reports.push({
+            id: report.id,
+            type: "app",
+            appId: app.id,
+            appName: app.name,
+            appIcon: app.icon,
+            appColor: app.color,
+            status: report.status,
+            reason: report.reason,
+            reporter: {
+              name: report.displayName || report.userName || "",
+              username: report.userName || "",
+            },
+            review: null,
+            createdAt: report.createdAt ?? null,
+            updatedAt: report.updatedAt ?? null,
+            resolvedAt: report.resolvedAt ?? null,
+            resolvedBy: report.resolvedBy ?? null,
+          });
+        }
+        const reviewsById = new Map(
+          (app.reviews ?? []).map((review) => [review.id, review]),
+        );
+        for (const report of app.reviewReports ?? []) {
+          const review = reviewsById.get(report.reviewId) ?? null;
+          reports.push({
+            id: report.id,
+            type: "review",
+            appId: app.id,
+            appName: app.name,
+            appIcon: app.icon,
+            appColor: app.color,
+            status: report.status,
+            reason: report.reason,
+            reporter: {
+              name: report.reporterName || "",
+              username: report.reporterUsername || "",
+            },
+            review: review
+              ? {
+                  id: review.id,
+                  rating: review.rating,
+                  comment: review.comment || "",
+                  userName: review.userName || "",
+                  displayName:
+                    review.displayName || review.userName || "",
+                  hidden: Boolean(review.hidden),
+                  createdAt: review.createdAt ?? null,
+                  updatedAt: review.updatedAt ?? null,
+                }
+              : null,
+            createdAt: report.createdAt ?? null,
+            updatedAt: report.updatedAt ?? null,
+            resolvedAt: report.resolvedAt ?? null,
+            resolvedBy: report.resolvedBy ?? null,
+          });
+        }
+      }
+      reports.sort(
+        (a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0),
+      );
+      return json(response, 200, { reports });
+    }
+
     const adminAppActionMatch =
       /^\/api\/admin\/apps\/([a-z0-9-]{2,32})\/(suspend|reactivate)$/.exec(
         pathname,

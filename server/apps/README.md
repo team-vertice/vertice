@@ -148,6 +148,12 @@ sortable by score, review count or name. Each card shows:
 - **Reativar**: clears the suspension and makes the published version visible
   again.
 
+The admin panel also has a dedicated **Denúncias** tab listing app reports and
+review reports with status filters (open/all/resolved/dismissed) and type filters
+(apps/reviews). App reports can be resolved or dismissed there; review reports
+can be resolved, dismissed or used to hide the reported review. Data comes from
+`GET /api/admin/reports`.
+
 All suspensions, reactivations and report resolutions are audited. Built-in
 apps can also be suspended/reactivated; their files return 404 while suspended.
 

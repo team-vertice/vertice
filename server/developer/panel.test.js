@@ -721,6 +721,10 @@ describe("developer panel", () => {
 
     const forbidden = await request("/api/admin/apps", { cookie: dev.cookie });
     assert.equal(forbidden.status, 403);
+    const forbiddenReports = await request("/api/admin/reports", {
+      cookie: dev.cookie,
+    });
+    assert.equal(forbiddenReports.status, 403);
 
     await appStore.submitReview(
       "official-local-app",
@@ -737,6 +741,16 @@ describe("developer panel", () => {
       { id: "user-ana", name: "Ana", username: "ana" },
       { reason: "Botão quebrado" },
     );
+    const reportsBefore = await request("/api/admin/reports", {
+      cookie: admin.cookie,
+    });
+    assert.equal(reportsBefore.status, 200);
+    const flatBefore = (await reportsBefore.json()).reports;
+    const appReportEntry = flatBefore.find((item) => item.id === report.report.id);
+    assert.equal(appReportEntry.type, "app");
+    assert.equal(appReportEntry.status, "open");
+    assert.equal(appReportEntry.appId, "official-local-app");
+    assert.equal(appReportEntry.reason, "Botão quebrado");
 
     const listResponse = await request("/api/admin/apps", {
       cookie: admin.cookie,
@@ -772,6 +786,13 @@ describe("developer panel", () => {
     );
     assert.equal(resolved.status, 200);
     assert.equal((await resolved.json()).report.status, "resolved");
+    const reportsAfter = (await (
+      await request("/api/admin/reports", { cookie: admin.cookie })
+    ).json()).reports;
+    assert.equal(
+      reportsAfter.find((item) => item.id === report.report.id).status,
+      "resolved",
+    );
 
     const missingReason = await request(
       "/api/admin/apps/official-local-app/suspend",
@@ -933,6 +954,19 @@ describe("developer panel", () => {
     );
     assert.equal(adminEntry.reviewReports.length, 1);
     assert.equal(adminEntry.reviewReports[0].reviewId, reviewId);
+    const reports = await request("/api/admin/reports", {
+      cookie: admin.cookie,
+    });
+    const reviewReport = (await reports.json()).reports.find(
+      (item) =>
+        item.type === "review" &&
+        item.id === adminEntry.reviewReports[0].id &&
+        item.appId === "dev-reviewed",
+    );
+    assert.ok(reviewReport);
+    assert.equal(reviewReport.status, "open");
+    assert.equal(reviewReport.review.comment, "Gostei");
+    assert.equal(reviewReport.reporter.username, "dev");
 
     const hidden = await request(
       `/api/admin/apps/dev-reviewed/review-reports/${adminEntry.reviewReports[0].id}/resolve`,
@@ -944,6 +978,16 @@ describe("developer panel", () => {
     );
     assert.equal(hidden.status, 200);
     assert.equal((await hidden.json()).hidden, true);
+    const reportsAfterHide = (await (
+      await request("/api/admin/reports", { cookie: admin.cookie })
+    ).json()).reports;
+    const hiddenReport = reportsAfterHide.find(
+      (item) =>
+        item.type === "review" &&
+        item.id === adminEntry.reviewReports[0].id,
+    );
+    assert.equal(hiddenReport.status, "resolved");
+    assert.equal(hiddenReport.review.hidden, true);
     assert.equal(appStore.ratingSummary("dev-reviewed").count, 0);
     assert.equal(appStore.reviewsFor("dev-reviewed").reviews.length, 0);
     const mineHidden = await request("/api/apps", { cookie: dev.cookie });
