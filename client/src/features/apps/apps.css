@@ -2,6 +2,8 @@
 
 .modal.app-center {
   width: min(100%, 760px);
+  /* Enough room for two full rows of cards plus a peek (~1/5) of the next row. */
+  min-height: min(772px, calc(100dvh - 48px - var(--topo-da-janela)));
 }
 
 .app-center__body {
