@@ -173,8 +173,40 @@
   .result-row .who, .rank-row .who { color: var(--ink); }
   .hint { color: var(--faint); }
   .spotlights {
-    background: conic-gradient(from 0deg, transparent 0deg 12deg, rgba(88, 230, 255, 0.5) 18deg 30deg, transparent 36deg 72deg, rgba(255, 106, 213, 0.46) 78deg 90deg, transparent 96deg 132deg, rgba(255, 209, 102, 0.5) 138deg 150deg, transparent 156deg 192deg, rgba(88, 230, 255, 0.46) 198deg 210deg, transparent 216deg 252deg, rgba(255, 106, 213, 0.5) 258deg 270deg, transparent 276deg 312deg, rgba(255, 209, 102, 0.46) 318deg 330deg, transparent 336deg 360deg);
-    opacity: 0.78;
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: 200%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      conic-gradient(from 0deg,
+        rgba(88, 230, 255, 0) 0deg,
+        rgba(88, 230, 255, 0.3) 22deg,
+        rgba(88, 230, 255, 0.05) 44deg,
+        rgba(255, 106, 213, 0) 66deg,
+        rgba(255, 106, 213, 0.26) 92deg,
+        rgba(255, 106, 213, 0.04) 116deg,
+        rgba(255, 209, 102, 0) 140deg,
+        rgba(255, 209, 102, 0.28) 166deg,
+        rgba(255, 209, 102, 0.04) 190deg,
+        rgba(155, 123, 255, 0) 214deg,
+        rgba(155, 123, 255, 0.26) 240deg,
+        rgba(155, 123, 255, 0.04) 264deg,
+        rgba(88, 230, 255, 0) 288deg,
+        rgba(88, 230, 255, 0.28) 314deg,
+        rgba(88, 230, 255, 0.04) 338deg,
+        rgba(88, 230, 255, 0) 360deg);
+    filter: blur(22px);
+    opacity: 0.74;
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: quiz-spotlight-rotate 28s linear infinite;
+  }
+  @keyframes quiz-spotlight-rotate {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
   }
   .podium-glow { background: radial-gradient(ellipse at center, rgba(255, 106, 213, 0.26), rgba(88, 230, 255, 0.1) 42%, transparent 68%); }
   .podium-title { color: #ffd166; text-shadow: 0 0 26px rgba(255, 106, 213, 0.4), 0 0 48px rgba(88, 230, 255, 0.22); }
