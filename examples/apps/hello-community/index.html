@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Olá Comunidade — Vértice</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="brand__icon" aria-hidden="true">👋</span>
+      <div>
+        <small>APP DA COMUNIDADE</small>
+        <h1 id="title">Olá Comunidade</h1>
+      </div>
+    </div>
+    <span class="pill" id="role">conectando…</span>
+  </header>
+
+  <section class="card">
+    <p class="status" id="status">Carregando atividade…</p>
+    <div class="score" aria-live="polite">
+      <span id="count">0</span>
+      <small id="count-label">saudações</small>
+    </div>
+    <div class="actions">
+      <button class="btn btn--primary" id="hello" type="button">Dizer oi 👋</button>
+      <button class="btn btn--ghost" id="plus" type="button">Somar +1 (anfitrião)</button>
+    </div>
+    <p class="meta" id="meta"></p>
+    <ul class="feed" id="feed" aria-live="polite"></ul>
+  </section>
+</main>
+<script src="./app.js"></script>
+</body>
+</html>

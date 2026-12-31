@@ -1,0 +1,13 @@
+{
+  "format": "vertice-app",
+  "id": "ola-comunidade",
+  "name": "Olá Comunidade",
+  "description": "Exemplo de app comunitário: cada pessoa manda um oi e o placar aparece para toda a sala.",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "icon": "👋",
+  "color": "#7dd3fc",
+  "minPlayers": 1,
+  "maxPlayers": 8,
+  "permissions": ["room.participants", "session.sync"]
+}
