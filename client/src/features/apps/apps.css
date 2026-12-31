@@ -632,22 +632,21 @@ body.in-room .app-shell .content-scroll.is-app {
   white-space: nowrap;
 }
 
-.app-panel__exit,
-.app-panel__fullscreen {
-  margin-top: 0 !important;
-  padding: 8px 13px;
-  font-size: 11px;
+.app-panel__action {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--muted);
 }
 
-.app-panel__fullscreen {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.app-panel__fullscreen svg {
+.app-panel__action svg {
   display: block;
   flex: none;
+}
+
+.app-panel__rate {
+  color: var(--yellow);
 }
 
 .app-panel__stage {
@@ -825,10 +824,6 @@ body.app-window {
     height: auto;
   }
 
-  .app-panel__fullscreen span {
-    display: none;
-  }
-
   .app-panel__head {
     padding: 10px 12px;
   }
@@ -859,17 +854,6 @@ body.app-window {
   color: var(--muted);
   font-size: 10px;
   font-weight: 500;
-}
-
-.app-panel__rate,
-.app-panel__report {
-  margin-top: 0 !important;
-  padding: 8px 13px;
-  font-size: 11px;
-}
-
-.app-panel__rate {
-  color: var(--yellow);
 }
 
 .modal.app-feedback {

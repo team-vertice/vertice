@@ -340,6 +340,27 @@ describe("app components", () => {
     expect(appsStore.getState().panelOpen).toBe(true);
   });
 
+  it("panel action buttons are icon-only with a speaker icon for report", () => {
+    appsStore.getState().joinedSession(quiz, null);
+    render(<AppPanel />);
+    const fullscreen = screen.getByTestId("app-fullscreen");
+    expect(fullscreen).toHaveTextContent("");
+    expect(fullscreen).toHaveAccessibleName("Tela cheia");
+    expect(fullscreen.querySelector('[data-theme-icon="expand"]')).toBeTruthy();
+    const rate = screen.getByTestId("app-rate-button");
+    expect(rate).toHaveTextContent("");
+    expect(rate).toHaveAccessibleName("Avaliar");
+    expect(rate.querySelector('[data-theme-icon="star"]')).toBeTruthy();
+    const report = screen.getByTestId("app-report-button");
+    expect(report).toHaveTextContent("");
+    expect(report).toHaveAccessibleName("Denunciar");
+    expect(report.querySelector('[data-theme-icon="speaker"]')).toBeTruthy();
+    const leave = screen.getByTestId("app-leave");
+    expect(leave).toHaveTextContent("");
+    expect(leave).toHaveAccessibleName("Sair do app");
+    expect(leave.querySelector('[data-theme-icon="leave"]')).toBeTruthy();
+  });
+
   it("panel has a fullscreen control that requests fullscreen", async () => {
     appsStore.getState().joinedSession(quiz, null);
     const requestFullscreen = vi.fn(async () => undefined);

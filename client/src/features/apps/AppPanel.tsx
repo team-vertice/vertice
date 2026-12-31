@@ -390,7 +390,7 @@ function AppPanelInner({
           </span>
           <button
             type="button"
-            className="secondary-button app-panel__fullscreen"
+            className="icon-button app-panel__action app-panel__fullscreen"
             onClick={() => void toggleFullscreen()}
             aria-pressed={fullscreen}
             aria-label={
@@ -406,39 +406,40 @@ function AppPanelInner({
             data-testid="app-fullscreen"
           >
             <Icon name={fullscreen ? "collapse" : "expand"} size={15} />
-            <span>
-              {fullscreen
-                ? t("apps.panel.exitFullscreen")
-                : t("apps.panel.fullscreen")}
-            </span>
           </button>
           {localFeedback && (
             <>
               <button
                 type="button"
-                className="secondary-button app-panel__rate"
+                className="icon-button app-panel__action app-panel__rate"
                 onClick={openRate}
+                aria-label={t("apps.panel.rate")}
+                title={t("apps.panel.rate")}
                 data-testid="app-rate-button"
               >
-                <span aria-hidden="true">★</span> {t("apps.panel.rate")}
+                <Icon name="star" size={15} />
               </button>
               <button
                 type="button"
-                className="secondary-button app-panel__report"
+                className="icon-button app-panel__action app-panel__report"
                 onClick={openReport}
+                aria-label={t("apps.panel.report")}
+                title={t("apps.panel.report")}
                 data-testid="app-report-button"
               >
-                {t("apps.panel.report")}
+                <Icon name="speaker" size={15} />
               </button>
             </>
           )}
           <button
             type="button"
-            className="secondary-button app-panel__exit"
+            className="icon-button app-panel__action app-panel__exit"
             onClick={exit}
+            aria-label={t("apps.panel.back")}
+            title={t("apps.panel.back")}
             data-testid="app-leave"
           >
-            {t("apps.panel.back")}
+            <Icon name="leave" size={15} />
           </button>
         </div>
       </header>
