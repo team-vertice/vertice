@@ -1659,7 +1659,12 @@
         "description": "Classic X and O duel in turns, with a scoreboard and room to watch.",
         "players": "2 players + spectators"
       },
-      "playersRange": "{{min}} to {{max}} players"
+      "playersRange": "{{min}} to {{max}} players",
+      "ourtuber": {
+        "name": "Ourtuber",
+        "description": "Watch YouTube videos together with a shared playlist, controls for everyone and no ads.",
+        "players": "1 to 16 people"
+      }
     },
     "errors": {
       "generic": "Could not use the app.",

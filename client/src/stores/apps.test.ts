@@ -147,7 +147,12 @@ describe("apps store", () => {
     );
     const state = useApps.getState();
     expect(state.catalogRevision).toBe(7);
-    expect(state.catalog.map((app) => app.id)).toEqual(["quiz", "tictactoe", "trivia"]);
+    expect(state.catalog.map((app) => app.id)).toEqual([
+      "quiz",
+      "tictactoe",
+      "ourtuber",
+      "trivia",
+    ]);
     const community = state.catalog.find((app) => app.id === "trivia");
     expect(community).toMatchObject({
       source: "community",

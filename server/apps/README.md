@@ -227,6 +227,33 @@ The iframe bridge uses a private `MessageChannel` after the app posts
 `vertice-app:context`, `vertice-app:snapshot` and `vertice-app:event`; the app
 sends `vertice-app:send` and (when host) `vertice-app:snapshot`.
 
+## User storage and media bridge
+
+Apps keep running inside the same strict CSP/sandbox. Two opt-in bridges extend
+what an app can do without giving it network or account access:
+
+- **User storage** (`vertice-app:storage` on the private port): `get`, `set` and
+  `remove` JSON values (64 KiB max per value, 64 keys per app/account). The parent
+  checks the current user, scopes the data by server + account + app and mirrors
+  signed-in accounts to the server:
+  `GET|PUT|DELETE /api/apps/storage/<appId>/<key>` (Bearer JWT). Local/guest users
+  stay in the browser storage. Server tables: `account_app_storage`.
+- **Media** (`media.youtube` permission, used by the built-in **Ourtuber**):
+  the app reports a player rectangle (`vertice-app:media` `layout`) and sends
+  `load`, `play`, `pause`, `seek`, `set-prefs` and `unload`; the parent renders
+  the player above the iframe and replies with `vertice-app:media-state`. The
+  parent prefers an ad-free direct stream resolved from public Piped instances
+  (`VERTICE_OURTUBER_PIPED_APIS` optionally sets a comma-separated list of
+  self-hosted Piped APIs) and falls back to the privacy-enhanced
+  `youtube-nocookie.com` embed. Volume, player language and captions are applied
+  locally per user and persisted in that user's storage.
+
+Ourtuber syncs playlist order, current video, play/pause/seek and action
+notifications through the regular `app:message`/`app:snapshot` relay. The first
+user who starts its session loads the saved playlist from their user storage
+and keeps saving changes back to it, so a later session on the same server
+resumes the list.
+
 ## Adding a built-in app
 
 1. Add the manifest entry to `BUILTIN_APPS` in `shared/apps.js`.

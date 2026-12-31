@@ -73,6 +73,7 @@ import { buildAppCatalog, createAppStore } from "./apps/store.js";
 import { createAppRoutes } from "./apps/http.js";
 import { createAppAudit } from "./apps/audit.js";
 import { createOfficialApps } from "./apps/official.js";
+import { createAppStorage } from "./apps/storage.js";
 import { createDeveloperStore } from "./developer/store.js";
 import { createDeveloperPanel } from "./developer/panel.js";
 import { findBuiltinApp } from "../shared/apps.js";
@@ -659,6 +660,7 @@ let homeRoutes = null;
 let appStore = null;
 let appRoutes = null;
 let appAudit = null;
+let appUserStorage = null;
 let developerStore = null;
 let developerPanel = null;
 let officialApps = null;
@@ -735,6 +737,7 @@ async function startLog(data) {
 
 async function startAccounts({ dataDir, config } = {}) {
   const resolved = config ?? accountsConfig(process.env);
+  appUserStorage = null;
   // Applies in both modes: in local mode the rule is enforced right here.
   usernameChangeDays = resolved.usernameChangeDays;
   // Avatars are available in both modes. Published mode may use the same bucket
@@ -812,6 +815,7 @@ async function startAccounts({ dataDir, config } = {}) {
       error: (...args) => log.error(...args),
     },
   });
+  appUserStorage = createAppStorage({ db: accounts.db });
   const themeFolder = dataFolder(dataDir);
   const themeStorage = createThemeStorage({
     prefix: process.env.VERTICE_TEMAS_CONTAS_S3_PREFIXO || "contas/",
@@ -4988,11 +4992,18 @@ const requestHandler = async (request, response) => {
     });
     const centralUrl = centralBaseUrl();
     const officialThemesUrl = officialThemesBaseUrl();
+    const ourtuberPipedApis = String(
+      process.env.VERTICE_OURTUBER_PIPED_APIS || "",
+    )
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
     return response.end(
       [
         `window.__VERTICE_IDIOMA__ = ${JSON.stringify(instanceLanguage())};`,
         `window.__VERTICE_CENTRAL_URL__ = ${JSON.stringify(centralUrl)};`,
         `window.__VERTICE_OFFICIAL_THEMES_URL__ = ${JSON.stringify(officialThemesUrl)};`,
+        `window.__VERTICE_OURTUBER_PIPED__ = ${JSON.stringify(ourtuberPipedApis)};`,
       ].join("\n"),
     );
   }
@@ -6123,6 +6134,7 @@ export async function startVerticeServer({
     accounts,
     allowLocal: resolvedConfig.mode === "local" ? isHostMachine : null,
     officialApps,
+    userStorage: appUserStorage,
     isOfficialRequest: (request) => isOfficialServer(publicServerUrl(request)),
     publicUrl: publicServerUrl,
     log,

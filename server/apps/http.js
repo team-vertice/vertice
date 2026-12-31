@@ -6,6 +6,7 @@
 import { APP_PACKAGE_LIMITS, findBuiltinApp } from "../../shared/apps.js";
 import { AppPackageError, parseAppPackage, safeAppPath } from "./package.js";
 import { AppStoreError, buildAppCatalog } from "./store.js";
+import { AppStorageError } from "./storage.js";
 import { localOfficialCatalog } from "./official.js";
 
 const CORS = {
@@ -101,6 +102,7 @@ export function createAppRoutes({
   accounts = null,
   allowLocal = null,
   officialApps = null,
+  userStorage = null,
   isOfficialRequest = null,
   publicUrl = null,
   onChange = null,
@@ -174,7 +176,11 @@ export function createAppRoutes({
   }
 
   const errorResponse = (response, error) => {
-    if (error instanceof AppPackageError || error instanceof AppStoreError) {
+    if (
+      error instanceof AppPackageError ||
+      error instanceof AppStoreError ||
+      error instanceof AppStorageError
+    ) {
       const status =
         error.code === "too-large"
           ? 413
@@ -270,6 +276,75 @@ export function createAppRoutes({
             codigo: "official-unavailable",
           }) && true
         );
+      }
+    }
+
+    const storageMatch =
+      /^\/api\/apps\/storage\/([a-z0-9-]{2,32})\/([A-Za-z0-9._-]{1,64})$/.exec(
+        path,
+      );
+    if (storageMatch) {
+      const appId = storageMatch[1];
+      const key = storageMatch[2];
+      if (!["GET", "PUT", "DELETE"].includes(request.method)) {
+        return json(response, 405, {
+          erro: "Método não permitido.",
+          codigo: "metodo",
+        }) && true;
+      }
+      const auth = await appUser(request);
+      if (auth.error)
+        return (
+          json(response, auth.error, {
+            erro: auth.message,
+            codigo: auth.code,
+          }) && true
+        );
+      if (!userStorage)
+        return json(response, 503, {
+          erro: "O armazenamento de usuário não está disponível neste servidor.",
+          codigo: "storage-unavailable",
+        }) && true;
+      try {
+        if (request.method === "GET") {
+          const found = await userStorage.get(auth.actor.id, appId, key);
+          return (
+            json(response, 200, {
+              key,
+              value: found ? found.value : null,
+              updatedAt: found?.updatedAt ?? null,
+            }) && true
+          );
+        }
+        if (request.method === "PUT") {
+          const body = await readJson(request, 128 * 1024);
+          if (!body || typeof body !== "object" || !("value" in body))
+            throw new AppStorageError("invalid", "Informe o campo value.");
+          const saved = await userStorage.set(
+            auth.actor.id,
+            appId,
+            key,
+            body.value,
+          );
+          return (
+            json(response, 200, {
+              key,
+              saved: true,
+              updatedAt: saved.updatedAt ?? null,
+            }) && true
+          );
+        }
+        const removed = await userStorage.remove(auth.actor.id, appId, key);
+        return json(response, 200, { key, removed: Boolean(removed) }) && true;
+      } catch (error) {
+        if (error instanceof AppStorageError)
+          return errorResponse(response, error) && true;
+        if (error?.code === "too-large" || error?.code === "invalid")
+          return errorResponse(
+            response,
+            new AppStorageError(error.code, error.message),
+          ) && true;
+        return errorResponse(response, error) && true;
       }
     }
 

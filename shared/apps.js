@@ -22,6 +22,16 @@ export const BUILTIN_APPS = [
     maxPlayers: 12,
     permissions: ["room.participants", "session.sync"],
   },
+  {
+    id: "ourtuber",
+    name: "Ourtuber",
+    version: "1.0.0",
+    entry: "apps/ourtuber/index.html",
+    icon: "📺",
+    minPlayers: 1,
+    maxPlayers: 16,
+    permissions: ["room.participants", "session.sync", "media.youtube"],
+  },
 ];
 
 export const APP_LIMITS = {

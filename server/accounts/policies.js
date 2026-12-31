@@ -43,6 +43,21 @@ export const HTTP_ROUTES = [
   { metodo: "GET", padrao: /^\/api\/apps\/official$/, acesso: "publico" },
   {
     metodo: "GET",
+    padrao: /^\/api\/apps\/storage\/[a-z0-9-]{2,32}\/[A-Za-z0-9._-]{1,64}$/,
+    acesso: "jwt",
+  },
+  {
+    metodo: "PUT",
+    padrao: /^\/api\/apps\/storage\/[a-z0-9-]{2,32}\/[A-Za-z0-9._-]{1,64}$/,
+    acesso: "jwt",
+  },
+  {
+    metodo: "DELETE",
+    padrao: /^\/api\/apps\/storage\/[a-z0-9-]{2,32}\/[A-Za-z0-9._-]{1,64}$/,
+    acesso: "jwt",
+  },
+  {
+    metodo: "GET",
     padrao: /^\/api\/apps\/[a-z0-9-]{2,32}\/reviews$/,
     acesso: "publico",
   },

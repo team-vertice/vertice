@@ -27,6 +27,18 @@ describe("HTTP routes", () => {
     assert.equal(httpPolicy("GET", "/api/apps").acesso, "publico");
     assert.equal(httpPolicy("GET", "/api/apps/recent").acesso, "publico");
     assert.equal(httpPolicy("GET", "/api/apps/official").acesso, "publico");
+    assert.equal(
+      httpPolicy("GET", "/api/apps/storage/ourtuber/playlist").acesso,
+      "jwt",
+    );
+    assert.equal(
+      httpPolicy("PUT", "/api/apps/storage/ourtuber/playlist").acesso,
+      "jwt",
+    );
+    assert.equal(
+      httpPolicy("DELETE", "/api/apps/storage/ourtuber/playlist").acesso,
+      "jwt",
+    );
     assert.equal(httpPolicy("GET", "/api/apps/trivia/reviews").acesso, "publico");
     assert.equal(httpPolicy("POST", "/api/apps/trivia/reviews").acesso, "jwt");
     assert.equal(httpPolicy("POST", "/api/apps/trivia/reports").acesso, "jwt");

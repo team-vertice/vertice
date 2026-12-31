@@ -10,6 +10,15 @@ import {
   type AppReviewsResponse,
 } from "@/lib/apps/client";
 import { leaveApp, saveAppSnapshot, sendAppMessage } from "@/lib/runtime";
+import {
+  AppMediaLayer,
+  type AppMediaCommand,
+  type AppMediaLayerHandle,
+} from "./AppMediaLayer";
+import {
+  answerStorageRequest,
+  type AppStorageRequest,
+} from "./userStorage";
 import { useApps } from "@/stores/apps";
 import { useCall } from "@/stores/call";
 import type { AppSession } from "@/types/signaling";
@@ -75,6 +84,7 @@ function AppPanelInner({
   const events = useApps((state) => state.events);
   const panelRef = useRef<HTMLElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const mediaRef = useRef<AppMediaLayerHandle>(null);
   const portRef = useRef<MessagePort | null>(null);
   const lastContextKey = useRef<string | null>(null);
   const lastSnapshotKey = useRef<string | null>(null);
@@ -98,6 +108,7 @@ function AppPanelInner({
   const needsAccount = callMode === "server" && !profile?.id;
   const localFeedback =
     app.source !== "official-server" && app.source !== "official-community";
+  const supportsMedia = Boolean(app.permissions?.includes("media.youtube"));
 
   useEffect(() => {
     const doc = panelRef.current?.ownerDocument ?? document;
@@ -118,7 +129,11 @@ function AppPanelInner({
       const channel = new MessageChannel();
       portRef.current = channel.port1;
       channel.port1.onmessage = (message) => {
-        const data = message.data as { type?: unknown; data?: unknown } | null;
+        const data = message.data as {
+          type?: unknown;
+          data?: unknown;
+          command?: unknown;
+        } | null;
         if (!data || typeof data.type !== "string") return;
         if (data.type === "vertice-app:send") {
           sendAppMessage(data.data);
@@ -132,6 +147,28 @@ function AppPanelInner({
           if (!current || current.hostId !== call.myId) return;
           const key = jsonKey(data.data);
           if (saveAppSnapshot(data.data)) lastSnapshotKey.current = key;
+          return;
+        }
+        if (data.type === "vertice-app:storage") {
+          const port = channel.port1;
+          void answerStorageRequest(
+            app.id,
+            data as unknown as AppStorageRequest,
+          ).then((result) => {
+            if (portRef.current !== port) return;
+            try {
+              port.postMessage(result);
+            } catch {
+              /* port closed */
+            }
+          });
+          return;
+        }
+        if (data.type === "vertice-app:media") {
+          if (!supportsMedia) return;
+          if (data.command && typeof data.command === "object")
+            mediaRef.current?.command(data.command as AppMediaCommand);
+          return;
         }
       };
       channel.port1.start();
@@ -392,6 +429,20 @@ function AppPanelInner({
           allow="camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'"
           data-testid="app-frame"
         />
+        {supportsMedia && (
+          <AppMediaLayer
+            ref={mediaRef}
+            iframeRef={iframeRef}
+            onMessage={(message) => {
+              if (!portRef.current) return;
+              try {
+                portRef.current.postMessage(message);
+              } catch {
+                /* port closed */
+              }
+            }}
+          />
+        )}
       </div>
     </section>
     {localFeedback && (

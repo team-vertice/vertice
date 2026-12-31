@@ -1659,7 +1659,12 @@
         "description": "Duelo clássico de X e O em turnos, com placar e lugar para a sala assistir.",
         "players": "2 jogadores + espectadores"
       },
-      "playersRange": "{{min}} a {{max}} jogadores"
+      "playersRange": "{{min}} a {{max}} jogadores",
+      "ourtuber": {
+        "name": "Ourtuber",
+        "description": "Assista vídeos do YouTube em grupo, com playlist compartilhada, controles para todos e sem anúncios.",
+        "players": "1 a 16 pessoas"
+      }
     },
     "errors": {
       "generic": "Não foi possível usar o aplicativo.",

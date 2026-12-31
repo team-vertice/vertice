@@ -201,6 +201,9 @@ describe("app components", () => {
     expect(screen.getByTestId("app-card-tictactoe")).toHaveTextContent(
       "Jogo da Velha",
     );
+    expect(screen.getByTestId("app-card-ourtuber")).toHaveTextContent(
+      "Ourtuber",
+    );
     fireEvent.click(screen.getByTestId("app-action-quiz"));
     expect(startApp).toHaveBeenCalledWith("quiz");
     expect(onClose).toHaveBeenCalledOnce();
@@ -1020,6 +1023,105 @@ describe("app components", () => {
     expect(await screen.findByTestId("app-feedback-success")).toHaveTextContent(
       "Denúncia enviada.",
     );
+  });
+
+  it("bridges per-user storage between the sandboxed Ourtuber iframe and the parent", async () => {
+    class FakePort {
+      onmessage: ((event: { data: unknown }) => void) | null = null;
+      peer: FakePort | null = null;
+      sent: unknown[] = [];
+      start() {}
+      close() {}
+      postMessage(data: unknown) {
+        this.sent.push(data);
+        this.peer?.onmessage?.({ data });
+      }
+    }
+    class FakeChannel {
+      port1 = new FakePort();
+      port2 = new FakePort();
+      constructor() {
+        this.port1.peer = this.port2;
+        this.port2.peer = this.port1;
+      }
+    }
+    localStorage.clear();
+    vi.stubGlobal("MessageChannel", FakeChannel);
+    useCall.setState({ myId: "ana", name: "Ana", profile: null, mode: "local" });
+    appsStore.getState().joinedSession(
+      {
+        id: "o1",
+        appId: "ourtuber",
+        hostId: "ana",
+        hostName: "Ana",
+        participants: [{ id: "ana", name: "Ana" }],
+      },
+      null,
+    );
+    const { unmount } = render(<AppPanel />);
+    expect(screen.getByTestId("app-media-layer")).toBeInTheDocument();
+    const frame = screen.getByTestId("app-frame") as HTMLIFrameElement;
+    const postMessage = vi.fn();
+    const source = { postMessage } as unknown as Window;
+    Object.defineProperty(frame, "contentWindow", {
+      value: source,
+      configurable: true,
+    });
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          source,
+          data: { type: "vertice-app:ready" },
+        }),
+      );
+    });
+    const transfer = postMessage.mock.calls[0]?.[2] as [FakePort];
+    const port2 = transfer[0];
+    const replies: Array<Record<string, unknown>> = [];
+    port2.onmessage = (event) => {
+      replies.push(event.data as Record<string, unknown>);
+    };
+    port2.postMessage({
+      type: "vertice-app:storage",
+      id: "set-1",
+      op: "set",
+      key: "playlist",
+      value: { playlist: [{ id: "dQw4w9WgXcQ" }] },
+    });
+    await waitFor(() =>
+      expect(replies.find((item) => item.id === "set-1")).toMatchObject({
+        ok: true,
+      }),
+    );
+    port2.postMessage({
+      type: "vertice-app:storage",
+      id: "get-1",
+      op: "get",
+      key: "playlist",
+    });
+    await waitFor(() =>
+      expect(replies.find((item) => item.id === "get-1")).toMatchObject({
+        ok: true,
+        value: { playlist: [{ id: "dQw4w9WgXcQ" }] },
+      }),
+    );
+    // Another user on the same server gets an isolated storage scope.
+    useCall.setState({ myId: "bia", name: "Bia" });
+    port2.postMessage({
+      type: "vertice-app:storage",
+      id: "get-2",
+      op: "get",
+      key: "playlist",
+    });
+    await waitFor(() =>
+      expect(replies.find((item) => item.id === "get-2")).toMatchObject({
+        ok: true,
+        value: null,
+      }),
+    );
+    unmount();
+    vi.unstubAllGlobals();
+    localStorage.clear();
   });
 
   it("activity icon does not appear without a session and offers 'back' when already playing", () => {

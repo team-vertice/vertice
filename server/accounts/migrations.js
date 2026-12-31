@@ -271,3 +271,30 @@ migrations["010_account_themes"] = {
     await db.schema.dropTable("account_themes").execute();
   },
 };
+
+migrations["011_account_app_storage"] = {
+  // Per-account JSON storage exposed to visual apps through the sandbox bridge.
+  async up(db) {
+    await db.schema
+      .createTable("account_app_storage")
+      .addColumn("account_id", "text", (c) => c.notNull())
+      .addColumn("app_id", "text", (c) => c.notNull())
+      .addColumn("storage_key", "text", (c) => c.notNull())
+      .addColumn("value", "text", (c) => c.notNull())
+      .addColumn("updated_at", "bigint", (c) => c.notNull())
+      .addPrimaryKeyConstraint("account_app_storage_pk", [
+        "account_id",
+        "app_id",
+        "storage_key",
+      ])
+      .execute();
+    await db.schema
+      .createIndex("account_app_storage_by_account")
+      .on("account_app_storage")
+      .column("account_id")
+      .execute();
+  },
+  async down(db) {
+    await db.schema.dropTable("account_app_storage").execute();
+  },
+};

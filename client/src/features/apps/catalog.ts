@@ -29,6 +29,7 @@ function tr(t: unknown): Translate {
 const VISUALS: Record<string, { accent: string }> = {
   quiz: { accent: "#c7f277" },
   tictactoe: { accent: "#f0c674" },
+  ourtuber: { accent: "#ff6b6b" },
 };
 
 export const APP_CATALOG: AppCatalogEntry[] = BUILTIN_APPS.map((app) => ({

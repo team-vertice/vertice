@@ -923,3 +923,90 @@ body.in-room .app-shell .content-scroll.is-app {
     grid-template-columns: 1fr;
   }
 }
+
+/* Parent-side media overlay (Ourtuber): the app only reports the player slot
+   rectangle; the actual video frame lives outside the sandboxed iframe. */
+.app-media-layer {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  background: #050706;
+  cursor: pointer;
+}
+
+.app-media-layer.is-busy {
+  cursor: progress;
+}
+
+.app-media-layer__host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.app-media-layer__host > div,
+.app-media-layer__host iframe,
+.app-media-layer__host video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+  pointer-events: none;
+}
+
+.app-media-layer__host video {
+  object-fit: contain;
+}
+
+.app-media-layer__spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 3px solid rgba(255, 255, 255, 0.24);
+  border-top-color: #ff6b6b;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: app-media-spin 0.8s linear infinite;
+}
+
+@keyframes app-media-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.app-media-layer__activate {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin: -37px 0 0 -37px;
+  padding: 0 0 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(10, 12, 11, 0.72);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  font: 700 26px/1 system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.app-media-layer__activate:hover {
+  border-color: #ff6b6b;
+  background: rgba(20, 24, 22, 0.88);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-media-layer__spinner {
+    animation-duration: 2.4s;
+  }
+}

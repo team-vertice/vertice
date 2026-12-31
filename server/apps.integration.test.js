@@ -273,6 +273,54 @@ describe("visual apps over the real server", () => {
     assert.deepEqual(emptyForOwner.sessions, []);
   });
 
+  it("persists per-account app storage across requests and isolates accounts", async () => {
+    const ana = await register("storage-ana");
+    const bia = await register("storage-bia");
+    const base = `http://localhost:${server.port}`;
+    const headers = (token) => ({
+      Authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    });
+    const put = await fetch(`${base}/api/apps/storage/ourtuber/playlist`, {
+      method: "PUT",
+      headers: headers(ana.auth.access),
+      body: JSON.stringify({
+        value: {
+          playlist: [{ id: "dQw4w9WgXcQ" }],
+          currentId: "dQw4w9WgXcQ",
+        },
+      }),
+    });
+    assert.equal(put.status, 200);
+    assert.equal((await put.json()).saved, true);
+    const anaGet = await fetch(`${base}/api/apps/storage/ourtuber/playlist`, {
+      headers: headers(ana.auth.access),
+    });
+    assert.equal(anaGet.status, 200);
+    assert.deepEqual((await anaGet.json()).value, {
+      playlist: [{ id: "dQw4w9WgXcQ" }],
+      currentId: "dQw4w9WgXcQ",
+    });
+    const biaGet = await fetch(`${base}/api/apps/storage/ourtuber/playlist`, {
+      headers: headers(bia.auth.access),
+    });
+    assert.equal(biaGet.status, 200);
+    assert.equal((await biaGet.json()).value, null);
+    assert.equal(
+      (await fetch(`${base}/api/apps/storage/ourtuber/playlist`)).status,
+      401,
+    );
+    const removed = await fetch(`${base}/api/apps/storage/ourtuber/playlist`, {
+      method: "DELETE",
+      headers: headers(ana.auth.access),
+    });
+    assert.equal(removed.status, 200);
+    const after = await fetch(`${base}/api/apps/storage/ourtuber/playlist`, {
+      headers: headers(ana.auth.access),
+    });
+    assert.equal((await after.json()).value, null);
+  });
+
   it("serves built-in app files with the sandbox CSP header", async () => {
     const response = await fetch(
       `http://localhost:${server.port}/apps/quiz/index.html`,
