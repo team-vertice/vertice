@@ -13,6 +13,7 @@ import { PAGE } from "./page.js";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 const SESSION_COOKIE = "vertice_developer";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const CENTRAL_PENDING_TTL_MS = 5 * 60 * 1000;
 
 const PREVIEW_CSP =
   "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
@@ -93,6 +94,25 @@ async function readBytes(request, limit) {
   return Buffer.concat(parts);
 }
 
+function requestOrigin(request) {
+  const proto =
+    String(request.headers["x-forwarded-proto"] ?? "")
+      .split(",")[0]
+      .trim() || (request.socket?.encrypted ? "https" : "http");
+  const host = request.headers["x-forwarded-host"] || request.headers.host;
+  return host ? `${proto}://${host}` : null;
+}
+
+function centralProvider(payload) {
+  let origin = null;
+  try {
+    origin = new URL(payload?.iss).origin;
+  } catch {
+    origin = null;
+  }
+  return `vertice:${payload?.iss_id || origin || ""}`;
+}
+
 function decodePath(raw) {
   const segments = String(raw ?? "").split("/");
   const decoded = [];
@@ -154,6 +174,7 @@ export function createDeveloperPanel({
   version = "unknown",
   allowedHosts = [],
   onCatalogChange = null,
+  central = null,
   now = Date.now,
   page = PAGE,
 } = {}) {
@@ -166,10 +187,52 @@ export function createDeveloperPanel({
     ...allowedHosts.map((host) => String(host).toLowerCase()),
   ]);
   const sessions = new Map();
+  const pendingCentralLogins = new Map();
   const connections = new Set();
   let server = null;
   let cleanupTimer = null;
   const previewSecret = randomBytes(32);
+  const centralAvailable = () =>
+    Boolean(
+      central?.flow &&
+        central?.hostIdentity?.serverId &&
+        typeof central.baseUrl === "function" &&
+        typeof central.issuerAllowed === "function" &&
+        typeof central.verifyToken === "function" &&
+        typeof accounts.panelCentralLogin === "function" &&
+        typeof accounts.centralLink === "function",
+    );
+  const centralUnavailable = (response) =>
+    json(response, 503, {
+      erro: "Login com Vértice não está disponível neste servidor.",
+      codigo: "central-indisponivel",
+    });
+  function cleanupCentralPending() {
+    const current = now();
+    for (const [token, item] of pendingCentralLogins)
+      if (item.expiresAt <= current) pendingCentralLogins.delete(token);
+  }
+  async function exchangeCentralCode(pending, code) {
+    const exchange = await fetch(
+      new URL("/api/central/token", pending.centralUrl).href,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          verifier: pending.verifier,
+          target: pending.serverId,
+        }),
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    const result = await exchange.json().catch(() => ({}));
+    if (!exchange.ok)
+      throw new Error(result.error ?? `HTTP ${exchange.status}`);
+    if (!result.token)
+      throw new Error("O servidor oficial não retornou o token de vínculo.");
+    return result.token;
+  }
   const previewTokenFor = (requestId) =>
     createHmac("sha256", previewSecret)
       .update(String(requestId))
@@ -310,6 +373,58 @@ export function createDeveloperPanel({
     return false;
   }
 
+  function createPanelSession(profile) {
+    const token = randomBytes(32).toString("base64url");
+    sessions.set(token, {
+      accountId: profile.id,
+      expiresAt: now() + SESSION_TTL_MS,
+    });
+    const admin = isAdminProfile(profile);
+    const developer = developerStore.get(profile.id);
+    return {
+      token,
+      payload: {
+        authenticated: true,
+        version,
+        account: {
+          id: profile.id,
+          username: profile.usuario,
+          displayName: profile.exibicao ?? profile.usuario,
+          email: profile.email ?? null,
+          isAdmin: admin,
+        },
+        developer,
+        canSubmit: admin || developer?.status === "approved",
+        scope: admin ? "server" : "community",
+      },
+    };
+  }
+
+  function sendPanelSession(response, request, profile, logLine) {
+    const { token, payload } = createPanelSession(profile);
+    log?.info?.("developer", logLine ?? `developer panel login: ${profile.usuario}`);
+    return json(response, 200, payload, {
+      "Set-Cookie": sessionCookie(request, token, SESSION_TTL_MS / 1000),
+    });
+  }
+
+  function centralFailure(response, error, fallback) {
+    const status = Number(error?.status);
+    const code = Number.isInteger(status) && status >= 400 && status < 600
+      ? status
+      : 502;
+    const message =
+      code >= 500
+        ? "Não consegui falar com o servidor oficial do Vértice. Tente de novo."
+        : code === 403
+          ? "Este servidor não confia no provedor oficial de contas."
+          : "O vínculo com o Vértice é inválido ou expirou. Tente de novo.";
+    return json(response, code, {
+      erro: message || fallback,
+      codigo: "central",
+    });
+  }
+
   async function handle(request, response) {
     if (!hosts.has("*") && !hosts.has(hostName(request.headers.host))) {
       log?.warning?.("developer", "request refused: Host not allowed", {
@@ -359,34 +474,7 @@ export function createDeveloperPanel({
             erro: "Nome ou senha incorretos.",
             codigo: "credencial",
           });
-        const token = randomBytes(32).toString("base64url");
-        sessions.set(token, {
-          accountId: profile.id,
-          expiresAt: now() + SESSION_TTL_MS,
-        });
-        const admin = isAdminProfile(profile);
-        const developer = developerStore.get(profile.id);
-        log?.info?.("developer", `developer panel login: ${profile.usuario}`);
-        return json(
-          response,
-          200,
-          {
-            authenticated: true,
-            version,
-            account: {
-              id: profile.id,
-              username: profile.usuario,
-              displayName:
-                profile.exibicao ?? profile.usuario,
-              email: profile.email ?? null,
-              isAdmin: admin,
-            },
-            developer,
-            canSubmit: admin || developer?.status === "approved",
-            scope: admin ? "server" : "community",
-          },
-          { "Set-Cookie": sessionCookie(request, token, SESSION_TTL_MS / 1000) },
-        );
+        return sendPanelSession(response, request, profile);
       } catch (error) {
         if (error?.code === "limite")
           return json(response, 429, {
@@ -417,6 +505,266 @@ export function createDeveloperPanel({
         { ok: true },
         { "Set-Cookie": sessionCookie(request, "", 0) },
       );
+    }
+
+    if (pathname === "/api/central/start" && method === "POST") {
+      if (!centralAvailable()) return centralUnavailable(response);
+      let body;
+      try {
+        body = await readJson(request, 8 * 1024);
+      } catch (error) {
+        return json(response, 400, {
+          erro: error?.message ?? "Pedido inválido.",
+          codigo: error?.code ?? "invalid",
+        });
+      }
+      const centralUrl = central.baseUrl();
+      if (!centralUrl || !central.issuerAllowed(centralUrl))
+        return json(response, 503, {
+          erro: "O provedor oficial de contas não é confiável neste servidor.",
+          codigo: "central-indisponivel",
+        });
+      const origin = requestOrigin(request);
+      if (!origin)
+        return json(response, 400, {
+          erro: "Não consegui determinar o endereço público deste painel.",
+          codigo: "invalid",
+        });
+      const lang = ["pt", "en", "es"].includes(body.lang) ? body.lang : "pt";
+      try {
+        const started = central.flow.start({
+          accountId: null,
+          centralUrl,
+          serverId: central.hostIdentity.serverId,
+          serverOrigin: origin,
+          serverName: central.serverName ?? null,
+          lang,
+          mode: "login",
+        });
+        return json(response, 200, started);
+      } catch (error) {
+        log?.error?.("developer", `central start failed: ${error?.message ?? error}`);
+        return json(response, 500, {
+          erro: "Não consegui iniciar o login com o Vértice.",
+          codigo: "central",
+        });
+      }
+    }
+
+    if (pathname === "/api/central/complete" && method === "POST") {
+      if (!centralAvailable()) return centralUnavailable(response);
+      let body;
+      try {
+        body = await readJson(request, 8 * 1024);
+      } catch (error) {
+        return json(response, 400, {
+          erro: error?.message ?? "Pedido inválido.",
+          codigo: error?.code ?? "invalid",
+        });
+      }
+      const state = String(body.state ?? "").trim();
+      const code = String(body.code ?? "").trim();
+      if (!state || !code)
+        return json(response, 400, {
+          erro: "Pedido de login inválido.",
+          codigo: "invalid",
+        });
+      const pending = central.flow.take(state);
+      if (!pending)
+        return json(response, 410, {
+          erro: "O pedido de login com o Vértice expirou. Tente de novo.",
+          codigo: "central-expired",
+        });
+      if (pending.mode !== "login" || pending.accountId)
+        return json(response, 400, {
+          erro: "Pedido de login inválido.",
+          codigo: "invalid",
+        });
+      if (
+        !pending.centralUrl ||
+        !central.issuerAllowed(pending.centralUrl)
+      )
+        return json(response, 503, {
+          erro: "O provedor oficial de contas não é confiável neste servidor.",
+          codigo: "central-indisponivel",
+        });
+      let token;
+      try {
+        token = await exchangeCentralCode(pending, code);
+      } catch (error) {
+        log?.error?.("developer", `central code exchange failed: ${error?.message ?? error}`);
+        return json(response, 502, {
+          erro: "Não consegui confirmar o login com o servidor oficial do Vértice. Tente de novo.",
+          codigo: "central",
+        });
+      }
+      let payload;
+      try {
+        payload = await central.verifyToken(token);
+      } catch (error) {
+        log?.warning?.("developer", `central token rejected: ${error?.message ?? error}`);
+        return centralFailure(
+          response,
+          error,
+          "O token do Vértice não foi aceito por este servidor.",
+        );
+      }
+      const provider = centralProvider(payload);
+      const ip = ipOf(request);
+      let link = null;
+      try {
+        link = await accounts.centralLink(provider, payload.sub);
+      } catch (error) {
+        log?.error?.("developer", `central link lookup failed: ${error?.message ?? error}`);
+        return json(response, 500, {
+          erro: "Não consegui consultar a conta oficial.",
+          codigo: "central",
+        });
+      }
+      if (link) {
+        try {
+          const profile = await accounts.panelCentralLogin({
+            provider,
+            subject: payload.sub,
+            username: payload.username,
+            displayName: payload.name,
+            avatar: payload.picture ?? null,
+            ip,
+          });
+          if (!profile?.id)
+            return json(response, 401, {
+              erro: "Não encontrei a conta local vinculada a este Vértice.",
+              codigo: "central",
+            });
+          return sendPanelSession(
+            response,
+            request,
+            profile,
+            `developer panel central login: ${profile.usuario}`,
+          );
+        } catch (error) {
+          if (error?.code === "credencial")
+            return json(response, 403, {
+              erro: error.message ?? "Esta conta está desativada.",
+              codigo: "credencial",
+            });
+          if (error?.code === "limite")
+            return json(response, 429, {
+              erro: error.message,
+              codigo: "limite",
+            });
+          log?.error?.("developer", `central login failed: ${error?.message ?? error}`);
+          return json(response, 500, {
+            erro: "Não consegui entrar com a conta oficial.",
+            codigo: "central",
+          });
+        }
+      }
+      cleanupCentralPending();
+      const continuation = randomBytes(32).toString("base64url");
+      const expiresAt = now() + CENTRAL_PENDING_TTL_MS;
+      pendingCentralLogins.set(continuation, {
+        provider,
+        subject: payload.sub,
+        username: payload.username,
+        displayName: payload.name ?? payload.username,
+        avatar: payload.picture ?? null,
+        expiresAt,
+      });
+      return json(response, 200, {
+        linked: false,
+        needsHandle: true,
+        continuation,
+        suggestedHandle: payload.username ?? "",
+        displayName: payload.name ?? payload.username ?? "",
+        expiresAt,
+      });
+    }
+
+    if (pathname === "/api/central/handle" && method === "POST") {
+      if (!centralAvailable()) return centralUnavailable(response);
+      let body;
+      try {
+        body = await readJson(request, 8 * 1024);
+      } catch (error) {
+        return json(response, 400, {
+          erro: error?.message ?? "Pedido inválido.",
+          codigo: error?.code ?? "invalid",
+        });
+      }
+      const continuation = String(body.continuation ?? "").trim();
+      const handle = String(body.handle ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/^@/, "");
+      cleanupCentralPending();
+      const pending = continuation
+        ? pendingCentralLogins.get(continuation) ?? null
+        : null;
+      if (!pending)
+        return json(response, 410, {
+          erro: "O pedido de login com o Vértice expirou. Tente de novo.",
+          codigo: "central-expired",
+        });
+      if (!/^[a-z0-9_.-]{3,20}$/.test(handle))
+        return json(response, 400, {
+          erro: "Use um @ de 3 a 20 caracteres, com letras, números, ponto, hífen ou sublinhado.",
+          codigo: "invalid",
+          needsHandle: true,
+        });
+      try {
+        const profile = await accounts.panelCentralLogin({
+          provider: pending.provider,
+          subject: pending.subject,
+          username: pending.username,
+          displayName: pending.displayName,
+          avatar: pending.avatar,
+          handle,
+          ip: ipOf(request),
+        });
+        if (!profile?.id)
+          return json(response, 401, {
+            erro: "Não consegui criar a conta local.",
+            codigo: "central",
+          });
+        pendingCentralLogins.delete(continuation);
+        return sendPanelSession(
+          response,
+          request,
+          profile,
+          `developer panel central login: ${profile.usuario}`,
+        );
+      } catch (error) {
+        if (error?.code === "conflito")
+          return json(response, 409, {
+            erro:
+              error.message ??
+              "Esse @ já está em uso neste servidor. Escolha outro.",
+            codigo: "conflito",
+            needsHandle: true,
+          });
+        if (error?.code === "validacao")
+          return json(response, 400, {
+            erro: error.message ?? "Nome de usuário inválido.",
+            codigo: "invalid",
+            needsHandle: true,
+          });
+        if (error?.code === "credencial")
+          return json(response, 403, {
+            erro: error.message ?? "Esta conta está desativada.",
+            codigo: "credencial",
+          });
+        if (error?.code === "limite")
+          return json(response, 429, {
+            erro: error.message,
+            codigo: "limite",
+          });
+        log?.error?.("developer", `central handle login failed: ${error?.message ?? error}`);
+        return json(response, 500, {
+          erro: "Não consegui entrar com a conta oficial.",
+          codigo: "central",
+        });
+      }
     }
 
     const session = await sessionOf(request);
@@ -790,6 +1138,7 @@ export function createDeveloperPanel({
         const current = now();
         for (const [token, entry] of sessions)
           if (entry.expiresAt <= current) sessions.delete(token);
+        cleanupCentralPending();
       }, 10 * 60 * 1000);
       cleanupTimer.unref?.();
       return new Promise((resolve, reject) => {
@@ -809,6 +1158,7 @@ export function createDeveloperPanel({
       if (cleanupTimer) clearInterval(cleanupTimer);
       cleanupTimer = null;
       sessions.clear();
+      pendingCentralLogins.clear();
       return new Promise((done) => {
         if (!server) return done();
         for (const connection of connections) connection.destroy();

@@ -6014,6 +6014,15 @@ async function startDeveloperPanel() {
       .split(",")
       .map((host) => host.trim())
       .filter(Boolean),
+    central: {
+      flow: centralFlow,
+      hostIdentity,
+      serverName:
+        serverIdentity?.get?.().name ?? hostIdentity?.name ?? "Vértice",
+      baseUrl: () => centralBaseUrl(),
+      issuerAllowed: (url) => centralIssuerAllowed(url),
+      verifyToken: (token) => verifyCentralToken(token),
+    },
     onCatalogChange: ({ action, id }) => {
       if (action === "disabled" || action === "removed") apps?.endByApp(id);
       if (

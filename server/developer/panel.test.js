@@ -472,6 +472,15 @@ describe("developer panel", () => {
     assert.equal(forbiddenAudit.status, 403);
   });
 
+  it("reports the official Vértice login as unavailable when not wired", async () => {
+    const response = await request("/api/central/start", {
+      method: "POST",
+      json: { lang: "pt" },
+    });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).codigo, "central-indisponivel");
+  });
+
   it("serves the panel page", async () => {
     const page = await fetch(`${base}/`);
     assert.equal(page.status, 200);

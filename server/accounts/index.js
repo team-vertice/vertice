@@ -754,6 +754,16 @@ export async function createAccounts({
       if (result?.sid) await service.logout(result.sid).catch(() => {});
       return result?.perfil ?? null;
     },
+    /**
+     * "Entrar com Vértice" in the developer panel: assumes the local account
+     * linked to a verified official identity (or creates one with the chosen
+     * @), keeping only the panel cookie session.
+     */
+    async panelCentralLogin(identity = {}) {
+      const result = await service.assumeCentralAccount(identity);
+      if (result?.sid) await service.logout(result.sid).catch(() => {});
+      return result?.perfil ?? null;
+    },
     /** Fresh profile for a panel session; null if the account was removed. */
     async profileById(accountId) {
       if (!accountId) return null;

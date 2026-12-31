@@ -18,6 +18,12 @@ describe("developer panel page", () => {
     assert.match(page, /sandbox="allow-scripts"/);
     assert.match(page, /x-vertice-developer/);
     assert.match(page, /Solicitar acesso/);
+    assert.match(page, /Entrar com Vértice/);
+    assert.match(page, /id="login-central"/);
+    assert.match(page, /id="central-handle-form"/);
+    assert.match(page, /\/api\/central\/start/);
+    assert.match(page, /\/api\/central\/handle/);
+    assert.match(page, /vertice-central-link/);
   });
 
   it("has unique element ids", () => {

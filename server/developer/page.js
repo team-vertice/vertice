@@ -34,6 +34,9 @@ export const PAGE = `<!doctype html>
   .card, .panel { padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
   .card { width:min(100%,420px); margin:40px auto; }
   .card h2 { margin-bottom:4px; }
+  .card button.wide { width:100%; }
+  .card .divider { display:flex; align-items:center; gap:10px; margin:14px 0 4px; color:var(--faint); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+  .card .divider::before, .card .divider::after { content:""; flex:1; height:1px; background:var(--line); }
   .error { color:var(--erro); min-height:20px; font-size:12px; }
   .ok { color:var(--lime); font-size:12px; }
   .notice { min-height:22px; margin:0 0 12px; font-size:12px; color:var(--muted); }
@@ -88,8 +91,20 @@ export const PAGE = `<!doctype html>
       <p class="muted">Entre com a mesma conta do servidor Vértice.</p>
       <label class="field">Usuário<input id="login-username" autocomplete="username" required maxlength="20"></label>
       <label class="field">Senha<input id="login-password" type="password" autocomplete="current-password" required></label>
-      <button type="submit" class="action primary">Entrar</button>
+      <button type="submit" class="action primary wide">Entrar</button>
       <p id="login-error" class="error" role="alert"></p>
+      <div class="divider"><span>ou</span></div>
+      <button type="button" id="login-central" class="action wide">Entrar com Vértice</button>
+      <p class="faint" style="margin-top:8px">Abre a janela oficial do Vértice. Sua senha oficial nunca passa por este painel.</p>
+    </form>
+    <form id="central-handle-form" class="card" hidden>
+      <h2>Escolha seu @ neste servidor</h2>
+      <p id="central-handle-intro" class="muted"></p>
+      <label class="field">@ neste servidor<input id="central-handle" autocomplete="username" required maxlength="20" autocapitalize="none" spellcheck="false"></label>
+      <p class="faint" style="margin-top:-6px;margin-bottom:10px">De 3 a 20 caracteres: letras, números, ponto, hífen ou sublinhado.</p>
+      <button type="submit" class="action primary wide">Entrar com Vértice</button>
+      <p id="central-handle-error" class="error" role="alert"></p>
+      <button type="button" id="central-handle-cancel" class="action wide">Voltar</button>
     </form>
   </section>
 
@@ -191,6 +206,7 @@ export const PAGE = `<!doctype html>
     developers: [],
     audit: [],
     busy: false,
+    central: { popup: null, continuation: null, busy: false, handleBusy: false },
   };
 
   function el(tag, attrs, ...children) {
@@ -273,6 +289,7 @@ export const PAGE = `<!doctype html>
     if (!session || !session.authenticated) {
       $("header-actions").hidden = true;
       $("account-label").textContent = "";
+      resetCentralState();
       showView("login");
       return;
     }
@@ -863,6 +880,161 @@ export const PAGE = `<!doctype html>
   $("sandbox-reload").addEventListener("click", () => loadSandboxFrame());
   $("sandbox-close").addEventListener("click", closeSandbox);
 
+  // ---- "Entrar com Vértice" (official central login) --------------------
+  function setCentralBusy(busy) {
+    state.central.busy = busy;
+    $("login-central").disabled = busy;
+    $("login-central").textContent = busy ? "Aguardando o Vértice…" : "Entrar com Vértice";
+    $("login-username").disabled = busy;
+    $("login-password").disabled = busy;
+    const submit = document.querySelector("#login-form button[type=submit]");
+    if (submit) submit.disabled = busy;
+  }
+
+  function setCentralHandleBusy(busy) {
+    state.central.handleBusy = busy;
+    $("central-handle").disabled = busy;
+    $("central-handle-cancel").disabled = busy;
+    const submit = document.querySelector("#central-handle-form button[type=submit]");
+    if (submit) submit.disabled = busy;
+  }
+
+  function showLoginForm() {
+    $("login-form").hidden = false;
+    $("central-handle-form").hidden = true;
+    $("central-handle-error").textContent = "";
+  }
+
+  function resetCentralState() {
+    if (state.central.popup && !state.central.popup.closed) {
+      try { state.central.popup.close(); } catch {}
+    }
+    state.central.popup = null;
+    state.central.continuation = null;
+    setCentralBusy(false);
+    setCentralHandleBusy(false);
+    showLoginForm();
+  }
+
+  function waitForCentralCode(popup, origin, expectedState, timeoutMs = 5 * 60_000) {
+    return new Promise((resolve, reject) => {
+      let closedTimer;
+      let timeout;
+      const cleanup = () => {
+        window.removeEventListener("message", onMessage);
+        if (closedTimer !== undefined) window.clearInterval(closedTimer);
+        if (timeout !== undefined) window.clearTimeout(timeout);
+      };
+      const onMessage = (event) => {
+        if (event.origin !== origin) return;
+        if (event.source !== popup) return;
+        const data = event.data;
+        if (
+          !data ||
+          data.type !== "vertice-central-link" ||
+          data.state !== expectedState ||
+          typeof data.code !== "string"
+        )
+          return;
+        cleanup();
+        resolve(data.code);
+      };
+      window.addEventListener("message", onMessage);
+      closedTimer = window.setInterval(() => {
+        if (!popup || popup.closed) {
+          cleanup();
+          reject(new Error("central-window-closed"));
+        }
+      }, 500);
+      timeout = window.setTimeout(() => {
+        cleanup();
+        reject(new Error("central-window-expired"));
+      }, timeoutMs);
+    });
+  }
+
+  function centralErrorMessage(error) {
+    const key = String((error && error.message) || "");
+    if (key === "central-window-closed")
+      return "A janela do Vértice foi fechada antes de concluir.";
+    if (key === "central-window-expired")
+      return "O pedido de login com o Vértice expirou. Tente de novo.";
+    return key || "Não consegui entrar com o Vértice. Tente de novo.";
+  }
+
+  function showCentralHandle(result) {
+    state.central.continuation = result.continuation || null;
+    showView("login");
+    $("login-form").hidden = true;
+    $("central-handle-form").hidden = false;
+    const name = result.displayName || result.suggestedHandle || "conta oficial";
+    $("central-handle-intro").textContent =
+      "Bem-vindo, " + name + ". Escolha o @ que você vai usar neste servidor:";
+    $("central-handle").value = String(result.suggestedHandle || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9_.-]/g, "");
+    $("central-handle-error").textContent = "";
+    setCentralHandleBusy(false);
+    $("central-handle").focus();
+  }
+
+  async function beginCentralLogin() {
+    if (state.central.busy) return;
+    $("login-error").textContent = "";
+    const popup = window.open(
+      "about:blank",
+      "vertice-central-panel",
+      "popup=yes,width=480,height=720"
+    );
+    if (!popup) {
+      $("login-error").textContent =
+        "Não consegui abrir a janela do Vértice. Libere pop-ups e tente de novo.";
+      return;
+    }
+    popup.focus();
+    state.central.popup = popup;
+    setCentralBusy(true);
+    try {
+      const rawLang = String(navigator.language || "pt").slice(0, 2).toLowerCase();
+      const lang = ["pt", "en", "es"].includes(rawLang) ? rawLang : "pt";
+      const started = await api("/api/central/start", {
+        method: "POST",
+        json: { lang },
+      });
+      if (!popup || popup.closed) throw new Error("central-window-closed");
+      popup.location.replace(started.url);
+      popup.focus();
+      const code = await waitForCentralCode(
+        popup,
+        new URL(started.url).origin,
+        started.state
+      );
+      if (!popup.closed) popup.close();
+      state.central.popup = null;
+      const result = await api("/api/central/complete", {
+        method: "POST",
+        json: { state: started.state, code },
+      });
+      setCentralBusy(false);
+      if (result && result.authenticated) {
+        setSession(result);
+        return;
+      }
+      if (result && result.needsHandle) {
+        showCentralHandle(result);
+        return;
+      }
+      throw new Error("O servidor não concluiu o login com o Vértice.");
+    } catch (error) {
+      if (popup && !popup.closed) {
+        try { popup.close(); } catch {}
+      }
+      state.central.popup = null;
+      setCentralBusy(false);
+      $("login-error").textContent = centralErrorMessage(error);
+    }
+  }
+
   // ---- events ----------------------------------------------------------
   $("login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -880,6 +1052,60 @@ export const PAGE = `<!doctype html>
     } catch (error) {
       $("login-error").textContent = error.message;
     }
+  });
+
+  $("login-central").addEventListener("click", () => void beginCentralLogin());
+
+  $("central-handle").addEventListener("input", () => {
+    const clean = $("central-handle").value
+      .toLowerCase()
+      .replace(/[^a-z0-9_.-]/g, "");
+    if ($("central-handle").value !== clean) $("central-handle").value = clean;
+  });
+
+  $("central-handle-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (state.central.handleBusy) return;
+    $("central-handle-error").textContent = "";
+    const continuation = state.central.continuation;
+    if (!continuation) {
+      resetCentralState();
+      $("login-error").textContent =
+        "O pedido de login com o Vértice expirou. Tente de novo.";
+      return;
+    }
+    const handle = $("central-handle").value.trim().replace(/^@/, "");
+    if (!/^[a-z0-9_.-]{3,20}$/.test(handle)) {
+      $("central-handle-error").textContent =
+        "Use de 3 a 20 caracteres: letras, números, ponto, hífen ou sublinhado.";
+      return;
+    }
+    setCentralHandleBusy(true);
+    try {
+      const result = await api("/api/central/handle", {
+        method: "POST",
+        json: { continuation, handle },
+      });
+      state.central.continuation = null;
+      $("central-handle").value = "";
+      setCentralHandleBusy(false);
+      setSession(result);
+    } catch (error) {
+      setCentralHandleBusy(false);
+      if (error.status === 410 || error.code === "central-expired") {
+        resetCentralState();
+        $("login-error").textContent =
+          error.message ||
+          "O pedido de login com o Vértice expirou. Tente de novo.";
+      } else {
+        $("central-handle-error").textContent = error.message;
+      }
+    }
+  });
+
+  $("central-handle-cancel").addEventListener("click", () => {
+    resetCentralState();
+    $("login-error").textContent = "";
   });
 
   $("logout").addEventListener("click", async () => {

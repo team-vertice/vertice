@@ -57,7 +57,13 @@ files are loaded directly from the provider inside the sandboxed iframe.
 
 Started by the main server on its own port when `VERTICE_DEVELOPER_PORT` is set.
 It requires server/deploy mode with accounts; it uses the **same Vértice
-accounts** (username/password) as the app, not a separate password.
+accounts** as the app, not a separate password. The login screen accepts the
+account username/password and also **Entrar com Vértice**: the official
+provider window signs in to the central account and returns a one-time code
+(PKCE), the panel server verifies the signed link token and opens the panel
+session for the linked local account — asking for a local `@` when this
+central account has never been linked to this server. The official password
+never reaches the panel.
 
 Environment:
 
