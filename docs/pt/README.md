@@ -613,7 +613,7 @@ principais:
 | `VERTICE_CHAT_PREVIAS` | `0` desliga a prévia de links no chat. |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Batimento e tempo de retomada da vaga (padrões: 25 s e 20 s). |
 | `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Painel administrativo (porta separada, Basic auth). A aba **Bots** cria os bots e mostra o token uma vez. |
-| `VERTICE_DEVELOPER_PORT` / `VERTICE_DEVELOPER_HOST` / `VERTICE_DEVELOPER_HOSTS` | Painel do desenvolvedor (porta separada, mesmas contas do servidor, só modo deploy). Desenvolvedores pedem acesso; admins aprovam solicitações de desenvolvedor/apps, baixam e testam pacotes em sandbox. |
+| `VERTICE_DEVELOPER_PORT` / `VERTICE_DEVELOPER_HOST` / `VERTICE_DEVELOPER_HOSTS` | Painel do desenvolvedor (porta separada, mesmas contas do servidor, só modo deploy). Desenvolvedores pedem acesso; admins aprovam solicitações de desenvolvedor/apps, baixam e testam pacotes em sandbox. Painel oficial: https://verticedeveloper.devcesar.com. |
 | `VERTICE_LOG_DIAS` | Retenção dos logs do painel. |
 | `VERTICE_UPDATE_URL` / `VERTICE_UPDATE_TOKEN` | API do sidecar Watchtower e token compartilhado; habilita o botão e a checagem de atualização. |
 | `VERTICE_IMAGE_TAG` | Tag da imagem que o Watchtower puxa (`latest` acompanha builds; fixe para reproduzir). |

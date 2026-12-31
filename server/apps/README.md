@@ -61,6 +61,8 @@ files are loaded directly from the provider inside the sandboxed iframe.
 
 ## Developer panel (deploy mode)
 
+Official hosted panel: https://verticedeveloper.devcesar.com.
+
 Started by the main server on its own port when `VERTICE_DEVELOPER_PORT` is set.
 It requires server/deploy mode with accounts; it uses the **same Vértice
 accounts** as the app, not a separate password. The login screen accepts the
