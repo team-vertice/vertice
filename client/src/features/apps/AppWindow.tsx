@@ -16,6 +16,16 @@ const WINDOW_HEIGHT = 760;
  * by portal: same React, same session, same connection. Closing the window
  * brings the app back into the room, where the stage takes its place again.
  */
+declare global {
+  interface Window {
+    __verticePostTo?: (
+      target: Window,
+      message: unknown,
+      transfer?: Transferable[],
+    ) => boolean;
+  }
+}
+
 export function AppWindow() {
   const { t } = useTranslation();
   const [target, setTarget] = useState<HTMLElement | null>(null);
@@ -32,8 +42,9 @@ export function AppWindow() {
 
   useEffect(() => {
     const { attachApp } = useApps.getState();
+    const helperUrl = new URL("app-window.html", document.baseURI).href;
     const popup = window.open(
-      "",
+      helperUrl,
       WINDOW_NAME,
       `popup,width=${WINDOW_WIDTH},height=${WINDOW_HEIGHT}`,
     );
@@ -41,13 +52,40 @@ export function AppWindow() {
       attachApp();
       return;
     }
+    const appWindow = popup;
 
     let cancelled = false;
+    let readyTimer: number | null = null;
     let stopTheme: (() => void) | null = null;
     let onClose: (() => void) | null = null;
-    const doc = popup.document;
+    const checkReady = () => {
+      if (cancelled) return;
+      if (appWindow.closed) {
+        stopWaiting();
+        attachApp();
+        return;
+      }
+      try {
+        const pageUrl = appWindow.location.href.split(/[?#]/)[0];
+        if (pageUrl !== helperUrl || appWindow.document.readyState !== "complete")
+          return;
+        if (typeof appWindow.__verticePostTo !== "function") return;
+      } catch {
+        return;
+      }
+      stopWaiting();
+      setup();
+    };
+    const stopWaiting = () => {
+      appWindow.removeEventListener("load", checkReady);
+      if (readyTimer !== null) {
+        window.clearInterval(readyTimer);
+        readyTimer = null;
+      }
+    };
     const setup = () => {
       if (cancelled) return;
+      const doc = appWindow.document;
       doc.title = "Vértice";
       stopTheme = followPopupTheme(doc);
       doc.body.className = "app-window";
@@ -58,29 +96,22 @@ export function AppWindow() {
       if (background) doc.body.append(background.cloneNode(true));
       doc.body.append(root);
       setTarget(root);
-      popup.focus();
+      appWindow.focus();
 
       // Closing the window (using the system's X) brings the app back to the room.
       onClose = () => useApps.getState().attachApp();
-      popup.addEventListener("pagehide", onClose);
+      appWindow.addEventListener("pagehide", onClose);
     };
-    const failRelay = () => {
-      if (!cancelled) attachApp();
-    };
-    const relay = doc.createElement("script");
-    relay.src = new URL("app-window-relay.js", document.baseURI).href;
-    relay.addEventListener("load", setup, { once: true });
-    relay.addEventListener("error", failRelay, { once: true });
-    doc.head.append(relay);
+    appWindow.addEventListener("load", checkReady);
+    readyTimer = window.setInterval(checkReady, 50);
 
     return () => {
       cancelled = true;
-      relay.removeEventListener("load", setup);
-      relay.removeEventListener("error", failRelay);
-      if (onClose) popup.removeEventListener("pagehide", onClose);
+      stopWaiting();
+      if (onClose) appWindow.removeEventListener("pagehide", onClose);
       stopTheme?.();
       setTarget(null);
-      if (!popup.closed) popup.close();
+      if (!appWindow.closed) appWindow.close();
     };
   }, []);
 

@@ -216,23 +216,30 @@ interface YouTubePlayer {
   setOption?: (module: string, option: string, value: unknown) => void;
 }
 
-let youtubeApiPromise: Promise<YouTubeApi> | null = null;
+const youtubeApiPromises = new WeakMap<Window, Promise<YouTubeApi>>();
 
-export function loadYouTubeIframeApi(): Promise<YouTubeApi> {
-  if (typeof window === "undefined" || typeof document === "undefined")
-    return Promise.reject(new Error("youtube-unavailable"));
-  const scope = window as unknown as {
-    YT?: YouTubeApi;
-    onYouTubeIframeAPIReady?: () => void;
-  };
+export function loadYouTubeIframeApi(
+  targetDocument?: Document,
+): Promise<YouTubeApi> {
+  const doc =
+    targetDocument ?? (typeof document !== "undefined" ? document : null);
+  const scope = (doc?.defaultView ??
+    (typeof window !== "undefined" ? window : null)) as
+    | (Window & {
+        YT?: YouTubeApi;
+        onYouTubeIframeAPIReady?: () => void;
+      })
+    | null;
+  if (!doc || !scope) return Promise.reject(new Error("youtube-unavailable"));
   if (scope.YT?.Player) return Promise.resolve(scope.YT);
-  if (youtubeApiPromise) return youtubeApiPromise;
-  youtubeApiPromise = new Promise<YouTubeApi>((resolve, reject) => {
+  const pending = youtubeApiPromises.get(scope);
+  if (pending) return pending;
+  const promise = new Promise<YouTubeApi>((resolve, reject) => {
     const previous = scope.onYouTubeIframeAPIReady;
     const finish = () => {
       if (scope.YT?.Player) resolve(scope.YT);
       else {
-        youtubeApiPromise = null;
+        youtubeApiPromises.delete(scope);
         reject(new Error("youtube-unavailable"));
       }
     };
@@ -244,22 +251,23 @@ export function loadYouTubeIframeApi(): Promise<YouTubeApi> {
       }
       finish();
     };
-    const existing = document.querySelector<HTMLScriptElement>(
+    const existing = doc.querySelector<HTMLScriptElement>(
       "script[data-vertice-youtube-api]",
     );
     if (!existing) {
-      const script = document.createElement("script");
+      const script = doc.createElement("script");
       script.src = "https://www.youtube.com/iframe_api";
       script.async = true;
       script.dataset.verticeYoutubeApi = "1";
       script.onerror = () => {
-        youtubeApiPromise = null;
+        youtubeApiPromises.delete(scope);
         reject(new Error("youtube-unavailable"));
       };
-      document.head.appendChild(script);
+      doc.head.appendChild(script);
     }
   });
-  return youtubeApiPromise;
+  youtubeApiPromises.set(scope, promise);
+  return promise;
 }
 
 export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
@@ -563,11 +571,12 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
 
       const host = hostRef.current;
       if (!host) return;
-      const target = document.createElement("div");
+      const hostDoc = host.ownerDocument;
+      const target = hostDoc.createElement("div");
       target.className = "app-media-layer__yt";
       host.replaceChildren(target);
 
-      loadYouTubeIframeApi()
+      loadYouTubeIframeApi(hostDoc)
         .then((YT) => {
           if (token !== tokenRef.current) return;
           if (!target.isConnected) return;
@@ -625,7 +634,8 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
               cc_load_policy: 0,
               hl: preferences.language,
               cc_lang_pref: baseLanguage(preferences.language),
-              origin: window.location.origin,
+              origin:
+                hostDoc.defaultView?.location.origin ?? window.location.origin,
             },
             events: {
               onReady: () => {
@@ -1069,8 +1079,9 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
 
     const updateFullscreenState = useCallback(() => {
       if (!mountedRef.current) return;
-      const fullscreenElement = document.fullscreenElement;
       const host = hostRef.current;
+      const fullscreenElement =
+        host?.ownerDocument.fullscreenElement ?? document.fullscreenElement;
       setVideoFullscreen(
         Boolean(
           fullscreenElement &&
@@ -1086,24 +1097,27 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       const bump = () => {
         if (mountedRef.current) setViewportTick((value) => value + 1);
       };
-      window.addEventListener("resize", bump);
-      window.addEventListener("scroll", bump, true);
-      document.addEventListener("fullscreenchange", updateFullscreenState);
+      const doc = iframeRef.current?.ownerDocument ?? document;
+      const win = doc.defaultView ?? window;
+      win.addEventListener("resize", bump);
+      win.addEventListener("scroll", bump, true);
+      doc.addEventListener("fullscreenchange", updateFullscreenState);
       let observer: ResizeObserver | null = null;
       const frame = iframeRef.current;
-      if (typeof ResizeObserver !== "undefined" && frame) {
-        observer = new ResizeObserver(bump);
+      const ResizeObserverCtor =
+        (win as Window & { ResizeObserver?: typeof ResizeObserver })
+          .ResizeObserver ??
+        (typeof ResizeObserver !== "undefined" ? ResizeObserver : undefined);
+      if (typeof ResizeObserverCtor === "function" && frame) {
+        observer = new ResizeObserverCtor(bump);
         observer.observe(frame);
         if (frame.parentElement) observer.observe(frame.parentElement);
       }
       return () => {
         mountedRef.current = false;
-        window.removeEventListener("resize", bump);
-        window.removeEventListener("scroll", bump, true);
-        document.removeEventListener(
-          "fullscreenchange",
-          updateFullscreenState,
-        );
+        win.removeEventListener("resize", bump);
+        win.removeEventListener("scroll", bump, true);
+        doc.removeEventListener("fullscreenchange", updateFullscreenState);
         observer?.disconnect();
         tokenRef.current += 1;
         clearPlayerTimers();

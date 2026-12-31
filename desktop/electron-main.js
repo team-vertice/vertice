@@ -761,7 +761,12 @@ function contentWindowOpenHandler({ url, frameName }) {
         },
       },
     };
-  if (frameName === "vertice-app" && (url === "" || url === "about:blank"))
+  if (
+    frameName === "vertice-app" &&
+    (url === "" ||
+      url === "about:blank" ||
+      /\/app-window\.html(?:[?#].*)?$/.test(url))
+  )
     return {
       action: "allow",
       overrideBrowserWindowOptions: {
