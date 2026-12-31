@@ -196,10 +196,12 @@ interface YouTubePlayer {
   playVideo?: () => void;
   pauseVideo?: () => void;
   seekTo?: (seconds: number, allowSeekAhead?: boolean) => void;
-  cueVideoById?: (options: {
-    videoId: string;
-    startSeconds?: number;
-  }) => void;
+  cueVideoById?: (
+    options:
+      | { videoId: string; startSeconds?: number }
+      | string,
+    startSeconds?: number,
+  ) => void;
   mute?: () => void;
   unMute?: () => void;
   setVolume?: (volume: number) => void;
@@ -290,6 +292,8 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
     const stateRef = useRef<AppMediaState>(initialState(preferencesRef.current));
     const playerRef = useRef<YouTubePlayer | null>(null);
     const pendingRef = useRef<PendingLoad | null>(null);
+    const startSettlingRef = useRef<number | null>(null);
+    const startSettlingSinceRef = useRef(0);
     const desiredPlayingRef = useRef(false);
     const hasPlayedRef = useRef(false);
     const tokenRef = useRef(0);
@@ -359,6 +363,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       if (host) host.replaceChildren();
       hasPlayedRef.current = false;
       captionsLoadedRef.current = false;
+      startSettlingRef.current = null;
       safeSetBlocked(false);
     }
 
@@ -472,6 +477,35 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       }, 1400);
     }
 
+    function detectUserSeek(
+      currentTime: number,
+      previousPlaying: boolean,
+    ): boolean {
+      if (!stateRef.current.ready || !stateRef.current.videoId) return false;
+      const now = performance.now();
+      if (now <= suppressSeekUntilRef.current) return false;
+      if (lastSampleAtRef.current <= 0) return false;
+      if (startSettlingRef.current !== null) {
+        const settling = startSettlingRef.current;
+        const elapsed = now - startSettlingSinceRef.current;
+        if ((settling > 2 && currentTime <= 1) || elapsed > 3000) {
+          startSettlingRef.current = null;
+        }
+        return false;
+      }
+      const dt = Math.max(0, (now - lastSampleAtRef.current) / 1000);
+      const expectedDelta = previousPlaying ? dt : 0;
+      const actualDelta = currentTime - lastTimeRef.current;
+      if (Math.abs(actualDelta - expectedDelta) <= 2) return false;
+      suppressSeekUntilRef.current = now + 1200;
+      emitEvent({
+        type: "user-control",
+        action: "seek",
+        time: Math.max(0, currentTime),
+      });
+      return true;
+    }
+
     function samplePlayer() {
       const player = playerRef.current;
       if (!player) return;
@@ -492,23 +526,8 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       const playing = status === 1;
       const buffering = status === 3;
       const now = performance.now();
-      if (
-        stateRef.current.ready &&
-        stateRef.current.videoId &&
-        now > suppressSeekUntilRef.current &&
-        lastSampleAtRef.current > 0
-      ) {
-        const dt = Math.max(0, (now - lastSampleAtRef.current) / 1000);
-        const expectedDelta = playing ? dt : 0;
-        const actualDelta = currentTime - lastTimeRef.current;
-        if (Math.abs(actualDelta - expectedDelta) > 2) {
-          suppressSeekUntilRef.current = now + 1200;
-          emitEvent({
-            type: "user-control",
-            action: "seek",
-            time: Math.max(0, currentTime),
-          });
-        }
+      if (status !== -1 && status !== 5) {
+        detectUserSeek(currentTime, stateRef.current.playing);
       }
       lastTimeRef.current = currentTime;
       lastSampleAtRef.current = now;
@@ -585,6 +604,10 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
             if (startApplied) return;
             startApplied = true;
             const start = clampNumber(pending.start, 0, 1e9, 0);
+            if (start > 0) {
+              startSettlingRef.current = start;
+              startSettlingSinceRef.current = performance.now();
+            }
             suppressSeekUntilRef.current = performance.now() + 1500;
             lastTimeRef.current = start;
             lastSampleAtRef.current = performance.now();
@@ -605,7 +628,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
                 player.cueVideoById?.({ videoId, startSeconds: start });
               } catch {
                 try {
-                  player.seekTo?.(start, false);
+                  player.cueVideoById?.(videoId, start);
                 } catch {
                   /* ignore */
                 }
@@ -710,8 +733,18 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
                 }
                 let playing = status === 1;
                 const ended = status === 0;
+                const now = performance.now();
                 const ignoringUserControl =
-                  performance.now() < ignoreUserControlUntilRef.current;
+                  now < ignoreUserControlUntilRef.current;
+                if (
+                  !ignoringUserControl &&
+                  !ended &&
+                  status !== -1 &&
+                  status !== 5 &&
+                  Number.isFinite(currentTime)
+                ) {
+                  detectUserSeek(currentTime, stateRef.current.playing);
+                }
                 if (status === 1) {
                   hasPlayedRef.current = true;
                   safeSetBlocked(false);
@@ -735,9 +768,21 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
                     }
                   }
                 } else if (status === 2) {
-                  if (desiredPlayingRef.current && !ignoringUserControl) {
-                    desiredPlayingRef.current = false;
-                    emitEvent({ type: "user-control", action: "pause" });
+                  if (desiredPlayingRef.current) {
+                    if (ignoringUserControl) {
+                      // A programmatic seek can briefly report paused while
+                      // playback should continue; resume instead of treating
+                      // it as a user pause.
+                      try {
+                        player.playVideo?.();
+                      } catch {
+                        /* ignore */
+                      }
+                      playing = true;
+                    } else {
+                      desiredPlayingRef.current = false;
+                      emitEvent({ type: "user-control", action: "pause" });
+                    }
                   }
                 } else if (ended) {
                   desiredPlayingRef.current = false;
@@ -766,7 +811,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
                 );
                 lastTimeRef.current =
                   Number.isFinite(currentTime) ? currentTime : lastTimeRef.current;
-                lastSampleAtRef.current = performance.now();
+                lastSampleAtRef.current = now;
                 emitState();
                 if (ended) emitEvent({ type: "ended" });
                 if (
@@ -897,9 +942,18 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
     function seekVideo(rawTime: unknown) {
       const time = clampNumber(rawTime, 0, 1e9, 0);
       if (pendingRef.current) pendingRef.current.start = time;
-      suppressSeekUntilRef.current = performance.now() + 1500;
+      startSettlingRef.current = null;
+      const now = performance.now();
+      suppressSeekUntilRef.current = Math.max(
+        suppressSeekUntilRef.current,
+        now + 1500,
+      );
+      ignoreUserControlUntilRef.current = Math.max(
+        ignoreUserControlUntilRef.current,
+        now + 1000,
+      );
       lastTimeRef.current = time;
-      lastSampleAtRef.current = performance.now();
+      lastSampleAtRef.current = now;
       if (
         playerRef.current &&
         stateRef.current.ready &&
