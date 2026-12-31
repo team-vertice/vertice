@@ -9,9 +9,6 @@ import { createZip } from "../../shared/zip.js";
 import { createAppRoutes } from "./http.js";
 import { createAppStore } from "./store.js";
 
-const memberToken = "member-token";
-const managerToken = "manager-token";
-
 function zipFor(id = "trivia", version = "1.0.0", extra = {}) {
   return Buffer.from(
     createZip([
@@ -42,49 +39,54 @@ function zipFor(id = "trivia", version = "1.0.0", extra = {}) {
   );
 }
 
-describe("community app HTTP routes", () => {
+describe("app HTTP routes", () => {
   let folder;
   let store;
   let server;
   let base;
-  let changes = [];
 
   before(async () => {
     folder = mkdtempSync(join(tmpdir(), "vertice-app-http-"));
     store = createAppStore({ folder });
-    const profiles = {
-      [memberToken]: {
-        id: "member-1",
-        exibicao: "Marina",
-        dono: false,
-        permissoes: [],
-      },
-      [managerToken]: {
-        id: "manager-1",
-        exibicao: "Mod",
-        dono: false,
-        permissoes: ["gerenciar_apps"],
-      },
-    };
-    const accounts = {
-      profileByAccess: async (token) => profiles[token] ?? null,
-      socketByAccess: async (token) =>
-        profiles[token] ? { conta: profiles[token] } : null,
-    };
-    const handle = createAppRoutes({
+    const route = createAppRoutes({
       store,
-      accounts,
-      onChange: (event) => changes.push(event),
+      accounts: { profileByAccess: async () => null },
+      officialApps: {
+        getCatalog: async () => ({
+          version: 1,
+          revision: 9,
+          server: [
+            {
+              id: "official-server-app",
+              name: "Oficial do Servidor",
+              version: "1.0.0",
+              entry: "https://official.test/community-apps/official/app/index.html",
+              minPlayers: 1,
+              maxPlayers: 8,
+              scope: "server",
+            },
+          ],
+          community: [
+            {
+              id: "official-community-app",
+              name: "Oficial da Comunidade",
+              version: "2.0.0",
+              entry: "https://official.test/community-apps/community/app/index.html",
+              minPlayers: 1,
+              maxPlayers: 8,
+              scope: "community",
+            },
+          ],
+        }),
+      },
     });
     server = http.createServer((request, response) => {
       const url = new URL(request.url, "http://local");
-      handle(request, response, url)
+      route(request, response, url)
         .then((handled) => {
           if (!handled) response.writeHead(404).end();
         })
-        .catch((error) => {
-          response.writeHead(500).end(String(error));
-        });
+        .catch((error) => response.writeHead(500).end(String(error)));
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     base = `http://127.0.0.1:${server.address().port}`;
@@ -95,226 +97,157 @@ describe("community app HTTP routes", () => {
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it("reads the public catalog and rejects anonymous uploads", async () => {
+  it("reads the public catalog, proxies the official catalog and disables deploy mutations", async () => {
     const catalog = await fetch(`${base}/api/apps`);
     assert.equal(catalog.status, 200);
     const body = await catalog.json();
     assert.ok(body.apps.some((app) => app.id === "quiz" && app.source === "builtin"));
-    assert.ok(body.apps.every((app) => app.source !== "community"));
+    assert.ok(body.apps.every((app) => app.scope === undefined || app.scope === "server" || app.scope === "community"));
 
-    const upload = await fetch(`${base}/api/apps`, {
-      method: "POST",
-      headers: { "content-type": "application/zip" },
-      body: zipFor(),
-    });
-    assert.equal(upload.status, 401);
-    assert.equal((await upload.json()).codigo, "nao-autenticado");
+    const official = await fetch(`${base}/api/apps/official`);
+    assert.equal(official.status, 200);
+    assert.equal(official.headers.get("access-control-allow-origin"), "*");
+    const officialBody = await official.json();
+    assert.equal(officialBody.server.length, 1);
+    assert.equal(officialBody.server[0].id, "official-server-app");
+    assert.equal(officialBody.community[0].id, "official-community-app");
 
-    const submissions = await fetch(`${base}/api/apps/submissions`, {
-      headers: { authorization: `Bearer ${memberToken}` },
-    });
-    assert.equal(submissions.status, 200);
-    assert.equal((await submissions.json()).canSubmit, true);
+    // Deploy mode mutations moved to the developer panel.
+    for (const [path, method] of [
+      ["/api/apps", "POST"],
+      ["/api/apps/submissions", "GET"],
+      ["/api/apps/trivia/approve", "POST"],
+      ["/api/apps/trivia", "PATCH"],
+      ["/api/apps/trivia", "DELETE"],
+    ]) {
+      const response = await fetch(`${base}${path}`, {
+        method,
+        headers: { "content-type": "application/zip" },
+        body: method === "POST" ? zipFor() : undefined,
+      });
+      assert.equal(response.status, 404, `${method} ${path}`);
+    }
   });
 
-  it("lets a member submit, a manager approve, and serves the package with a sandbox CSP", async () => {
-    const upload = await fetch(`${base}/api/apps`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${memberToken}`,
-        "content-type": "application/zip",
-      },
-      body: zipFor(),
-    });
-    assert.equal(upload.status, 202);
-    const uploaded = await upload.json();
-    assert.equal(uploaded.status, "pending");
-    assert.equal(uploaded.app, null);
-
-    let catalog = await (await fetch(`${base}/api/apps`)).json();
-    assert.equal(catalog.apps.some((app) => app.id === "trivia"), false);
-
-    const mine = await (
-      await fetch(`${base}/api/apps/submissions`, {
-        headers: { authorization: `Bearer ${memberToken}` },
-      })
-    ).json();
-    assert.equal(mine.canManage, false);
-    assert.equal(mine.pending.length, 1);
-    assert.equal(mine.pending[0].author, "Marina");
-    assert.deepEqual(mine.managed, []);
-
-    const forbidden = await fetch(`${base}/api/apps/trivia/approve`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${memberToken}` },
-    });
-    assert.equal(forbidden.status, 403);
-
-    const approval = await fetch(`${base}/api/apps/trivia/approve`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${managerToken}` },
-    });
-    assert.equal(approval.status, 200);
-    const approved = await approval.json();
-    assert.equal(approved.app.version, "1.0.0");
-    assert.equal(approved.app.author, "Marina");
-    assert.ok(changes.some((event) => event.action === "approved" && event.id === "trivia"));
-
-    catalog = await (await fetch(`${base}/api/apps`)).json();
-    const item = catalog.apps.find((app) => app.id === "trivia");
-    assert.ok(item);
-    assert.equal(item.source, "community");
-    assert.equal(item.name, "Trivia");
-
-    const page = await fetch(`${base}${item.entry}`);
-    assert.equal(page.status, 200);
-    assert.match(page.headers.get("content-type"), /^text\/html/);
-    const csp = page.headers.get("content-security-policy") ?? "";
-    assert.match(csp, /connect-src 'none'/);
-    assert.match(csp, /script-src 'self' 'unsafe-inline'/);
-    assert.match(csp, /frame-ancestors 'self'/);
-    assert.match(csp, /img-src 'self' data: blob:/);
-    assert.match(page.headers.get("permissions-policy") ?? "", /microphone=\(\)/);
-    assert.equal(page.headers.get("x-content-type-options"), "nosniff");
-    assert.match(await page.text(), /<h1>Trivia<\/h1>/);
-
-    const assetUrl = issueEntryAsset(item.entry, "style.css");
-    const asset = await fetch(`${base}${assetUrl}`);
-    assert.equal(asset.status, 200);
-    assert.match(asset.headers.get("content-type"), /^text\/css/);
-    assert.equal(await asset.text(), "body { color: red; }");
-
-    // An unknown token or traversal path does not expose package files.
-    const badToken = item.entry.replace(/\/[0-9a-f-]+\//, "/00000000-0000-0000-0000-000000000000/");
-    assert.equal((await fetch(`${base}${badToken}`)).status, 404);
-    const traversal = item.entry.replace(/index\.html$/, "..%2Fcatalog.json");
-    assert.equal((await fetch(`${base}${traversal}`)).status, 404);
-  });
-
-  it("auto-approves manager uploads, rejects bad packages and moderates published apps", async () => {
-    const invalid = await fetch(`${base}/api/apps`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${memberToken}`,
-        "content-type": "application/zip",
-      },
-      body: Buffer.from("not a zip"),
-    });
-    assert.equal(invalid.status, 400);
-    assert.equal((await invalid.json()).codigo, "invalid");
-
-    const huge = await fetch(`${base}/api/apps`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${memberToken}`,
-        "content-type": "application/zip",
-      },
-      body: Buffer.alloc(APP_PACKAGE_LIMITS.maxPackageBytes + 1),
-    });
-    assert.equal(huge.status, 413);
-    assert.equal((await huge.json()).codigo, "too-large");
-
-    const direct = await fetch(`${base}/api/apps`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${managerToken}`,
-        "content-type": "application/zip",
-      },
-      body: zipFor("manager-game", "2.0.0", { name: "Manager Game" }),
-    });
-    assert.equal(direct.status, 201);
-    const directBody = await direct.json();
-    assert.equal(directBody.status, "approved");
-    let catalog = await (await fetch(`${base}/api/apps`)).json();
-    assert.ok(catalog.apps.some((app) => app.id === "manager-game"));
-
-    // Another version submitted by the member waits for approval.
-    const pending = await fetch(`${base}/api/apps`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${memberToken}`,
-        "content-type": "application/zip",
-      },
-      body: zipFor("manager-game", "2.1.0", { name: "Manager Game" }),
-    });
-    assert.equal(pending.status, 202);
-    const before = await (await fetch(`${base}/api/apps`)).json();
-    assert.equal(
-      before.apps.find((app) => app.id === "manager-game").version,
-      "2.0.0",
+  it("builds the official server catalog locally with absolute entry URLs", async () => {
+    const localFolder = mkdtempSync(join(tmpdir(), "vertice-app-http-official-"));
+    const localStore = createAppStore({ folder: localFolder });
+    await localStore.submit(
+      await import("./package.js").then(({ parseAppPackage }) =>
+        parseAppPackage(zipFor("server-app", "1.0.0", { name: "Server App" })),
+      ),
+      { id: "admin-1", username: "admin", name: "Admin" },
+      { autoApprove: true, scope: "server" },
     );
-
-    const managed = await (
-      await fetch(`${base}/api/apps/submissions`, {
-        headers: { authorization: `Bearer ${managerToken}` },
-      })
-    ).json();
-    assert.equal(managed.canManage, true);
-    assert.equal(managed.pending.length, 1);
-    assert.equal(
-      managed.managed.find((item) => item.id === "manager-game").pendingVersion,
-      "2.1.0",
+    await localStore.submit(
+      await import("./package.js").then(({ parseAppPackage }) =>
+        parseAppPackage(zipFor("community-app", "1.0.0", { name: "Community App" })),
+      ),
+      { id: "dev-1", username: "dev", name: "Dev" },
+      { autoApprove: true, scope: "community" },
     );
-
-    const rejected = await fetch(`${base}/api/apps/manager-game/reject`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${managerToken}` },
+    const route = createAppRoutes({
+      store: localStore,
+      accounts: { profileByAccess: async () => null },
+      isOfficialRequest: () => true,
+      publicUrl: () => "https://official.test",
     });
-    assert.equal(rejected.status, 200);
-    assert.equal((await rejected.json()).removed, false);
-
-    const disable = await fetch(`${base}/api/apps/manager-game`, {
-      method: "PATCH",
-      headers: {
-        authorization: `Bearer ${managerToken}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ disabled: true }),
+    const localServer = http.createServer((request, response) => {
+      const url = new URL(request.url, "http://local");
+      route(request, response, url).then((handled) => {
+        if (!handled) response.writeHead(404).end();
+      });
     });
-    assert.equal(disable.status, 200);
-    catalog = await (await fetch(`${base}/api/apps`)).json();
-    assert.equal(catalog.apps.some((app) => app.id === "manager-game"), false);
-    const entry = directBody.app.entry;
-    assert.equal((await fetch(`${base}${entry}`)).status, 404);
-
-    const enable = await fetch(`${base}/api/apps/manager-game`, {
-      method: "PATCH",
-      headers: {
-        authorization: `Bearer ${managerToken}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ disabled: false }),
-    });
-    assert.equal(enable.status, 200);
-    assert.equal((await fetch(`${base}${entry}`)).status, 200);
-
-    const removed = await fetch(`${base}/api/apps/manager-game`, {
-      method: "DELETE",
-      headers: { authorization: `Bearer ${managerToken}` },
-    });
-    assert.equal(removed.status, 200);
-    assert.equal((await fetch(`${base}${entry}`)).status, 404);
+    await new Promise((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${localServer.address().port}`;
+    try {
+      const response = await fetch(`${origin}/api/apps/official`);
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.equal(body.server.length, 1);
+      assert.equal(body.server[0].id, "server-app");
+      assert.equal(
+        body.community[0].entry.startsWith("https://official.test/community-apps/community-app/"),
+        true,
+      );
+      assert.equal(body.server[0].scope, "server");
+      assert.equal(body.community[0].scope, "community");
+    } finally {
+      await new Promise((resolve) => localServer.close(resolve));
+      rmSync(localFolder, { recursive: true, force: true });
+    }
   });
 
-  it("trusts the local host in local mode and blocks remote callers", async () => {
+  it("serves approved package files with the cross-origin sandbox CSP", async () => {
+    const localFolder = mkdtempSync(join(tmpdir(), "vertice-app-http-files-"));
+    const localStore = createAppStore({ folder: localFolder });
+    const { parseAppPackage } = await import("./package.js");
+    await localStore.submit(
+      await parseAppPackage(zipFor("published", "1.0.0")),
+      { id: "admin-1", username: "admin", name: "Admin" },
+      { autoApprove: true, scope: "server" },
+    );
+    const app = localStore.findPublic("published");
+    const token = /\/community-apps\/published\/([0-9a-f-]+)\//.exec(app.entry)[1];
+    const route = createAppRoutes({
+      store: localStore,
+      accounts: { profileByAccess: async () => null },
+    });
+    const localServer = http.createServer((request, response) => {
+      const url = new URL(request.url, "http://local");
+      route(request, response, url).then((handled) => {
+        if (!handled) response.writeHead(404).end();
+      });
+    });
+    await new Promise((resolve) => localServer.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${localServer.address().port}`;
+    try {
+      const page = await fetch(`${origin}${app.entry}`);
+      assert.equal(page.status, 200);
+      assert.match(page.headers.get("content-type"), /^text\/html/);
+      const csp = page.headers.get("content-security-policy") ?? "";
+      assert.match(csp, /connect-src 'none'/);
+      assert.match(csp, /frame-ancestors \*/);
+      assert.match(page.headers.get("permissions-policy") ?? "", /microphone=\(\)/);
+      assert.match(await page.text(), /<h1>Trivia<\/h1>/);
+
+      const asset = await fetch(
+        `${origin}/community-apps/published/${token}/style.css`,
+      );
+      assert.equal(asset.status, 200);
+      assert.match(asset.headers.get("content-type"), /^text\/css/);
+      assert.equal(await asset.text(), "body { color: red; }");
+      const badToken = `${origin}/community-apps/published/00000000-0000-0000-0000-000000000000/style.css`;
+      assert.equal((await fetch(badToken)).status, 404);
+    } finally {
+      await new Promise((resolve) => localServer.close(resolve));
+      rmSync(localFolder, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps inline upload and moderation in local mode", async () => {
     const dir = mkdtempSync(join(tmpdir(), "vertice-app-http-local-"));
     const localStore = createAppStore({ folder: dir });
     let allow = true;
-    const handle = createAppRoutes({
+    const route = createAppRoutes({
       store: localStore,
       allowLocal: () => allow,
     });
     const localServer = http.createServer((request, response) => {
       const url = new URL(request.url, "http://local");
-      handle(request, response, url)
-        .then((handled) => {
-          if (!handled) response.writeHead(404).end();
-        })
-        .catch((error) => response.writeHead(500).end(String(error)));
+      route(request, response, url).then((handled) => {
+        if (!handled) response.writeHead(404).end();
+      });
     });
     await new Promise((resolve) => localServer.listen(0, "127.0.0.1", resolve));
     const origin = `http://127.0.0.1:${localServer.address().port}`;
     try {
+      const empty = await fetch(`${origin}/api/apps`, {
+        method: "POST",
+        headers: { "content-type": "application/zip" },
+        body: Buffer.alloc(1),
+      });
+      assert.equal(empty.status, 400);
       const upload = await fetch(`${origin}/api/apps`, {
         method: "POST",
         headers: { "content-type": "application/zip" },
@@ -323,7 +256,46 @@ describe("community app HTTP routes", () => {
       assert.equal(upload.status, 201);
       assert.equal((await upload.json()).status, "approved");
       const catalog = await (await fetch(`${origin}/api/apps`)).json();
-      assert.ok(catalog.apps.some((app) => app.id === "local-game"));
+      const item = catalog.apps.find((app) => app.id === "local-game");
+      assert.ok(item);
+      assert.equal(item.scope, "server");
+      assert.match(item.entry, /^\/community-apps\/local-game\//);
+      assert.equal((await fetch(`${origin}${item.entry}`)).status, 200);
+
+      const submissions = await (
+        await fetch(`${origin}/api/apps/submissions`)
+      ).json();
+      assert.equal(submissions.canManage, true);
+      assert.equal(
+        submissions.managed.find((app) => app.id === "local-game").status,
+        "approved",
+      );
+      const disable = await fetch(`${origin}/api/apps/local-game`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ disabled: true }),
+      });
+      assert.equal(disable.status, 200);
+      assert.equal((await fetch(`${origin}${item.entry}`)).status, 404);
+      const enable = await fetch(`${origin}/api/apps/local-game`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ disabled: false }),
+      });
+      assert.equal(enable.status, 200);
+      assert.equal((await fetch(`${origin}${item.entry}`)).status, 200);
+      const removed = await fetch(`${origin}/api/apps/local-game`, {
+        method: "DELETE",
+      });
+      assert.equal(removed.status, 200);
+      assert.equal((await fetch(`${origin}${item.entry}`)).status, 404);
+
+      const huge = await fetch(`${origin}/api/apps`, {
+        method: "POST",
+        headers: { "content-type": "application/zip" },
+        body: Buffer.alloc(APP_PACKAGE_LIMITS.maxPackageBytes + 1),
+      });
+      assert.equal(huge.status, 413);
 
       allow = false;
       const denied = await fetch(`${origin}/api/apps`, {
@@ -339,7 +311,3 @@ describe("community app HTTP routes", () => {
     }
   });
 });
-
-function issueEntryAsset(entry, file) {
-  return entry.replace(/[^/]+$/, file);
-}

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { joinApp } from "@/lib/runtime";
 import { useApps } from "@/stores/apps";
-import { appById, appTitle } from "./catalog";
+import { appTitle, findCatalogApp } from "./catalog";
 import "./apps.css";
 
 export function AppInvite() {
@@ -10,19 +10,20 @@ export function AppInvite() {
   const joinedId = useApps((state) => state.joinedId);
   const dismissed = useApps((state) => state.dismissed);
   const catalog = useApps((state) => state.catalog);
+  const officialCatalog = useApps((state) => state.officialCatalog);
   if (joinedId) return null;
   const visible = sessions.filter(
     (session) =>
       session.id !== joinedId &&
       !dismissed.includes(session.id) &&
-      appById(session.appId, catalog),
+      findCatalogApp(session.appId, catalog, officialCatalog),
   );
   if (visible.length === 0) return null;
 
   return (
     <div className="app-invites" data-testid="app-invite">
       {visible.map((session) => {
-        const app = appById(session.appId, catalog);
+        const app = findCatalogApp(session.appId, catalog, officialCatalog);
         if (!app) return null;
         return (
           <section className="app-invite" key={session.id}>

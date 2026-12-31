@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { describe, it } from "node:test";
+import { PAGE } from "./page.js";
+
+describe("developer panel page", () => {
+  it("has login, developer request, tabs, sandbox and audit views", () => {
+    const page = PAGE;
+    assert.match(page, /Painel do desenvolvedor/);
+    assert.match(page, /req-fullname/);
+    assert.match(page, /req-email/);
+    assert.match(page, /req-address/);
+    assert.match(page, /data-tab="apps"/);
+    assert.match(page, /data-tab="review"/);
+    assert.match(page, /data-tab="developers"/);
+    assert.match(page, /data-tab="audit"/);
+    assert.match(page, /sandbox-frame/);
+    assert.match(page, /sandbox="allow-scripts"/);
+    assert.match(page, /x-vertice-developer/);
+    assert.match(page, /Solicitar acesso/);
+  });
+
+  it("has unique element ids", () => {
+    const ids = [...PAGE.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+    assert.equal(new Set(ids).size, ids.length, `duplicate ids: ${ids.filter((id, i) => ids.indexOf(id) !== i)}`);
+  });
+
+  it("has valid inline JavaScript", () => {
+    const scripts = [...PAGE.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    assert.equal(scripts.length, 1);
+    assert.doesNotThrow(() => new vm.Script(scripts[0][1]));
+  });
+});

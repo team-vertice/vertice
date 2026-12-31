@@ -41,6 +41,14 @@ export function officialThemesBaseUrl(env = process.env, fallback = null) {
     DEFAULT_OFFICIAL_PROVIDER_URL;
 }
 
+/** Official apps catalog URL. Override: VERTICE_OFFICIAL_APPS_URL. */
+export function officialAppsBaseUrl(env = process.env, fallback = null) {
+  return cleanUrl(env.VERTICE_OFFICIAL_APPS_URL) ||
+    cleanUrl(env.VERTICE_OFFICIAL_PROVIDER_URL) ||
+    cleanUrl(fallback) ||
+    DEFAULT_OFFICIAL_PROVIDER_URL;
+}
+
 /**
  * Origins allowed to issue central link tokens. When
  * VERTICE_CENTRAL_ISSUERS is empty, only the central provider origin is

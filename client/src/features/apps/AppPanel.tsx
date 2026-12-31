@@ -7,9 +7,9 @@ import { useApps } from "@/stores/apps";
 import { useCall } from "@/stores/call";
 import type { AppSession } from "@/types/signaling";
 import {
-  appById,
   appEntryUrl,
   appTitle,
+  findCatalogApp,
   type AppCatalogEntry,
 } from "./catalog";
 import "./apps.css";
@@ -285,8 +285,9 @@ export function AppPanel() {
       state.sessions.find((item) => item.id === state.joinedId) ?? null,
   );
   const catalog = useApps((state) => state.catalog);
+  const officialCatalog = useApps((state) => state.officialCatalog);
   if (!joinedId || !session) return null;
-  const app = appById(session.appId, catalog);
+  const app = findCatalogApp(session.appId, catalog, officialCatalog);
   if (!app) return null;
   return <AppPanelInner key={session.id} session={session} app={app} />;
 }

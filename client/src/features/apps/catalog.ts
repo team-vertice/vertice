@@ -1,9 +1,17 @@
 import { BUILTIN_APPS, type BuiltinApp } from "@shared/apps.js";
 import type { AppCatalogItem } from "@/types/signaling";
 
+export type AppSource =
+  | "builtin"
+  | "server"
+  | "community"
+  | "official-server"
+  | "official-community";
+
 export interface AppCatalogEntry extends BuiltinApp {
   accent: string;
-  source: "builtin" | "community";
+  source: AppSource;
+  scope?: "server" | "community";
   titleKey?: string;
   descriptionKey?: string;
   playersKey?: string;
@@ -26,15 +34,20 @@ export const APP_CATALOG: AppCatalogEntry[] = BUILTIN_APPS.map((app) => ({
   ...app,
   accent: VISUALS[app.id]?.accent ?? "var(--lime)",
   source: "builtin",
+  scope: "server",
   titleKey: `apps.catalog.${app.id}.name`,
   descriptionKey: `apps.catalog.${app.id}.description`,
   playersKey: `apps.catalog.${app.id}.players`,
 }));
 
-function communityEntry(item: AppCatalogItem): AppCatalogEntry | null {
+function entryFromItem(
+  item: AppCatalogItem,
+  source: AppSource,
+): AppCatalogEntry | null {
   if (!item || typeof item.id !== "string" || !item.id.trim()) return null;
-  if (item.source === "builtin") return null;
-  if (APP_CATALOG.some((builtin) => builtin.id === item.id)) return null;
+  if (source === "builtin" || source === "server") {
+    if (APP_CATALOG.some((builtin) => builtin.id === item.id)) return null;
+  }
   if (typeof item.entry !== "string" || !item.entry.trim()) return null;
   return {
     id: item.id,
@@ -47,18 +60,46 @@ function communityEntry(item: AppCatalogItem): AppCatalogEntry | null {
     maxPlayers: Number(item.maxPlayers) || 16,
     permissions: Array.isArray(item.permissions) ? item.permissions : [],
     accent: String(item.color || "var(--lime)"),
-    source: "community",
+    source,
+    scope:
+      item.scope ??
+      (source === "server" ||
+      source === "builtin" ||
+      source === "official-server"
+        ? "server"
+        : "community"),
     author: item.author ? String(item.author) : "",
   };
 }
 
-/** Built-in apps plus the server's approved community catalog. */
+/** Built-in apps plus the server's own approved apps (both scopes). */
 export function buildCatalog(items: AppCatalogItem[] = []): AppCatalogEntry[] {
-  const community = items
-    .map(communityEntry)
+  const local = items
+    .filter((item) => item?.source !== "builtin")
+    .map((item) => {
+      const source: AppSource =
+        item.source === "server" || item.scope === "server"
+          ? "server"
+          : "community";
+      return entryFromItem(item, source);
+    })
     .filter((entry): entry is AppCatalogEntry => Boolean(entry))
     .sort((a, b) => a.name.localeCompare(b.name));
-  return [...APP_CATALOG, ...community];
+  return [...APP_CATALOG, ...local];
+}
+
+/** Official provider catalogs: two read-only sections, hidden on the official server. */
+export function buildOfficialCatalog(
+  serverItems: AppCatalogItem[] = [],
+  communityItems: AppCatalogItem[] = [],
+): AppCatalogEntry[] {
+  const server = serverItems
+    .map((item) => entryFromItem(item, "official-server"))
+    .filter((entry): entry is AppCatalogEntry => Boolean(entry));
+  const community = communityItems
+    .map((item) => entryFromItem(item, "official-community"))
+    .filter((entry): entry is AppCatalogEntry => Boolean(entry));
+  return [...server, ...community];
 }
 
 export function appById(
@@ -66,6 +107,14 @@ export function appById(
   catalog: AppCatalogEntry[] = APP_CATALOG,
 ): AppCatalogEntry | null {
   return catalog.find((app) => app.id === id) ?? null;
+}
+
+export function findCatalogApp(
+  id: string,
+  catalog: AppCatalogEntry[] = APP_CATALOG,
+  officialCatalog: AppCatalogEntry[] = [],
+): AppCatalogEntry | null {
+  return appById(id, catalog) ?? appById(id, officialCatalog);
 }
 
 export function appTitle(app: AppCatalogEntry, translate: unknown): string {

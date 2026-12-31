@@ -1,10 +1,12 @@
-// HTTP surface for community apps: public catalog and static package files,
-// plus authenticated upload and moderation routes. Local/desktop mode trusts
-// the host machine, like the home editor, and auto-approves its uploads.
+// HTTP surface for visual apps on the main server.
+//
+// Deploy mode exposes only the public catalog, the official catalog proxy and
+// the approved package files: upload/moderation moved to the developer panel.
+// Local/desktop mode keeps the inline App Center upload/moderation routes.
 import { APP_PACKAGE_LIMITS } from "../../shared/apps.js";
-import { can } from "../accounts/roles.js";
 import { AppPackageError, parseAppPackage, safeAppPath } from "./package.js";
 import { AppStoreError, buildAppCatalog } from "./store.js";
+import { localOfficialCatalog } from "./official.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +17,7 @@ const CORS = {
 const APP_CSP =
   "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; " +
-  "connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+  "connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors *";
 
 function json(response, status, body) {
   response.writeHead(status, {
@@ -24,6 +26,15 @@ function json(response, status, body) {
     "Cache-Control": "no-store",
   });
   return response.end(JSON.stringify(body));
+}
+
+function requestOrigin(request) {
+  const proto =
+    String(request?.headers?.["x-forwarded-proto"] ?? "")
+      .split(",")[0]
+      .trim() || (request?.socket?.encrypted ? "https" : "http");
+  const host = request?.headers?.["x-forwarded-host"] || request?.headers?.host;
+  return host ? `${proto}://${host}` : "";
 }
 
 async function readJson(request, limit = 16 * 1024) {
@@ -89,63 +100,23 @@ export function createAppRoutes({
   store = null,
   accounts = null,
   allowLocal = null,
+  officialApps = null,
+  isOfficialRequest = null,
+  publicUrl = null,
   onChange = null,
   log = null,
 } = {}) {
-  const managerOf = (profile) => {
-    if (!profile) return false;
-    if (profile.dono || profile.owner) return true;
-    const permissions = profile.permissoes ?? profile.permissions ?? [];
-    return permissions.includes("administrador") || can(permissions, "gerenciar_apps");
-  };
+  const localMutations = !accounts && Boolean(allowLocal);
 
-  async function actorOf(request) {
-    if (!accounts) {
-      if (allowLocal?.(request))
-        return {
-          actor: { id: "local", name: "Local", dono: true },
-          manager: true,
-        };
+  const actorOf = (request) => {
+    if (!localMutations || !allowLocal?.(request))
       return {
         error: 403,
         code: "modo-local",
         message: "A publicação só está disponível na máquina do servidor.",
       };
-    }
-    const authorization = String(request.headers.authorization ?? "");
-    const token = authorization.startsWith("Bearer ")
-      ? authorization.slice("Bearer ".length).trim()
-      : "";
-    if (!token)
-      return {
-        error: 401,
-        code: "nao-autenticado",
-        message: "Entre para enviar ou moderar aplicativos.",
-      };
-    const profile = accounts.profileByAccess
-      ? await accounts.profileByAccess(token)
-      : (await accounts.socketByAccess(token))?.conta;
-    if (!profile)
-      return {
-        error: 401,
-        code: "sessao-expirada",
-        message: "Sessão expirada. Entre novamente.",
-      };
-    return {
-      actor: {
-        id: profile.id ?? null,
-        name:
-          profile.exibicao ??
-          profile.displayName ??
-          profile.usuario ??
-          profile.userName ??
-          "Conta",
-        dono: Boolean(profile.dono || profile.owner),
-      },
-      manager: managerOf(profile),
-      profile,
-    };
-  }
+    return { actor: { id: "local", name: "Local", username: "local" }, manager: true };
+  };
 
   const changed = (action, id) => {
     try {
@@ -162,9 +133,13 @@ export function createAppRoutes({
           ? 413
           : error.code === "not-found"
             ? 404
-            : error.code === "pending" || error.code === "limit"
+            : error.code === "pending" ||
+                error.code === "limit" ||
+                error.code === "exists"
               ? 409
-              : 400;
+              : error.code === "forbidden"
+                ? 403
+                : 400;
       return json(response, status, { erro: error.message, codigo: error.code });
     }
     if (error?.code === "too-large")
@@ -222,6 +197,33 @@ export function createAppRoutes({
       return true;
     }
 
+    if (path === "/api/apps/official" && request.method === "GET") {
+      if (isOfficialRequest?.(request)) {
+        const origin =
+          publicUrl?.(request) || requestOrigin(request);
+        return json(response, 200, localOfficialCatalog(store, origin)) && true;
+      }
+      try {
+        const catalog = await officialApps?.getCatalog({
+          force: url.searchParams.get("refresh") === "1",
+        });
+        return (
+          json(
+            response,
+            200,
+            catalog ?? { version: 1, revision: 0, server: [], community: [] },
+          ) && true
+        );
+      } catch {
+        return (
+          json(response, 502, {
+            erro: "Não foi possível carregar o catálogo oficial.",
+            codigo: "official-unavailable",
+          }) && true
+        );
+      }
+    }
+
     if (path === "/api/apps" && request.method === "GET") {
       return json(response, 200, buildAppCatalog(store)) && true;
     }
@@ -234,8 +236,20 @@ export function createAppRoutes({
       return servePackageFile(request, response, url);
     }
 
+    if (!localMutations) {
+      if (path === "/api/apps" || path.startsWith("/api/apps/")) {
+        return (
+          json(response, 404, {
+            erro: "Não encontrado.",
+            codigo: "nao-encontrado",
+          }) && true
+        );
+      }
+      return false;
+    }
+
     if (path === "/api/apps/submissions" && request.method === "GET") {
-      const auth = await actorOf(request);
+      const auth = actorOf(request);
       if (auth.error)
         return json(response, auth.error, { erro: auth.message, codigo: auth.code }) && true;
       const data = store.submissionsFor(auth.actor, auth.manager);
@@ -247,7 +261,7 @@ export function createAppRoutes({
     }
 
     if (path === "/api/apps" && request.method === "POST") {
-      const auth = await actorOf(request);
+      const auth = actorOf(request);
       if (auth.error)
         return json(response, auth.error, { erro: auth.message, codigo: auth.code }) && true;
       try {
@@ -257,7 +271,9 @@ export function createAppRoutes({
         );
         const parsed = await parseAppPackage(bytes);
         const result = await store.submit(parsed, auth.actor, {
-          autoApprove: auth.manager,
+          autoApprove: true,
+          scope: "server",
+          zipBytes: bytes,
         });
         changed(result.status === "approved" ? "published" : "submitted", parsed.manifest.id);
         return json(
@@ -277,14 +293,9 @@ export function createAppRoutes({
       const id = actionMatch[1];
       const action = actionMatch[2] ?? "";
       if (request.method === "POST" && (action === "approve" || action === "reject")) {
-        const auth = await actorOf(request);
+        const auth = actorOf(request);
         if (auth.error)
           return json(response, auth.error, { erro: auth.message, codigo: auth.code }) && true;
-        if (!auth.manager)
-          return json(response, 403, {
-            erro: "Você não tem permissão para moderar aplicativos.",
-            codigo: "sem-permissao",
-          }) && true;
         try {
           const result =
             action === "approve"
@@ -297,14 +308,9 @@ export function createAppRoutes({
         }
       }
       if (request.method === "PATCH" && !action) {
-        const auth = await actorOf(request);
+        const auth = actorOf(request);
         if (auth.error)
           return json(response, auth.error, { erro: auth.message, codigo: auth.code }) && true;
-        if (!auth.manager)
-          return json(response, 403, {
-            erro: "Você não tem permissão para moderar aplicativos.",
-            codigo: "sem-permissao",
-          }) && true;
         try {
           const body = await readJson(request);
           if (typeof body.disabled !== "boolean") {
@@ -320,14 +326,9 @@ export function createAppRoutes({
         }
       }
       if (request.method === "DELETE" && !action) {
-        const auth = await actorOf(request);
+        const auth = actorOf(request);
         if (auth.error)
           return json(response, auth.error, { erro: auth.message, codigo: auth.code }) && true;
-        if (!auth.manager)
-          return json(response, 403, {
-            erro: "Você não tem permissão para moderar aplicativos.",
-            codigo: "sem-permissao",
-          }) && true;
         try {
           const result = await store.remove(id);
           changed("removed", id);

@@ -71,6 +71,10 @@ import { createBots } from "./bots/index.js";
 import { createApps } from "./apps/index.js";
 import { buildAppCatalog, createAppStore } from "./apps/store.js";
 import { createAppRoutes } from "./apps/http.js";
+import { createAppAudit } from "./apps/audit.js";
+import { createOfficialApps } from "./apps/official.js";
+import { createDeveloperStore } from "./developer/store.js";
+import { createDeveloperPanel } from "./developer/panel.js";
 import { findBuiltinApp } from "../shared/apps.js";
 import { PROTOCOL, compareVersions, versionAtLeast } from "../shared/version.js";
 
@@ -654,6 +658,10 @@ let homeStore = null;
 let homeRoutes = null;
 let appStore = null;
 let appRoutes = null;
+let appAudit = null;
+let developerStore = null;
+let developerPanel = null;
+let officialApps = null;
 let releaseFeed = null;
 let releaseRoutes = null;
 let bans = createBans();
@@ -5655,6 +5663,17 @@ async function handleClientMessage(socket, message) {
     }
     if (typeof message.type === "string" && message.type.startsWith("app:")) {
       if (!apps) return send(socket, { type: "app:error", code: "disabled" });
+      if (message.type === "app:start") {
+        const appId = String(message.appId ?? "").trim();
+        if (
+          appId &&
+          !findBuiltinApp(appId) &&
+          !appStore?.findPublic(appId) &&
+          !officialApps?.findApp(appId)
+        ) {
+          await officialApps?.ensureApp(appId).catch(() => null);
+        }
+      }
       return apps.onMessage(socket, message, rooms.get(socket.roomCode));
     }
     if (message.type === "create-room") return createRoom(socket, message);
@@ -5974,6 +5993,52 @@ async function startAdmin() {
   }
 }
 
+async function startDeveloperPanel() {
+  const port = process.env.VERTICE_DEVELOPER_PORT;
+  if (!port) return null;
+  if (!accounts || !appStore || !developerStore) {
+    log.warning(
+      "developer",
+      "developer panel requires server/deploy mode with accounts; disabled",
+    );
+    return null;
+  }
+  const panel = createDeveloperPanel({
+    accounts,
+    appStore,
+    developerStore,
+    audit: appAudit,
+    log,
+    version: VERSION,
+    allowedHosts: String(process.env.VERTICE_DEVELOPER_HOSTS ?? "")
+      .split(",")
+      .map((host) => host.trim())
+      .filter(Boolean),
+    onCatalogChange: ({ action, id }) => {
+      if (action === "disabled" || action === "removed") apps?.endByApp(id);
+      if (
+        action === "published" ||
+        action === "updated" ||
+        action === "disabled" ||
+        action === "enabled" ||
+        action === "removed"
+      )
+        broadcastAppCatalog();
+    },
+  });
+  try {
+    const { porta } = await panel.open({
+      porta: Number(port),
+      host: process.env.VERTICE_DEVELOPER_HOST || "127.0.0.1",
+    });
+    panel.port = porta;
+    return panel;
+  } catch (cause) {
+    log.error("developer", `panel did not start: ${cause.message}`);
+    return null;
+  }
+}
+
 export async function startVerticeServer({
   port = defaultPort,
   host,
@@ -5983,9 +6048,17 @@ export async function startVerticeServer({
 } = {}) {
   const resolvedConfig = accountsConfig(process.env, auth);
   await startLog(chatOptions?.dataDir);
-  appStore = createAppStore({
-    folder: join(dataFolder(chatOptions?.dataDir), "apps"),
+  const appsFolder = join(dataFolder(chatOptions?.dataDir), "apps");
+  appAudit = createAppAudit({ folder: appsFolder });
+  developerStore = createDeveloperStore({
+    folder: appsFolder,
+    audit: appAudit,
   });
+  appStore = createAppStore({
+    folder: appsFolder,
+    audit: appAudit,
+  });
+  officialApps = createOfficialApps({ env: process.env, log });
   await startAccounts({
     dataDir: chatOptions?.dataDir,
     config: resolvedConfig,
@@ -6027,6 +6100,9 @@ export async function startVerticeServer({
     store: appStore,
     accounts,
     allowLocal: resolvedConfig.mode === "local" ? isHostMachine : null,
+    officialApps,
+    isOfficialRequest: (request) => isOfficialServer(publicServerUrl(request)),
+    publicUrl: publicServerUrl,
     log,
     onChange: ({ action, id }) => {
       if (action === "disabled" || action === "removed") apps?.endByApp(id);
@@ -6054,7 +6130,11 @@ export async function startVerticeServer({
     broadcast,
     canUse: (socket, code) => canInRoomFor(socket, "usar_apps", code),
     canManage: (socket, room) => canManageRoom(socket, room),
-    findApp: (id) => findBuiltinApp(id) ?? appStore?.findPublic(id) ?? null,
+    findApp: (id) =>
+      findBuiltinApp(id) ??
+      appStore?.findPublic(id) ??
+      officialApps?.findApp(id) ??
+      null,
   });
   const { server, websocket, protocol, heartbeat } = createVerticeServer();
   broadcastToClients = (message, feature = "themes") => {
@@ -6062,6 +6142,7 @@ export async function startVerticeServer({
       if (client.features?.includes(feature)) send(client, message);
     }
   };
+  developerPanel = await startDeveloperPanel();
   const admin = await startAdmin();
   return new Promise((resolve, reject) => {
     let retried = false;
@@ -6084,6 +6165,7 @@ export async function startVerticeServer({
         // The panel, when open: `painel.port` says where (useful in tests and in the
         // packaged app).
         painel: admin,
+        developer: developerPanel,
         themes: themeStore,
         accountThemes,
         notifyThemeChange: () => broadcastToClients({ type: "themes:changed" }),
@@ -6106,9 +6188,15 @@ export async function startVerticeServer({
                 effects = null;
                 await bots?.close();
                 bots = null;
+                await developerPanel?.close();
+                developerPanel = null;
                 apps = null;
                 appStore = null;
                 appRoutes = null;
+                appAudit = null;
+                developerStore = null;
+                developerPanel = null;
+                officialApps = null;
                 clearInterval(logPruning);
                 await log.flush();
                 await panelPersistence?.close();

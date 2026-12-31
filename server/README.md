@@ -23,6 +23,8 @@ server/
 ├── rooms/           room persistence, groups and permission inheritance
 ├── config/          local/server mode resolution and language
 ├── admin/           admin panel (Basic auth, separate port)
+├── developer/       developer panel (server accounts, separate port)
+├── apps/            visual room apps, packages, catalog and official proxy
 ├── bots/            bot contract, gateway, webhooks and repository
 ├── vpn/             virtual LAN network/credentials per room
 ├── logger.js        structured server log
@@ -96,13 +98,14 @@ Most-used variables (the full commented list is in `../.env.example`):
 | `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*` | chat and attachments |
 | `VERTICE_PING_MS`, `VERTICE_RETOMADA_MS` | heartbeat and seat-resume time |
 | `VERTICE_ADMIN_PORT`, `VERTICE_ADMIN_SENHA`, `VERTICE_LOG_DIAS` | admin panel |
+| `VERTICE_DEVELOPER_PORT`, `VERTICE_DEVELOPER_HOST`, `VERTICE_DEVELOPER_HOSTS` | developer panel (deploy mode, same server accounts) |
 | `VERTICE_UPDATE_URL`, `VERTICE_UPDATE_TOKEN`, `VERTICE_IMAGE_TAG` | Watchtower sidecar update check/button and pulled image tag |
 | `VERTICE_GITHUB_TOKEN`, `VERTICE_RELEASES_TTL_MS` | optional token/TTL for the `/api/releases` proxy cache |
 | `VERTICE_VPN_SECRET`, `VERTICE_VPN_RELAY`, `VERTICE_VPN_UDP`, `VERTICE_VPN_SUBNET` | virtual LAN: server key, relay URL, relay UDP endpoint and mesh /16 |
 | `VERTICE_NOME` | name shown in the signed host identity |
-| `VERTICE_OFFICIAL_PROVIDER_URL` | official provider base URL used for central account login/linking, the official themes catalog and the trusted issuer origin (default `https://vertice.devcesar.com`) |
+| `VERTICE_OFFICIAL_PROVIDER_URL` | official provider base URL used for central account login/linking, the official themes/apps catalogs and the trusted issuer origin (default `https://vertice.devcesar.com`) |
 | `VERTICE_IS_OFFICIAL_SERVER` | `1`/`0` forces the official-server role; empty derives it by matching the request's public origin with `VERTICE_OFFICIAL_PROVIDER_URL` |
-| `VERTICE_CENTRAL_URL`, `VERTICE_OFFICIAL_THEMES_URL` | advanced overrides when those services live on different origins |
+| `VERTICE_CENTRAL_URL`, `VERTICE_OFFICIAL_THEMES_URL`, `VERTICE_OFFICIAL_APPS_URL` | advanced overrides when those services live on different origins |
 | `VERTICE_CENTRAL_ISSUERS` | comma-separated origins allowed to issue central account links; empty trusts only the central provider origin |
 
 ## Tests

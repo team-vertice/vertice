@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   APP_CATALOG,
   buildCatalog,
+  buildOfficialCatalog,
   type AppCatalogEntry,
 } from "@/features/apps/catalog";
 import type { AppCatalogItem, AppSession } from "@/types/signaling";
@@ -14,11 +15,18 @@ export interface AppIncomingEvent {
 
 const MAX_BUFFERED_EVENTS = 200;
 
+export type OfficialCatalogStatus = "idle" | "loading" | "ready" | "error";
+
 interface AppsState {
-  /** Built-ins plus approved community apps announced by the server. */
+  /** Built-ins plus apps approved on this server ("server" and "community"). */
   catalog: AppCatalogEntry[];
   catalogRevision: number;
-  /** Every active app session in the current room (one per app). */
+  /** Official provider catalog: official-server + official-community apps. */
+  officialCatalog: AppCatalogEntry[];
+  officialRevision: number;
+  officialStatus: OfficialCatalogStatus;
+  officialError: string | null;
+  /** Every active app session in the current room. */
   sessions: AppSession[];
   /** Session the local user is participating in, or null. */
   joinedId: string | null;
@@ -34,6 +42,12 @@ interface AppsState {
 
   setStoreOpen: (open: boolean) => void;
   setServerCatalog: (apps: AppCatalogItem[], revision?: number) => void;
+  setOfficialCatalog: (
+    server: AppCatalogItem[],
+    community: AppCatalogItem[],
+    revision?: number,
+  ) => void;
+  setOfficialStatus: (status: OfficialCatalogStatus, error?: string | null) => void;
   setSessions: (sessions: AppSession[]) => void;
   joinedSession: (session: AppSession, snapshot: unknown) => void;
   leaveLocal: () => void;
@@ -47,6 +61,10 @@ interface AppsState {
 export const useApps = create<AppsState>((set) => ({
   catalog: APP_CATALOG,
   catalogRevision: 0,
+  officialCatalog: [],
+  officialRevision: 0,
+  officialStatus: "idle",
+  officialError: null,
   sessions: [],
   joinedId: null,
   panelOpen: false,
@@ -63,6 +81,20 @@ export const useApps = create<AppsState>((set) => ({
       catalog: buildCatalog(Array.isArray(apps) ? apps : []),
       catalogRevision: Number(revision) || 0,
     }),
+
+  setOfficialCatalog: (server, community, revision) =>
+    set({
+      officialCatalog: buildOfficialCatalog(
+        Array.isArray(server) ? server : [],
+        Array.isArray(community) ? community : [],
+      ),
+      officialRevision: Number(revision) || 0,
+      officialStatus: "ready",
+      officialError: null,
+    }),
+
+  setOfficialStatus: (officialStatus, officialError = null) =>
+    set({ officialStatus, officialError }),
 
   setSessions: (raw) =>
     set((state) => {

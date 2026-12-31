@@ -741,6 +741,28 @@ export async function createAccounts({
         return socket.conta;
       }
     },
+    /**
+     * Login for the developer panel: reuses the same account credentials and
+     * rate limits as the app, without leaving an unused access session behind.
+     */
+    async panelLogin({ username, password, ip } = {}) {
+      const result = await service.login({
+        usuario: username,
+        senha: password,
+        ip,
+      });
+      if (result?.sid) await service.logout(result.sid).catch(() => {});
+      return result?.perfil ?? null;
+    },
+    /** Fresh profile for a panel session; null if the account was removed. */
+    async profileById(accountId) {
+      if (!accountId) return null;
+      try {
+        return await service.currentProfile(accountId);
+      } catch {
+        return null;
+      }
+    },
     close: async () => {
       clearInterval(cleanupTimer);
       await db.destroy();

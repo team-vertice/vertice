@@ -11,6 +11,7 @@ import { createZip } from "../shared/zip.js";
 delete process.env.DATABASE_URL;
 delete process.env.VERTICE_CHAT_S3_ENDPOINT;
 delete process.env.VERTICE_ADMIN_PORT;
+delete process.env.VERTICE_DEVELOPER_PORT;
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VERTICE_CONVIDADOS;
 delete process.env.VERTICE_DONO;
@@ -30,6 +31,7 @@ process.env.VERTICE_CHAT_DADOS = join(folder, "data");
 process.env.VERTICE_CLIENT_DIR = clientDir;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
+process.env.VERTICE_DEVELOPER_PORT = "0";
 const { startVerticeServer } = await import("./server.js");
 
 let server;
@@ -45,6 +47,7 @@ after(async () => {
   delete process.env.VERTICE_AUTH;
   delete process.env.VERTICE_JWT_SEGREDO;
   delete process.env.VERTICE_CLIENT_DIR;
+  delete process.env.VERTICE_DEVELOPER_PORT;
   rmSync(folder, { recursive: true, force: true });
 });
 
@@ -284,21 +287,72 @@ describe("visual apps over the real server", () => {
     assert.match(await response.text(), /Quiz test/);
   });
 
-  it("publishes, approves and runs a community app package through the real server", async () => {
-    // The first test registered the server Owner; log in on a fresh socket.
-    const owner = await client();
-    owner.speak({
-      type: "login",
-      username: "dono-apps",
-      password: "senha-boa-123",
-    });
-    owner.auth = await owner.wait((message) => message.type === "auth");
-    await owner.wait((message) => message.type === "authenticated");
-    assert.equal(owner.auth.profile.owner, true);
-    const member = await register("community-member");
-    const third = await register("community-third");
-
+  it("publishes, approves and removes a community app through the real developer panel", async () => {
+    assert.ok(server.developer?.port, "developer panel started on port 0");
+    const panelBase = `http://127.0.0.1:${server.developer.port}`;
     const base = `http://localhost:${server.port}`;
+
+    async function panelLogin(username) {
+      const response = await fetch(`${panelBase}/api/login`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-vertice-developer": "1",
+        },
+        body: JSON.stringify({ username, password: "senha-boa-123" }),
+      });
+      assert.equal(response.status, 200, `panel login ${username}`);
+      return {
+        cookie: (response.headers.get("set-cookie") ?? "").split(";")[0],
+        body: await response.json(),
+      };
+    }
+    async function panel(cookie, path, options = {}) {
+      const headers = { "x-vertice-developer": "1", ...(options.headers ?? {}) };
+      if (cookie) headers.cookie = cookie;
+      if (options.json !== undefined) headers["content-type"] = "application/json";
+      return fetch(`${panelBase}${path}`, {
+        method: options.method ?? "GET",
+        headers,
+        body:
+          options.json !== undefined
+            ? JSON.stringify(options.json)
+            : options.body,
+      });
+    }
+
+    const devAccount = await register("community-dev");
+    const member = await register("community-member");
+    const devLogin = await panelLogin("community-dev");
+    assert.equal(devLogin.body.canSubmit, false);
+
+    const requestAccess = await panel(devLogin.cookie, "/api/developer/request", {
+      method: "POST",
+      json: {
+        fullName: "Desenvolvedora Comunidade",
+        email: "dev@community.test",
+        address: "Rua Teste, 10, São Paulo - SP, Brasil",
+      },
+    });
+    assert.equal(requestAccess.status, 200);
+    assert.equal((await requestAccess.json()).developer.status, "pending");
+
+    // The first test registered the Owner; log in on the panel too.
+    const ownerLogin = await panelLogin("dono-apps");
+    assert.equal(ownerLogin.body.account.isAdmin, true);
+    const developers = await (await panel(ownerLogin.cookie, "/api/admin/developers")).json();
+    assert.equal(
+      developers.developers.find((item) => item.username === "community-dev")?.email,
+      "dev@community.test",
+    );
+    const approveDev = await panel(
+      ownerLogin.cookie,
+      `/api/admin/developers/${encodeURIComponent(devAccount.auth.profile.id)}/approve`,
+      { method: "POST" },
+    );
+    assert.equal(approveDev.status, 200);
+    assert.equal((await panel(devLogin.cookie, "/api/session").then((r) => r.json())).canSubmit, true);
+
     const pkg = Buffer.from(
       createZip([
         {
@@ -327,47 +381,48 @@ describe("visual apps over the real server", () => {
       ]),
     );
 
-    const upload = await fetch(`${base}/api/apps`, {
+    const upload = await panel(devLogin.cookie, "/api/apps", {
       method: "POST",
-      headers: {
-        authorization: `Bearer ${member.auth.access}`,
-        "content-type": "application/zip",
-      },
+      headers: { "content-type": "application/zip" },
       body: pkg,
     });
     assert.equal(upload.status, 202);
-    assert.equal((await upload.json()).status, "pending");
+    const uploaded = await upload.json();
+    assert.equal(uploaded.request.scope, "community");
 
-    // Pending app stays out of the public catalog until a manager approves it.
+    // Pending app is not public yet.
     const before = await (await fetch(`${base}/api/apps`)).json();
-    assert.equal(
-      before.apps.some((app) => app.id === "trivia-community"),
-      false,
+    assert.equal(before.apps.some((app) => app.id === "trivia-community"), false);
+
+    // The admin sees the developer contact data, can download the ZIP and
+    // preview the sandbox before approving.
+    const queue = await (await panel(ownerLogin.cookie, "/api/admin/requests")).json();
+    const queued = queue.requests.find((item) => item.id === uploaded.request.id);
+    assert.equal(queued.developer.fullName, "Desenvolvedora Comunidade");
+    assert.match(queued.developer.address, /Rua Teste/);
+    const zipDownload = await panel(
+      ownerLogin.cookie,
+      `/api/requests/${uploaded.request.id}/download`,
     );
-    const forbidden = await fetch(
-      `${base}/api/apps/trivia-community/approve`,
-      {
-        method: "POST",
-        headers: { authorization: `Bearer ${member.auth.access}` },
-      },
+    assert.equal(zipDownload.status, 200);
+    assert.deepEqual(Buffer.from(await zipDownload.arrayBuffer()), pkg);
+    const preview = await fetch(
+      `${panelBase}/preview/${uploaded.request.id}/${queued.previewToken}/index.html`,
     );
-    assert.equal(forbidden.status, 403);
+    assert.equal(preview.status, 200);
+    assert.match(await preview.text(), /Trivia Comunidade/);
 
     const memberMark = member.mark();
-    const ownerMark = owner.mark();
-    const approval = await fetch(
-      `${base}/api/apps/trivia-community/approve`,
-      {
-        method: "POST",
-        headers: { authorization: `Bearer ${owner.auth.access}` },
-      },
+    const approval = await panel(
+      ownerLogin.cookie,
+      `/api/admin/requests/${uploaded.request.id}/approve`,
+      { method: "POST", json: { note: "ok" } },
     );
     assert.equal(approval.status, 200);
     const approved = await approval.json();
-    assert.equal(approved.app.version, "1.0.0");
-    assert.equal(approved.app.author, "community-member");
+    assert.equal(approved.action, "published");
+    assert.equal(approved.app.scope, "community");
 
-    // Connected clients receive the new catalog without reconnecting.
     const pushed = await member.wait(
       (message) =>
         message.type === "app:catalog" &&
@@ -376,35 +431,16 @@ describe("visual apps over the real server", () => {
     );
     const item = pushed.apps.find((app) => app.id === "trivia-community");
     assert.equal(item.source, "community");
-    assert.equal(item.name, "Trivia Comunidade");
-    await owner.wait(
-      (message) =>
-        message.type === "app:catalog" &&
-        message.apps.some((app) => app.id === "trivia-community"),
-      ownerMark,
-    );
+    assert.equal(item.scope, "community");
 
-    // A fresh client also gets the catalog during its handshake.
-    const fresh = await client();
-    const handshakeCatalog = await fresh.wait(
-      (message) => message.type === "app:catalog",
-    );
-    assert.ok(
-      handshakeCatalog.apps.some((app) => app.id === "trivia-community"),
-    );
-
-    // Package files are served with the sandbox CSP and correct content types.
     const page = await fetch(`${base}${item.entry}`);
     assert.equal(page.status, 200);
     assert.match(page.headers.get("content-security-policy") ?? "", /connect-src 'none'/);
-    assert.match(await page.text(), /Trivia Comunidade/);
-    const style = await fetch(
-      `${base}${item.entry.replace(/[^/]+$/, "style.css")}`,
-    );
-    assert.equal(style.status, 200);
-    assert.match(style.headers.get("content-type") ?? "", /^text\/css/);
 
-    // Players can start and join the community app like a built-in one.
+    const owner = await client();
+    owner.speak({ type: "login", username: "dono-apps", password: "senha-boa-123" });
+    owner.auth = await owner.wait((message) => message.type === "auth");
+    await owner.wait((message) => message.type === "authenticated");
     await joinPatio(owner);
     await joinPatio(member);
     owner.speak({ type: "app:start", appId: "trivia-community" });
@@ -414,42 +450,31 @@ describe("visual apps over the real server", () => {
         message.session?.appId === "trivia-community",
     );
     const sessionId = started.session.id;
-    assert.equal(started.session.appId, "trivia-community");
-
     member.speak({ type: "app:join", sessionId });
     await member.wait(
       (message) => message.type === "app:joined" && message.session?.id === sessionId,
     );
 
-    // maxPlayers came from the package manifest.
-    await joinPatio(third);
-    third.speak({ type: "app:join", sessionId });
-    const full = await third.wait(
-      (message) => message.type === "app:error" && message.code === "full",
-    );
-    assert.equal(full.appId, "trivia-community");
-
-    // Disabling removes it from the catalog and ends its active sessions.
-    const ownerBeforeDisable = owner.mark();
-    const disable = await fetch(`${base}/api/apps/trivia-community`, {
-      method: "PATCH",
-      headers: {
-        authorization: `Bearer ${owner.auth.access}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ disabled: true }),
+    // Removal request disables immediately; approval removes permanently.
+    const ownerBeforeRemoval = owner.mark();
+    const removal = await panel(devLogin.cookie, "/api/apps/trivia-community/remove", {
+      method: "POST",
     });
-    assert.equal(disable.status, 200);
+    assert.equal(removal.status, 202);
+    const removalRequest = (await removal.json()).request;
     await owner.wait(
-      (message) =>
-        message.type === "app:sessions" && message.sessions.length === 0,
-      ownerBeforeDisable,
-    );
-    await owner.wait(
-      (message) =>
-        message.type === "app:catalog" &&
-        !message.apps.some((app) => app.id === "trivia-community"),
+      (message) => message.type === "app:sessions" && message.sessions.length === 0,
+      ownerBeforeRemoval,
     );
     assert.equal((await fetch(`${base}${item.entry}`)).status, 404);
+    const removed = await panel(
+      ownerLogin.cookie,
+      `/api/admin/requests/${removalRequest.id}/approve`,
+      { method: "POST", json: {} },
+    );
+    assert.equal(removed.status, 200);
+    assert.equal((await removed.json()).action, "removed");
+    const after = await (await fetch(`${base}/api/apps`)).json();
+    assert.equal(after.apps.some((app) => app.id === "trivia-community"), false);
   });
 });

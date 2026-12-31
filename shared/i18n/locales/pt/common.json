@@ -1126,10 +1126,6 @@
       "gerenciar_tela_inicial": {
         "label": "Gerenciar tela inicial",
         "description": "Editar o destaque, os tópicos e as mídias da tela inicial."
-      },
-      "gerenciar_apps": {
-        "label": "Gerenciar aplicativos",
-        "description": "Aprovar, recusar, desativar e remover aplicativos da comunidade."
       }
     }
   },
@@ -1609,7 +1605,18 @@
       "joinGame": "Entrar no jogo",
       "startAnother": "Iniciar outra partida",
       "communityBadge": "Comunidade",
-      "by": "por {{name}}"
+      "by": "por {{name}}",
+      "serverBadge": "Do servidor",
+      "officialServerBadge": "Servidor oficial",
+      "officialCommunityBadge": "Comunidade oficial",
+      "communityEmpty": "Nenhum app da comunidade publicado neste servidor ainda.",
+      "officialLoading": "Carregando apps oficiais…",
+      "officialError": "Não foi possível carregar os apps oficiais.",
+      "officialRetry": "Tentar de novo",
+      "officialServerTitle": "Do servidor oficial",
+      "officialCommunityTitle": "Da comunidade oficial",
+      "officialServerEmpty": "Nenhum app do servidor oficial publicado.",
+      "officialCommunityEmpty": "Nenhum app da comunidade oficial publicado."
     },
     "invite": {
       "opened": "{{name}} abriu {{app}}",
@@ -1697,6 +1704,11 @@
         "modo-local": "Só a máquina do servidor pode publicar neste modo.",
         "generic": "Não consegui concluir a operação com o app."
       }
+    },
+    "tabs": {
+      "server": "Do servidor",
+      "community": "Comunidade",
+      "official": "Oficial"
     }
   }
 }

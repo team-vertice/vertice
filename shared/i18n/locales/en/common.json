@@ -1126,10 +1126,6 @@
       "gerenciar_tela_inicial": {
         "label": "Manage home screen",
         "description": "Edit the hero, topics and media on the home screen."
-      },
-      "gerenciar_apps": {
-        "label": "Manage apps",
-        "description": "Approve, reject, disable and remove community apps."
       }
     }
   },
@@ -1609,7 +1605,18 @@
       "joinGame": "Join game",
       "startAnother": "Start another game",
       "communityBadge": "Community",
-      "by": "by {{name}}"
+      "by": "by {{name}}",
+      "serverBadge": "From the server",
+      "officialServerBadge": "Official server",
+      "officialCommunityBadge": "Official community",
+      "communityEmpty": "No community apps published on this server yet.",
+      "officialLoading": "Loading official apps…",
+      "officialError": "Could not load the official apps.",
+      "officialRetry": "Try again",
+      "officialServerTitle": "From the official server",
+      "officialCommunityTitle": "From the official community",
+      "officialServerEmpty": "No official server apps published.",
+      "officialCommunityEmpty": "No official community apps published."
     },
     "invite": {
       "opened": "{{name}} started {{app}}",
@@ -1697,6 +1704,11 @@
         "modo-local": "Only the server machine can publish in this mode.",
         "generic": "Could not complete the app operation."
       }
+    },
+    "tabs": {
+      "server": "From the server",
+      "community": "Community",
+      "official": "Official"
     }
   }
 }

@@ -80,7 +80,14 @@ export interface AppCatalogItem {
   minPlayers: number;
   maxPlayers: number;
   permissions?: string[];
-  source?: "builtin" | "community";
+  source?:
+    | "builtin"
+    | "server"
+    | "community"
+    | "official-server"
+    | "official-community";
+  scope?: "server" | "community";
+  ownerName?: string;
   author?: string;
   submittedAt?: number | null;
   approvedAt?: number | null;

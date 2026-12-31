@@ -83,7 +83,7 @@ describe("community app store", () => {
     assert.equal(approved.app.version, "1.0.0");
     const first = store.findPublic("trivia");
     assert.ok(first);
-    assert.equal(first.source, "community");
+    assert.equal(first.source, "server");
     assert.equal(first.author, "Marina");
     assert.match(first.entry, /^\/community-apps\/trivia\/[0-9a-f-]+\/index\.html$/);
     const match = /^\/community-apps\/trivia\/([0-9a-f-]+)\/index\.html$/.exec(

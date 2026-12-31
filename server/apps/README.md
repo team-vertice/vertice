@@ -1,76 +1,107 @@
 # Visual apps
 
 Room activities run inside a sandboxed `<iframe>` on the client. The server
-never executes app code: it only keeps the active sessions, relays opaque
-events and stores host snapshots. Built-in apps ship with the client; community
-apps are uploaded as ZIP packages and approved before appearing in the catalog.
+never executes app code: it keeps active sessions, relays opaque events, stores
+host snapshots and manages the app catalog/packages.
 
 ## Session lifecycle
 
 A voice room can host several games at the same time, including several
-independent sessions of the same app (for example two Quiz tables and one
-Tic-Tac-Toe running together). Each session has its own host, participants,
-relay and snapshot. A member participates in at most one session at a time:
-joining or starting another game leaves the previous one (with host migration
-if needed).
-
-The server broadcasts `app:sessions` with the complete list whenever anything
-changes; a socket that joins or resumes the room receives the same list right
-after `room-joined`/`resumed`.
+independent sessions of the same app (up to `APP_LIMITS.maxSessionsPerRoom`).
+Each session has its own host, participants, relay and snapshot. A member
+participates in at most one session at a time. The server broadcasts
+`app:sessions` with the complete list whenever anything changes.
 
 | Client → server | What |
 | --- | --- |
-| `app:start { appId }` | Starts a built-in app in a new session (even if the same app already has another session in the room); fails with `roomFull` at the per-room limit. The sender becomes host. |
-| `app:join { sessionId }` | Enters a session; leaves any other session of the same room, then receives `app:joined` with the current snapshot. |
-| `app:leave { sessionId }` | Leaves; the session stays alive for the others and the host is migrated if needed. |
+| `app:start { appId }` | Starts an app available on this server (built-in, local approved, or cached official provider app) in a new session. |
+| `app:join { sessionId }` | Enters a session; leaves any other session in the room. |
+| `app:leave { sessionId }` | Leaves; the session stays alive and host migrates if needed. |
 | `app:end { sessionId }` | Ends that session for everyone (host or room manager). |
-| `app:message { sessionId, data }` | Relays an opaque JSON value to the other participants of that session. |
-| `app:snapshot { sessionId, data }` | Host only: replaces that session's snapshot, broadcast to its participants and sent to late joiners. |
+| `app:message { sessionId, data }` | Relays an opaque JSON value to the other participants. |
+| `app:snapshot { sessionId, data }` | Host only: replaces the snapshot for late joiners and host migration. |
 
-| Server → client | What |
-| --- | --- |
-| `app:sessions { sessions }` | Complete list of active sessions: `{ id, appId, hostId, hostName, participants: [{ id, name }] }`. |
-| `app:joined { session, you, snapshot }` | Sent to the socket that started/joined; opens the app panel. |
-| `app:event { sessionId, from, data }` | Event relayed from another participant of that session. |
-| `app:snapshot { sessionId, snapshot }` | New snapshot from the session host (or sent to the promoted host). |
-| `app:error { code, appId?, sessionId? }` | `room`, `permission`, `unknownApp`, `missing`, `notJoined`, `full`, `roomFull`, `rate`, `tooLarge`, `hostOnly`, `invalid`, `disabled`. |
+Limits in `shared/apps.js`: 8 KiB per event, 32 KiB per snapshot, 30 messages
+per second per socket, 16 participants, 8 active sessions per room.
 
-The `usar_apps` room permission governs starting, joining and sending in an app.
-Leaving is always allowed. A member removed from the room (or a socket whose
-resume window expires) is removed from every session in that room; if a host
-disappears, the next participant becomes host and receives the last snapshot.
+## Modes and catalog tabs
 
-## Limits
+The App Center modal changes by server mode:
 
-Defined in `shared/apps.js`: 8 KiB per event, 32 KiB per snapshot, 30 messages
-per second per socket (events and snapshots share the bucket), 16 participants
-(and the app manifest's own `maxPlayers`) and 8 active sessions per room.
+- **Local/desktop mode** (`VERTICE_AUTH=local` / no accounts):
+  1. **Do servidor**: built-in apps + locally published apps, with inline ZIP
+     upload by the host and disable/enable/delete management.
+  2. **Oficial**: read-only official provider catalog split into **Do servidor
+     oficial** and **Da comunidade oficial**.
+- **Deploy/server mode** (accounts enabled):
+  1. **Do servidor**: built-in apps + apps published by the server Owner/Admin
+     (`scope: "server"`).
+  2. **Comunidade**: third-party developer apps approved on this server
+     (`scope: "community"`).
+  3. **Oficial**: only shown when this is not the official server; read-only
+     sections **Do servidor oficial** and **Da comunidade oficial** coming from
+     the official provider (`VERTICE_OFFICIAL_APPS_URL` /
+     `VERTICE_OFFICIAL_PROVIDER_URL`, default `https://vertice.devcesar.com`).
 
-## Sandbox and hosting
+In deploy mode the App Center has no upload or moderation controls: all app
+publishing/update/removal goes through the **developer panel**.
 
-Built-in apps are static HTML files in `client/public/apps/` served under
-`/apps/*`. Community packages are stored in the server data folder
-(`apps/catalog.json` and `apps/files/<token>/`) and served under
-`/community-apps/<id>/<token>/...`.
+The main server exposes `GET /api/apps` (local catalog, also pushed as
+`app:catalog` over WebSocket) and `GET /api/apps/official`. The latter returns
+this server's own split catalog when the request is on the official server, or
+proxies/caches the official provider catalog on other deployments. Official
+provider apps are started by the local server using the cached manifest; their
+files are loaded directly from the provider inside the sandboxed iframe.
 
-Both use the same strict headers: `connect-src 'none'`, `frame-ancestors
-'self'`, `nosniff`, restrictive `Permissions-Policy` and `default-src 'none'`.
-Built-in and community HTML may use inline scripts/styles; community packages
-may also load their own packaged CSS, JS, images, fonts and media through
-`'self'`. The client renders the iframe with `sandbox="allow-scripts"` only,
-so its origin is opaque: it cannot read the parent DOM, cookies, localStorage,
-tokens, chat or microphone, and it has no network access.
+## Developer panel (deploy mode)
 
-The iframe bridge uses a private `MessageChannel` transferred after the app
-posts `{ type: "vertice-app:ready" }`. The parent sends `vertice-app:init`
-(context + snapshot), then `vertice-app:context`, `vertice-app:snapshot` and
-`vertice-app:event`. The app sends `vertice-app:send` and, when host,
-`vertice-app:snapshot`.
+Started by the main server on its own port when `VERTICE_DEVELOPER_PORT` is set.
+It requires server/deploy mode with accounts; it uses the **same Vértice
+accounts** (username/password) as the app, not a separate password.
 
-## Community packages (phase 2)
+Environment:
 
-A package is a ZIP (up to 4 MB compressed, 8 MB uncompressed, 100 files, 2 MB
-per file) with `vertice-app.json` at the root:
+- `VERTICE_DEVELOPER_PORT` (e.g. `8083`; empty disables the panel)
+- `VERTICE_DEVELOPER_HOST` (default `127.0.0.1`)
+- `VERTICE_DEVELOPER_HOSTS` (comma-separated Host allowlist; default
+  `localhost,127.0.0.1`; `*` accepts any)
+
+### Developer access requests
+
+1. A logged-in account without developer status fills in **Nome completo**,
+   **E-mail** and **Endereço físico completo**; the request becomes pending.
+2. Owner/Administrator accounts see developer requests in the panel and can
+   approve or reject them (with optional reason).
+3. Until approved the account sees only the request status and cannot submit
+   apps. Rejected requests can be corrected and resubmitted.
+4. Developer status, contact data and decisions are persisted in
+   `<data>/apps/developers.json`; actions are appended to
+   `<data>/apps/audit.jsonl`.
+
+### App requests
+
+Approved developers and administrators can upload apps (ZIP with
+`vertice-app.json`). Apps submitted by Owner/Administrator get `scope: "server"`;
+apps submitted by other developers get `scope: "community"`. Every action goes
+through approval:
+
+- **publish**: new app id → pending; nothing appears publicly until approved.
+- **update**: same app id owned by the same account → pending while the current
+  published version stays live; approval replaces it and cleans the old files.
+- **remove**: creates a pending removal request and **immediately disables** the
+  app (removed from the public catalog, active sessions ended). Rejecting or
+  cancelling the request re-enables it; approving the request removes the app
+  and its files permanently. Audit/history records remain.
+
+Administrators see the review queue with developer contact data, download the
+original ZIP, open a **sandbox test** (iframe with `sandbox="allow-scripts"`,
+strict CSP, simulated room context and event/snapshot inspector), then
+**approve** or **reject** with a note/reason.
+
+### Package format
+
+A ZIP (up to 4 MB compressed, 8 MB uncompressed, 100 files, 2 MB/file) with
+`vertice-app.json` at the root:
 
 ```json
 {
@@ -90,38 +121,34 @@ per file) with `vertice-app.json` at the root:
 
 - `id`: lowercase slug (2–32 chars, letters/numbers/hyphen), cannot reuse a
   built-in id.
-- `entry`: an `.html` file inside the ZIP. Relative packaged assets resolve
-  under `/community-apps/<id>/<token>/`, and the same ready/init bridge is used.
 - Allowed files: HTML, JS/MJS, CSS, JSON, TXT/MD, SVG/PNG/JPEG/GIF/WebP/AVIF/ICO,
   WOFF/WOFF2/TTF/OTF, MP3/OGG/WAV, WebM/MP4. Paths are normalized and traversal
   is rejected.
 
-### HTTP routes
+## Sandbox and hosting
 
-| Route | What |
-| --- | --- |
-| `GET /api/apps` | Public catalog: built-ins plus approved community apps. Sent over WebSocket as `app:catalog` at handshake and whenever the public catalog changes. |
-| `POST /api/apps` | Authenticated account uploads a ZIP body (`application/zip`). Creates a pending submission; Owner/Administrator or `gerenciar_apps` uploads publish immediately. Local/desktop mode accepts the host machine and publishes immediately. |
-| `GET /api/apps/submissions` | Authenticated: own pending submissions, or all pending/managed apps for a moderator. |
-| `POST /api/apps/:id/approve` | Moderator approves the pending version (replacing any previous published version). |
-| `POST /api/apps/:id/reject` | Moderator rejects the pending version. |
-| `PATCH /api/apps/:id` | Moderator disables (`{"disabled":true}`) or re-enables a published app. Disabling ends active sessions of that app. |
-| `DELETE /api/apps/:id` | Moderator removes the app and its files, ending active sessions. |
+Built-in apps are static HTML in `client/public/apps/` served under `/apps/*`.
+Approved packages live under `<data>/apps/files/<token>/` and are served under
+`/community-apps/<id>/<token>/...`. Both use strict CSP (`default-src 'none'`,
+`connect-src 'none'`, `base-uri 'none'`, `form-action 'none'`,
+`frame-ancestors *` for community packages so official provider packages can be
+embedded by other servers, `nosniff`, restrictive `Permissions-Policy`). The
+client iframe uses `sandbox="allow-scripts"` only, making its origin opaque: no
+parent DOM, cookies, localStorage, tokens, chat, microphone or network access.
 
-The global role permission `gerenciar_apps` can be granted to moderators in
-addition to the Owner/Administrator. Users submit through the Central de
-Aplicativos ("Enviar app (.zip)"), where moderators also approve, reject,
-disable or remove packages. Disabled/replaced package files are not served and
-old version folders are cleaned up.
+The iframe bridge uses a private `MessageChannel` after the app posts
+`{ type: "vertice-app:ready" }`. The parent sends `vertice-app:init`,
+`vertice-app:context`, `vertice-app:snapshot` and `vertice-app:event`; the app
+sends `vertice-app:send` and (when host) `vertice-app:snapshot`.
 
 ## Adding a built-in app
 
 1. Add the manifest entry to `BUILTIN_APPS` in `shared/apps.js`.
-2. Add the static HTML to `client/public/apps/<id>/index.html` with the same
-   CSP meta tag and the ready/init bridge handshake.
-3. Add localized name/description/player labels in
-   `shared/i18n/locales/{pt,en,es}/common.json` and map visuals in
+2. Add the static HTML to `client/public/apps/<id>/index.html` with the CSP meta
+   tag and ready/init bridge handshake (or submit a community package through
+   the developer panel).
+3. Add translations/visuals in `shared/i18n/locales/{pt,en,es}/common.json` and
    `client/src/features/apps/catalog.ts`.
 
-Participants in an activity get the controller icon in the presence indicators;
-hovering/focusing it shows the app name and a button to join that game.
+See `examples/apps/hello-community/` for a minimal package using external CSS
+and JS files.

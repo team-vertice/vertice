@@ -32,6 +32,8 @@ services:
       # Admin panel: bound to all interfaces (0.0.0.0). The password is the
       # only barrier; use a strong one and do not expose it to the internet.
       - "0.0.0.0:${VERTICE_ADMIN_PORT:-8082}:${VERTICE_ADMIN_PORT:-8082}"
+      # Developer panel: only listens when VERTICE_DEVELOPER_PORT is set.
+      - "0.0.0.0:${VERTICE_DEVELOPER_PORT:-8083}:${VERTICE_DEVELOPER_PORT:-8083}"
     environment:
       PORT: 8081
       # Explicit TURN_URL (e.g. turn:<public-VPS-IP>:3478, or a DNS-only
@@ -89,6 +91,10 @@ services:
       VERTICE_ADMIN_HOST: 0.0.0.0
       # Any Host (IP or name) is accepted. To restrict it: comma-separated names.
       VERTICE_ADMIN_HOSTS: ${VERTICE_ADMIN_HOSTS:-*}
+      # Developer panel (same Vértice accounts; deploy/server mode only).
+      VERTICE_DEVELOPER_PORT: ${VERTICE_DEVELOPER_PORT:-}
+      VERTICE_DEVELOPER_HOST: 0.0.0.0
+      VERTICE_DEVELOPER_HOSTS: ${VERTICE_DEVELOPER_HOSTS:-*}
       # Manual "Update server" button. The panel talks to the updater sidecar
       # over the internal Docker network; the token never leaves the stack.
       VERTICE_UPDATE_URL: ${VERTICE_UPDATE_URL:-http://updater:8080}
@@ -112,6 +118,7 @@ services:
       # Advanced overrides; leave empty to use VERTICE_OFFICIAL_PROVIDER_URL.
       VERTICE_CENTRAL_URL: ${VERTICE_CENTRAL_URL:-}
       VERTICE_OFFICIAL_THEMES_URL: ${VERTICE_OFFICIAL_THEMES_URL:-}
+      VERTICE_OFFICIAL_APPS_URL: ${VERTICE_OFFICIAL_APPS_URL:-}
       VERTICE_CENTRAL_ISSUERS: ${VERTICE_CENTRAL_ISSUERS:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       VERTICE_DONO: ${VERTICE_DONO:-}

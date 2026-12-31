@@ -6,6 +6,7 @@ import {
   centralBaseUrl,
   centralIssuerAllowed,
   isOfficialServer,
+  officialAppsBaseUrl,
   officialProviderUrl,
   officialThemesBaseUrl,
 } from "./official-provider.js";
@@ -15,6 +16,7 @@ describe("official provider configuration", () => {
     assert.equal(officialProviderUrl({}), DEFAULT_OFFICIAL_PROVIDER_URL);
     assert.equal(centralBaseUrl({}), DEFAULT_OFFICIAL_PROVIDER_URL);
     assert.equal(officialThemesBaseUrl({}), DEFAULT_OFFICIAL_PROVIDER_URL);
+    assert.equal(officialAppsBaseUrl({}), DEFAULT_OFFICIAL_PROVIDER_URL);
   });
 
   it("derives central account, themes and issuer trust from one URL", () => {
@@ -33,10 +35,16 @@ describe("official provider configuration", () => {
       VERTICE_OFFICIAL_PROVIDER_URL: "https://provider.test",
       VERTICE_CENTRAL_URL: "https://accounts.test/",
       VERTICE_OFFICIAL_THEMES_URL: "https://themes.test/",
+      VERTICE_OFFICIAL_APPS_URL: "https://apps.test/",
       VERTICE_CENTRAL_ISSUERS: "https://accounts.test/, https://issuer.test",
     };
     assert.equal(centralBaseUrl(env), "https://accounts.test");
     assert.equal(officialThemesBaseUrl(env), "https://themes.test");
+    assert.equal(officialAppsBaseUrl(env), "https://apps.test");
+    assert.equal(
+      officialAppsBaseUrl({ VERTICE_OFFICIAL_PROVIDER_URL: "https://provider.test" }),
+      "https://provider.test",
+    );
     assert.equal(centralIssuerAllowed("https://issuer.test", env), true);
     assert.equal(centralIssuerAllowed("https://provider.test", env), false);
   });

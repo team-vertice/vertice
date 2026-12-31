@@ -1,0 +1,483 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { createZip } from "../../shared/zip.js";
+import { createAppAudit } from "../apps/audit.js";
+import { createAppStore } from "../apps/store.js";
+import { createDeveloperPanel } from "./panel.js";
+import { createDeveloperStore } from "./store.js";
+
+function packageZip(id, version = "1.0.0", extra = {}) {
+  return Buffer.from(
+    createZip([
+      {
+        name: "vertice-app.json",
+        data: Buffer.from(
+          JSON.stringify({
+            format: "vertice-app",
+            id,
+            name: extra.name ?? "App Teste",
+            description: "Teste do painel",
+            version,
+            entry: "index.html",
+            icon: "🧪",
+            color: "#7dd3fc",
+            maxPlayers: 6,
+          }),
+        ),
+      },
+      {
+        name: "index.html",
+        data: Buffer.from(
+          `<!doctype html><link rel="stylesheet" href="style.css"><h1>${id} ${version}</h1><script src="app.js"></script>`,
+        ),
+      },
+      { name: "style.css", data: Buffer.from("body { color: white; }") },
+      { name: "app.js", data: Buffer.from(`window.version = "${version}";`) },
+    ]),
+  );
+}
+
+describe("developer panel", () => {
+  let folder;
+  let appStore;
+  let developerStore;
+  let audit;
+  let panel;
+  let base;
+  const changes = [];
+  const profiles = {
+    dev: {
+      id: "acc-dev",
+      usuario: "dev",
+      exibicao: "Dev Um",
+      email: "dev@example.test",
+      dono: false,
+      permissoes: [],
+    },
+    admin: {
+      id: "acc-admin",
+      usuario: "admin",
+      exibicao: "Admin",
+      email: "admin@example.test",
+      dono: true,
+      permissoes: ["administrador"],
+    },
+  };
+  const accounts = {
+    async panelLogin({ username, password }) {
+      if (password !== "senha-boa-123") {
+        const error = new Error("Nome ou senha incorretos.");
+        error.code = "credencial";
+        throw error;
+      }
+      return profiles[username] ?? null;
+    },
+    async profileById(accountId) {
+      return Object.values(profiles).find((p) => p.id === accountId) ?? null;
+    },
+  };
+
+  before(async () => {
+    folder = mkdtempSync(join(tmpdir(), "vertice-developer-panel-"));
+    audit = createAppAudit({ folder });
+    appStore = createAppStore({ folder, audit });
+    developerStore = createDeveloperStore({ folder, audit });
+    panel = createDeveloperPanel({
+      accounts,
+      appStore,
+      developerStore,
+      audit,
+      version: "2.17.1",
+      allowedHosts: ["localhost", "127.0.0.1"],
+      onCatalogChange: (event) => changes.push(event),
+    });
+    const opened = await panel.open({ porta: 0, host: "127.0.0.1" });
+    base = `http://127.0.0.1:${opened.porta}`;
+  });
+
+  after(async () => {
+    await panel.close();
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  async function request(path, {
+    cookie = "",
+    method = "GET",
+    json,
+    body,
+    headers = {},
+    csrf = true,
+  } = {}) {
+    const finalHeaders = { ...headers };
+    if (csrf) finalHeaders["x-vertice-developer"] = "1";
+    if (cookie) finalHeaders.cookie = cookie;
+    if (json !== undefined) finalHeaders["content-type"] = "application/json";
+    return fetch(`${base}${path}`, {
+      method,
+      headers: finalHeaders,
+      body:
+        json !== undefined
+          ? JSON.stringify(json)
+          : body !== undefined
+            ? body
+            : undefined,
+    });
+  }
+
+  async function login(username, password = "senha-boa-123") {
+    const response = await request("/api/login", {
+      method: "POST",
+      json: { username, password },
+    });
+    assert.equal(response.status, 200);
+    const setCookie = response.headers.get("set-cookie") ?? "";
+    return {
+      cookie: setCookie.split(";")[0],
+      body: await response.json(),
+    };
+  }
+
+  it("logs in with the server account, requires CSRF header and blocks non-approved upload", async () => {
+    const noCsrf = await request("/api/login", {
+      method: "POST",
+      json: { username: "dev", password: "senha-boa-123" },
+      csrf: false,
+    });
+    assert.equal(noCsrf.status, 403);
+    const wrong = await request("/api/login", {
+      method: "POST",
+      json: { username: "dev", password: "wrong" },
+    });
+    assert.equal(wrong.status, 401);
+
+    const { cookie, body } = await login("dev");
+    assert.equal(body.authenticated, true);
+    assert.equal(body.canSubmit, false);
+    assert.equal(body.developer, null);
+
+    const upload = await request("/api/apps", {
+      cookie,
+      method: "POST",
+      body: packageZip("blocked"),
+      headers: { "content-type": "application/zip" },
+    });
+    assert.equal(upload.status, 403);
+    assert.equal((await upload.json()).codigo, "developer-required");
+
+    const session = await request("/api/session", { cookie });
+    assert.equal(session.status, 200);
+    assert.equal((await session.json()).canSubmit, false);
+  });
+
+  it("requests developer access with full name, email and physical address, then admin approves", async () => {
+    const { cookie } = await login("dev");
+    const invalid = await request("/api/developer/request", {
+      cookie,
+      method: "POST",
+      json: { fullName: "Dev Um", email: "not-an-email", address: "Rua A" },
+    });
+    assert.equal(invalid.status, 400);
+    const created = await request("/api/developer/request", {
+      cookie,
+      method: "POST",
+      json: {
+        fullName: "Dev Um Completo",
+        email: "dev@example.test",
+        address: "Rua das Flores, 123, São Paulo - SP, 01000-000, Brasil",
+      },
+    });
+    assert.equal(created.status, 200);
+    const pending = await created.json();
+    assert.equal(pending.developer.status, "pending");
+    assert.equal(pending.developer.fullName, "Dev Um Completo");
+
+    const adminLogin = await login("admin");
+    assert.equal(adminLogin.body.account.isAdmin, true);
+    assert.equal(adminLogin.body.canSubmit, true);
+    assert.equal(adminLogin.body.scope, "server");
+
+    const list = await request("/api/admin/developers", {
+      cookie: adminLogin.cookie,
+    });
+    assert.equal(list.status, 200);
+    const developers = (await list.json()).developers;
+    const target = developers.find((item) => item.username === "dev");
+    assert.equal(target.address.includes("Rua das Flores"), true);
+    assert.equal(target.email, "dev@example.test");
+
+    const forbidden = await request(
+      `/api/admin/developers/${encodeURIComponent("acc-dev")}/approve`,
+      { cookie, method: "POST" },
+    );
+    assert.equal(forbidden.status, 403);
+
+    const approved = await request(
+      `/api/admin/developers/${encodeURIComponent("acc-dev")}/approve`,
+      { cookie: adminLogin.cookie, method: "POST" },
+    );
+    assert.equal(approved.status, 200);
+    assert.equal((await approved.json()).developer.status, "approved");
+
+    const session = await request("/api/session", { cookie });
+    const data = await session.json();
+    assert.equal(data.canSubmit, true);
+    assert.equal(data.scope, "community");
+  });
+
+  it("submits, rejects, resubmits and approves a community publish request with download and sandbox preview", async () => {
+    const dev = await login("dev");
+    const admin = await login("admin");
+    const zip = packageZip("community-app", "1.0.0");
+
+    const firstUpload = await request("/api/apps", {
+      cookie: dev.cookie,
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: zip,
+    });
+    assert.equal(firstUpload.status, 202);
+    const firstRequest = (await firstUpload.json()).request;
+    assert.equal(firstRequest.kind, "publish");
+    assert.equal(firstRequest.scope, "community");
+    assert.equal(firstRequest.status, "pending");
+
+    const adminRequests = await request("/api/admin/requests", {
+      cookie: admin.cookie,
+    });
+    assert.equal(adminRequests.status, 200);
+    const queue = (await adminRequests.json()).requests;
+    const item = queue.find((entry) => entry.id === firstRequest.id);
+    assert.equal(item.developer.fullName, "Dev Um Completo");
+    assert.equal(item.developer.email, "dev@example.test");
+    assert.match(item.developer.address, /Rua das Flores/);
+    assert.equal(item.hasPackage, true);
+
+    const download = await request(
+      `/api/requests/${firstRequest.id}/download`,
+      { cookie: admin.cookie },
+    );
+    assert.equal(download.status, 200);
+    assert.equal(download.headers.get("content-type"), "application/zip");
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), zip);
+    const devDownload = await request(
+      `/api/requests/${firstRequest.id}/download`,
+      { cookie: dev.cookie },
+    );
+    assert.equal(devDownload.status, 200);
+
+    const previewToken = item.previewToken;
+    assert.ok(previewToken);
+    // Preview works in a sandboxed iframe without cookies (opaque origin), but
+    // only with the unguessable token returned to administrators.
+    const preview = await request(
+      `/preview/${firstRequest.id}/${previewToken}/index.html`,
+      { csrf: false },
+    );
+    assert.equal(preview.status, 200);
+    assert.match(preview.headers.get("content-type"), /^text\/html/);
+    assert.match(
+      preview.headers.get("content-security-policy") ?? "",
+      /connect-src 'none'/,
+    );
+    assert.match(await preview.text(), /community-app 1.0.0/);
+    const previewScript = await request(
+      `/preview/${firstRequest.id}/${previewToken}/app.js`,
+      { csrf: false },
+    );
+    assert.equal(previewScript.status, 200);
+    const badPreview = await request(
+      `/preview/${firstRequest.id}/invalid-token-12345678901234567890/index.html`,
+      { csrf: false },
+    );
+    assert.equal(badPreview.status, 403);
+    const traversal = await request(
+      `/preview/${firstRequest.id}/${previewToken}/..%2Fcatalog.json`,
+      { csrf: false },
+    );
+    assert.equal(traversal.status, 404);
+
+    const rejected = await request(
+      `/api/admin/requests/${firstRequest.id}/reject`,
+      {
+        cookie: admin.cookie,
+        method: "POST",
+        json: { reason: "Falta ajustar o título" },
+      },
+    );
+    assert.equal(rejected.status, 200);
+    assert.equal((await rejected.json()).request.status, "rejected");
+    assert.equal(
+      (await appStore.openRequestZip(firstRequest.id)) !== null,
+      false,
+    );
+
+    const mine = await request("/api/apps", { cookie: dev.cookie });
+    const mineData = await mine.json();
+    assert.equal(mineData.canSubmit, true);
+    assert.equal(mineData.apps.length, 0);
+    assert.equal(
+      mineData.requests.find((entry) => entry.id === firstRequest.id).reason,
+      "Falta ajustar o título",
+    );
+
+    const retry = await request("/api/apps", {
+      cookie: dev.cookie,
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: packageZip("community-app", "1.0.0"),
+    });
+    assert.equal(retry.status, 202);
+    const retryRequest = (await retry.json()).request;
+    const changesBefore = changes.length;
+    const approved = await request(
+      `/api/admin/requests/${retryRequest.id}/approve`,
+      {
+        cookie: admin.cookie,
+        method: "POST",
+        json: { note: "Aprovado" },
+      },
+    );
+    assert.equal(approved.status, 200);
+    const approvedBody = await approved.json();
+    assert.equal(approvedBody.action, "published");
+    assert.equal(approvedBody.app.id, "community-app");
+    assert.equal(approvedBody.app.scope, "community");
+    assert.ok(changes.slice(changesBefore).some((event) => event.action === "published"));
+    assert.equal(appStore.findPublic("community-app").version, "1.0.0");
+  });
+
+  it("keeps the published version on update until approved and replaces it afterwards", async () => {
+    const dev = await login("dev");
+    const admin = await login("admin");
+
+    const updateUpload = await request("/api/apps/community-app/update", {
+      cookie: dev.cookie,
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: packageZip("community-app", "1.1.0", { name: "App Teste" }),
+    });
+    assert.equal(updateUpload.status, 202);
+    const updateRequest = (await updateUpload.json()).request;
+    assert.equal(updateRequest.kind, "update");
+    assert.equal(appStore.findPublic("community-app").version, "1.0.0");
+
+    const wrongId = await request("/api/apps/community-app/update", {
+      cookie: dev.cookie,
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: packageZip("other-app", "1.0.0"),
+    });
+    assert.equal(wrongId.status, 400);
+
+    const approved = await request(
+      `/api/admin/requests/${updateRequest.id}/approve`,
+      { cookie: admin.cookie, method: "POST", json: {} },
+    );
+    assert.equal(approved.status, 200);
+    assert.equal((await approved.json()).action, "updated");
+    assert.equal(appStore.findPublic("community-app").version, "1.1.0");
+  });
+
+  it("disables immediately on a removal request, re-enables on rejection and removes on approval", async () => {
+    const dev = await login("dev");
+    const admin = await login("admin");
+
+    const firstRemoval = await request("/api/apps/community-app/remove", {
+      cookie: dev.cookie,
+      method: "POST",
+    });
+    assert.equal(firstRemoval.status, 202);
+    const firstRequest = (await firstRemoval.json()).request;
+    assert.equal(firstRequest.kind, "remove");
+    assert.equal(appStore.findPublic("community-app"), null);
+    assert.ok(changes.some((event) => event.action === "disabled" && event.id === "community-app"));
+
+    const rejected = await request(
+      `/api/admin/requests/${firstRequest.id}/reject`,
+      {
+        cookie: admin.cookie,
+        method: "POST",
+        json: { reason: "Vamos manter" },
+      },
+    );
+    assert.equal(rejected.status, 200);
+    assert.equal((await rejected.json()).reactivated, true);
+    assert.equal(appStore.findPublic("community-app").version, "1.1.0");
+    assert.ok(changes.some((event) => event.action === "enabled" && event.id === "community-app"));
+
+    const secondRemoval = await request("/api/apps/community-app/remove", {
+      cookie: dev.cookie,
+      method: "POST",
+    });
+    assert.equal(secondRemoval.status, 202);
+    const secondRequest = (await secondRemoval.json()).request;
+    assert.equal(appStore.findPublic("community-app"), null);
+
+    const changesBefore = changes.length;
+    const approved = await request(
+      `/api/admin/requests/${secondRequest.id}/approve`,
+      { cookie: admin.cookie, method: "POST", json: {} },
+    );
+    assert.equal(approved.status, 200);
+    const body = await approved.json();
+    assert.equal(body.action, "removed");
+    assert.equal(body.removed, true);
+    assert.equal(appStore.findPublic("community-app"), null);
+    assert.ok(changes.slice(changesBefore).some((event) => event.action === "removed" && event.id === "community-app"));
+
+    const history = appStore.allRequests();
+    const removed = history.find((entry) => entry.id === secondRequest.id);
+    assert.equal(removed.status, "approved");
+    assert.equal(removed.appSnapshot.name, "App Teste");
+    assert.equal(removed.appSnapshot.version, "1.1.0");
+    assert.equal(await appStore.openRequestFile(secondRequest.id, "index.html"), null);
+  });
+
+  it("publishes admin submissions as server scope and keeps audit history", async () => {
+    const admin = await login("admin");
+    const upload = await request("/api/apps", {
+      cookie: admin.cookie,
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: packageZip("official-local-app", "1.0.0", { name: "App do Servidor" }),
+    });
+    assert.equal(upload.status, 202);
+    const requestView = (await upload.json()).request;
+    assert.equal(requestView.scope, "server");
+    const approved = await request(
+      `/api/admin/requests/${requestView.id}/approve`,
+      { cookie: admin.cookie, method: "POST", json: {} },
+    );
+    assert.equal(approved.status, 200);
+    const body = await approved.json();
+    assert.equal(body.app.source, "server");
+    assert.equal(body.app.scope, "server");
+    assert.equal(appStore.findPublic("official-local-app").scope, "server");
+
+    const auditResponse = await request("/api/admin/audit", {
+      cookie: admin.cookie,
+    });
+    assert.equal(auditResponse.status, 200);
+    const events = (await auditResponse.json()).events;
+    assert.ok(events.some((event) => event.action === "developer_approved"));
+    assert.ok(events.some((event) => event.action === "app_published"));
+    assert.ok(events.some((event) => event.action === "app_removed"));
+
+    const forbiddenAudit = await request("/api/admin/audit", {
+      cookie: (await login("dev")).cookie,
+    });
+    assert.equal(forbiddenAudit.status, 403);
+  });
+
+  it("serves the panel page", async () => {
+    const page = await fetch(`${base}/`);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-type"), /^text\/html/);
+    const html = await page.text();
+    assert.match(html, /Painel do desenvolvedor/);
+    assert.match(html, /sandbox-frame/);
+  });
+});

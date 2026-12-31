@@ -15,8 +15,7 @@ export type Permission =
   | "gerenciar_efeitos"
   | "adicionar_efeitos"
   | "gerenciar_salas"
-  | "gerenciar_tela_inicial"
-  | "gerenciar_apps";
+  | "gerenciar_tela_inicial";
 
 export interface Role {
   id: string;
@@ -193,13 +192,6 @@ export const PERMISSION_CATALOG: {
     description: "Edit the hero, topics and media on the home screen.",
     labelKey: "roles.permissionsCatalog.gerenciar_tela_inicial.label",
     descriptionKey: "roles.permissionsCatalog.gerenciar_tela_inicial.description",
-  },
-  {
-    key: "gerenciar_apps",
-    label: "Manage apps",
-    description: "Approve, reject, disable and remove community apps.",
-    labelKey: "roles.permissionsCatalog.gerenciar_apps.label",
-    descriptionKey: "roles.permissionsCatalog.gerenciar_apps.description",
   },
 ];
 

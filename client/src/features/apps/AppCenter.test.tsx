@@ -25,6 +25,15 @@ const fetchAppSubmissions = vi.fn(
     managed: [],
   }),
 );
+const fetchOfficialAppCatalog = vi.fn(
+  async (..._args: unknown[]): Promise<any> => ({
+    version: 1,
+    revision: 0,
+    server: [],
+    community: [],
+  }),
+);
+const isOfficialServer = vi.fn(async (..._args: unknown[]) => false);
 const uploadCommunityApp = vi.fn(
   async (..._args: unknown[]): Promise<any> => ({
     status: "pending",
@@ -37,6 +46,9 @@ const rejectCommunityApp = vi.fn(async (..._args: unknown[]) => undefined);
 const setCommunityAppDisabled = vi.fn(async (..._args: unknown[]) => undefined);
 const removeCommunityApp = vi.fn(async (..._args: unknown[]) => undefined);
 
+vi.mock("@/lib/server-identity", () => ({
+  isOfficialServer: (...args: unknown[]) => isOfficialServer(...args),
+}));
 vi.mock("@/lib/runtime", () => ({
   startApp: (...args: unknown[]) => startApp(...args),
   joinApp: (...args: unknown[]) => joinApp(...args),
@@ -48,6 +60,8 @@ vi.mock("@/lib/runtime", () => ({
 vi.mock("@/lib/apps/client", () => ({
   fetchAppCatalog: (...args: unknown[]) => fetchAppCatalog(...args),
   fetchAppSubmissions: (...args: unknown[]) => fetchAppSubmissions(...args),
+  fetchOfficialAppCatalog: (...args: unknown[]) =>
+    fetchOfficialAppCatalog(...args),
   uploadCommunityApp: (...args: unknown[]) => uploadCommunityApp(...args),
   approveCommunityApp: (...args: unknown[]) => approveCommunityApp(...args),
   rejectCommunityApp: (...args: unknown[]) => rejectCommunityApp(...args),
@@ -109,8 +123,21 @@ describe("app components", () => {
       pending: [],
       managed: [],
     });
+    fetchOfficialAppCatalog.mockResolvedValue({
+      version: 1,
+      revision: 0,
+      server: [],
+      community: [],
+    });
+    isOfficialServer.mockResolvedValue(false);
     useApps.getState().reset();
     useApps.getState().setServerCatalog([], 0);
+    useApps.setState({
+      officialCatalog: [],
+      officialRevision: 0,
+      officialStatus: "idle",
+      officialError: null,
+    });
     useCall.setState({
       room,
       rooms: [{ ...room, count: 2 }],
@@ -119,6 +146,7 @@ describe("app components", () => {
       profile: null,
       authenticated: false,
       account: false,
+      mode: "local",
     });
   });
 
@@ -469,7 +497,7 @@ describe("app components", () => {
       owner: true,
       guest: false,
       roles: [],
-      permissions: ["gerenciar_apps"],
+      permissions: [],
     };
     useCall.setState({ profile, authenticated: true, account: true });
     fetchAppSubmissions.mockResolvedValue({
@@ -516,6 +544,204 @@ describe("app components", () => {
     );
     fireEvent.click(screen.getByTestId("app-delete-tool"));
     await waitFor(() => expect(removeCommunityApp).toHaveBeenCalledWith("tool"));
+  });
+
+  it("in local mode keeps the server tab with upload and adds an Official tab with both sections", async () => {
+    const profile: Profile = {
+      id: "local-owner",
+      userName: "local",
+      displayName: "Local",
+      owner: true,
+      guest: false,
+      roles: [],
+      permissions: [],
+    };
+    useCall.setState({ profile, authenticated: true, account: true });
+    fetchOfficialAppCatalog.mockResolvedValue({
+      version: 1,
+      revision: 2,
+      server: [
+        {
+          id: "official-server-app",
+          name: "App do Servidor Oficial",
+          description: "Oficial",
+          version: "1.0.0",
+          entry: "https://official.test/community-apps/a/t/index.html",
+          icon: "✨",
+          color: "#7dd3fc",
+          minPlayers: 1,
+          maxPlayers: 8,
+          scope: "server",
+        },
+      ],
+      community: [
+        {
+          id: "official-community-app",
+          name: "App da Comunidade Oficial",
+          description: "Comunidade oficial",
+          version: "2.0.0",
+          entry: "https://official.test/community-apps/b/t/index.html",
+          icon: "🌎",
+          color: "#f0c674",
+          minPlayers: 1,
+          maxPlayers: 8,
+          scope: "community",
+        },
+      ],
+    });
+    render(<AppCenter open onClose={() => {}} />);
+    expect(screen.getByTestId("app-tab-server")).toHaveTextContent("Do servidor");
+    expect(screen.getByTestId("app-tab-official")).toHaveTextContent("Oficial");
+    expect(screen.queryByTestId("app-tab-community")).toBeNull();
+    expect(screen.getByTestId("app-upload-button")).toBeInTheDocument();
+    expect(screen.getByTestId("app-community")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("app-tab-official"));
+    expect(await screen.findByTestId("official-server-section")).toHaveTextContent(
+      "Do servidor oficial",
+    );
+    expect(screen.getByTestId("official-community-section")).toHaveTextContent(
+      "Da comunidade oficial",
+    );
+    expect(screen.getByTestId("app-card-official-server-app")).toHaveTextContent(
+      "App do Servidor Oficial",
+    );
+    expect(screen.getByTestId("app-card-official-community-app")).toHaveTextContent(
+      "App da Comunidade Oficial",
+    );
+    fireEvent.click(screen.getByTestId("app-action-official-server-app"));
+    expect(startApp).toHaveBeenCalledWith("official-server-app");
+    expect(screen.queryByTestId("app-community")).toBeNull();
+  });
+
+  it("in deploy mode shows Do servidor, Comunidade and Oficial tabs without upload controls", async () => {
+    const profile: Profile = {
+      id: "member-1",
+      userName: "marina",
+      displayName: "Marina",
+      owner: false,
+      guest: false,
+      roles: [],
+      permissions: [],
+    };
+    useCall.setState({
+      mode: "server",
+      profile,
+      authenticated: true,
+      account: true,
+    });
+    fetchAppCatalog.mockResolvedValue({
+      version: 1,
+      revision: 3,
+      apps: [
+        {
+          id: "quiz",
+          name: "Quiz",
+          version: "1.0.0",
+          entry: "apps/quiz/index.html",
+          minPlayers: 1,
+          maxPlayers: 12,
+          source: "builtin",
+          scope: "server",
+        },
+        {
+          id: "server-app",
+          name: "App do Servidor",
+          description: "Publicado pelo admin",
+          version: "1.0.0",
+          entry: "/community-apps/server-app/token/index.html",
+          icon: "🛠️",
+          color: "#7dd3fc",
+          minPlayers: 1,
+          maxPlayers: 8,
+          source: "server",
+          scope: "server",
+          author: "Admin",
+        },
+        {
+          id: "community-app",
+          name: "App da Comunidade",
+          description: "De terceiros",
+          version: "1.0.0",
+          entry: "/community-apps/community-app/token/index.html",
+          icon: "🧩",
+          color: "#f0c674",
+          minPlayers: 1,
+          maxPlayers: 8,
+          source: "community",
+          scope: "community",
+          author: "Dev",
+        },
+      ],
+    });
+    render(<AppCenter open onClose={() => {}} />);
+    expect(await screen.findByTestId("app-tab-community")).toHaveTextContent(
+      "Comunidade",
+    );
+    expect(screen.getByTestId("app-tab-server")).toHaveTextContent("Do servidor");
+    expect(screen.getByTestId("app-tab-official")).toHaveTextContent("Oficial");
+    expect(screen.queryByTestId("app-upload-button")).toBeNull();
+    expect(screen.queryByTestId("app-community")).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByTestId("app-card-server-app")).toBeInTheDocument(),
+    );
+    expect(screen.queryByTestId("app-card-community-app")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("app-tab-community"));
+    expect(screen.getByTestId("app-card-community-app")).toHaveTextContent(
+      "App da Comunidade",
+    );
+    expect(screen.queryByTestId("app-card-server-app")).toBeNull();
+    fireEvent.click(screen.getByTestId("app-tab-official"));
+    expect(await screen.findByTestId("official-server-section")).toBeInTheDocument();
+  });
+
+  it("hides the Official tab on the official server in deploy mode", async () => {
+    isOfficialServer.mockResolvedValueOnce(true);
+    useCall.setState({ mode: "server", profile: null, authenticated: false });
+    render(<AppCenter open onClose={() => {}} />);
+    await waitFor(() =>
+      expect(screen.queryByTestId("app-tab-official")).toBeNull(),
+    );
+    expect(screen.getByTestId("app-tab-server")).toBeInTheDocument();
+    expect(screen.getByTestId("app-tab-community")).toBeInTheDocument();
+  });
+
+  it("renders an official provider app with its absolute entry URL", () => {
+    appsStore.getState().setOfficialCatalog(
+      [
+        {
+          id: "official-server-app",
+          name: "App Oficial",
+          description: "Oficial",
+          version: "1.0.0",
+          entry: "https://official.test/community-apps/a/t/index.html",
+          icon: "✨",
+          color: "#7dd3fc",
+          minPlayers: 1,
+          maxPlayers: 8,
+          scope: "server",
+        },
+      ],
+      [],
+      1,
+    );
+    appsStore.getState().joinedSession(
+      {
+        id: "s-official",
+        appId: "official-server-app",
+        hostId: "ana",
+        hostName: "Ana",
+        participants: [{ id: "ana", name: "Ana" }],
+      },
+      null,
+    );
+    render(<AppPanel />);
+    const frame = screen.getByTestId("app-frame");
+    expect(frame.getAttribute("src")).toBe(
+      "https://official.test/community-apps/a/t/index.html",
+    );
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
   });
 
   it("activity icon does not appear without a session and offers 'back' when already playing", () => {

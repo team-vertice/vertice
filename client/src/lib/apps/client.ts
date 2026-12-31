@@ -55,6 +55,13 @@ export interface AppCatalogResponse {
   apps: AppCatalogItem[];
 }
 
+export interface OfficialAppCatalogResponse {
+  version: number;
+  revision: number;
+  server: AppCatalogItem[];
+  community: AppCatalogItem[];
+}
+
 function base(): string {
   return serverHttpAddress().replace(/\/$/, "");
 }
@@ -102,6 +109,29 @@ export async function fetchAppCatalog(): Promise<AppCatalogResponse> {
     version: Number(body.version) || 1,
     revision: Number(body.revision) || 0,
     apps: body.apps,
+  };
+}
+
+export async function fetchOfficialAppCatalog(
+  force = false,
+): Promise<OfficialAppCatalogResponse> {
+  const response = await fetch(
+    `${base()}/api/apps/official${force ? "?refresh=1" : ""}`,
+    {
+      headers: { Accept: "application/json" },
+    },
+  );
+  if (!response.ok) throw await readError(response);
+  const body = (await response.json().catch(() => null)) as
+    | Partial<OfficialAppCatalogResponse>
+    | null;
+  if (!body)
+    throw new AppClientError("invalid", "The server returned an invalid official catalog.");
+  return {
+    version: Number(body.version) || 1,
+    revision: Number(body.revision) || 0,
+    server: Array.isArray(body.server) ? body.server : [],
+    community: Array.isArray(body.community) ? body.community : [],
   };
 }
 

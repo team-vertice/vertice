@@ -67,6 +67,7 @@ import { useVpn } from "@/stores/vpn";
 import { useTheme } from "@/stores/theme";
 import { ForcedThemeBanner } from "@/features/theme/ForcedThemeBanner";
 import { AppInvite } from "@/features/apps/AppInvite";
+import { loadOfficialApps } from "@/lib/apps/official";
 import { useApps } from "@/stores/apps";
 import type { VolumeTarget } from "@/features/audio/VolumePanel";
 import { LazyLoad } from "./Lazy";
@@ -341,6 +342,10 @@ export function App() {
   useEffect(() => {
     if (localVpnReady) start(notify);
   }, [localVpnReady, notify]);
+
+  useEffect(() => {
+    if (localVpnReady) void loadOfficialApps();
+  }, [localVpnReady]);
 
   useEffect(() => {
     const store = useTheme.getState();

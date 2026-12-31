@@ -15,9 +15,13 @@ zip -r /tmp/ola-comunidade.zip vertice-app.json index.html style.css app.js
 
 Ou use o ZIP pronto em `/tmp/opencode/ola-comunidade.zip` depois de executar o script de geração do repositório.
 
-Fluxo de teste em modo deploy:
+Fluxo de teste em modo deploy (com `VERTICE_DEVELOPER_PORT` configurado):
 
 1. A primeira conta registrada vira Owner.
-2. Em outra janela/aba anônima, registre uma conta comum e envie o ZIP em **Aplicativos → Enviar app (.zip)**.
-3. Na conta Owner, abra **Aplicativos → Aguardando aprovação** e aprove.
-4. Inicie **Olá Comunidade** na sala; cada pessoa pode dizer oi e o placar aparece para todos.
+2. Entre no painel `developer` com a conta do desenvolvedor, envie Nome completo, e-mail e endereço físico e aguarde a aprovação.
+3. Na conta Owner, abra o painel `developer` → **Desenvolvedores** e aprove o desenvolvedor.
+4. No painel `developer`, envie este ZIP em **Meus apps**. A solicitação fica pendente.
+5. Na conta Owner, abra **Solicitações**, baixe/teste em sandbox e aprove.
+6. O app aparece em **Aplicativos → Comunidade** e pode ser iniciado na sala.
+
+No modo local (desktop/sem contas), o upload continua na própria Central de Aplicativos, na primeira aba, e o ZIP pode ser enviado diretamente por ela. A segunda aba **Oficial** mostra os catálogos do servidor oficial e da comunidade oficial.
