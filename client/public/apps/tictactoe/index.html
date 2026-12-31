@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Jogo da Velha — Vértice</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(circle at 50% -20%, rgba(240, 198, 116, 0.15), transparent 55%), #0b0f0d;
+    color: #e9e9e2;
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: auto;
+  }
+  button { font: inherit; cursor: pointer; }
+  .app { min-height: 100%; display: flex; flex-direction: column; padding: 18px clamp(14px, 3vw, 28px) 22px; gap: 14px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: #f0c674; color: #101312; display: grid; place-items: center; font-size: 20px; }
+  .brand-copy { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-copy small { color: #8e938e; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .brand-copy strong { font-size: 15px; }
+  .scoreboard { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .score { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid rgba(233, 233, 226, 0.12); border-radius: 10px; background: rgba(233, 233, 226, 0.045); font-size: 11px; min-width: 0; }
+  .score.is-turn { border-color: rgba(199, 242, 119, 0.55); background: rgba(199, 242, 119, 0.09); }
+  .score .symbol { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 7px; font-weight: 800; font-size: 13px; background: rgba(233, 233, 226, 0.09); }
+  .score .symbol.x { color: #c7f277; }
+  .score .symbol.o { color: #ef806b; }
+  .score .name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cfd3cd; }
+  .score strong { color: #e9e9e2; font-size: 13px; }
+  .card { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: min(100%, 620px); margin: 0 auto; padding: clamp(18px, 4vw, 32px); border: 1px solid rgba(233, 233, 226, 0.11); border-radius: 18px; background: linear-gradient(180deg, #1c201e, #151917); box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35); }
+  .eyebrow { color: #f0c674; font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  h1 { margin: 6px 0 0; font-size: clamp(22px, 3.6vw, 32px); line-height: 1.08; letter-spacing: -0.03em; font-family: "Space Grotesk", system-ui, sans-serif; text-align: center; }
+  p { margin: 8px 0 0; color: #a7aca5; font-size: 13px; line-height: 1.5; text-align: center; }
+  .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 330px); margin-top: 20px; }
+  .cell { aspect-ratio: 1; display: grid; place-items: center; border: 1px solid rgba(233, 233, 226, 0.13); border-radius: 14px; background: rgba(233, 233, 226, 0.04); color: #e9e9e2; font-family: "Space Grotesk", system-ui, sans-serif; font-size: clamp(34px, 8vw, 52px); font-weight: 700; line-height: 1; transition: transform .12s ease, border-color .15s ease, background .15s ease; }
+  .cell:hover:not(:disabled) { border-color: rgba(199, 242, 119, 0.55); background: rgba(199, 242, 119, 0.08); transform: translateY(-1px); }
+  .cell:disabled { cursor: default; }
+  .cell.x { color: #c7f277; }
+  .cell.o { color: #ef806b; }
+  .cell.is-win { border-color: rgba(199, 242, 119, 0.7); background: rgba(199, 242, 119, 0.13); box-shadow: 0 0 0 1px rgba(199, 242, 119, 0.2) inset; }
+  .status { margin-top: 16px; min-height: 22px; text-align: center; color: #cfd3cd; font-size: 13px; font-weight: 600; }
+  .status.is-win { color: #c7f277; }
+  .status.is-draw { color: #f0c674; }
+  .hint { margin-top: 8px; color: #7d837d; font-size: 11px; text-align: center; }
+  .actions { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .btn { border: 1px solid transparent; border-radius: 10px; padding: 10px 16px; font-size: 12px; font-weight: 700; transition: transform .15s ease, background .15s ease, border-color .15s ease; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: #c7f277; color: #101312; }
+  .btn-ghost { background: transparent; color: #e9e9e2; border-color: rgba(233, 233, 226, 0.18); }
+  .btn-ghost:hover { border-color: rgba(199, 242, 119, 0.55); }
+  .spectators { color: #8e938e; font-size: 11px; }
+  @media (max-width: 560px) {
+    .app { padding: 12px 12px 16px; }
+    .card { padding: 18px 14px; border-radius: 14px; }
+    .scoreboard { gap: 6px; }
+    .score .name { max-width: 82px; }
+    .board { width: min(100%, 290px); }
+  }
+</style>
+</head>
+<body>
+<div id="root" class="app"></div>
+<script>
+(() => {
+  const listeners = new Set();
+  const app = {
+    context: null,
+    snapshot: null,
+    port: null,
+    on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    emit(message) {
+      for (const fn of [...listeners]) {
+        try { fn(message); } catch (error) { console.error(error); }
+      }
+    },
+    send(data) { this.port && this.port.postMessage({ type: "vertice-app:send", data }); },
+    saveSnapshot(data) { this.port && this.port.postMessage({ type: "vertice-app:snapshot", data }); },
+  };
+  window.__verticeApp = app;
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || app.port) return;
+    const msg = event.data;
+    if (!msg || msg.type !== "vertice-app:init") return;
+    const port = event.ports && event.ports[0];
+    if (!port) return;
+    app.port = port;
+    app.context = msg.context;
+    app.snapshot = msg.snapshot == null ? null : msg.snapshot;
+    port.onmessage = (message) => {
+      const data = message.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "vertice-app:context") {
+        app.context = data.context;
+        if ("snapshot" in data) app.snapshot = data.snapshot == null ? null : data.snapshot;
+        app.emit({ type: "context", context: app.context, snapshot: app.snapshot });
+      } else if (data.type === "vertice-app:snapshot") {
+        app.snapshot = data.snapshot == null ? null : data.snapshot;
+        app.emit({ type: "snapshot", snapshot: app.snapshot });
+      } else if (data.type === "vertice-app:event") {
+        app.emit({ type: "event", from: data.from, data: data.data });
+      }
+    };
+    port.start();
+    app.emit({ type: "init", context: app.context, snapshot: app.snapshot });
+  });
+  const announce = () => {
+    if (!app.port) window.parent.postMessage({ type: "vertice-app:ready" }, "*");
+  };
+  let attempts = 0;
+  const timer = setInterval(() => {
+    if (app.port || attempts >= 12) { clearInterval(timer); return; }
+    attempts += 1;
+    announce();
+  }, 250);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", announce, { once: true });
+  else announce();
+})();
+</script>
+<script>
+(() => {
+  const LINES = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6],
+  ];
+  const TEXT = {
+    pt: {
+      eyebrow: "Jogo da Velha", title: "X contra O", intro: "A primeira pessoa é X e a segunda é O. Quem completa três em linha vence a rodada — o resto da sala assiste.",
+      waitingOpponent: "Aguardando o segundo jogador entrar no app…", waitingOpponentHint: "Quem entrar depois vira O e a partida começa.", yourTurn: "Sua vez ({{symbol}})", opponentTurn: "Vez de {{name}} ({{symbol}})", youWin: "Você venceu a rodada!", otherWin: "{{name}} venceu a rodada!", draw: "Empate! Ninguém pontuou.", spectator: "Assistindo à partida", spectators: "Também assistindo: {{n}}", newRound: "Nova rodada", host: "anfitrião", you: "você", x: "X", o: "O", waiting: "aguardando…", scoreboard: "Placar", drawShort: "Empate", hostHint: "A partida reinicia quando os jogadores mudam.", cell: "Casa",
+    },
+    en: {
+      eyebrow: "Tic-Tac-Toe", title: "X versus O", intro: "The first person is X and the second is O. Get three in a row to win the round — the rest of the room watches.",
+      waitingOpponent: "Waiting for the second player to join the app…", waitingOpponentHint: "The next person to join becomes O and the match starts.", yourTurn: "Your turn ({{symbol}})", opponentTurn: "{{name}}'s turn ({{symbol}})", youWin: "You won the round!", otherWin: "{{name}} won the round!", draw: "Draw! Nobody scores.", spectator: "Watching the match", spectators: "Also watching: {{n}}", newRound: "New round", host: "host", you: "you", x: "X", o: "O", waiting: "waiting…", scoreboard: "Scoreboard", drawShort: "Draw", hostHint: "The match resets when the players change.", cell: "Cell",
+    },
+    es: {
+      eyebrow: "Tres en línea", title: "X contra O", intro: "La primera persona es X y la segunda es O. Consigue tres en línea para ganar la ronda — el resto de la sala mira.",
+      waitingOpponent: "Esperando a que entre el segundo jugador…", waitingOpponentHint: "La siguiente persona que entre será O y empieza la partida.", yourTurn: "Tu turno ({{symbol}})", opponentTurn: "Turno de {{name}} ({{symbol}})", youWin: "¡Ganaste la ronda!", otherWin: "¡{{name}} ganó la ronda!", draw: "¡Empate! Nadie puntúa.", spectator: "Mirando la partida", spectators: "También miran: {{n}}", newRound: "Nueva ronda", host: "anfitrión", you: "tú", x: "X", o: "O", waiting: "esperando…", scoreboard: "Marcador", drawShort: "Empate", hostHint: "La partida se reinicia cuando cambian los jugadores.", cell: "Casilla",
+    },
+  };
+
+  const app = window.__verticeApp;
+  const root = document.getElementById("root");
+  let context = null;
+  let state = defaultState();
+  let isHost = false;
+  let hostId = null;
+  let locale = "pt";
+
+  function defaultState() {
+    return { version: 1, board: Array(9).fill(null), turn: "X", players: { X: null, O: null }, scores: { X: 0, O: 0 }, winner: null };
+  }
+  function clone(value) { return value == null ? value : JSON.parse(JSON.stringify(value)); }
+  function validState(value) {
+    return Boolean(
+      value && typeof value === "object" &&
+      Array.isArray(value.board) && value.board.length === 9 &&
+      ["X", "O"].includes(value.turn) &&
+      value.players && typeof value.players === "object" &&
+      value.scores && typeof value.scores === "object" &&
+      (value.winner === null || value.winner === "X" || value.winner === "O" || value.winner === "draw")
+    );
+  }
+  function normalizeLocale(value) {
+    const raw = String(value || "pt").toLowerCase();
+    if (raw.startsWith("en")) return "en";
+    if (raw.startsWith("es")) return "es";
+    return "pt";
+  }
+  function t(key, vars = {}) {
+    let value = (TEXT[locale] || TEXT.pt)[key] || TEXT.pt[key] || key;
+    for (const [name, replacement] of Object.entries(vars)) {
+      value = value.replaceAll("{{" + name + "}}", String(replacement));
+    }
+    return value;
+  }
+  function participants() {
+    return context && Array.isArray(context.participants) ? context.participants : [];
+  }
+  function participantName(id) {
+    const found = participants().find((person) => person.id === id);
+    return found ? found.name : t("waiting");
+  }
+  function myId() { return context && context.you ? context.you.id : null; }
+  function symbolOf(id) {
+    if (!state.players) return null;
+    if (state.players.X === id) return "X";
+    if (state.players.O === id) return "O";
+    return null;
+  }
+  function winningLine(board) {
+    for (const line of LINES) {
+      const [a, b, c] = line;
+      if (board[a] && board[a] === board[b] && board[a] === board[c])
+        return { winner: board[a], line };
+    }
+    if (board.every(Boolean)) return { winner: "draw", line: [] };
+    return null;
+  }
+  function h(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [key, value] of Object.entries(attrs)) {
+        if (value === false || value === null || value === undefined) continue;
+        if (key === "class") node.className = value;
+        else if (key === "onclick") node.addEventListener("click", value);
+        else if (key === "disabled") node.disabled = Boolean(value);
+        else node.setAttribute(key, value === true ? "" : String(value));
+      }
+    }
+    for (const child of children.flat()) {
+      if (child === false || child === null || child === undefined) continue;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+  function broadcastState() {
+    if (!isHost) return;
+    app.send({ kind: "state", state: clone(state) });
+    app.saveSnapshot(clone(state));
+  }
+  function applyHostState(next) {
+    state = next;
+    render();
+    broadcastState();
+  }
+  function ensurePlayers(broadcastIfChanged) {
+    if (!isHost || !context) return false;
+    const ids = participants().map((person) => person.id);
+    let X = state.players && state.players.X;
+    let O = state.players && state.players.O;
+    let changed = false;
+    if (!X || !ids.includes(X)) {
+      X = ids.includes(myId()) ? myId() : (ids[0] || null);
+      changed = true;
+    }
+    if (!O || !ids.includes(O) || O === X) {
+      O = ids.find((id) => id !== X) || null;
+      changed = true;
+    }
+    if (changed) {
+      state = {
+        ...state,
+        players: { X, O },
+        board: Array(9).fill(null),
+        turn: "X",
+        winner: null,
+        scores: { X: 0, O: 0 },
+      };
+      if (broadcastIfChanged) {
+        render();
+        broadcastState();
+      }
+    }
+    return changed;
+  }
+  function hostApplyMove(playerId, index) {
+    if (!isHost || !validState(state)) return;
+    if (state.winner) return;
+    if (!Number.isInteger(index) || index < 0 || index > 8) return;
+    if (!state.players.O || !state.players.X) return;
+    if (state.board[index]) return;
+    const symbol = symbolOf(playerId);
+    if (!symbol || state.turn !== symbol) return;
+    const board = [...state.board];
+    board[index] = symbol;
+    let winner = null;
+    const result = winningLine(board);
+    const scores = { ...state.scores };
+    if (result) {
+      winner = result.winner;
+      if (winner === "X" || winner === "O") scores[winner] = (Number(scores[winner]) || 0) + 1;
+    }
+    const next = { ...state, board, winner, scores, turn: symbol === "X" ? "O" : "X" };
+    applyHostState(next);
+  }
+  function playCell(index) {
+    if (!context) return;
+    if (!state.players || !state.players.O) return;
+    if (state.winner) return;
+    const symbol = symbolOf(myId());
+    if (!symbol || state.turn !== symbol) return;
+    if (state.board[index]) return;
+    if (isHost) hostApplyMove(myId(), index);
+    else app.send({ kind: "move", index });
+  }
+  function newRound() {
+    if (!isHost) return;
+    const next = {
+      ...state,
+      board: Array(9).fill(null),
+      turn: "X",
+      winner: null,
+    };
+    applyHostState(next);
+  }
+
+  function render() {
+    if (!context) {
+      root.replaceChildren(h("div", { class: "card" }, h("p", null, "…")));
+      return;
+    }
+    locale = normalizeLocale(context.locale);
+    const X = state.players ? state.players.X : null;
+    const O = state.players ? state.players.O : null;
+    const me = myId();
+    const symbol = symbolOf(me);
+    const result = state.winner === "X" || state.winner === "O"
+      ? winningLine(state.board)
+      : null;
+    const winCells = new Set(result ? result.line : []);
+    const waitingO = !X || !O;
+    const spectators = participants().filter((person) => person.id !== X && person.id !== O);
+
+    const scoreChip = (slot) => {
+      const playerId = slot === "X" ? X : O;
+      const isTurn = Boolean(!state.winner && !waitingO && state.turn === slot);
+      return h("div", { class: "score" + (isTurn ? " is-turn" : "") },
+        h("span", { class: "symbol " + slot.toLowerCase() }, slot),
+        h("span", { class: "name" }, playerId ? participantName(playerId) + (playerId === me ? " (" + t("you") + ")" : "") : t("waiting")),
+        h("strong", null, state.scores ? (Number(state.scores[slot]) || 0) : 0)
+      );
+    };
+
+    const cells = state.board.map((value, index) => {
+      const canPlay = Boolean(
+        !waitingO && !state.winner && symbol && state.turn === symbol && !value
+      );
+      return h("button", {
+        type: "button",
+        class: "cell" + (value ? " " + value.toLowerCase() : "") + (winCells.has(index) ? " is-win" : ""),
+        disabled: !canPlay,
+        "aria-label": t("cell") + " " + (index + 1) + (value ? " — " + value : ""),
+        onclick: () => playCell(index),
+      }, value || "");
+    });
+
+    let statusText = t("spectator");
+    let statusClass = "";
+    if (waitingO) {
+      statusText = t("waitingOpponent");
+    } else if (state.winner === "X" || state.winner === "O") {
+      const winnerName = participantName(state.players[state.winner]);
+      if (state.winner === symbol) {
+        statusText = t("youWin");
+        statusClass = " is-win";
+      } else {
+        statusText = t("otherWin", { name: winnerName });
+        statusClass = " is-win";
+      }
+    } else if (state.winner === "draw") {
+      statusText = t("draw");
+      statusClass = " is-draw";
+    } else if (symbol && state.turn === symbol) {
+      statusText = t("yourTurn", { symbol });
+    } else if (symbol) {
+      statusText = t("opponentTurn", { symbol: state.turn, name: participantName(state.players[state.turn]) });
+    }
+
+    const children = [
+      h("div", { class: "top" },
+        h("div", { class: "brand" },
+          h("span", { class: "brand-icon" }, "⭕"),
+          h("div", { class: "brand-copy" },
+            h("small", null, t("eyebrow")),
+            h("strong", null, t("title"))
+          )
+        ),
+        h("div", { class: "scoreboard", "aria-label": t("scoreboard") }, scoreChip("X"), scoreChip("O"))
+      ),
+      h("div", { class: "card" },
+        h("span", { class: "eyebrow" }, t("eyebrow")),
+        h("h1", null, t("title")),
+        h("p", null, t("intro")),
+        h("p", { class: "hint" }, waitingO ? t("waitingOpponentHint") : t("hostHint")),
+        h("div", { class: "board" }, cells),
+        h("div", { class: "status" + statusClass, "aria-live": "polite" }, statusText),
+        spectators.length > 0 ? h("p", { class: "spectators" }, t("spectators", { n: spectators.length })) : null,
+        isHost ? h("div", { class: "actions" },
+          h("button", { type: "button", class: "btn btn-ghost", onclick: newRound }, t("newRound"))
+        ) : null
+      ),
+    ];
+    root.replaceChildren(...children);
+  }
+
+  app.on((message) => {
+    if (message.type === "init") {
+      context = message.context;
+      locale = normalizeLocale(context.locale);
+      hostId = context.hostId;
+      isHost = Boolean(context.isHost);
+      if (validState(message.snapshot)) state = clone(message.snapshot);
+      else state = defaultState();
+      if (isHost) {
+        ensurePlayers(false);
+        render();
+        broadcastState();
+      } else {
+        render();
+      }
+      return;
+    }
+    if (message.type === "context") {
+      context = message.context;
+      locale = normalizeLocale(context.locale);
+      const wasHost = isHost;
+      const previousHost = hostId;
+      hostId = context.hostId;
+      isHost = Boolean(context.isHost);
+      if (isHost && (!wasHost || previousHost !== hostId)) {
+        if (validState(message.snapshot)) state = clone(message.snapshot);
+        ensurePlayers(false);
+        render();
+        broadcastState();
+      } else if (isHost) {
+        ensurePlayers(true);
+        render();
+      } else {
+        render();
+      }
+      return;
+    }
+    if (message.type === "snapshot") {
+      if (!isHost && validState(message.snapshot)) {
+        state = clone(message.snapshot);
+        render();
+      }
+      return;
+    }
+    if (message.type === "event") {
+      const data = message.data;
+      if (!data || typeof data !== "object") return;
+      if (isHost && data.kind === "move") {
+        hostApplyMove(message.from, data.index);
+      } else if (!isHost && data.kind === "state" && message.from === context.hostId && validState(data.state)) {
+        state = clone(data.state);
+        render();
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

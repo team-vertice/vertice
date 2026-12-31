@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Icon } from "@/components/Icon";
 import { MicIcon } from "@/components/Icons/mic";
 import { PhoneIcon } from "@/components/Icons/phone";
 import { ScreenIcon } from "@/components/Icons/screen";
@@ -25,6 +26,7 @@ interface Props {
   onToggleSettings: (ancora: DOMRect) => void;
   effectsOpen?: boolean;
   onToggleEffects?: (ancora: DOMRect) => void;
+  onOpenApps?: () => void;
 }
 
 const situations = {
@@ -39,6 +41,7 @@ export function CallControls({
   onToggleSettings,
   effectsOpen = false,
   onToggleEffects,
+  onOpenApps,
 }: Props) {
   const { t } = useTranslation();
   const { muted, deafened } = useAudio();
@@ -52,6 +55,7 @@ export function CallControls({
   const canUseCamera = (summary ?? room)?.canCamera !== false;
   const canShareScreen = (summary ?? room)?.canShareScreen !== false;
   const canUseEffects = (summary ?? room)?.canUseEffects !== false;
+  const canUseApps = (summary ?? room)?.canUseApps !== false;
   const micUnavailable = !canSpeak || serverMuted;
   const micLabel = !canSpeak
     ? t("call.controls.roomMuted")
@@ -214,6 +218,19 @@ export function CallControls({
             }
           >
             <GiMusicalNotes size="18px" />
+          </button>
+        )}
+
+        {onOpenApps && (
+          <button
+            className="control-button round subtle"
+            title={t("apps.button")}
+            aria-label={t("apps.button")}
+            disabled={!room || settingsOpen || !canUseApps}
+            data-testid="apps-button"
+            onClick={onOpenApps}
+          >
+            <Icon name="gamepad" size={18} />
           </button>
         )}
 

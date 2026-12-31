@@ -125,6 +125,12 @@ export const ROOM_PERMISSIONS = [
     categoria: "voz",
   },
   {
+    chave: "usar_apps",
+    rotulo: "Usar aplicativos",
+    descricao: "Iniciar e entrar nos aplicativos visuais da sala.",
+    categoria: "voz",
+  },
+  {
     chave: "usar_rede",
     rotulo: "Usar LAN virtual",
     descricao: "Entrar na VPN/LAN virtual da sala pelo app desktop.",

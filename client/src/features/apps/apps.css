@@ -1,0 +1,370 @@
+/* Central de Aplicativos, convite de atividade e painel do iframe. */
+
+.modal.app-center {
+  width: min(100%, 760px);
+}
+
+.app-center__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-center__notice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--yellow) 35%, var(--line));
+  border-radius: 10px;
+  color: var(--yellow);
+  background: color-mix(in srgb, var(--yellow) 8%, transparent);
+  font-size: 12px;
+}
+
+.app-active {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--lime) 32%, var(--line));
+  border-radius: 12px;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--lime) 10%, transparent),
+      color-mix(in srgb, var(--panel-soft) 70%, transparent)
+    );
+}
+
+.app-active__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-active__icon,
+.app-card__icon,
+.app-invite__icon,
+.app-panel__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #101312;
+  font-family: "DM Sans", sans-serif;
+  font-weight: 700;
+}
+
+.app-active__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 22px;
+}
+
+.app-active__identity > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-active__eyebrow {
+  color: var(--lime-text);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.app-active__identity strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.app-active__identity small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.app-active__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.app-active__actions .primary-button,
+.app-active__actions .secondary-button {
+  margin-top: 0;
+  padding: 8px 14px;
+  font-size: 12px;
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.app-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel-soft) 72%, transparent);
+}
+
+.app-card.is-active {
+  border-color: color-mix(in srgb, var(--lime) 42%, var(--line));
+}
+
+.app-card__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-card__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  font-size: 24px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.app-card__copy {
+  min-width: 0;
+}
+
+.app-card__eyebrow {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.app-card h3 {
+  margin: 2px 0 0;
+  font:
+    600 18px/1.15 "Space Grotesk",
+    sans-serif;
+  color: var(--ink);
+}
+
+.app-card__description {
+  margin: 0;
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.app-card__meta {
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.app-card__action {
+  margin-top: 2px !important;
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 12px;
+}
+
+.app-center__footnote {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.app-invite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--lime) 30%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  color: var(--ink-panel);
+}
+
+.app-invite__icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 19px;
+}
+
+.app-invite__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.app-invite__copy strong {
+  font-size: 13px;
+}
+
+.app-invite__copy span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.app-invite__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.app-invite__actions .primary-button,
+.app-invite__actions .secondary-button {
+  margin-top: 0;
+  padding: 7px 13px;
+  font-size: 11px;
+}
+
+.app-panel {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  overflow: hidden;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.24);
+}
+
+.app-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel-soft) 94%, transparent),
+    color-mix(in srgb, var(--panel) 88%, transparent)
+  );
+}
+
+.app-panel__identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.app-panel__icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 19px;
+}
+
+.app-panel__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.app-panel__titles strong {
+  font:
+    600 15px/1.2 "Space Grotesk",
+    sans-serif;
+  color: var(--ink);
+}
+
+.app-panel__titles small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.app-panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.app-panel__names {
+  max-width: 300px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-panel__exit {
+  margin-top: 0 !important;
+  padding: 8px 13px;
+  font-size: 11px;
+}
+
+.app-panel__stage {
+  position: relative;
+  width: 100%;
+  height: clamp(420px, 64vh, 700px);
+  background: #0b0f0d;
+}
+
+.app-panel__frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #0b0f0d;
+}
+
+.app-panel__loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .app-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .app-panel__names {
+    display: none;
+  }
+
+  .app-panel__stage {
+    height: clamp(420px, 68dvh, 620px);
+  }
+
+  .app-panel__head {
+    padding: 10px 12px;
+  }
+
+  .app-invite {
+    align-items: flex-start;
+  }
+}

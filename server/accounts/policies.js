@@ -160,6 +160,15 @@ export const MESSAGES = {
     permissoes: ["gerenciar_efeitos"],
   },
 
+  // Apps visuais da sala: pertencer à sala e `usar_apps` são verificados pelo
+  // módulo de apps, que conhece a sessão ativa de cada sala.
+  "app:start": { acesso: "autenticado" },
+  "app:join": { acesso: "autenticado" },
+  "app:leave": { acesso: "autenticado" },
+  "app:end": { acesso: "autenticado" },
+  "app:message": { acesso: "autenticado" },
+  "app:snapshot": { acesso: "autenticado" },
+
   // Cargos e membros.
   "role:list": { acesso: "autenticado" },
   "role:create": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },

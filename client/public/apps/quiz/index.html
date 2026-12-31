@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Quiz — Vértice</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(circle at 50% -20%, rgba(199, 242, 119, 0.16), transparent 55%), #0b0f0d;
+    color: #e9e9e2;
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: auto;
+  }
+  button { font: inherit; cursor: pointer; }
+  .app { min-height: 100%; display: flex; flex-direction: column; padding: 18px clamp(14px, 3vw, 28px) 22px; gap: 14px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: #c7f277; color: #101312; display: grid; place-items: center; font-size: 20px; }
+  .brand-copy { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-copy small { color: #8e938e; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .brand-copy strong { font-size: 15px; }
+  .players { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; background: rgba(233, 233, 226, 0.07); border: 1px solid rgba(233, 233, 226, 0.1); font-size: 11px; color: #cfd3cd; }
+  .chip strong { color: #c7f277; font-size: 11px; }
+  .chip.is-you { border-color: rgba(199, 242, 119, 0.35); }
+  .card { flex: 1; display: flex; flex-direction: column; justify-content: center; width: min(100%, 760px); margin: 0 auto; padding: clamp(18px, 4vw, 34px); border: 1px solid rgba(233, 233, 226, 0.11); border-radius: 18px; background: linear-gradient(180deg, #1c201e, #151917); box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35); }
+  .eyebrow { color: #c7f277; font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  h1 { margin: 8px 0 0; font-size: clamp(24px, 4vw, 36px); line-height: 1.08; letter-spacing: -0.03em; font-family: "Space Grotesk", system-ui, sans-serif; }
+  h1.small { font-size: clamp(20px, 3vw, 27px); }
+  p { margin: 10px 0 0; color: #a7aca5; font-size: 13px; line-height: 1.55; }
+  .center { text-align: center; align-items: center; }
+  .center .players { justify-content: center; }
+  .actions { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+  .btn { border: 1px solid transparent; border-radius: 10px; padding: 11px 18px; font-size: 13px; font-weight: 700; transition: transform .15s ease, background .15s ease, border-color .15s ease; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn-primary { background: #c7f277; color: #101312; }
+  .btn-primary:hover { background: #d4f68e; }
+  .btn-ghost { background: transparent; color: #e9e9e2; border-color: rgba(233, 233, 226, 0.18); }
+  .btn-ghost:hover { border-color: rgba(199, 242, 119, 0.55); }
+  .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+  .option { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 13px 15px; text-align: left; border: 1px solid rgba(233, 233, 226, 0.13); border-radius: 12px; background: rgba(233, 233, 226, 0.04); color: #e9e9e2; font-size: 13px; line-height: 1.35; transition: border-color .15s ease, background .15s ease; }
+  .option:hover:not(:disabled) { border-color: rgba(199, 242, 119, 0.55); background: rgba(199, 242, 119, 0.08); }
+  .option:disabled { cursor: default; }
+  .option .letter { flex: none; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 7px; background: rgba(233, 233, 226, 0.09); color: #c7f277; font-size: 11px; font-weight: 700; }
+  .option.is-selected { border-color: #c7f277; background: rgba(199, 242, 119, 0.13); }
+  .option.is-correct { border-color: #44c27a; background: rgba(68, 194, 122, 0.16); }
+  .option.is-wrong { border-color: #ef806b; background: rgba(239, 128, 107, 0.13); }
+  .option .tag { margin-left: auto; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #8e938e; }
+  .option.is-correct .tag { color: #6ee7a4; }
+  .option.is-wrong .tag { color: #ef806b; }
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; color: #a7aca5; font-size: 12px; }
+  .progress { height: 5px; width: 100%; margin-top: 18px; border-radius: 99px; background: rgba(233, 233, 226, 0.09); overflow: hidden; }
+  .progress > i { display: block; height: 100%; border-radius: inherit; background: #c7f277; transition: width .25s ease; }
+  .result-list, .ranking { display: flex; flex-direction: column; gap: 7px; margin-top: 16px; }
+  .result-row, .rank-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(233, 233, 226, 0.045); font-size: 12px; }
+  .result-row strong, .rank-row strong { color: #e9e9e2; }
+  .result-row .who, .rank-row .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result-row .gain { color: #6ee7a4; font-weight: 700; }
+  .result-row .loss { color: #8e938e; }
+  .rank-row .pos { width: 22px; color: #c7f277; font-weight: 700; }
+  .rank-row .score { color: #c7f277; font-weight: 700; }
+  .hint { margin-top: 12px; color: #7d837d; font-size: 11px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; background: rgba(199, 242, 119, 0.1); color: #c7f277; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  @media (max-width: 560px) {
+    .app { padding: 12px 12px 16px; }
+    .options { grid-template-columns: 1fr; }
+    .card { padding: 18px 14px; border-radius: 14px; }
+    .players { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div id="root" class="app"></div>
+<script>
+(() => {
+  const listeners = new Set();
+  const app = {
+    context: null,
+    snapshot: null,
+    port: null,
+    on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    emit(message) {
+      for (const fn of [...listeners]) {
+        try { fn(message); } catch (error) { console.error(error); }
+      }
+    },
+    send(data) { this.port && this.port.postMessage({ type: "vertice-app:send", data }); },
+    saveSnapshot(data) { this.port && this.port.postMessage({ type: "vertice-app:snapshot", data }); },
+  };
+  window.__verticeApp = app;
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || app.port) return;
+    const msg = event.data;
+    if (!msg || msg.type !== "vertice-app:init") return;
+    const port = event.ports && event.ports[0];
+    if (!port) return;
+    app.port = port;
+    app.context = msg.context;
+    app.snapshot = msg.snapshot == null ? null : msg.snapshot;
+    port.onmessage = (message) => {
+      const data = message.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "vertice-app:context") {
+        app.context = data.context;
+        if ("snapshot" in data) app.snapshot = data.snapshot == null ? null : data.snapshot;
+        app.emit({ type: "context", context: app.context, snapshot: app.snapshot });
+      } else if (data.type === "vertice-app:snapshot") {
+        app.snapshot = data.snapshot == null ? null : data.snapshot;
+        app.emit({ type: "snapshot", snapshot: app.snapshot });
+      } else if (data.type === "vertice-app:event") {
+        app.emit({ type: "event", from: data.from, data: data.data });
+      }
+    };
+    port.start();
+    app.emit({ type: "init", context: app.context, snapshot: app.snapshot });
+  });
+  const announce = () => {
+    if (!app.port) window.parent.postMessage({ type: "vertice-app:ready" }, "*");
+  };
+  let attempts = 0;
+  const timer = setInterval(() => {
+    if (app.port || attempts >= 12) { clearInterval(timer); return; }
+    attempts += 1;
+    announce();
+  }, 250);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", announce, { once: true });
+  else announce();
+})();
+</script>
+<script>
+(() => {
+  const QUESTIONS = [
+    {
+      pt: { q: "Qual planeta é conhecido como Planeta Vermelho?", options: ["Marte", "Vênus", "Júpiter", "Mercúrio"], answer: 0 },
+      en: { q: "Which planet is known as the Red Planet?", options: ["Mars", "Venus", "Jupiter", "Mercury"], answer: 0 },
+      es: { q: "¿Qué planeta es conocido como el Planeta Rojo?", options: ["Marte", "Venus", "Júpiter", "Mercurio"], answer: 0 },
+    },
+    {
+      pt: { q: "Qual é o maior oceano da Terra?", options: ["Pacífico", "Atlântico", "Índico", "Ártico"], answer: 0 },
+      en: { q: "What is the largest ocean on Earth?", options: ["Pacific", "Atlantic", "Indian", "Arctic"], answer: 0 },
+      es: { q: "¿Cuál es el océano más grande de la Tierra?", options: ["Pacífico", "Atlántico", "Índico", "Ártico"], answer: 0 },
+    },
+    {
+      pt: { q: "Quantos lados tem um hexágono?", options: ["5", "6", "7", "8"], answer: 1 },
+      en: { q: "How many sides does a hexagon have?", options: ["5", "6", "7", "8"], answer: 1 },
+      es: { q: "¿Cuántos lados tiene un hexágono?", options: ["5", "6", "7", "8"], answer: 1 },
+    },
+    {
+      pt: { q: "Em que país fica a Torre Eiffel?", options: ["Itália", "França", "Espanha", "Alemanha"], answer: 1 },
+      en: { q: "In which country is the Eiffel Tower?", options: ["Italy", "France", "Spain", "Germany"], answer: 1 },
+      es: { q: "¿En qué país está la Torre Eiffel?", options: ["Italia", "Francia", "España", "Alemania"], answer: 1 },
+    },
+    {
+      pt: { q: "Qual é o resultado de 7 × 8?", options: ["54", "56", "64", "48"], answer: 1 },
+      en: { q: "What is 7 × 8?", options: ["54", "56", "64", "48"], answer: 1 },
+      es: { q: "¿Cuánto es 7 × 8?", options: ["54", "56", "64", "48"], answer: 1 },
+    },
+    {
+      pt: { q: "Qual gás as plantas absorvem para fazer fotossíntese?", options: ["Oxigênio", "Gás carbônico", "Nitrogênio", "Hélio"], answer: 1 },
+      en: { q: "Which gas do plants absorb for photosynthesis?", options: ["Oxygen", "Carbon dioxide", "Nitrogen", "Helium"], answer: 1 },
+      es: { q: "¿Qué gas absorben las plantas para la fotosíntesis?", options: ["Oxígeno", "Dióxido de carbono", "Nitrógeno", "Helio"], answer: 1 },
+    },
+  ];
+  const TEXT = {
+    pt: {
+      eyebrow: "Quiz da sala", title: "Perguntas rápidas para a galera", intro: "Cada pessoa joga pelo próprio celular ou computador. O anfitrião conduz as rodadas e o placar aparece para todos.",
+      start: "Começar quiz", waitingHost: "Aguardando o anfitrião começar…", question: "Pergunta {{n}} de {{total}}", answered: "{{done}} de {{total}} responderam",
+      sent: "Resposta enviada", choose: "Escolha uma alternativa", reveal: "Revelar resposta", next: "Próxima pergunta", finish: "Ver resultado",
+      correct: "Correta", wrong: "Sua escolha", correctAnswer: "Resposta correta", results: "Respostas da rodada", final: "Fim de jogo!",
+      winner: "Campeão", noAnswers: "Ninguém respondeu desta vez.", playAgain: "Jogar de novo", you: "você", host: "anfitrião",
+      soloHint: "Dá para testar sozinho — chame mais gente para disputar de verdade.", players: "Jogadores", points: "{{n}} pts", round: "Rodada {{n}}", scoreboard: "Placar",
+    },
+    en: {
+      eyebrow: "Room quiz", title: "Quick questions for the group", intro: "Everyone plays from their own phone or computer. The host runs the rounds and the scoreboard updates for everyone.",
+      start: "Start quiz", waitingHost: "Waiting for the host to start…", question: "Question {{n}} of {{total}}", answered: "{{done}} of {{total}} answered",
+      sent: "Answer sent", choose: "Pick an option", reveal: "Reveal answer", next: "Next question", finish: "See results",
+      correct: "Correct", wrong: "Your choice", correctAnswer: "Correct answer", results: "Round answers", final: "Game over!",
+      winner: "Winner", noAnswers: "Nobody answered this time.", playAgain: "Play again", you: "you", host: "host",
+      soloHint: "You can test alone — invite more people for a real match.", players: "Players", points: "{{n}} pts", round: "Round {{n}}", scoreboard: "Scores",
+    },
+    es: {
+      eyebrow: "Quiz de la sala", title: "Preguntas rápidas para el grupo", intro: "Cada persona juega desde su teléfono u ordenador. El anfitrión dirige las rondas y la puntuación se actualiza para todos.",
+      start: "Comenzar quiz", waitingHost: "Esperando a que el anfitrión empiece…", question: "Pregunta {{n}} de {{total}}", answered: "{{done}} de {{total}} respondieron",
+      sent: "Respuesta enviada", choose: "Elige una opción", reveal: "Revelar respuesta", next: "Siguiente pregunta", finish: "Ver resultado",
+      correct: "Correcta", wrong: "Tu elección", correctAnswer: "Respuesta correcta", results: "Respuestas de la ronda", final: "¡Fin del juego!",
+      winner: "Campeón", noAnswers: "Nadie respondió esta vez.", playAgain: "Jugar de nuevo", you: "tú", host: "anfitrión",
+      soloHint: "Puedes probar solo — invita a más gente para una partida de verdad.", players: "Jugadores", points: "{{n}} pts", round: "Ronda {{n}}", scoreboard: "Marcador",
+    },
+  };
+
+  const app = window.__verticeApp;
+  const root = document.getElementById("root");
+  let context = null;
+  let state = defaultState();
+  let isHost = false;
+  let hostId = null;
+  let selectedOption = null;
+  let selectedQuestion = -1;
+  let locale = "pt";
+
+  function defaultState() {
+    return { version: 1, phase: "ready", index: 0, answers: {}, scores: {} };
+  }
+  function clone(value) {
+    return value == null ? value : JSON.parse(JSON.stringify(value));
+  }
+  function validState(value) {
+    return Boolean(
+      value && typeof value === "object" &&
+      ["ready", "question", "reveal", "final"].includes(value.phase) &&
+      Number.isInteger(value.index) &&
+      value.answers && typeof value.answers === "object" &&
+      value.scores && typeof value.scores === "object"
+    );
+  }
+  function normalizeLocale(value) {
+    const raw = String(value || "pt").toLowerCase();
+    if (raw.startsWith("en")) return "en";
+    if (raw.startsWith("es")) return "es";
+    return "pt";
+  }
+  function t(key, vars = {}) {
+    let value = (TEXT[locale] || TEXT.pt)[key] || TEXT.pt[key] || key;
+    for (const [name, replacement] of Object.entries(vars)) {
+      value = value.replaceAll("{{" + name + "}}", String(replacement));
+    }
+    return value;
+  }
+  function questionOf(index) {
+    const item = QUESTIONS[index % QUESTIONS.length];
+    return item[locale] || item.pt;
+  }
+  function participants() {
+    return context && Array.isArray(context.participants) ? context.participants : [];
+  }
+  function participantName(id) {
+    const found = participants().find((person) => person.id === id);
+    return found ? found.name : "?";
+  }
+  function scoreOf(id) {
+    return Number(state.scores && state.scores[id]) || 0;
+  }
+  function answeredCount() {
+    const valid = new Set(participants().map((person) => person.id));
+    return Object.keys(state.answers || {}).filter((id) => valid.has(id)).length;
+  }
+  function h(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [key, value] of Object.entries(attrs)) {
+        if (value === false || value === null || value === undefined) continue;
+        if (key === "class") node.className = value;
+        else if (key === "onclick") node.addEventListener("click", value);
+        else if (key === "disabled") node.disabled = Boolean(value);
+        else node.setAttribute(key, value === true ? "" : String(value));
+      }
+    }
+    for (const child of children.flat()) {
+      if (child === false || child === null || child === undefined) continue;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+  function broadcastState() {
+    if (!isHost) return;
+    app.send({ kind: "state", state: clone(state) });
+    app.saveSnapshot(clone(state));
+  }
+  function applyHostState(next) {
+    state = next;
+    render();
+  }
+  function applyRemoteState(next) {
+    if (!validState(next)) return;
+    if (next.phase !== state.phase || next.index !== state.index) {
+      selectedOption = null;
+      selectedQuestion = -1;
+    }
+    state = clone(next);
+    render();
+  }
+  function hostRecordAnswer(playerId, option) {
+    if (!isHost || state.phase !== "question") return;
+    if (!participants().some((person) => person.id === playerId)) return;
+    if (state.answers[playerId] !== undefined) return;
+    if (!Number.isInteger(option) || option < 0 || option >= 4) return;
+    state.answers = { ...state.answers, [playerId]: option };
+    if (playerId === (context && context.you && context.you.id)) selectedOption = option;
+    applyHostState(state);
+    broadcastState();
+  }
+  function submitAnswer(option) {
+    if (!context || state.phase !== "question" || selectedOption !== null) return;
+    selectedOption = option;
+    selectedQuestion = state.index;
+    if (isHost) {
+      hostRecordAnswer(context.you.id, option);
+    } else {
+      app.send({ kind: "answer", index: state.index, option });
+      render();
+    }
+  }
+  function startQuiz() {
+    if (!isHost) return;
+    selectedOption = null;
+    selectedQuestion = -1;
+    state = { version: 1, phase: "question", index: 0, answers: {}, scores: {} };
+    render();
+    broadcastState();
+  }
+  function revealAnswer() {
+    if (!isHost || state.phase !== "question") return;
+    const question = questionOf(state.index);
+    const scores = { ...state.scores };
+    const valid = new Set(participants().map((person) => person.id));
+    for (const [id, option] of Object.entries(state.answers || {})) {
+      if (!valid.has(id)) continue;
+      if (option === question.answer) scores[id] = scoreOf(id) + 100;
+    }
+    state = { ...state, phase: "reveal", scores };
+    applyHostState(state);
+    broadcastState();
+  }
+  function nextStep() {
+    if (!isHost) return;
+    if (state.phase === "reveal") {
+      selectedOption = null;
+      selectedQuestion = -1;
+      if (state.index + 1 >= QUESTIONS.length) {
+        state = { ...state, phase: "final", answers: {} };
+      } else {
+        state = { ...state, phase: "question", index: state.index + 1, answers: {} };
+      }
+      applyHostState(state);
+      broadcastState();
+    }
+  }
+  function playAgain() {
+    if (!isHost) return;
+    selectedOption = null;
+    selectedQuestion = -1;
+    state = defaultState();
+    render();
+    broadcastState();
+  }
+
+  function renderPlayers() {
+    const list = participants().map((person) =>
+      h("span", { class: "chip" + (context.you && person.id === context.you.id ? " is-you" : "") },
+        h("span", null, person.name),
+        h("strong", null, scoreOf(person.id))
+      )
+    );
+    return h("div", { class: "players", "aria-label": t("scoreboard") }, list);
+  }
+
+  function renderOption(option, index, question, phase) {
+    const chosen = state.answers[context.you.id];
+    const isChosen = chosen === index || (selectedOption === index && selectedQuestion === state.index);
+    let className = "option";
+    let tag = "";
+    if (phase === "question") {
+      if (isChosen) { className += " is-selected"; tag = t("sent"); }
+      return h("button", {
+        type: "button",
+        class: className,
+        disabled: selectedOption !== null,
+        onclick: () => submitAnswer(index),
+      }, h("span", { class: "letter" }, "ABCD"[index]), h("span", null, option), tag ? h("span", { class: "tag" }, tag) : null);
+    }
+    const correct = index === question.answer;
+    const userChosen = chosen === index;
+    if (correct) { className += " is-correct"; tag = t("correct"); }
+    else if (userChosen) { className += " is-wrong"; tag = t("wrong"); }
+    return h("button", { type: "button", class: className, disabled: true },
+      h("span", { class: "letter" }, "ABCD"[index]), h("span", null, option), tag ? h("span", { class: "tag" }, tag) : null
+    );
+  }
+
+  function renderQuestion() {
+    const question = questionOf(state.index);
+    const total = QUESTIONS.length;
+    const done = answeredCount();
+    const totalPlayers = Math.max(1, participants().length);
+    const header = [
+      h("div", { class: "top" },
+        h("div", { class: "brand" },
+          h("span", { class: "brand-icon" }, "🧠"),
+          h("div", { class: "brand-copy" }, h("small", null, t("eyebrow")), h("strong", null, t("title")))
+        ),
+        renderPlayers()
+      ),
+      h("div", { class: "progress", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(((state.index + (state.phase === "reveal" ? 1 : 0)) / total) * 100) + "%" })),
+    ];
+    const content = [
+      h("span", { class: "badge" }, t("question", { n: state.index + 1, total })),
+      h("h1", { class: "small" }, question.q),
+      h("div", { class: "options" }, question.options.map((option, index) => renderOption(option, index, question, state.phase))),
+    ];
+    if (state.phase === "question") {
+      const iAmDone = state.answers[context.you.id] !== undefined || selectedOption !== null;
+      content.push(h("div", { class: "status" },
+        h("span", null, iAmDone ? t("sent") : t("choose")),
+        h("span", null, t("answered", { done, total: totalPlayers }))
+      ));
+      if (isHost) {
+        content.push(h("div", { class: "actions" },
+          h("button", { type: "button", class: "btn btn-primary", onclick: revealAnswer }, t("reveal"))
+        ));
+      }
+    } else {
+      const rows = participants().map((person) => {
+        const chosen = state.answers[person.id];
+        if (chosen === undefined) return null;
+        const ok = chosen === question.answer;
+        return h("div", { class: "result-row" },
+          h("span", { class: "who" }, person.name + (person.id === context.you.id ? " (" + t("you") + ")" : "")),
+          h("span", null, question.options[chosen] || "—"),
+          h("span", { class: ok ? "gain" : "loss" }, ok ? "+100" : "0")
+        );
+      }).filter(Boolean);
+      if (!rows.length) rows.push(h("div", { class: "hint" }, t("noAnswers")));
+      content.push(h("div", { class: "status" }, h("span", null, t("results")), h("span", null, t("correctAnswer") + ": " + question.options[question.answer])));
+      content.push(h("div", { class: "result-list" }, rows));
+      if (isHost) {
+        const last = state.index + 1 >= total;
+        content.push(h("div", { class: "actions" },
+          h("button", { type: "button", class: "btn btn-primary", onclick: nextStep }, last ? t("finish") : t("next"))
+        ));
+      }
+    }
+    return h("div", { class: "app" }, header, h("div", { class: "card" }, content));
+  }
+
+  function renderReady() {
+    const content = [
+      h("span", { class: "eyebrow" }, t("eyebrow")),
+      h("h1", null, t("title")),
+      h("p", null, t("intro")),
+      h("p", { class: "hint" }, t("soloHint")),
+      h("div", { class: "actions" },
+        isHost
+          ? h("button", { type: "button", class: "btn btn-primary", onclick: startQuiz }, t("start"))
+          : h("span", { class: "badge" }, t("waitingHost"))
+      ),
+    ];
+    return h("div", { class: "app" },
+      h("div", { class: "top" },
+        h("div", { class: "brand" },
+          h("span", { class: "brand-icon" }, "🧠"),
+          h("div", { class: "brand-copy" }, h("small", null, t("eyebrow")), h("strong", null, t("title")))
+        ),
+        renderPlayers()
+      ),
+      h("div", { class: "card center" }, content)
+    );
+  }
+
+  function renderFinal() {
+    const ranking = participants().map((person) => ({ ...person, score: scoreOf(person.id) }))
+      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    const winner = ranking[0] || null;
+    const rows = ranking.map((person, index) =>
+      h("div", { class: "rank-row" },
+        h("span", { class: "pos" }, index + 1),
+        h("span", { class: "who" }, person.name + (context.you && person.id === context.you.id ? " (" + t("you") + ")" : "")),
+        h("span", { class: "score" }, t("points", { n: person.score }))
+      )
+    );
+    return h("div", { class: "app" },
+      h("div", { class: "top" },
+        h("div", { class: "brand" },
+          h("span", { class: "brand-icon" }, "🧠"),
+          h("div", { class: "brand-copy" }, h("small", null, t("eyebrow")), h("strong", null, t("title")))
+        ),
+        renderPlayers()
+      ),
+      h("div", { class: "card center" },
+        h("span", { class: "eyebrow" }, t("final")),
+        h("h1", null, winner ? t("winner") + ": " + winner.name : t("final")),
+        h("div", { class: "ranking", style: "width:100%" }, rows),
+        h("div", { class: "actions" },
+          isHost ? h("button", { type: "button", class: "btn btn-primary", onclick: playAgain }, t("playAgain")) : null
+        )
+      )
+    );
+  }
+
+  function render() {
+    if (!context) {
+      root.replaceChildren(h("div", { class: "card center" }, h("p", null, "…")));
+      return;
+    }
+    locale = normalizeLocale(context.locale);
+    const node = state.phase === "ready"
+      ? renderReady()
+      : state.phase === "final"
+        ? renderFinal()
+        : renderQuestion();
+    root.replaceChildren(...[...node.childNodes]);
+  }
+
+  app.on((message) => {
+    if (message.type === "init") {
+      context = message.context;
+      locale = normalizeLocale(context.locale);
+      hostId = context.hostId;
+      isHost = Boolean(context.isHost);
+      if (validState(message.snapshot)) state = clone(message.snapshot);
+      else state = defaultState();
+      render();
+      if (isHost) broadcastState();
+      return;
+    }
+    if (message.type === "context") {
+      context = message.context;
+      locale = normalizeLocale(context.locale);
+      const wasHost = isHost;
+      const previousHost = hostId;
+      hostId = context.hostId;
+      isHost = Boolean(context.isHost);
+      if (isHost && (!wasHost || previousHost !== hostId)) {
+        if (validState(message.snapshot)) state = clone(message.snapshot);
+        render();
+        broadcastState();
+      } else {
+        render();
+      }
+      return;
+    }
+    if (message.type === "snapshot") {
+      if (!isHost) applyRemoteState(message.snapshot);
+      return;
+    }
+    if (message.type === "event") {
+      const data = message.data;
+      if (!data || typeof data !== "object") return;
+      if (isHost && data.kind === "answer") {
+        if (data.index !== state.index) return;
+        hostRecordAnswer(message.from, data.option);
+      } else if (!isHost && data.kind === "state" && message.from === context.hostId) {
+        applyRemoteState(data.state);
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

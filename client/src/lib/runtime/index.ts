@@ -7,6 +7,7 @@ import { i18n, forcedLanguageFromUrl } from "@/i18n";
 import { normalizeLanguage } from "@/i18n/languages";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { translateServerMessage } from "@/lib/serverMessages";
+import { useApps } from "@/stores/apps";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { useCommands } from "@/stores/commands";
@@ -18,6 +19,7 @@ import { useCamera } from "@/stores/camera";
 import { useNotifications } from "@/stores/notifications";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
 import type { PresenceStatus } from "@/types/presence";
+import { APP_LIMITS } from "@shared/apps.js";
 import type { CameraQuality } from "@/lib/webrtc/camera-quality";
 import type { ServerMessage, RemotePeer } from "@/types/signaling";
 import { createAttentionActions } from "./attention";
@@ -133,6 +135,7 @@ function endSession(reason: string | null): void {
   if (useStreaming.getState().sharing) void stopStreaming();
   const call = useCall.getState();
   call.clearSession();
+  useApps.getState().reset();
   // Who sees a channel (and its bot commands) and who organizes the
   // groups change with the account.
   usePeople.getState().clear();
@@ -363,6 +366,68 @@ export function triggerBotButton(botId: string, action: string): void {
   signaling.send({ type: "bot:action", bot: botId, room, action });
 }
 
+/** Starts a built-in visual app in the current voice room. */
+export function startApp(appId: string): void {
+  signaling.send({ type: "app:start", appId });
+}
+
+/** Joins the active visual app session of the current room. */
+export function joinApp(sessionId?: string): void {
+  const id = sessionId ?? useApps.getState().session?.id;
+  if (!id) return;
+  signaling.send({ type: "app:join", sessionId: id });
+}
+
+/** Leaves the active app session locally and tells the server. */
+export function leaveApp(sessionId?: string): void {
+  const id = sessionId ?? useApps.getState().session?.id;
+  if (id) signaling.send({ type: "app:leave", sessionId: id });
+  useApps.getState().leaveLocal();
+}
+
+/** Ends the active app session for everyone (host or room manager). */
+export function endApp(sessionId?: string): void {
+  const id = sessionId ?? useApps.getState().session?.id;
+  if (!id) return;
+  signaling.send({ type: "app:end", sessionId: id });
+}
+
+function fitsAppJson(value: unknown, limit: number): boolean {
+  try {
+    const text = JSON.stringify(value);
+    if (text === undefined) return false;
+    return new TextEncoder().encode(text).length <= limit;
+  } catch {
+    return false;
+  }
+}
+
+/** Sends an opaque app event to the other participants of the session. */
+export function sendAppMessage(data: unknown): boolean {
+  const session = useApps.getState().session;
+  const joined = useApps.getState().joined;
+  if (!session || !joined) return false;
+  if (!fitsAppJson(data, APP_LIMITS.maxMessageBytes)) {
+    notify(i18n.t("apps.errors.tooLarge"));
+    return false;
+  }
+  signaling.send({ type: "app:message", sessionId: session.id, data });
+  return true;
+}
+
+/** Saves the host snapshot so late joiners and a new host resume the game. */
+export function saveAppSnapshot(data: unknown): boolean {
+  const session = useApps.getState().session;
+  const joined = useApps.getState().joined;
+  if (!session || !joined) return false;
+  if (!fitsAppJson(data, APP_LIMITS.maxSnapshotBytes)) {
+    notify(i18n.t("apps.errors.tooLarge"));
+    return false;
+  }
+  signaling.send({ type: "app:snapshot", sessionId: session.id, data });
+  return true;
+}
+
 /** Changes the own status and tells the server (if the socket is open). */
 export function changeStatus(status: PresenceStatus): void {
   useCall.getState().setStatus(status);
@@ -373,6 +438,21 @@ export function changeStatus(status: PresenceStatus): void {
 function sendStatus(): void {
   signaling.send({ type: "status", status: useCall.getState().status });
 }
+
+const APP_ERROR_KEYS = {
+  room: "apps.errors.room",
+  permission: "apps.errors.permission",
+  unknownApp: "apps.errors.unknownApp",
+  active: "apps.errors.active",
+  missing: "apps.errors.missing",
+  notJoined: "apps.errors.notJoined",
+  full: "apps.errors.full",
+  rate: "apps.errors.rate",
+  tooLarge: "apps.errors.tooLarge",
+  hostOnly: "apps.errors.hostOnly",
+  invalid: "apps.errors.invalid",
+  disabled: "apps.errors.disabled",
+} as const;
 
 // Messages received from the server.
 function handleMessage(message: ServerMessage): void {
@@ -506,10 +586,41 @@ function handleMessage(message: ServerMessage): void {
       );
       return;
     }
+    case "app:session":
+      useApps.getState().setSession(message.session);
+      return;
+    case "app:joined":
+      useApps
+        .getState()
+        .joinedSession(message.session, message.snapshot ?? null);
+      return;
+    case "app:left":
+      if (
+        !useApps.getState().session ||
+        useApps.getState().session?.id === message.sessionId
+      )
+        useApps.getState().leaveLocal();
+      return;
+    case "app:event":
+      useApps.getState().receiveEvent(message.from, message.data);
+      return;
+    case "app:snapshot":
+      if (useApps.getState().session?.id === message.sessionId)
+        useApps.getState().setSnapshot(message.snapshot ?? null);
+      return;
+    case "app:error": {
+      const key =
+        message.code && message.code in APP_ERROR_KEYS
+          ? APP_ERROR_KEYS[message.code as keyof typeof APP_ERROR_KEYS]
+          : "apps.errors.generic";
+      notify(i18n.t(key));
+      return;
+    }
     case "room-joined": {
       // Changing rooms dismantles the previous one: old peers remained on the grid and the
       // connections leaked.
       // A server-forced move bypasses `joinRoom`: drop the old tunnel too.
+      useApps.getState().reset();
       const vpnBeforeJoin = useVpn.getState();
       if (vpnBeforeJoin.code && vpnBeforeJoin.code !== message.room.code)
         useVpn.getState().clear();
@@ -558,6 +669,7 @@ function handleMessage(message: ServerMessage): void {
     case "resumed": {
       // We returned to the same wave: the media connections remained standing.
       void keepNativeCall(true);
+      useApps.getState().reset();
       signaling.seatToken = message.token ?? null;
       if (call.mode !== "server") signaling.token = message.token ?? null;
       useCall.setState({ myId: message.id });
@@ -831,6 +943,7 @@ function handleMessage(message: ServerMessage): void {
       teardownPeers();
       signaling.roomToResume = null;
       useCall.getState().setRoom(null);
+      useApps.getState().reset();
       void cameraActions.stopCamera();
       notify(translateServerMessage(message.message));
       return;
@@ -840,6 +953,7 @@ function handleMessage(message: ServerMessage): void {
       teardownPeers();
       signaling.roomToResume = null;
       useCall.getState().setRoom(null);
+      useApps.getState().reset();
       void cameraActions.stopCamera();
       notify(translateServerMessage(message.message));
       return;
@@ -1014,8 +1128,10 @@ const roomPasswords = new Map<string, string>();
 let pendingPasswordForCreation: string | null = null;
 
 export function joinRoom(code: string, password?: string): void {
-  if (useCall.getState().room?.code && useCall.getState().room?.code !== code)
+  if (useCall.getState().room?.code && useCall.getState().room?.code !== code) {
     useVpn.getState().clear();
+    useApps.getState().reset();
+  }
   if (useCall.getState().textRoom)
     useCall.getState().setTextRoom(null);
   if (useCall.getState().room?.code === code) return;
@@ -1140,6 +1256,7 @@ export function moderateUser(
 
 export function leaveRoom(): void {
   useVpn.getState().clear();
+  useApps.getState().reset();
   playSound("left");
   signaling.send({ type: "leave-room" });
   teardownPeers();

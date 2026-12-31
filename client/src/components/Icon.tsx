@@ -21,7 +21,8 @@ type IconName =
   | "close"
   | "send"
   | "pencil"
-  | "copy";
+  | "copy"
+  | "gamepad";
 
 const paths: Record<IconName, string> = {
   microphone:
@@ -56,6 +57,8 @@ const paths: Record<IconName, string> = {
     "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z",
   copy:
     "M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11v14Z",
+  gamepad:
+    "M7.5 8h9a4.5 4.5 0 0 1 4.4 3.6l1 4.8A2.6 2.6 0 0 1 19.3 19c-.7 0-1.4-.3-1.9-.8L16 16.5H8l-1.4 1.7c-.5.5-1.2.8-1.9.8a2.6 2.6 0 0 1-2.6-2.6l1-4.8A4.5 4.5 0 0 1 7.5 8Zm.5 2v2H6v2h2v2h2v-2h2v-2H10v-2H8Zm7.8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm-2.3 2.8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z",
 };
 
 interface Props {

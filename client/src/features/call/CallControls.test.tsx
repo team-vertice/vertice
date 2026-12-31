@@ -182,4 +182,31 @@ describe("CallControls", () => {
     expect(runtime.openScreenSelector).toHaveBeenCalledOnce();
     expect(runtime.startStreaming).toHaveBeenCalledOnce();
   });
+
+  it("opens the app center and respects the room app permission", async () => {
+    useCall.setState({ rooms: [] });
+    const openApps = vi.fn();
+    const { rerender } = render(
+      <CallControls
+        settingsOpen={false}
+        onToggleSettings={() => {}}
+        onOpenApps={openApps}
+      />,
+    );
+    const button = screen.getByTestId("apps-button");
+    expect(button).toHaveAccessibleName("Aplicativos");
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    expect(openApps).toHaveBeenCalledOnce();
+
+    useCall.setState({ room: { ...room, canUseApps: false } });
+    rerender(
+      <CallControls
+        settingsOpen={false}
+        onToggleSettings={() => {}}
+        onOpenApps={openApps}
+      />,
+    );
+    expect(screen.getByTestId("apps-button")).toBeDisabled();
+  });
 });

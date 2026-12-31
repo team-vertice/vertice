@@ -60,6 +60,17 @@ export const LazyEffectsPanel = lazyWithPreload(() =>
   })),
 );
 
+export const LazyAppCenter = lazyWithPreload(() =>
+  import("@/features/apps/AppCenter").then((module) => ({
+    default: module.AppCenter,
+  })),
+);
+export const LazyAppPanel = lazyWithPreload(() =>
+  import("@/features/apps/AppPanel").then((module) => ({
+    default: module.AppPanel,
+  })),
+);
+
 export const LazyCreateRoomModal = lazyWithPreload(() =>
   import("@/features/rooms/CreateRoomModal").then((module) => ({
     default: module.CreateRoomModal,

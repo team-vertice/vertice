@@ -604,6 +604,10 @@
           "label": "Reproducir efectos",
           "description": "Reproducir los efectos de sonido en la sala."
         },
+        "usar_apps": {
+          "label": "Usar aplicaciones",
+          "description": "Iniciar y entrar en las aplicaciones visuales de la sala."
+        },
         "usar_rede": {
           "label": "Usar LAN virtual",
           "description": "Entrar en la VPN/LAN virtual de la sala desde la app de escritorio."
@@ -1577,6 +1581,68 @@
       "unpublish": "Despublicar",
       "published": "Publicado en la sala",
       "error": "No se pudo publicar el tema."
+    }
+  },
+  "apps": {
+    "button": "Aplicaciones",
+    "center": {
+      "title": "Central de Aplicaciones",
+      "eyebrow": "Juegos y apps de la sala",
+      "description": "Abre una app visual para jugar con quienes están en la llamada. La llamada de voz sigue activa.",
+      "needsRoom": "Entra en una sala de voz para iniciar una aplicación.",
+      "noPermission": "No tienes permiso para usar aplicaciones en esta sala.",
+      "active": "En curso",
+      "host": "Anfitrión: {{name}}",
+      "inSession": "{{count}} en la app",
+      "join": "Entrar",
+      "backToApp": "Volver a la app",
+      "end": "Finalizar",
+      "start": "Iniciar en la sala",
+      "running": "En curso",
+      "otherActive": "Otra app está activa",
+      "sandboxBadge": "App Vértice",
+      "sandboxNote": "Las apps se ejecutan en un marco aislado, sin acceso a tu cuenta, mensajes ni internet. Pronto la comunidad también podrá publicar apps aquí."
+    },
+    "invite": {
+      "opened": "{{name}} abrió {{app}}",
+      "participants": "{{count}} en la app",
+      "join": "Entrar",
+      "dismiss": "Ahora no"
+    },
+    "panel": {
+      "eyebrow": "Actividad de la sala",
+      "host": "Anfitrión: {{name}}",
+      "unknownHost": "alguien de la sala",
+      "participants": "{{count}} en la app",
+      "back": "Salir de la app",
+      "connecting": "Cargando aplicación…"
+    },
+    "catalog": {
+      "quiz": {
+        "name": "Quiz",
+        "description": "Preguntas y respuestas en grupo: cada persona elige una opción y la puntuación se actualiza en vivo.",
+        "players": "1 a 12 jugadores"
+      },
+      "tictactoe": {
+        "name": "Tres en línea",
+        "description": "Duelo clásico de X y O por turnos, con marcador y espacio para que la sala mire.",
+        "players": "2 jugadores + espectadores"
+      }
+    },
+    "errors": {
+      "generic": "No se pudo usar la aplicación.",
+      "room": "Entra en una sala de voz para usar aplicaciones.",
+      "permission": "No tienes permiso para usar aplicaciones en esta sala.",
+      "unknownApp": "Aplicación no encontrada.",
+      "active": "Ya hay una aplicación activa en esta sala.",
+      "missing": "Esa aplicación ya no está activa.",
+      "notJoined": "No estás participando en esta aplicación.",
+      "full": "La aplicación está llena.",
+      "rate": "Calma: demasiadas acciones seguidas.",
+      "tooLarge": "Los datos de la aplicación son demasiado grandes.",
+      "hostOnly": "Solo el anfitrión puede hacer eso.",
+      "invalid": "Acción inválida.",
+      "disabled": "Las aplicaciones están desactivadas en este servidor."
     }
   }
 }

@@ -604,6 +604,10 @@
           "label": "Tocar efeitos",
           "description": "Tocar os efeitos sonoros na sala."
         },
+        "usar_apps": {
+          "label": "Usar aplicativos",
+          "description": "Iniciar e entrar nos aplicativos visuais da sala."
+        },
         "usar_rede": {
           "label": "Usar LAN virtual",
           "description": "Entrar na VPN/LAN virtual da sala pelo app desktop."
@@ -1577,6 +1581,68 @@
       "unpublish": "Despublicar",
       "published": "Publicado na sala",
       "error": "Não foi possível publicar o tema."
+    }
+  },
+  "apps": {
+    "button": "Aplicativos",
+    "center": {
+      "title": "Central de Aplicativos",
+      "eyebrow": "Jogos e apps da sala",
+      "description": "Abra um app visual para jogar com quem está na chamada. A chamada de voz continua ativa.",
+      "needsRoom": "Entre em uma sala de voz para iniciar um aplicativo.",
+      "noPermission": "Você não tem permissão para usar aplicativos nesta sala.",
+      "active": "Em andamento",
+      "host": "Anfitrião: {{name}}",
+      "inSession": "{{count}} no app",
+      "join": "Entrar",
+      "backToApp": "Voltar para o app",
+      "end": "Encerrar",
+      "start": "Iniciar na sala",
+      "running": "Em andamento",
+      "otherActive": "Outro app está ativo",
+      "sandboxBadge": "App Vértice",
+      "sandboxNote": "Os apps rodam em um quadro isolado, sem acesso à sua conta, às mensagens ou à internet. Em breve, a comunidade também poderá publicar apps aqui."
+    },
+    "invite": {
+      "opened": "{{name}} abriu {{app}}",
+      "participants": "{{count}} no app",
+      "join": "Entrar",
+      "dismiss": "Agora não"
+    },
+    "panel": {
+      "eyebrow": "Atividade da sala",
+      "host": "Anfitrião: {{name}}",
+      "unknownHost": "alguém da sala",
+      "participants": "{{count}} no app",
+      "back": "Sair do app",
+      "connecting": "Carregando aplicativo…"
+    },
+    "catalog": {
+      "quiz": {
+        "name": "Quiz",
+        "description": "Perguntas e respostas em grupo: cada pessoa escolhe uma alternativa e o placar aparece ao vivo.",
+        "players": "1 a 12 jogadores"
+      },
+      "tictactoe": {
+        "name": "Jogo da Velha",
+        "description": "Duelo clássico de X e O em turnos, com placar e lugar para a sala assistir.",
+        "players": "2 jogadores + espectadores"
+      }
+    },
+    "errors": {
+      "generic": "Não foi possível usar o aplicativo.",
+      "room": "Entre em uma sala de voz para usar aplicativos.",
+      "permission": "Você não tem permissão para usar aplicativos nesta sala.",
+      "unknownApp": "Aplicativo não encontrado.",
+      "active": "Já existe um aplicativo ativo nesta sala.",
+      "missing": "Esse aplicativo não está mais ativo.",
+      "notJoined": "Você não está participando desse aplicativo.",
+      "full": "O aplicativo está cheio.",
+      "rate": "Calma: muitas ações seguidas.",
+      "tooLarge": "Os dados do aplicativo são grandes demais.",
+      "hostOnly": "Só o anfitrião pode fazer isso.",
+      "invalid": "Ação inválida.",
+      "disabled": "Os aplicativos estão desligados neste servidor."
     }
   }
 }

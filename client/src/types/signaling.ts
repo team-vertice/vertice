@@ -55,6 +55,19 @@ export interface ListParticipant {
   vpnIp?: string | null;
 }
 
+export interface AppParticipant {
+  id: string;
+  name: string;
+}
+
+export interface AppSession {
+  id: string;
+  appId: string;
+  hostId: string;
+  hostName: string;
+  participants: AppParticipant[];
+}
+
 export interface RoomSummary {
   code: string;
   roomName: string;
@@ -85,6 +98,7 @@ export interface RoomSummary {
   canCamera?: boolean;
   canShareScreen?: boolean;
   canUseEffects?: boolean;
+  canUseApps?: boolean;
   canDeleteMessages?: boolean;
   canPin?: boolean;
   /**
@@ -109,6 +123,7 @@ export interface Room {
   canCamera?: boolean;
   canShareScreen?: boolean;
   canUseEffects?: boolean;
+  canUseApps?: boolean;
   canDeleteMessages?: boolean;
   canPin?: boolean;
   manage?: boolean;
@@ -458,6 +473,22 @@ export type ServerMessage =
       removed?: number;
       effects?: number;
     }
+  | { type: "app:session"; session: AppSession | null }
+  | {
+      type: "app:joined";
+      session: AppSession;
+      you: string;
+      snapshot: unknown;
+    }
+  | { type: "app:left"; sessionId: string }
+  | { type: "app:event"; sessionId: string; from: string; data: unknown }
+  | { type: "app:snapshot"; sessionId: string; snapshot: unknown }
+  | {
+      type: "app:error";
+      code: string;
+      appId?: string;
+      sessionId?: string | null;
+    }
   | { type: "ping" }
   | { type: "error"; message: string }
   | ChatMessageFromServer;
@@ -567,5 +598,11 @@ export type ClientMessage =
   | { type: "effect:list" }
   | { type: "effect:play"; id: string }
   | { type: "effect:remove"; id: string }
+  | { type: "app:start"; appId: string }
+  | { type: "app:join"; sessionId?: string }
+  | { type: "app:leave"; sessionId?: string }
+  | { type: "app:end"; sessionId?: string }
+  | { type: "app:message"; sessionId: string; data: unknown }
+  | { type: "app:snapshot"; sessionId: string; data: unknown }
   | { type: "pong" }
   | ChatMessageToServer;

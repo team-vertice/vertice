@@ -604,6 +604,10 @@
           "label": "Play effects",
           "description": "Play the sound effects in the room."
         },
+        "usar_apps": {
+          "label": "Use apps",
+          "description": "Start and join visual apps in the room."
+        },
         "usar_rede": {
           "label": "Use virtual LAN",
           "description": "Join the room's VPN/LAN from the desktop app."
@@ -1577,6 +1581,68 @@
       "unpublish": "Unpublish",
       "published": "Published to room",
       "error": "Could not publish the theme."
+    }
+  },
+  "apps": {
+    "button": "Apps",
+    "center": {
+      "title": "App Center",
+      "eyebrow": "Games and room apps",
+      "description": "Open a visual app to play with the people in the call. The voice call keeps running.",
+      "needsRoom": "Join a voice room to start an app.",
+      "noPermission": "You don't have permission to use apps in this room.",
+      "active": "In progress",
+      "host": "Host: {{name}}",
+      "inSession": "{{count}} in the app",
+      "join": "Join",
+      "backToApp": "Back to app",
+      "end": "End",
+      "start": "Start in room",
+      "running": "Running",
+      "otherActive": "Another app is active",
+      "sandboxBadge": "Vértice app",
+      "sandboxNote": "Apps run in an isolated frame with no access to your account, messages or the internet. Soon the community will be able to publish apps here too."
+    },
+    "invite": {
+      "opened": "{{name}} started {{app}}",
+      "participants": "{{count}} in the app",
+      "join": "Join",
+      "dismiss": "Not now"
+    },
+    "panel": {
+      "eyebrow": "Room activity",
+      "host": "Host: {{name}}",
+      "unknownHost": "someone in the room",
+      "participants": "{{count}} in the app",
+      "back": "Leave app",
+      "connecting": "Loading app…"
+    },
+    "catalog": {
+      "quiz": {
+        "name": "Quiz",
+        "description": "Group trivia: everyone picks an answer and the scoreboard updates live.",
+        "players": "1–12 players"
+      },
+      "tictactoe": {
+        "name": "Tic-Tac-Toe",
+        "description": "Classic X and O duel in turns, with a scoreboard and room to watch.",
+        "players": "2 players + spectators"
+      }
+    },
+    "errors": {
+      "generic": "Could not use the app.",
+      "room": "Join a voice room to use apps.",
+      "permission": "You don't have permission to use apps in this room.",
+      "unknownApp": "App not found.",
+      "active": "There is already an active app in this room.",
+      "missing": "That app is no longer active.",
+      "notJoined": "You are not taking part in this app.",
+      "full": "The app is full.",
+      "rate": "Easy: too many actions in a row.",
+      "tooLarge": "The app data is too large.",
+      "hostOnly": "Only the host can do that.",
+      "invalid": "Invalid action.",
+      "disabled": "Apps are disabled on this server."
     }
   }
 }

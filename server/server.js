@@ -68,6 +68,7 @@ import { AVATAR_EXT, AVATAR_MIME } from "../shared/avatars.js";
 import { createPreviewFetcher } from "./chat/preview.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
+import { createApps } from "./apps/index.js";
 import { PROTOCOL, compareVersions, versionAtLeast } from "../shared/version.js";
 
 // Containers often get IPv6 records from DNS without a working IPv6 route.
@@ -871,6 +872,8 @@ async function startChat({ dataDir } = {}) {
 // gateway. Without the module, the rest of the server continues the same — only the
 // `/api/bots` routes respond 503.
 let bots = null;
+// Visual room apps: ephemeral sessions in memory, one per voice room.
+let apps = null;
 
 async function startBots({ dataDir } = {}) {
   if (bots) return;
@@ -939,6 +942,7 @@ function removeIfEmpty(room) {
 /** Removes the room from memory, the database and its chat. */
 function removeRoom(room) {
   if (!rooms.delete(room.code)) return false;
+  apps?.onRoomRemoved(room.code);
   if (roomsDb) {
     void roomsDb
       .delete(room.code)
@@ -1235,6 +1239,7 @@ function roomList(socket = null) {
         canCamera: canInRoomFor(socket, "ligar_camera", code),
         canShareScreen: canInRoomFor(socket, "compartilhar_tela", code),
         canUseEffects: canInRoomFor(socket, "usar_efeitos", code),
+        canUseApps: canInRoomFor(socket, "usar_apps", code),
         canDeleteMessages: canDeleteMessages(socket, code),
         canPin: canPinMessages(socket, code),
         manage: canManageRoom(socket, room),
@@ -1295,6 +1300,7 @@ function closeSession(token) {
   const room = rooms.get(session.roomCode);
   if (!room || !room.members.has(session.id)) return;
   room.members.delete(session.id);
+  apps?.onMemberRemoved(room, session.id);
   broadcast(room, { type: "peer-left", id: session.id });
   if (room.network?.enabled)
     broadcast(room, {
@@ -1325,6 +1331,7 @@ function leaveRoom(socket, { announce = true } = {}) {
   socket.roomCode = null;
   if (!room) return;
   room.members.delete(socket.id);
+  apps?.onMemberRemoved(room, socket.id);
   socket.onVpn = false;
   log.info("sala", `${socket.name} left ${room.code}`, {
     sala: room.code,
@@ -1868,6 +1875,7 @@ function joinRoom(socket, code, password, moved = false) {
       canCamera: canInRoomFor(socket, "ligar_camera", room.code),
       canShareScreen: canInRoomFor(socket, "compartilhar_tela", room.code),
       canUseEffects: canInRoomFor(socket, "usar_efeitos", room.code),
+      canUseApps: canInRoomFor(socket, "usar_apps", room.code),
       canDeleteMessages: canDeleteMessages(socket, room.code),
       canPin: canPinMessages(socket, room.code),
       manage: canManageRoom(socket, room),
@@ -1877,6 +1885,7 @@ function joinRoom(socket, code, password, moved = false) {
     },
     peers: roomSnapshot(room, socket),
   });
+  apps?.onRoomJoined(socket, room);
   broadcast(
     room,
     {
@@ -4965,12 +4974,25 @@ const requestHandler = async (request, response) => {
   try {
     const data = await readFile(resolvedPath);
     // charset only makes sense in text; in a binary font it is noise.
-    response.writeHead(200, {
+    const headers = {
       "Content-Type":
         kind.startsWith("text/") || kind.endsWith("javascript")
           ? `${kind}; charset=utf-8`
           : kind,
-    });
+    };
+    // Visual apps run inside a sandboxed iframe and have no network access in
+    // phase 1. The header is the enforcement; the app files carry the same CSP
+    // meta for development mode, where Vite serves the public folder.
+    if (requestPath.startsWith("/apps/")) {
+      headers["Content-Security-Policy"] =
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+      headers["X-Content-Type-Options"] = "nosniff";
+      headers["Referrer-Policy"] = "no-referrer";
+      headers["Permissions-Policy"] =
+        "camera=(), microphone=(), geolocation=(), display-capture=(), clipboard-read=(), clipboard-write=()";
+      headers["Cache-Control"] = "no-cache";
+    }
+    response.writeHead(200, headers);
     response.end(data);
   } catch {
     response.writeHead(404).end("Not found");
@@ -5311,12 +5333,14 @@ async function handleClientMessage(socket, message) {
           canCamera: canInRoomFor(socket, "ligar_camera", room.code),
           canShareScreen: canInRoomFor(socket, "compartilhar_tela", room.code),
           canUseEffects: canInRoomFor(socket, "usar_efeitos", room.code),
+          canUseApps: canInRoomFor(socket, "usar_apps", room.code),
           canDeleteMessages: canDeleteMessages(socket, room.code),
           canPin: canPinMessages(socket, room.code),
           manage: canManageRoom(socket, room),
         },
         peers: roomSnapshot(room, socket),
       });
+      apps?.onRoomJoined(socket, room);
       send(socket, {
         type: "moderation:state",
         muted: Boolean(socket.serverMuted),
@@ -5603,6 +5627,10 @@ async function handleClientMessage(socket, message) {
           message: "Os efeitos falharam; tente de novo.",
         });
       });
+    }
+    if (typeof message.type === "string" && message.type.startsWith("app:")) {
+      if (!apps) return send(socket, { type: "app:error", code: "disabled" });
+      return apps.onMessage(socket, message, rooms.get(socket.roomCode));
     }
     if (message.type === "create-room") return createRoom(socket, message);
     if (message.type === "join-room")
@@ -5976,6 +6004,12 @@ export async function startVerticeServer({
   await startChat(chatOptions);
   await startBots(chatOptions);
   await startEffects(chatOptions);
+  apps = createApps({
+    send,
+    broadcast,
+    canUse: (socket, code) => canInRoomFor(socket, "usar_apps", code),
+    canManage: (socket, room) => canManageRoom(socket, room),
+  });
   const { server, websocket, protocol, heartbeat } = createVerticeServer();
   broadcastToClients = (message, feature = "themes") => {
     for (const client of websocket.clients) {
@@ -6026,6 +6060,7 @@ export async function startVerticeServer({
                 effects = null;
                 await bots?.close();
                 bots = null;
+                apps = null;
                 clearInterval(logPruning);
                 await log.flush();
                 await panelPersistence?.close();

@@ -66,9 +66,13 @@ import { useLocalVpn } from "@/stores/localVpn";
 import { useVpn } from "@/stores/vpn";
 import { useTheme } from "@/stores/theme";
 import { ForcedThemeBanner } from "@/features/theme/ForcedThemeBanner";
+import { AppInvite } from "@/features/apps/AppInvite";
+import { useApps } from "@/stores/apps";
 import type { VolumeTarget } from "@/features/audio/VolumePanel";
 import { LazyLoad } from "./Lazy";
 import {
+  LazyAppCenter,
+  LazyAppPanel,
   LazyAudioPanel,
   LazyChatDrawer,
   LazyChatWindow,
@@ -107,6 +111,7 @@ export function App() {
   );
   const [accountOpen, setAccountOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
+  const [appsOpen, setAppsOpen] = useState(false);
   const [accountTab, setAccountTab] = useState<"account" | "vpn">("account");
   // Boot gate: the local VPN must be up before signaling starts, otherwise a
   // saved join would try to reach the host virtual IP before the TAP exists.
@@ -155,6 +160,7 @@ export function App() {
   const customTopics = Boolean(homeContent?.topics.length);
   const canEditHome = canEditHomeScreen(profile, { local: mode === "local" });
   const chatOpen = useChat((state) => state.open);
+  const appJoined = useApps((state) => state.joined);
   const selectorOpen = useStreaming((state) => state.selectorOpen);
   const stageDetached = useStreaming((state) => state.stageDetached);
   const readingOutside = useChat((state) => state.outside);
@@ -637,6 +643,14 @@ export function App() {
     setEffectsAnchor((current) => (current ? null : anchor));
   }, []);
 
+  const openApps = useCallback(() => {
+    void LazyAppCenter.preload();
+    setVolumeTarget(null);
+    setSettingsAnchor(null);
+    setEffectsAnchor(null);
+    setAppsOpen(true);
+  }, []);
+
   // Brand click: open the welcome screen without dropping the voice call.
   // `leaveChat()` would unbind the room from the chat, and reopening the
   // drawer later would show no messages/pinned/people while the call is still
@@ -795,6 +809,7 @@ export function App() {
                   onToggleSettings={toggleSettings}
                   effectsOpen={Boolean(effectsAnchor)}
                   onToggleEffects={toggleEffects}
+                  onOpenApps={openApps}
                 />
               )}
             </>
@@ -816,31 +831,38 @@ export function App() {
                     />
 
                     {!home && room ? (
-                      stageDetached ? (
-                        <section
-                          className="room-notes palco-destacado"
-                          data-testid="stage-in-separate-window"
-                        >
-                          <div className="note-icon">◌</div>
-                          <div>
-                            <strong>{t("call.stage.detachedTitle")}</strong>
-                            <p>{t("call.stage.detachedHint")}</p>
-                            <button
-                              type="button"
-                              className="shake-all"
-                              onClick={() =>
-                                useStreaming.getState().attachStage()
-                              }
-                            >
-                              {t("call.stage.bringBack")}
-                            </button>
-                          </div>
-                        </section>
-                      ) : (
-                        <LazyLoad variant="content" skeleton="stage">
-                          <LazyVoiceStage onOpenVolume={openVolume} />
-                        </LazyLoad>
-                      )
+                      <>
+                        {!appJoined && <AppInvite />}
+                        {appJoined ? (
+                          <LazyLoad variant="content" skeleton="stage">
+                            <LazyAppPanel />
+                          </LazyLoad>
+                        ) : stageDetached ? (
+                          <section
+                            className="room-notes palco-destacado"
+                            data-testid="stage-in-separate-window"
+                          >
+                            <div className="note-icon">◌</div>
+                            <div>
+                              <strong>{t("call.stage.detachedTitle")}</strong>
+                              <p>{t("call.stage.detachedHint")}</p>
+                              <button
+                                type="button"
+                                className="shake-all"
+                                onClick={() =>
+                                  useStreaming.getState().attachStage()
+                                }
+                              >
+                                {t("call.stage.bringBack")}
+                              </button>
+                            </div>
+                          </section>
+                        ) : (
+                          <LazyLoad variant="content" skeleton="stage">
+                            <LazyVoiceStage onOpenVolume={openVolume} />
+                          </LazyLoad>
+                        )}
+                      </>
                     ) : homeEditing || customTopics ? null : (
                       <section className="room-notes" data-testid="no-room">
                         <div className="note-icon">◌</div>
@@ -869,6 +891,7 @@ export function App() {
                 onToggleSettings={toggleSettings}
                 effectsOpen={Boolean(effectsAnchor)}
                 onToggleEffects={toggleEffects}
+                onOpenApps={openApps}
               />
             </>
           )}
@@ -898,6 +921,11 @@ export function App() {
       {themesOpen && (
         <LazyLoad variant="modal" skeleton="theme">
           <LazyThemeStore open onClose={() => setThemesOpen(false)} />
+        </LazyLoad>
+      )}
+      {appsOpen && (
+        <LazyLoad variant="modal" skeleton="theme">
+          <LazyAppCenter open onClose={() => setAppsOpen(false)} />
         </LazyLoad>
       )}
       {!offline && (!authenticated || accountOpen) && (
@@ -955,6 +983,7 @@ export function App() {
                 onToggleSettings={toggleSettings}
                 effectsOpen={Boolean(effectsAnchor)}
                 onToggleEffects={toggleEffects}
+                onOpenApps={openApps}
               />
             }
           />

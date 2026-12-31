@@ -215,6 +215,7 @@ export type RoomPermission =
   | "ligar_camera"
   | "compartilhar_tela"
   | "usar_efeitos"
+  | "usar_apps"
   | "usar_rede"
   | "gerenciar_rede";
 
@@ -372,6 +373,14 @@ export const ROOM_PERMISSION_CATALOG: {
     category: "voz",
     labelKey: "rooms.permissions.catalog.usar_efeitos.label",
     descriptionKey: "rooms.permissions.catalog.usar_efeitos.description",
+  },
+  {
+    key: "usar_apps",
+    label: "Use apps",
+    description: "Start and join visual apps in the room.",
+    category: "voz",
+    labelKey: "rooms.permissions.catalog.usar_apps.label",
+    descriptionKey: "rooms.permissions.catalog.usar_apps.description",
   },
   {
     key: "usar_rede",
