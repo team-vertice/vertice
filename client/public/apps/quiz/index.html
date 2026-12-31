@@ -18,12 +18,7 @@
   button { font: inherit; cursor: pointer; }
   button:disabled { cursor: default; }
   .app { position: relative; min-height: 100%; display: flex; flex-direction: column; padding: 18px clamp(14px, 3vw, 28px) 22px; gap: 14px; overflow: hidden; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: relative; z-index: 2; }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--lime); color: #101312; display: grid; place-items: center; font-size: 20px; }
-  .brand-copy { display: flex; flex-direction: column; line-height: 1.15; }
-  .brand-copy small { color: var(--faint); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
-  .brand-copy strong { font-size: 15px; }
+  .players-bar { display: flex; justify-content: flex-end; position: relative; z-index: 2; }
   .players { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; background: rgba(233, 233, 226, 0.07); border: 1px solid rgba(233, 233, 226, 0.1); font-size: 11px; color: #cfd3cd; }
   .chip strong { color: var(--lime); font-size: 11px; }
@@ -51,6 +46,17 @@
   .round-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(233, 233, 226, 0.18); display: block; }
   .round-dots i.is-done { background: var(--lime); }
   .round-dots i.is-current { background: #fff; box-shadow: 0 0 0 2px rgba(199, 242, 119, 0.35); }
+  .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; margin-top: 18px; }
+  .theme-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 13px; background: rgba(233, 233, 226, 0.04); color: var(--ink); text-align: left; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+  .theme-card:hover { border-color: rgba(199, 242, 119, 0.55); background: rgba(199, 242, 119, 0.07); transform: translateY(-1px); }
+  .theme-card.is-selected { border-color: var(--lime); background: rgba(199, 242, 119, 0.12); box-shadow: 0 0 0 1px rgba(199, 242, 119, 0.15) inset; }
+  .theme-card strong { font-size: 13px; line-height: 1.25; }
+  .theme-card small { color: var(--faint); font-size: 10px; line-height: 1.4; }
+  .theme-mark { width: 30px; height: 8px; border-radius: 99px; margin-bottom: 4px; display: block; }
+  .theme-mark.theme-all { background: linear-gradient(90deg, #f6d365, #c7f277, #7dd3fc, #ef806b); }
+  .theme-mark.theme-science { background: linear-gradient(90deg, #7dd3fc, #c7f277); }
+  .theme-mark.theme-geography { background: linear-gradient(90deg, #f0c674, #ef806b); }
+  .theme-mark.theme-culture { background: linear-gradient(90deg, #c7f277, #f6d365, #b794f4); }
   .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
   .option { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 13px 15px; text-align: left; border: 1px solid rgba(233, 233, 226, 0.13); border-radius: 12px; background: rgba(233, 233, 226, 0.04); color: var(--ink); font-size: 13px; line-height: 1.35; transition: border-color .15s ease, background .15s ease; }
   .option:hover:not(:disabled) { border-color: rgba(199, 242, 119, 0.55); background: rgba(199, 242, 119, 0.08); }
@@ -75,7 +81,6 @@
   .rank-row .score { color: var(--lime); font-weight: 700; }
   .hint { margin-top: 12px; color: var(--faint); font-size: 11px; }
   .final-app { justify-content: flex-start; }
-  .final-app .top { flex: none; }
   .podium-stage { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 380px; margin: 0 auto; padding: 22px clamp(10px, 2vw, 24px) 14px; overflow: hidden; }
   .spotlights { position: absolute; inset: -45%; z-index: 0; pointer-events: none; background: conic-gradient(from 0deg, transparent 0deg 12deg, rgba(255, 226, 138, 0.55) 18deg 30deg, transparent 36deg 72deg, rgba(199, 242, 119, 0.42) 78deg 90deg, transparent 96deg 132deg, rgba(255, 226, 138, 0.5) 138deg 150deg, transparent 156deg 192deg, rgba(199, 242, 119, 0.42) 198deg 210deg, transparent 216deg 252deg, rgba(255, 226, 138, 0.55) 258deg 270deg, transparent 276deg 312deg, rgba(199, 242, 119, 0.42) 318deg 330deg, transparent 336deg 360deg); filter: blur(3px); opacity: .72; animation: spotlight-spin 22s linear infinite; }
   .podium-glow { position: absolute; left: 50%; bottom: 12%; width: min(88vw, 650px); height: 300px; transform: translateX(-50%); background: radial-gradient(ellipse at center, rgba(246, 211, 101, 0.28), transparent 68%); pointer-events: none; z-index: 0; }
@@ -109,6 +114,7 @@
   @media (max-width: 560px) {
     .app { padding: 12px 12px 16px; }
     .options { grid-template-columns: 1fr; }
+    .theme-grid { grid-template-columns: 1fr; }
     .card { padding: 18px 14px; border-radius: 14px; }
     .players { justify-content: flex-start; }
     .podium-stage { min-height: 330px; }
@@ -286,6 +292,12 @@ const RAW_QUESTIONS = [
     en: { q: qEn, options: oEn.split("|"), answer },
     es: { q: qEs, options: oEs.split("|"), answer },
   }));
+  const THEMES = [
+    { id: "all", nameKey: "themeAll", descKey: "themeAllDesc", pool: null },
+    { id: "science", nameKey: "themeScience", descKey: "themeScienceDesc", pool: [0,1,2,4,5,7,8,13,14,15,16,17,18,19,24,25,26,27,32,33,34,35,53,54,55,56,57,58,59,60,61,62,80,81,82,83,84,85,86,87,88,89,90,97] },
+    { id: "geography", nameKey: "themeGeography", descKey: "themeGeographyDesc", pool: [3,6,10,11,12,20,21,22,23,30,31,36,37,38,39,40,41,42,43,44,45,46,68,69,70,71,72,73,74,75,76,77,78,79,95,96,97] },
+    { id: "culture", nameKey: "themeCulture", descKey: "themeCultureDesc", pool: [9,20,21,28,29,36,37,38,39,47,48,49,50,51,52,63,64,65,66,67,73,74,75,79,91,92,93,94,98,99] },
+  ];
   const ROUNDS = 5;
   const QUESTIONS_PER_ROUND = 5;
   const TOTAL_QUESTIONS = ROUNDS * QUESTIONS_PER_ROUND;
@@ -303,6 +315,12 @@ const RAW_QUESTIONS = [
       champion: "Campeão", podiumSub: "Cinco rodadas, vinte e cinco perguntas e muita disputa!", noAnswers: "Ninguém respondeu desta vez.",
       playAgain: "Jogar de novo", you: "você", host: "anfitrião", soloHint: "Dá para testar sozinho — chame mais gente para disputar de verdade.",
       players: "Jogadores", points: "{{n}} pts", scoreboard: "Placar", alsoRanked: "Também pontuaram", gold: "Ouro", silver: "Prata", bronze: "Bronze",
+      chooseTheme: "Escolha o tema do quiz", themeIntro: "5 rodadas · 5 perguntas por rodada · 25 perguntas sorteadas",
+      themeAll: "Todos os temas", themeAllDesc: "Mistura de todos os assuntos",
+      themeScience: "Ciências e Natureza", themeScienceDesc: "Corpo, espaço, animais, química e matemática",
+      themeGeography: "Geografia e História", themeGeographyDesc: "Países, capitais, rios, continentes e datas",
+      themeCulture: "Artes, Esportes e Cultura Pop", themeCultureDesc: "Literatura, pintura, música, comida, esportes e cinema",
+      waitingTheme: "Aguardando o anfitrião escolher o tema e começar…", themeLabel: "Tema: {{name}}",
     },
     en: {
       eyebrow: "Room quiz", title: "Quick questions for the group",
@@ -314,6 +332,12 @@ const RAW_QUESTIONS = [
       champion: "Champion", podiumSub: "Five rounds, twenty-five questions and a lot of competition!", noAnswers: "Nobody answered this time.",
       playAgain: "Play again", you: "you", host: "host", soloHint: "You can test alone — invite more people for a real match.",
       players: "Players", points: "{{n}} pts", scoreboard: "Scores", alsoRanked: "Also scored", gold: "Gold", silver: "Silver", bronze: "Bronze",
+      chooseTheme: "Choose the quiz theme", themeIntro: "5 rounds · 5 questions per round · 25 questions drawn",
+      themeAll: "All topics", themeAllDesc: "A mix of every subject",
+      themeScience: "Science and Nature", themeScienceDesc: "Body, space, animals, chemistry and math",
+      themeGeography: "Geography and History", themeGeographyDesc: "Countries, capitals, rivers, continents and dates",
+      themeCulture: "Arts, Sports and Pop Culture", themeCultureDesc: "Literature, painting, music, food, sports and movies",
+      waitingTheme: "Waiting for the host to choose a theme and start…", themeLabel: "Theme: {{name}}",
     },
     es: {
       eyebrow: "Quiz de la sala", title: "Preguntas rápidas para el grupo",
@@ -325,6 +349,12 @@ const RAW_QUESTIONS = [
       champion: "Campeón", podiumSub: "¡Cinco rondas, veinticinco preguntas y mucha competencia!", noAnswers: "Nadie respondió esta vez.",
       playAgain: "Jugar de nuevo", you: "tú", host: "anfitrión", soloHint: "Puedes probar solo — invita a más gente para una partida de verdad.",
       players: "Jugadores", points: "{{n}} pts", scoreboard: "Marcador", alsoRanked: "También puntuaron", gold: "Oro", silver: "Plata", bronze: "Bronce",
+      chooseTheme: "Elige el tema del quiz", themeIntro: "5 rondas · 5 preguntas por ronda · 25 preguntas sorteadas",
+      themeAll: "Todos los temas", themeAllDesc: "Mezcla de todos los asuntos",
+      themeScience: "Ciencias y Naturaleza", themeScienceDesc: "Cuerpo, espacio, animales, química y matemática",
+      themeGeography: "Geografía e Historia", themeGeographyDesc: "Países, capitales, ríos, continentes y fechas",
+      themeCulture: "Artes, Deportes y Cultura Pop", themeCultureDesc: "Literatura, pintura, música, comida, deportes y cine",
+      waitingTheme: "Esperando a que el anfitrión elija el tema y empiece…", themeLabel: "Tema: {{name}}",
     },
   };
 
@@ -336,16 +366,34 @@ const RAW_QUESTIONS = [
   let hostId = null;
   let selectedOption = null;
   let selectedQuestion = -1;
+  let selectedTheme = "all";
   let locale = "pt";
 
   function defaultState() {
-    return { version: 2, phase: "ready", index: 0, rounds: [], answers: {}, scores: {} };
+    return { version: 2, phase: "ready", index: 0, theme: "all", rounds: [], answers: {}, scores: {} };
+  }
+  function themeById(id) {
+    return THEMES.find((item) => item.id === id) || THEMES[0];
+  }
+  function normalizeState(value) {
+    const base = defaultState();
+    if (!validState(value)) return base;
+    return {
+      version: 2,
+      phase: value.phase,
+      index: Number.isInteger(value.index) ? value.index : 0,
+      theme: themeById(value.theme).id,
+      rounds: Array.isArray(value.rounds) ? value.rounds.map((round) => round.slice()) : [],
+      answers: { ...(value.answers || {}) },
+      scores: { ...(value.scores || {}) },
+    };
   }
   function clone(value) { return value == null ? value : JSON.parse(JSON.stringify(value)); }
   function validState(value) {
     if (!value || typeof value !== "object") return false;
     if (!["ready", "question", "reveal", "final"].includes(value.phase)) return false;
     if (!value.answers || typeof value.answers !== "object" || !value.scores || typeof value.scores !== "object") return false;
+    if (value.theme !== undefined && !THEMES.some((theme) => theme.id === value.theme)) return false;
     if (value.phase === "ready") return true;
     if (!Number.isInteger(value.index) || value.index < 0 || value.index >= TOTAL_QUESTIONS) return false;
     if (!Array.isArray(value.rounds) || value.rounds.length !== ROUNDS) return false;
@@ -372,10 +420,15 @@ const RAW_QUESTIONS = [
     }
     return copy;
   }
-  function drawRounds() {
-    const pool = shuffle(Array.from({ length: QUESTIONS.length }, (_, index) => index));
+  function drawRounds(themeId = "all") {
+    const theme = themeById(themeId);
+    const allowed = new Set(theme.pool || Array.from({ length: QUESTIONS.length }, (_, index) => index));
+    const pool = shuffle(Array.from(allowed).filter((id) => Number.isInteger(id) && id >= 0 && id < QUESTIONS.length));
+    const source = pool.length >= TOTAL_QUESTIONS
+      ? pool
+      : shuffle(Array.from({ length: QUESTIONS.length }, (_, index) => index));
     return Array.from({ length: ROUNDS }, (_, round) =>
-      pool.slice(round * QUESTIONS_PER_ROUND, (round + 1) * QUESTIONS_PER_ROUND),
+      source.slice(round * QUESTIONS_PER_ROUND, (round + 1) * QUESTIONS_PER_ROUND),
     );
   }
   function poolIndex() {
@@ -448,7 +501,7 @@ const RAW_QUESTIONS = [
       selectedOption = null;
       selectedQuestion = -1;
     }
-    state = clone(next);
+    state = normalizeState(next);
     render();
   }
   function hostRecordAnswer(playerId, option) {
@@ -474,7 +527,9 @@ const RAW_QUESTIONS = [
     if (!isHost) return;
     selectedOption = null;
     selectedQuestion = -1;
-    state = { version: 2, phase: "question", index: 0, rounds: drawRounds(), answers: {}, scores: {} };
+    const theme = themeById(selectedTheme);
+    selectedTheme = theme.id;
+    state = { version: 2, phase: "question", index: 0, theme: theme.id, rounds: drawRounds(theme.id), answers: {}, scores: {} };
     render();
     broadcastState();
   }
@@ -519,15 +574,6 @@ const RAW_QUESTIONS = [
     );
     return h("div", { class: "players", "aria-label": t("scoreboard") }, list);
   }
-  function renderHeader() {
-    return h("div", { class: "top" },
-      h("div", { class: "brand" },
-        h("span", { class: "brand-icon" }, "🧠"),
-        h("div", { class: "brand-copy" }, h("small", null, t("eyebrow")), h("strong", null, t("title"))),
-      ),
-      renderPlayers(),
-    );
-  }
   function renderOption(option, index, question, phase) {
     const chosen = state.answers[context.you.id];
     const isChosen = chosen === index || (selectedOption === index && selectedQuestion === state.index);
@@ -557,15 +603,15 @@ const RAW_QUESTIONS = [
     const inRound = questionInRound();
     const done = answeredCount();
     const totalPlayers = Math.max(1, participants().length);
-    const header = [
-      renderHeader(),
-      h("div", { class: "progress", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(((state.index + (state.phase === "reveal" ? 1 : 0)) / TOTAL_QUESTIONS) * 100) + "%" })),
-    ];
+    const roundProgress = h("div", { class: "progress", "aria-hidden": "true" }, h("i", { style: "width:" + Math.round(((state.index + (state.phase === "reveal" ? 1 : 0)) / TOTAL_QUESTIONS) * 100) + "%" }));
     const dots = Array.from({ length: QUESTIONS_PER_ROUND }, (_, index) =>
       h("i", { class: index < inRound || (index === inRound && state.phase === "reveal") ? "is-done" : index === inRound ? "is-current" : "" }),
     );
+    const theme = themeById(state.theme);
     const content = [
-      h("div", { class: "badges" },
+      roundProgress,
+      h("div", { class: "badges", style: "margin-top:16px" },
+        h("span", { class: "badge is-gold", "data-testid": "quiz-theme-badge" }, t(theme.nameKey)),
         h("span", { class: "badge", "data-testid": "quiz-round" }, t("round", { current: round + 1, total: ROUNDS })),
         h("span", { class: "badge is-gold", "data-testid": "quiz-question-count" }, t("question", { n: inRound + 1, total: QUESTIONS_PER_ROUND })),
         h("span", { class: "round-dots", "aria-hidden": "true" }, dots),
@@ -607,23 +653,42 @@ const RAW_QUESTIONS = [
         ));
       }
     }
-    return h("div", { class: "app" }, header, h("div", { class: "card" }, content));
+    return h("div", { class: "app" }, h("div", { class: "players-bar" }, renderPlayers()), h("div", { class: "card" }, content));
   }
   function renderReady() {
-    const content = [
-      h("span", { class: "eyebrow" }, t("eyebrow")),
-      h("h1", null, t("title")),
-      h("p", null, t("intro")),
-      h("p", { class: "hint" }, t("soloHint")),
-      h("div", { class: "actions" },
-        isHost
-          ? h("button", { type: "button", class: "btn btn-primary", onclick: startQuiz, "data-testid": "quiz-start" }, t("start"))
-          : h("span", { class: "badge" }, t("waitingHost")),
+    const themeCards = THEMES.map((theme) =>
+      h("button", {
+        type: "button",
+        class: "theme-card" + (selectedTheme === theme.id ? " is-selected" : ""),
+        "aria-pressed": selectedTheme === theme.id ? "true" : "false",
+        "data-testid": "quiz-theme-" + theme.id,
+        disabled: !isHost,
+        onclick: () => {
+          if (!isHost) return;
+          selectedTheme = theme.id;
+          render();
+        },
+      },
+        h("span", { class: "theme-mark theme-" + theme.id, "aria-hidden": "true" }),
+        h("strong", null, t(theme.nameKey)),
+        h("small", null, t(theme.descKey)),
       ),
+    );
+    const content = [
+      h("h1", { "data-testid": "quiz-ready-title" }, t("chooseTheme")),
+      h("p", null, t("themeIntro")),
+      isHost
+        ? h("div", { class: "theme-grid", "data-testid": "quiz-theme-grid" }, themeCards)
+        : h("div", { class: "actions" }, h("span", { class: "badge" }, t("waitingTheme"))),
+      isHost
+        ? h("div", { class: "actions" },
+            h("button", { type: "button", class: "btn btn-primary", onclick: startQuiz, "data-testid": "quiz-start" }, t("start")),
+          )
+        : null,
     ];
     return h("div", { class: "app" },
-      renderHeader(),
-      h("div", { class: "card center" }, content),
+      h("div", { class: "players-bar" }, renderPlayers()),
+      h("div", { class: "card" }, content),
     );
   }
   function createConfetti() {
@@ -675,11 +740,13 @@ const RAW_QUESTIONS = [
           ),
         )
       : null;
+    const theme = themeById(state.theme);
     const stage = h("div", { class: "podium-stage", "data-testid": "quiz-podium-stage" },
       h("div", { class: "spotlights", "aria-hidden": "true" }),
       h("div", { class: "podium-glow", "aria-hidden": "true" }),
       createConfetti(),
       h("div", { class: "podium-wrap" },
+        h("span", { class: "eyebrow" }, t("themeLabel", { name: t(theme.nameKey) })),
         h("span", { class: "eyebrow" }, t("final")),
         h("h1", { class: "podium-title", "data-testid": "quiz-podium-title" }, t("podiumTitle")),
         h("p", { class: "podium-sub" }, t("podiumSub")),
@@ -693,7 +760,7 @@ const RAW_QUESTIONS = [
           : null,
       ),
     );
-    return h("div", { class: "app final-app" }, renderHeader(), stage);
+    return h("div", { class: "app final-app" }, stage);
   }
   function render() {
     if (!context) {
@@ -714,7 +781,7 @@ const RAW_QUESTIONS = [
       locale = normalizeLocale(context.locale);
       hostId = context.hostId;
       isHost = Boolean(context.isHost);
-      if (validState(message.snapshot)) state = clone(message.snapshot);
+      if (validState(message.snapshot)) state = normalizeState(message.snapshot);
       else state = defaultState();
       render();
       if (isHost) broadcastState();
@@ -728,7 +795,7 @@ const RAW_QUESTIONS = [
       hostId = context.hostId;
       isHost = Boolean(context.isHost);
       if (isHost && (!wasHost || previousHost !== hostId)) {
-        if (validState(message.snapshot)) state = clone(message.snapshot);
+        if (validState(message.snapshot)) state = normalizeState(message.snapshot);
         render();
         broadcastState();
       } else {
