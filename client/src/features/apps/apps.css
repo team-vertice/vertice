@@ -252,8 +252,14 @@
   font-size: 11px;
 }
 
-/* The running app takes the whole room area between the top bar and the call
-   controls (sound/microphone dock stays visible at the bottom). */
+/* The running app owns the whole room area: the room top bar steps aside while
+   the app is open and returns when the user leaves it. */
+body:has(.content-scroll.is-app) .topbar {
+  display: none;
+}
+
+/* The running app takes the whole room area above the call controls (the
+   sound/microphone dock stays visible at the bottom). */
 body.in-room .app-shell .content-scroll.is-app {
   display: flex;
   flex-direction: column;
