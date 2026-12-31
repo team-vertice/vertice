@@ -1661,8 +1661,8 @@
       },
       "playersRange": "{{min}} a {{max}} jugadores",
       "ourtuber": {
-        "name": "Ourtuber",
-        "description": "Mira videos de YouTube en grupo, con lista compartida, controles para todos y sin anuncios.",
+        "name": "Ourtube",
+        "description": "Mira videos de YouTube en grupo, con lista compartida y controles para todos.",
         "players": "1 a 16 personas"
       }
     },
@@ -1752,6 +1752,10 @@
       "reportSaved": "Denuncia enviada. Gracias por avisar.",
       "needsAccount": "Inicia sesión con una cuenta para evaluar o denunciar aplicaciones.",
       "error": "No se pudo enviar. Inténtalo de nuevo."
+    },
+    "media": {
+      "fullscreen": "Pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa"
     }
   }
 }

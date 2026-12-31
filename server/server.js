@@ -4992,18 +4992,11 @@ const requestHandler = async (request, response) => {
     });
     const centralUrl = centralBaseUrl();
     const officialThemesUrl = officialThemesBaseUrl();
-    const ourtuberPipedApis = String(
-      process.env.VERTICE_OURTUBER_PIPED_APIS || "",
-    )
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
     return response.end(
       [
         `window.__VERTICE_IDIOMA__ = ${JSON.stringify(instanceLanguage())};`,
         `window.__VERTICE_CENTRAL_URL__ = ${JSON.stringify(centralUrl)};`,
         `window.__VERTICE_OFFICIAL_THEMES_URL__ = ${JSON.stringify(officialThemesUrl)};`,
-        `window.__VERTICE_OURTUBER_PIPED__ = ${JSON.stringify(ourtuberPipedApis)};`,
       ].join("\n"),
     );
   }

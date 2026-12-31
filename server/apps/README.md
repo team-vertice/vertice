@@ -238,18 +238,20 @@ what an app can do without giving it network or account access:
   signed-in accounts to the server:
   `GET|PUT|DELETE /api/apps/storage/<appId>/<key>` (Bearer JWT). Local/guest users
   stay in the browser storage. Server tables: `account_app_storage`.
-- **Media** (`media.youtube` permission, used by the built-in **Ourtuber**):
+- **Media** (`media.youtube` permission, used by the built-in **Ourtube**):
   the app reports a player rectangle (`vertice-app:media` `layout`) and sends
-  `load`, `play`, `pause`, `seek`, `set-prefs` and `unload`; the parent renders
-  the player above the iframe and replies with `vertice-app:media-state`. The
-  parent prefers an ad-free direct stream resolved from public Piped instances
-  (`VERTICE_OURTUBER_PIPED_APIS` optionally sets a comma-separated list of
-  self-hosted Piped APIs) and falls back to the privacy-enhanced
-  `youtube-nocookie.com` embed. Volume, player language and captions are applied
-  locally per user and persisted in that user's storage.
+  `load`, `play`, `pause`, `seek`, `set-prefs`, `notice`, `toggle-fullscreen`
+  and `unload`; the parent renders the official YouTube IFrame player above the
+  iframe and replies with `vertice-app:media-state` and media events. The
+  wrapper has its own fullscreen mode so the action notice stays visible over
+  the fullscreen video, and native YouTube controls changes are forwarded as
+  shared actions (`play`/`pause`/`seek`). Volume, player language and captions
+  are applied locally per user and persisted in that user's storage.
 
-Ourtuber syncs playlist order, current video, play/pause/seek and action
-notifications through the regular `app:message`/`app:snapshot` relay. The first
+Ourtube syncs playlist order, current video, play/pause/seek and action
+notifications through the regular `app:message`/`app:snapshot` relay. Every play
+increments the seek revision and broadcasts the host time, forcing all
+participants to seek and restart together (a fresh resynchronization). The first
 user who starts its session loads the saved playlist from their user storage
 and keeps saving changes back to it, so a later session on the same server
 resumes the list.

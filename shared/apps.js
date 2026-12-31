@@ -24,7 +24,7 @@ export const BUILTIN_APPS = [
   },
   {
     id: "ourtuber",
-    name: "Ourtuber",
+    name: "Ourtube",
     version: "1.0.0",
     entry: "apps/ourtuber/index.html",
     icon: "📺",

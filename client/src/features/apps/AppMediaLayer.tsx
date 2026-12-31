@@ -1,12 +1,11 @@
 // Parent-side media player for sandboxed apps that hold the `media.youtube`
-// permission. The app only sends high-level commands through its private
-// MessagePort; the parent owns the network access and the actual player.
-//
-// Playback prefers an ad-free direct stream resolved through Piped. When no
-// ad-free stream is available it falls back to the official privacy-enhanced
-// YouTube embed (youtube-nocookie.com).
+// permission. The app sends high-level commands through its private
+// MessagePort; the parent owns the network access and the official YouTube
+// IFrame player. The wrapper can go fullscreen while keeping the action notice
+// visible above the player.
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -14,11 +13,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
-import {
-  parseYoutubeVideoId,
-  resolveOurTuberMedia,
-  type OurTuberMedia,
-} from "./ourtuberMedia";
+import { useTranslation } from "react-i18next";
 
 export interface MediaRect {
   x: number;
@@ -41,7 +36,7 @@ export interface MediaCaptionTrack {
   auto: boolean;
 }
 
-export type MediaProvider = "none" | "adfree" | "youtube";
+export type MediaProvider = "none" | "youtube";
 
 export interface AppMediaState {
   provider: MediaProvider;
@@ -68,12 +63,13 @@ export interface AppMediaCommand {
   [key: string]: unknown;
 }
 
+export type AppMediaEvent =
+  | { type: "ended" }
+  | { type: "user-control"; action: "play" | "pause" | "seek"; time?: number };
+
 export type AppMediaMessage =
   | { type: "vertice-app:media-state"; state: AppMediaState }
-  | {
-      type: "vertice-app:media-event";
-      event: { type: "click" } | { type: "ended" };
-    };
+  | { type: "vertice-app:media-event"; event: AppMediaEvent };
 
 export interface AppMediaLayerHandle {
   command: (command: AppMediaCommand) => void;
@@ -97,6 +93,39 @@ const DEFAULT_PREFERENCES: MediaPreferences = {
   captionsEnabled: false,
   captionLanguage: "",
 };
+
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+function parseVideoId(value: unknown): string | null {
+  const clean = String(value ?? "").trim();
+  if (!clean || clean.length > 2048) return null;
+  if (VIDEO_ID.test(clean)) return clean;
+  try {
+    const url = new URL(
+      /^[a-z][a-z0-9+.-]*:\/\//i.test(clean) ? clean : `https://${clean}`,
+    );
+    const host = url.hostname.toLowerCase().replace(/^(?:www|m|music)\./, "");
+    let id = "";
+    if (host === "youtu.be") {
+      id = url.pathname.split("/").filter(Boolean)[0] ?? "";
+    } else if (
+      host === "youtube.com" ||
+      host === "youtube-nocookie.com" ||
+      host.endsWith(".youtube.com")
+    ) {
+      if (url.pathname === "/watch") id = url.searchParams.get("v") ?? "";
+      else {
+        const match = /^\/(?:embed|shorts|live|v)\/([^/?#]+)/.exec(
+          url.pathname,
+        );
+        id = match?.[1] ?? "";
+      }
+    }
+    return VIDEO_ID.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
 
 function initialState(preferences: MediaPreferences): AppMediaState {
   return {
@@ -141,9 +170,14 @@ function baseLanguage(value: string): string {
 }
 
 function normalizePreferences(input: unknown): MediaPreferences {
-  const data = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  const data =
+    input && typeof input === "object"
+      ? (input as Record<string, unknown>)
+      : {};
   return {
-    volume: Math.round(clampNumber(data.volume, 0, 100, DEFAULT_PREFERENCES.volume)),
+    volume: Math.round(
+      clampNumber(data.volume, 0, 100, DEFAULT_PREFERENCES.volume),
+    ),
     muted: Boolean(data.muted),
     language: normalizeLanguage(data.language ?? DEFAULT_PREFERENCES.language),
     captionsEnabled: Boolean(data.captionsEnabled),
@@ -152,8 +186,10 @@ function normalizePreferences(input: unknown): MediaPreferences {
 }
 
 interface YouTubeApi {
-  Player: new (target: HTMLElement | string, options: Record<string, unknown>) => YouTubePlayer;
-  PlayerState?: Record<string, number>;
+  Player: new (
+    target: HTMLElement | string,
+    options: Record<string, unknown>,
+  ) => YouTubePlayer;
 }
 
 interface YouTubePlayer {
@@ -169,8 +205,11 @@ interface YouTubePlayer {
   getPlayerState?: () => number;
   getVideoData?: () => { title?: string; author?: string; video_id?: string };
   loadModule?: (module: string) => void;
-  unloadModule?: (module: string) => void;
-  getOption?: (module: string, option: string, callback?: (value: unknown) => void) => unknown;
+  getOption?: (
+    module: string,
+    option: string,
+    callback?: (value: unknown) => void,
+  ) => unknown;
   setOption?: (module: string, option: string, value: unknown) => void;
 }
 
@@ -222,33 +261,39 @@ export function loadYouTubeIframeApi(): Promise<YouTubeApi> {
 
 export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
   function AppMediaLayer({ iframeRef, onMessage }, ref) {
+    const { t } = useTranslation();
     const wrapperRef = useRef<HTMLDivElement>(null);
     const hostRef = useRef<HTMLDivElement>(null);
     const [layout, setLayout] = useState<MediaRect | null>(null);
     const [, setViewportTick] = useState(0);
     const [blocked, setBlocked] = useState(false);
-    const [busy, setBusy] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const [notice, setNotice] = useState("");
 
     const mountedRef = useRef(true);
     const sendRef = useRef(onMessage);
     sendRef.current = onMessage;
     const preferencesRef = useRef<MediaPreferences>({ ...DEFAULT_PREFERENCES });
     const stateRef = useRef<AppMediaState>(initialState(preferencesRef.current));
-    const playerKindRef = useRef<MediaProvider>("none");
-    const videoRef = useRef<HTMLVideoElement | null>(null);
-    const youtubeRef = useRef<YouTubePlayer | null>(null);
+    const playerRef = useRef<YouTubePlayer | null>(null);
+    const pendingRef = useRef<PendingLoad | null>(null);
+    const desiredPlayingRef = useRef(false);
     const tokenRef = useRef(0);
     const pollRef = useRef<number | null>(null);
     const blockedTimerRef = useRef<number | null>(null);
-    const pendingStartRef = useRef(0);
-    const pendingRef = useRef<PendingLoad | null>(null);
     const captionsTimerRef = useRef<number | null>(null);
+    const noticeTimerRef = useRef<number | null>(null);
+    const suppressSeekUntilRef = useRef(0);
+    const lastTimeRef = useRef(0);
+    const lastSampleAtRef = useRef(0);
+    const captionsLoadedRef = useRef(false);
 
     const safeSetBlocked = (value: boolean) => {
       if (mountedRef.current) setBlocked(value);
     };
-    const safeSetBusy = (value: boolean) => {
-      if (mountedRef.current) setBusy(value);
+    const safeSetLoading = (value: boolean) => {
+      if (mountedRef.current) setLoading(value);
     };
 
     function emitState() {
@@ -259,17 +304,18 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       });
     }
 
-    function emitEvent(event: { type: "click" } | { type: "ended" }) {
+    function emitEvent(event: AppMediaEvent) {
       if (!mountedRef.current) return;
       sendRef.current({ type: "vertice-app:media-event", event });
     }
 
     function patchState(patch: Partial<AppMediaState>, emit = true) {
       stateRef.current = { ...stateRef.current, ...patch };
+      if (patch.loading !== undefined) safeSetLoading(Boolean(patch.loading));
       if (emit) emitState();
     }
 
-    function stopTimers() {
+    function clearPlayerTimers() {
       if (pollRef.current !== null) {
         window.clearInterval(pollRef.current);
         pollRef.current = null;
@@ -284,23 +330,11 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       }
     }
 
-    function destroyPlayersOnly() {
-      stopTimers();
-      if (videoRef.current) {
-        const video = videoRef.current;
-        videoRef.current = null;
-        try {
-          video.pause();
-          video.removeAttribute("src");
-          video.load();
-        } catch {
-          /* detached */
-        }
-        video.remove();
-      }
-      if (youtubeRef.current) {
-        const player = youtubeRef.current;
-        youtubeRef.current = null;
+    function destroyPlayer() {
+      clearPlayerTimers();
+      if (playerRef.current) {
+        const player = playerRef.current;
+        playerRef.current = null;
         try {
           player.destroy?.();
         } catch {
@@ -309,69 +343,37 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       }
       const host = hostRef.current;
       if (host) host.replaceChildren();
-      playerKindRef.current = "none";
+      captionsLoadedRef.current = false;
       safeSetBlocked(false);
     }
 
-    function destroyAll() {
-      tokenRef.current += 1;
-      pendingRef.current = null;
-      destroyPlayersOnly();
-      safeSetBusy(false);
+    function showNotice(text: string) {
+      if (!mountedRef.current) return;
+      setNotice(text);
+      if (noticeTimerRef.current !== null)
+        window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = window.setTimeout(() => {
+        noticeTimerRef.current = null;
+        if (mountedRef.current) setNotice("");
+      }, 4200);
     }
 
-    function applyNativePreferences() {
-      const video = videoRef.current;
-      if (!video) return;
+    function chooseCaptionTrack() {
       const prefs = preferencesRef.current;
-      try {
-        video.volume = clampNumber(prefs.volume / 100, 0, 1, 1);
-        video.muted = prefs.muted;
-      } catch {
-        /* volume may be read-only on some mobile browsers */
-      }
-      applyNativeCaptions();
-    }
-
-    function applyNativeCaptions() {
-      const video = videoRef.current;
-      if (!video) return;
-      const prefs = preferencesRef.current;
-      const tracks = Array.from(video.textTracks ?? []);
       const desired = (prefs.captionLanguage || prefs.language).toLowerCase();
-      let chosen: TextTrack | null = null;
-      if (prefs.captionsEnabled) {
-        chosen =
-          tracks.find(
-            (track) =>
-              String(track.language || "").toLowerCase() === desired ||
-              String(track.language || "").toLowerCase().startsWith(baseLanguage(desired)),
-          ) ??
-          tracks.find((track) => String(track.language || "").toLowerCase().startsWith(baseLanguage(desired))) ??
-          tracks[0] ??
-          null;
-      }
-      for (const track of tracks) {
-        track.mode = chosen && track === chosen ? "showing" : "disabled";
-      }
+      const tracks = stateRef.current.captions;
+      return (
+        tracks.find((track) => track.code.toLowerCase() === desired) ??
+        tracks.find((track) =>
+          track.code.toLowerCase().startsWith(baseLanguage(desired)),
+        ) ??
+        tracks[0] ??
+        null
+      );
     }
 
-    function applyYouTubePreferences() {
-      const player = youtubeRef.current;
-      if (!player) return;
-      const prefs = preferencesRef.current;
-      try {
-        player.setVolume?.(prefs.volume);
-        if (prefs.muted) player.mute?.();
-        else player.unMute?.();
-      } catch {
-        /* player not ready */
-      }
-      applyYouTubeCaptions();
-    }
-
-    function applyYouTubeCaptions() {
-      const player = youtubeRef.current;
+    function applyCaptions() {
+      const player = playerRef.current;
       if (!player) return;
       const prefs = preferencesRef.current;
       try {
@@ -379,81 +381,31 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
           player.setOption?.("captions", "track", {});
           return;
         }
-        const desired = (prefs.captionLanguage || prefs.language).toLowerCase();
-        const tracks = stateRef.current.captions;
-        const match =
-          tracks.find((track) => track.code.toLowerCase() === desired) ??
-          tracks.find((track) =>
-            track.code.toLowerCase().startsWith(baseLanguage(desired)),
-          ) ??
-          tracks[0];
-        if (match) {
-          player.setOption?.("captions", "track", { languageCode: match.code });
-        } else {
-          player.setOption?.("captions", "track", {
-            languageCode: baseLanguage(prefs.language),
-          });
-        }
+        const match = chooseCaptionTrack();
+        player.setOption?.("captions", "track", {
+          languageCode: match?.code ?? baseLanguage(prefs.language),
+        });
       } catch {
-        /* captions module not loaded */
+        /* captions module unavailable */
       }
     }
 
     function applyPreferencesToPlayer() {
-      if (playerKindRef.current === "adfree") applyNativePreferences();
-      else if (playerKindRef.current === "youtube") applyYouTubePreferences();
+      const player = playerRef.current;
+      if (!player) return;
+      const prefs = preferencesRef.current;
+      try {
+        player.setVolume?.(prefs.volume);
+        if (prefs.muted) player.mute?.();
+        else player.unMute?.();
+      } catch {
+        /* not ready */
+      }
+      applyCaptions();
     }
 
-    function startPolling() {
-      if (pollRef.current !== null) window.clearInterval(pollRef.current);
-      pollRef.current = window.setInterval(() => {
-        if (playerKindRef.current === "adfree") {
-          const video = videoRef.current;
-          if (!video) return;
-          const currentTime = Number.isFinite(video.currentTime)
-            ? video.currentTime
-            : stateRef.current.currentTime;
-          const duration =
-            Number.isFinite(video.duration) && video.duration > 0
-              ? video.duration
-              : stateRef.current.duration;
-          stateRef.current = {
-            ...stateRef.current,
-            currentTime,
-            duration,
-            playing: !video.paused && !video.ended,
-            buffering: Boolean(video.readyState >= 2 && video.readyState < 3 && !video.paused),
-          };
-          emitState();
-        } else if (playerKindRef.current === "youtube") {
-          const player = youtubeRef.current;
-          if (!player) return;
-          try {
-            const currentTime = Number(player.getCurrentTime?.() ?? stateRef.current.currentTime);
-            const duration = Number(player.getDuration?.() ?? stateRef.current.duration);
-            const status = Number(player.getPlayerState?.() ?? -1);
-            const meta = player.getVideoData?.();
-            if (meta?.title && meta.title !== stateRef.current.title)
-              patchState({ title: meta.title, author: meta.author || stateRef.current.author }, false);
-            stateRef.current = {
-              ...stateRef.current,
-              currentTime: Number.isFinite(currentTime) ? currentTime : stateRef.current.currentTime,
-              duration: Number.isFinite(duration) && duration > 0 ? duration : stateRef.current.duration,
-              playing: status === 1,
-              buffering: status === 3,
-              ready: status !== -1 || stateRef.current.ready,
-              loading: false,
-            };
-            emitState();
-          } catch {
-            /* player destroyed */
-          }
-        }
-      }, 500);
-    }
-
-    function readYouTubeCaptions() {
-      const player = youtubeRef.current;
+    function readCaptions() {
+      const player = playerRef.current;
       if (!player) return;
       const applyTracks = (raw: unknown) => {
         if (!Array.isArray(raw)) return;
@@ -470,11 +422,11 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
             auto: false,
           });
         }
-        if (tracks.length) {
-          patchState({ captions: tracks }, false);
-          emitState();
-          applyYouTubeCaptions();
-        }
+        if (!tracks.length) return;
+        captionsLoadedRef.current = true;
+        patchState({ captions: tracks }, false);
+        emitState();
+        applyCaptions();
       };
       try {
         const value = player.getOption?.("captions", "tracklist");
@@ -489,197 +441,85 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       }
     }
 
-    function markYouTubeBlockedIfNeeded(token: number, expectedPlaying: boolean) {
+    function markBlockedIfNeeded(token: number, expectedPlaying: boolean) {
       if (!expectedPlaying) return;
       if (blockedTimerRef.current !== null)
         window.clearTimeout(blockedTimerRef.current);
       blockedTimerRef.current = window.setTimeout(() => {
+        blockedTimerRef.current = null;
         if (token !== tokenRef.current) return;
-        if (playerKindRef.current !== "youtube") return;
+        if (!playerRef.current) return;
         try {
-          if (youtubeRef.current?.getPlayerState?.() !== 1) safeSetBlocked(true);
+          if (playerRef.current.getPlayerState?.() !== 1) safeSetBlocked(true);
         } catch {
           /* ignore */
         }
       }, 1400);
     }
 
-    function requestNativePlay(token: number) {
-      const video = videoRef.current;
-      if (!video) return;
-      const promise = video.play();
-      if (promise && typeof promise.catch === "function") {
-        promise.catch(() => {
-          if (token === tokenRef.current) safeSetBlocked(true);
-        });
+    function samplePlayer() {
+      const player = playerRef.current;
+      if (!player) return;
+      let currentTime = stateRef.current.currentTime;
+      let duration = stateRef.current.duration;
+      let status = -1;
+      let meta: { title?: string; author?: string } | undefined;
+      try {
+        currentTime = Number(player.getCurrentTime?.() ?? currentTime);
+        duration = Number(player.getDuration?.() ?? duration);
+        status = Number(player.getPlayerState?.() ?? -1);
+        meta = player.getVideoData?.();
+      } catch {
+        return;
       }
-    }
-
-    function mountNativeVideo(
-      media: OurTuberMedia,
-      pending: PendingLoad,
-      token: number,
-    ) {
-      if (token !== tokenRef.current) return;
-      destroyPlayersOnly();
-      pendingRef.current = pending;
-      const host = hostRef.current;
-      if (!host) return;
-      playerKindRef.current = "adfree";
-      const captions = media.subtitles.map((subtitle) => ({
-        code: subtitle.code,
-        name: subtitle.name,
-        auto: subtitle.auto,
-      }));
-      const preferences = preferencesRef.current;
+      if (!Number.isFinite(currentTime)) currentTime = stateRef.current.currentTime;
+      if (!Number.isFinite(duration) || duration < 0) duration = 0;
+      const playing = status === 1;
+      const buffering = status === 3;
+      const now = performance.now();
+      if (
+        stateRef.current.ready &&
+        stateRef.current.videoId &&
+        now > suppressSeekUntilRef.current &&
+        lastSampleAtRef.current > 0
+      ) {
+        const dt = Math.max(0, (now - lastSampleAtRef.current) / 1000);
+        const expectedDelta = playing ? dt : 0;
+        const actualDelta = currentTime - lastTimeRef.current;
+        if (Math.abs(actualDelta - expectedDelta) > 2) {
+          suppressSeekUntilRef.current = now + 1200;
+          emitEvent({
+            type: "user-control",
+            action: "seek",
+            time: Math.max(0, currentTime),
+          });
+        }
+      }
+      lastTimeRef.current = currentTime;
+      lastSampleAtRef.current = now;
       patchState(
         {
-          provider: "adfree",
-          ready: false,
+          ready: true,
           loading: false,
-          videoId: pending.videoId,
-          playing: pending.playing,
-          buffering: true,
-          currentTime: pending.start,
-          duration: media.duration,
-          title: media.title,
-          author: media.author,
-          captions,
-          error: null,
+          playing,
+          buffering,
+          currentTime,
+          duration: duration > 0 ? duration : stateRef.current.duration,
+          ...(meta?.title
+            ? {
+                title: meta.title,
+                author: meta.author || stateRef.current.author,
+              }
+            : {}),
         },
         false,
       );
-
-      const video = document.createElement("video");
-      video.className = "app-media-layer__video";
-      video.playsInline = true;
-      video.setAttribute("playsinline", "");
-      video.preload = "auto";
-      video.controls = false;
-      if (media.subtitles.length > 0) video.crossOrigin = "anonymous";
-      if (media.thumbnail) video.poster = media.thumbnail;
-      for (const subtitle of media.subtitles) {
-        const track = document.createElement("track");
-        track.kind = "subtitles";
-        track.label = subtitle.name;
-        track.srclang = subtitle.code;
-        track.src = subtitle.url;
-        video.appendChild(track);
-      }
-      host.appendChild(video);
-      videoRef.current = video;
-      try {
-        video.volume = clampNumber(preferences.volume / 100, 0, 1, 1);
-        video.muted = preferences.muted;
-      } catch {
-        /* ignore */
-      }
-
-      let started = false;
-      const startPlayback = () => {
-        if (token !== tokenRef.current) return;
-        try {
-          const duration = Number.isFinite(video.duration) && video.duration > 0
-            ? video.duration
-            : media.duration;
-          const initial = clampNumber(pending.start, 0, duration > 0 ? duration : 1e9, 0);
-          if (initial > 0) video.currentTime = initial;
-        } catch {
-          /* seek before metadata can fail */
-        }
-        applyNativeCaptions();
-        if (pending.playing && !started) {
-          started = true;
-          requestNativePlay(token);
-        }
-      };
-
-      video.addEventListener("loadedmetadata", () => {
-        if (token !== tokenRef.current) return;
-        patchState(
-          {
-            ready: true,
-            loading: false,
-            duration:
-              Number.isFinite(video.duration) && video.duration > 0
-                ? video.duration
-                : media.duration,
-            currentTime: clampNumber(
-              pending.start,
-              0,
-              Number.isFinite(video.duration) && video.duration > 0
-                ? video.duration
-                : 1e9,
-              0,
-            ),
-          },
-          false,
-        );
-        emitState();
-        startPlayback();
-      });
-      video.addEventListener("canplay", () => {
-        if (token !== tokenRef.current) return;
-        patchState({ ready: true, loading: false, buffering: false });
-        startPlayback();
-      });
-      video.addEventListener("playing", () => {
-        if (token !== tokenRef.current) return;
-        safeSetBlocked(false);
-        patchState({ ready: true, playing: true, buffering: false, loading: false });
-      });
-      video.addEventListener("pause", () => {
-        if (token !== tokenRef.current) return;
-        if (!video.ended) patchState({ playing: false, buffering: false });
-      });
-      video.addEventListener("waiting", () => {
-        if (token !== tokenRef.current) return;
-        patchState({ buffering: true });
-      });
-      video.addEventListener("timeupdate", () => {
-        if (token !== tokenRef.current) return;
-        stateRef.current = {
-          ...stateRef.current,
-          currentTime: Number.isFinite(video.currentTime)
-            ? video.currentTime
-            : stateRef.current.currentTime,
-        };
-      });
-      video.addEventListener("ended", () => {
-        if (token !== tokenRef.current) return;
-        patchState({ playing: false, currentTime: stateRef.current.duration });
-        emitEvent({ type: "ended" });
-      });
-      video.addEventListener("error", () => {
-        if (token !== tokenRef.current) return;
-        fallbackToYouTube(
-          pending.videoId,
-          {
-            videoId: pending.videoId,
-            start: Number.isFinite(video.currentTime)
-              ? video.currentTime
-              : pending.start,
-            playing: Boolean(stateRef.current.playing),
-          },
-          token,
-        );
-      });
-
-      video.src = media.stream.url;
-      video.load();
-      startPolling();
       emitState();
     }
 
-    function fallbackToYouTube(
-      videoId: string,
-      pending: PendingLoad,
-      token: number,
-    ) {
-      if (token !== tokenRef.current) return;
-      const nextToken = ++tokenRef.current;
-      destroyPlayersOnly();
-      mountYouTube(videoId, pending, nextToken);
+    function startPolling() {
+      if (pollRef.current !== null) window.clearInterval(pollRef.current);
+      pollRef.current = window.setInterval(samplePlayer, 500);
     }
 
     function mountYouTube(
@@ -688,12 +528,12 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       token: number,
     ) {
       if (token !== tokenRef.current) return;
-      destroyPlayersOnly();
+      destroyPlayer();
       pendingRef.current = pending;
-      const host = hostRef.current;
-      if (!host) return;
-      playerKindRef.current = "youtube";
-      pendingStartRef.current = pending.start;
+      desiredPlayingRef.current = pending.playing;
+      suppressSeekUntilRef.current = performance.now() + 1500;
+      lastSampleAtRef.current = 0;
+      lastTimeRef.current = pending.start;
       const preferences = preferencesRef.current;
       patchState(
         {
@@ -710,10 +550,11 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
           captions: [],
           error: null,
         },
-        false,
+        true,
       );
-      emitState();
 
+      const host = hostRef.current;
+      if (!host) return;
       const target = document.createElement("div");
       target.className = "app-media-layer__yt";
       host.replaceChildren(target);
@@ -722,6 +563,22 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
         .then((YT) => {
           if (token !== tokenRef.current) return;
           if (!target.isConnected) return;
+          let startApplied = pending.start <= 0;
+          const applyStart = (player: YouTubePlayer) => {
+            if (startApplied) return;
+            startApplied = true;
+            const start = clampNumber(pending.start, 0, 1e9, 0);
+            if (start > 0) {
+              suppressSeekUntilRef.current = performance.now() + 1500;
+              lastTimeRef.current = start;
+              lastSampleAtRef.current = performance.now();
+              try {
+                player.seekTo?.(start, true);
+              } catch {
+                /* ignore */
+              }
+            }
+          };
           const player = new YT.Player(target, {
             width: "100%",
             height: "100%",
@@ -729,12 +586,11 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
             host: "https://www.youtube-nocookie.com",
             playerVars: {
               autoplay: 0,
-              controls: 0,
+              controls: 1,
               rel: 0,
               modestbranding: 1,
               iv_load_policy: 3,
               playsinline: 1,
-              disablekb: 1,
               fs: 0,
               enablejsapi: 1,
               cc_load_policy: 0,
@@ -750,7 +606,8 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
                   ready: true,
                   loading: false,
                 };
-                applyYouTubePreferences();
+                safeSetLoading(false);
+                applyPreferencesToPlayer();
                 try {
                   const current = player.getVideoData?.();
                   if (current?.title)
@@ -758,56 +615,90 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
                       {
                         title: current.title,
                         author: current.author || "",
-                        duration: Number(player.getDuration?.() ?? 0) || 0,
+                        duration:
+                          Number(player.getDuration?.() ?? 0) || 0,
                       },
                       false,
                     );
                 } catch {
                   /* ignore */
                 }
-                emitState();
                 try {
                   player.loadModule?.("captions");
                 } catch {
                   /* captions optional */
                 }
                 captionsTimerRef.current = window.setTimeout(() => {
+                  captionsTimerRef.current = null;
                   if (token !== tokenRef.current) return;
-                  readYouTubeCaptions();
-                  applyYouTubeCaptions();
-                }, 700);
-                const start = clampNumber(pendingStartRef.current, 0, 1e9, 0);
-                if (start > 0) {
-                  try {
-                    player.seekTo?.(start, true);
-                  } catch {
-                    /* ignore */
-                  }
-                }
-                if (pending.playing) {
+                  readCaptions();
+                }, 800);
+                applyStart(player);
+                const wantsPlay =
+                  pendingRef.current?.playing ?? pending.playing;
+                if (wantsPlay) {
+                  suppressSeekUntilRef.current =
+                    performance.now() + 1000;
                   try {
                     player.playVideo?.();
                   } catch {
                     /* ignore */
                   }
-                  markYouTubeBlockedIfNeeded(token, true);
+                  markBlockedIfNeeded(token, true);
                 }
+                lastSampleAtRef.current = performance.now();
+                lastTimeRef.current =
+                  Number(player.getCurrentTime?.() ?? pending.start) ||
+                  pending.start;
+                emitState();
               },
               onStateChange: (event: { data?: number }) => {
                 if (token !== tokenRef.current) return;
                 const status = Number(event?.data ?? -1);
-                const currentTime = Number(player.getCurrentTime?.() ?? 0);
-                const duration = Number(player.getDuration?.() ?? 0);
-                const meta = player.getVideoData?.();
+                let currentTime = stateRef.current.currentTime;
+                let duration = stateRef.current.duration;
+                let meta: { title?: string; author?: string } | undefined;
+                try {
+                  currentTime = Number(
+                    player.getCurrentTime?.() ?? currentTime,
+                  );
+                  duration = Number(player.getDuration?.() ?? duration);
+                  meta = player.getVideoData?.();
+                } catch {
+                  /* ignore */
+                }
+                const playing = status === 1;
+                const ended = status === 0;
+                if (status === 1) {
+                  safeSetBlocked(false);
+                  if (blockedTimerRef.current !== null) {
+                    window.clearTimeout(blockedTimerRef.current);
+                    blockedTimerRef.current = null;
+                  }
+                  if (!desiredPlayingRef.current) {
+                    desiredPlayingRef.current = true;
+                    emitEvent({ type: "user-control", action: "play" });
+                  }
+                } else if (status === 2) {
+                  if (desiredPlayingRef.current) {
+                    desiredPlayingRef.current = false;
+                    emitEvent({ type: "user-control", action: "pause" });
+                  }
+                } else if (ended) {
+                  desiredPlayingRef.current = false;
+                } else if (status === 5 || status === -1) {
+                  applyStart(player);
+                }
                 patchState(
                   {
                     ready: true,
                     loading: false,
-                    playing: status === 1,
+                    playing,
                     buffering: status === 3,
-                    currentTime: Number.isFinite(currentTime)
-                      ? currentTime
-                      : stateRef.current.currentTime,
+                    currentTime:
+                      Number.isFinite(currentTime) && currentTime > 0
+                        ? currentTime
+                        : stateRef.current.currentTime,
                     duration:
                       Number.isFinite(duration) && duration > 0
                         ? duration
@@ -818,24 +709,26 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
                   },
                   false,
                 );
+                lastTimeRef.current =
+                  Number.isFinite(currentTime) ? currentTime : lastTimeRef.current;
+                lastSampleAtRef.current = performance.now();
                 emitState();
-                if (status === 1) {
-                  safeSetBlocked(false);
-                  if (blockedTimerRef.current !== null) {
-                    window.clearTimeout(blockedTimerRef.current);
-                    blockedTimerRef.current = null;
+                if (ended) emitEvent({ type: "ended" });
+                if (
+                  status === 1 &&
+                  !captionsLoadedRef.current &&
+                  !stateRef.current.captions.length
+                ) {
+                  try {
+                    player.loadModule?.("captions");
+                  } catch {
+                    /* ignore */
                   }
-                }
-                if (status === 0) emitEvent({ type: "ended" });
-                if (status === 5 || status === -1) {
-                  const start = clampNumber(pendingStartRef.current, 0, 1e9, 0);
-                  if (start > 0) {
-                    try {
-                      player.seekTo?.(start, true);
-                    } catch {
-                      /* ignore */
-                    }
-                    pendingStartRef.current = 0;
+                  if (captionsTimerRef.current === null) {
+                    captionsTimerRef.current = window.setTimeout(() => {
+                      captionsTimerRef.current = null;
+                      if (token === tokenRef.current) readCaptions();
+                    }, 700);
                   }
                 }
               },
@@ -855,7 +748,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
               },
             },
           });
-          youtubeRef.current = player;
+          playerRef.current = player;
           startPolling();
         })
         .catch(() => {
@@ -869,18 +762,23 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
     }
 
     function loadVideo(command: AppMediaCommand) {
-      const videoId = parseYoutubeVideoId(command.videoId ?? command.url);
+      const videoId = parseVideoId(command.videoId ?? command.url);
       if (!videoId) {
         patchState({ error: "invalid-video" });
         return;
       }
-      const start = clampNumber(command.start ?? command.startSeconds, 0, 1e9, 0);
+      const start = clampNumber(
+        command.start ?? command.startSeconds,
+        0,
+        1e9,
+        0,
+      );
       const playing = Boolean(command.playing);
       const pending: PendingLoad = { videoId, start, playing };
       if (
         stateRef.current.videoId === videoId &&
         !stateRef.current.error &&
-        (playerKindRef.current !== "none" || pendingRef.current)
+        (playerRef.current || pendingRef.current)
       ) {
         seekVideo(start);
         if (playing) playVideo();
@@ -889,144 +787,69 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       }
       const token = ++tokenRef.current;
       pendingRef.current = pending;
-      destroyPlayersOnly();
-      safeSetBusy(true);
-      const prefs = preferencesRef.current;
-      patchState(
-        {
-          provider: "none",
-          ready: false,
-          loading: true,
-          videoId,
-          playing,
-          buffering: false,
-          currentTime: start,
-          duration: 0,
-          title: "",
-          author: "",
-          captions: [],
-          error: null,
-          volume: prefs.volume,
-          muted: prefs.muted,
-          language: prefs.language,
-          captionsEnabled: prefs.captionsEnabled,
-          captionLanguage: prefs.captionLanguage,
-        },
-        true,
-      );
-      void resolveOurTuberMedia(videoId, { timeoutMs: 4500 })
-        .then((media) => {
-          if (token !== tokenRef.current) return;
-          safeSetBusy(false);
-          if (media) mountNativeVideo(media, pending, token);
-          else mountYouTube(videoId, pending, token);
-        })
-        .catch(() => {
-          if (token !== tokenRef.current) return;
-          safeSetBusy(false);
-          mountYouTube(videoId, pending, token);
-        });
+      desiredPlayingRef.current = playing;
+      destroyPlayer();
+      mountYouTube(videoId, pending, token);
     }
 
     function playVideo() {
-      if (playerKindRef.current === "none") {
-        if (!pendingRef.current) return;
-        pendingRef.current.playing = true;
-        patchState({ playing: true });
-        return;
-      }
-      if (playerKindRef.current === "adfree") {
-        const video = videoRef.current;
-        if (!video) return;
-        if (pendingRef.current && !stateRef.current.ready)
-          pendingRef.current.playing = true;
-        patchState({ playing: true }, false);
-        requestNativePlay(tokenRef.current);
-        emitState();
-      } else if (playerKindRef.current === "youtube") {
-        patchState({ playing: true }, false);
-        if (!youtubeRef.current || !stateRef.current.ready) {
-          if (pendingRef.current) pendingRef.current.playing = true;
-        } else {
-          try {
-            youtubeRef.current.playVideo?.();
-            markYouTubeBlockedIfNeeded(tokenRef.current, true);
-          } catch {
-            safeSetBlocked(true);
-          }
+      if (!pendingRef.current && !playerRef.current) return;
+      if (pendingRef.current) pendingRef.current.playing = true;
+      desiredPlayingRef.current = true;
+      patchState({ playing: true }, false);
+      if (
+        playerRef.current &&
+        stateRef.current.ready &&
+        !stateRef.current.loading
+      ) {
+        try {
+          playerRef.current.playVideo?.();
+          markBlockedIfNeeded(tokenRef.current, true);
+        } catch {
+          safeSetBlocked(true);
         }
-        emitState();
       }
+      emitState();
     }
 
     function pauseVideo() {
-      if (playerKindRef.current === "none") {
-        if (!pendingRef.current) return;
-        pendingRef.current.playing = false;
-        patchState({ playing: false });
-        return;
-      }
-      if (playerKindRef.current === "adfree") {
-        const video = videoRef.current;
-        if (!video) return;
-        if (pendingRef.current) pendingRef.current.playing = false;
+      if (!pendingRef.current && !playerRef.current) return;
+      if (pendingRef.current) pendingRef.current.playing = false;
+      desiredPlayingRef.current = false;
+      if (
+        playerRef.current &&
+        stateRef.current.ready &&
+        !stateRef.current.loading
+      ) {
         try {
-          video.pause();
+          playerRef.current.pauseVideo?.();
         } catch {
           /* ignore */
         }
-        patchState({ playing: false, buffering: false });
-      } else if (playerKindRef.current === "youtube") {
-        if (pendingRef.current) pendingRef.current.playing = false;
-        if (youtubeRef.current && stateRef.current.ready) {
-          try {
-            youtubeRef.current.pauseVideo?.();
-          } catch {
-            /* ignore */
-          }
-        }
-        safeSetBlocked(false);
-        patchState({ playing: false, buffering: false });
       }
+      safeSetBlocked(false);
+      patchState({ playing: false, buffering: false });
     }
 
     function seekVideo(rawTime: unknown) {
       const time = clampNumber(rawTime, 0, 1e9, 0);
-      pendingStartRef.current = time;
-      if (playerKindRef.current === "none") {
-        if (pendingRef.current) pendingRef.current.start = time;
-        patchState({ currentTime: time });
-        return;
-      }
-      if (playerKindRef.current === "adfree") {
-        const video = videoRef.current;
-        if (!video) return;
-        if (pendingRef.current) pendingRef.current.start = time;
+      if (pendingRef.current) pendingRef.current.start = time;
+      suppressSeekUntilRef.current = performance.now() + 1500;
+      lastTimeRef.current = time;
+      lastSampleAtRef.current = performance.now();
+      if (
+        playerRef.current &&
+        stateRef.current.ready &&
+        !stateRef.current.loading
+      ) {
         try {
-          const duration = Number.isFinite(video.duration) && video.duration > 0
-            ? video.duration
-            : stateRef.current.duration;
-          if (video.readyState >= 1)
-            video.currentTime = clampNumber(time, 0, duration > 0 ? duration : 1e9, 0);
+          playerRef.current.seekTo?.(time, true);
         } catch {
           /* ignore */
         }
-        patchState({ currentTime: time }, false);
-        emitState();
-      } else if (playerKindRef.current === "youtube") {
-        if (pendingRef.current) pendingRef.current.start = time;
-        if (youtubeRef.current && stateRef.current.ready) {
-          try {
-            youtubeRef.current.seekTo?.(time, true);
-          } catch {
-            /* ignore */
-          }
-        }
-        patchState({ currentTime: time }, false);
-        emitState();
-      } else {
-        patchState({ currentTime: time });
       }
+      patchState({ currentTime: time }, false);
+      emitState();
     }
 
     function applyPreferencesCommand(raw: unknown) {
@@ -1046,27 +869,58 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       );
       if (
         languageChanged &&
-        playerKindRef.current === "youtube" &&
-        youtubeRef.current
+        stateRef.current.videoId &&
+        (playerRef.current || pendingRef.current)
       ) {
-        const player = youtubeRef.current;
         const videoId = stateRef.current.videoId;
-        if (!videoId) return;
         let time = stateRef.current.currentTime;
-        let playing = stateRef.current.playing;
-        try {
-          time = Number(player.getCurrentTime?.() ?? time);
-          playing = player.getPlayerState?.() === 1 || stateRef.current.playing;
-        } catch {
-          /* keep */
+        let playing = desiredPlayingRef.current;
+        if (playerRef.current && stateRef.current.ready) {
+          try {
+            time = Number(
+              playerRef.current.getCurrentTime?.() ?? time,
+            );
+            if (Number.isFinite(time) === false) time = stateRef.current.currentTime;
+            const status = Number(playerRef.current.getPlayerState?.() ?? -1);
+            playing = status === 1 || desiredPlayingRef.current;
+          } catch {
+            /* keep */
+          }
+        } else if (pendingRef.current) {
+          playing = pendingRef.current.playing;
         }
+        const pending: PendingLoad = { videoId, start: time, playing };
         const token = ++tokenRef.current;
-        destroyPlayersOnly();
-        mountYouTube(videoId, { videoId, start: time, playing }, token);
+        pendingRef.current = pending;
+        desiredPlayingRef.current = playing;
+        destroyPlayer();
+        mountYouTube(videoId, pending, token);
         return;
       }
       applyPreferencesToPlayer();
       emitState();
+    }
+
+    function toggleFullscreen() {
+      const wrapper = wrapperRef.current;
+      if (!wrapper) return;
+      if (document.fullscreenElement === wrapper) {
+        void document.exitFullscreen?.().catch(() => {});
+        return;
+      }
+      const request =
+        wrapper.requestFullscreen?.bind(wrapper) ??
+        (
+          wrapper as HTMLDivElement & {
+            webkitRequestFullscreen?: () => Promise<void> | void;
+          }
+        ).webkitRequestFullscreen?.bind(wrapper);
+      if (!request) return;
+      try {
+        void Promise.resolve(request()).catch(() => {});
+      } catch {
+        /* fullscreen refused */
+      }
     }
 
     function command(command: AppMediaCommand) {
@@ -1082,7 +936,12 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
           const rect = raw as Record<string, unknown>;
           const width = Number(rect.width);
           const height = Number(rect.height);
-          if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
+          if (
+            !Number.isFinite(width) ||
+            !Number.isFinite(height) ||
+            width < 1 ||
+            height < 1
+          ) {
             setLayout(null);
             return;
           }
@@ -1121,8 +980,17 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
             muted: Boolean(command.muted),
           });
           return;
+        case "notice":
+          showNotice(String(command.text ?? "").trim().slice(0, 300));
+          return;
+        case "toggle-fullscreen":
+          toggleFullscreen();
+          return;
         case "unload":
-          destroyAll();
+          tokenRef.current += 1;
+          pendingRef.current = null;
+          desiredPlayingRef.current = false;
+          destroyPlayer();
           patchState(
             {
               ...initialState(preferencesRef.current),
@@ -1138,6 +1006,16 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
 
     useImperativeHandle(ref, () => ({ command }));
 
+    const updateFullscreenState = useCallback(() => {
+      if (!mountedRef.current) return;
+      setIsFullscreen(
+        Boolean(
+          wrapperRef.current &&
+            document.fullscreenElement === wrapperRef.current,
+        ),
+      );
+    }, []);
+
     useEffect(() => {
       mountedRef.current = true;
       const bump = () => {
@@ -1145,6 +1023,7 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
       };
       window.addEventListener("resize", bump);
       window.addEventListener("scroll", bump, true);
+      document.addEventListener("fullscreenchange", updateFullscreenState);
       let observer: ResizeObserver | null = null;
       const frame = iframeRef.current;
       if (typeof ResizeObserver !== "undefined" && frame) {
@@ -1156,42 +1035,60 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
         mountedRef.current = false;
         window.removeEventListener("resize", bump);
         window.removeEventListener("scroll", bump, true);
+        document.removeEventListener(
+          "fullscreenchange",
+          updateFullscreenState,
+        );
         observer?.disconnect();
         tokenRef.current += 1;
-        destroyPlayersOnly();
+        clearPlayerTimers();
+        if (noticeTimerRef.current !== null) {
+          window.clearTimeout(noticeTimerRef.current);
+          noticeTimerRef.current = null;
+        }
+        destroyPlayer();
       };
-    }, [iframeRef]);
+    }, [iframeRef, updateFullscreenState]);
 
     let style: CSSProperties = { display: "none" };
     if (layout) {
-      const frameRect = iframeRef.current?.getBoundingClientRect();
-      const parentRect = wrapperRef.current?.parentElement?.getBoundingClientRect();
-      if (frameRect && parentRect) {
+      if (isFullscreen) {
         style = {
-          left: frameRect.left - parentRect.left + layout.x,
-          top: frameRect.top - parentRect.top + layout.y,
-          width: layout.width,
-          height: layout.height,
+          left: 0,
+          top: 0,
+          width: "100vw",
+          height: "100vh",
         };
       } else {
-        style = { display: "none" };
+        const frameRect = iframeRef.current?.getBoundingClientRect();
+        const parentRect =
+          wrapperRef.current?.parentElement?.getBoundingClientRect();
+        if (frameRect && parentRect) {
+          style = {
+            left: frameRect.left - parentRect.left + layout.x,
+            top: frameRect.top - parentRect.top + layout.y,
+            width: layout.width,
+            height: layout.height,
+          };
+        } else {
+          style = { display: "none" };
+        }
       }
     }
 
     return (
       <div
         ref={wrapperRef}
-        className={`app-media-layer${blocked ? " is-blocked" : ""}${busy ? " is-busy" : ""}`}
+        className={`app-media-layer${blocked ? " is-blocked" : ""}${
+          loading ? " is-busy" : ""
+        }${isFullscreen ? " is-fullscreen" : ""}`}
         style={style}
         data-testid="app-media-layer"
-        onClick={(event) => {
-          if (blocked || busy) return;
-          event.stopPropagation();
-          emitEvent({ type: "click" });
-        }}
       >
         <div ref={hostRef} className="app-media-layer__host" />
-        {busy && <div className="app-media-layer__spinner" aria-hidden="true" />}
+        {loading && !blocked && (
+          <div className="app-media-layer__spinner" aria-hidden="true" />
+        )}
         {blocked && (
           <button
             type="button"
@@ -1199,20 +1096,49 @@ export const AppMediaLayer = forwardRef<AppMediaLayerHandle, Props>(
             data-testid="app-media-activate"
             onClick={(event) => {
               event.stopPropagation();
-              if (playerKindRef.current === "adfree") {
-                requestNativePlay(tokenRef.current);
-                safeSetBlocked(false);
-              } else {
-                try {
-                  youtubeRef.current?.playVideo?.();
-                } catch {
-                  /* ignore */
-                }
-                safeSetBlocked(false);
+              try {
+                playerRef.current?.playVideo?.();
+              } catch {
+                /* ignore */
               }
+              desiredPlayingRef.current = true;
+              safeSetBlocked(false);
             }}
           >
             ▶
+          </button>
+        )}
+        <div
+          className={`app-media-layer__notice${
+            isFullscreen && notice ? " is-visible" : ""
+          }`}
+          role="status"
+          aria-live="polite"
+          data-testid="app-media-notice"
+        >
+          {notice}
+        </div>
+        {layout && (
+          <button
+            type="button"
+            className="app-media-layer__fullscreen"
+            data-testid="app-media-fullscreen"
+            title={
+              isFullscreen
+                ? t("apps.media.exitFullscreen")
+                : t("apps.media.fullscreen")
+            }
+            aria-label={
+              isFullscreen
+                ? t("apps.media.exitFullscreen")
+                : t("apps.media.fullscreen")
+            }
+            onClick={(event) => {
+              event.stopPropagation();
+              toggleFullscreen();
+            }}
+          >
+            {isFullscreen ? "⤡" : "⤢"}
           </button>
         )}
       </div>

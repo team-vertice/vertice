@@ -202,7 +202,7 @@ describe("app components", () => {
       "Jogo da Velha",
     );
     expect(screen.getByTestId("app-card-ourtuber")).toHaveTextContent(
-      "Ourtuber",
+      "Ourtube",
     );
     fireEvent.click(screen.getByTestId("app-action-quiz"));
     expect(startApp).toHaveBeenCalledWith("quiz");
@@ -1025,7 +1025,7 @@ describe("app components", () => {
     );
   });
 
-  it("bridges per-user storage between the sandboxed Ourtuber iframe and the parent", async () => {
+  it("bridges per-user storage between the sandboxed Ourtube iframe and the parent", async () => {
     class FakePort {
       onmessage: ((event: { data: unknown }) => void) | null = null;
       peer: FakePort | null = null;

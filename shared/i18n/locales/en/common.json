@@ -1661,8 +1661,8 @@
       },
       "playersRange": "{{min}} to {{max}} players",
       "ourtuber": {
-        "name": "Ourtuber",
-        "description": "Watch YouTube videos together with a shared playlist, controls for everyone and no ads.",
+        "name": "Ourtube",
+        "description": "Watch YouTube videos together with a shared playlist and full controls for everyone.",
         "players": "1 to 16 people"
       }
     },
@@ -1752,6 +1752,10 @@
       "reportSaved": "Report sent. Thanks for letting us know.",
       "needsAccount": "Sign in with an account to rate or report apps.",
       "error": "Could not send. Try again."
+    },
+    "media": {
+      "fullscreen": "Fullscreen",
+      "exitFullscreen": "Exit fullscreen"
     }
   }
 }

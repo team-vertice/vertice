@@ -1661,8 +1661,8 @@
       },
       "playersRange": "{{min}} a {{max}} jogadores",
       "ourtuber": {
-        "name": "Ourtuber",
-        "description": "Assista vídeos do YouTube em grupo, com playlist compartilhada, controles para todos e sem anúncios.",
+        "name": "Ourtube",
+        "description": "Assista vídeos do YouTube em grupo, com playlist compartilhada e controles para todos.",
         "players": "1 a 16 pessoas"
       }
     },
@@ -1752,6 +1752,10 @@
       "reportSaved": "Denúncia enviada. Obrigado por avisar.",
       "needsAccount": "Entre com uma conta para avaliar ou denunciar aplicativos.",
       "error": "Não consegui enviar. Tente de novo."
+    },
+    "media": {
+      "fullscreen": "Tela cheia",
+      "exitFullscreen": "Sair da tela cheia"
     }
   }
 }

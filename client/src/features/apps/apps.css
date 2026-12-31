@@ -924,40 +924,40 @@ body.in-room .app-shell .content-scroll.is-app {
   }
 }
 
-/* Parent-side media overlay (Ourtuber): the app only reports the player slot
-   rectangle; the actual video frame lives outside the sandboxed iframe. */
+/* Parent-side media overlay (Ourtube): the app only reports the player slot
+   rectangle; the actual YouTube player lives outside the sandboxed iframe. */
 .app-media-layer {
   position: absolute;
   z-index: 2;
   overflow: hidden;
   background: #050706;
-  cursor: pointer;
 }
 
-.app-media-layer.is-busy {
-  cursor: progress;
+.app-media-layer.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  width: 100vw !important;
+  height: 100vh !important;
+  border-radius: 0;
+  background: #000;
 }
 
 .app-media-layer__host {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .app-media-layer__host > div,
-.app-media-layer__host iframe,
-.app-media-layer__host video {
+.app-media-layer__host iframe {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   border: 0;
   background: #000;
-  pointer-events: none;
-}
-
-.app-media-layer__host video {
-  object-fit: contain;
+  pointer-events: auto;
 }
 
 .app-media-layer__spinner {
@@ -984,6 +984,7 @@ body.in-room .app-shell .content-scroll.is-app {
   position: absolute;
   top: 50%;
   left: 50%;
+  z-index: 4;
   display: grid;
   place-items: center;
   width: 74px;
@@ -1003,6 +1004,61 @@ body.in-room .app-shell .content-scroll.is-app {
 .app-media-layer__activate:hover {
   border-color: #ff6b6b;
   background: rgba(20, 24, 22, 0.88);
+}
+
+.app-media-layer__fullscreen {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  color: #fff;
+  background: rgba(10, 12, 11, 0.62);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  font: 700 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+  opacity: 0.78;
+}
+
+.app-media-layer__fullscreen:hover,
+.app-media-layer__fullscreen:focus-visible {
+  border-color: #ff6b6b;
+  background: rgba(20, 24, 22, 0.9);
+  opacity: 1;
+  outline: none;
+}
+
+.app-media-layer__notice {
+  display: none;
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 6;
+  max-width: min(86%, 560px);
+  padding: 8px 15px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 107, 107, 0.45);
+  border-radius: 999px;
+  color: #ffe4e4;
+  background: rgba(17, 21, 19, 0.92);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  font: 600 13px/1.3 "DM Sans", system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.app-media-layer__notice.is-visible {
+  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {
