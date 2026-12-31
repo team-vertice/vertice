@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { WebSocket } from "ws";
+import { createZip } from "../shared/zip.js";
 
 delete process.env.DATABASE_URL;
 delete process.env.VERTICE_CHAT_S3_ENDPOINT;
@@ -281,5 +282,174 @@ describe("visual apps over the real server", () => {
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.match(response.headers.get("permissions-policy") ?? "", /microphone=\(\)/);
     assert.match(await response.text(), /Quiz test/);
+  });
+
+  it("publishes, approves and runs a community app package through the real server", async () => {
+    // The first test registered the server Owner; log in on a fresh socket.
+    const owner = await client();
+    owner.speak({
+      type: "login",
+      username: "dono-apps",
+      password: "senha-boa-123",
+    });
+    owner.auth = await owner.wait((message) => message.type === "auth");
+    await owner.wait((message) => message.type === "authenticated");
+    assert.equal(owner.auth.profile.owner, true);
+    const member = await register("community-member");
+    const third = await register("community-third");
+
+    const base = `http://localhost:${server.port}`;
+    const pkg = Buffer.from(
+      createZip([
+        {
+          name: "vertice-app.json",
+          data: Buffer.from(
+            JSON.stringify({
+              format: "vertice-app",
+              id: "trivia-community",
+              name: "Trivia Comunidade",
+              description: "Perguntas da comunidade",
+              version: "1.0.0",
+              entry: "index.html",
+              icon: "🎯",
+              color: "#f0c674",
+              maxPlayers: 2,
+            }),
+          ),
+        },
+        {
+          name: "index.html",
+          data: Buffer.from(
+            '<!doctype html><link rel="stylesheet" href="style.css"><h1>Trivia Comunidade</h1>',
+          ),
+        },
+        { name: "style.css", data: Buffer.from("h1 { color: lime; }") },
+      ]),
+    );
+
+    const upload = await fetch(`${base}/api/apps`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${member.auth.access}`,
+        "content-type": "application/zip",
+      },
+      body: pkg,
+    });
+    assert.equal(upload.status, 202);
+    assert.equal((await upload.json()).status, "pending");
+
+    // Pending app stays out of the public catalog until a manager approves it.
+    const before = await (await fetch(`${base}/api/apps`)).json();
+    assert.equal(
+      before.apps.some((app) => app.id === "trivia-community"),
+      false,
+    );
+    const forbidden = await fetch(
+      `${base}/api/apps/trivia-community/approve`,
+      {
+        method: "POST",
+        headers: { authorization: `Bearer ${member.auth.access}` },
+      },
+    );
+    assert.equal(forbidden.status, 403);
+
+    const memberMark = member.mark();
+    const ownerMark = owner.mark();
+    const approval = await fetch(
+      `${base}/api/apps/trivia-community/approve`,
+      {
+        method: "POST",
+        headers: { authorization: `Bearer ${owner.auth.access}` },
+      },
+    );
+    assert.equal(approval.status, 200);
+    const approved = await approval.json();
+    assert.equal(approved.app.version, "1.0.0");
+    assert.equal(approved.app.author, "community-member");
+
+    // Connected clients receive the new catalog without reconnecting.
+    const pushed = await member.wait(
+      (message) =>
+        message.type === "app:catalog" &&
+        message.apps.some((app) => app.id === "trivia-community"),
+      memberMark,
+    );
+    const item = pushed.apps.find((app) => app.id === "trivia-community");
+    assert.equal(item.source, "community");
+    assert.equal(item.name, "Trivia Comunidade");
+    await owner.wait(
+      (message) =>
+        message.type === "app:catalog" &&
+        message.apps.some((app) => app.id === "trivia-community"),
+      ownerMark,
+    );
+
+    // A fresh client also gets the catalog during its handshake.
+    const fresh = await client();
+    const handshakeCatalog = await fresh.wait(
+      (message) => message.type === "app:catalog",
+    );
+    assert.ok(
+      handshakeCatalog.apps.some((app) => app.id === "trivia-community"),
+    );
+
+    // Package files are served with the sandbox CSP and correct content types.
+    const page = await fetch(`${base}${item.entry}`);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-security-policy") ?? "", /connect-src 'none'/);
+    assert.match(await page.text(), /Trivia Comunidade/);
+    const style = await fetch(
+      `${base}${item.entry.replace(/[^/]+$/, "style.css")}`,
+    );
+    assert.equal(style.status, 200);
+    assert.match(style.headers.get("content-type") ?? "", /^text\/css/);
+
+    // Players can start and join the community app like a built-in one.
+    await joinPatio(owner);
+    await joinPatio(member);
+    owner.speak({ type: "app:start", appId: "trivia-community" });
+    const started = await owner.wait(
+      (message) =>
+        message.type === "app:joined" &&
+        message.session?.appId === "trivia-community",
+    );
+    const sessionId = started.session.id;
+    assert.equal(started.session.appId, "trivia-community");
+
+    member.speak({ type: "app:join", sessionId });
+    await member.wait(
+      (message) => message.type === "app:joined" && message.session?.id === sessionId,
+    );
+
+    // maxPlayers came from the package manifest.
+    await joinPatio(third);
+    third.speak({ type: "app:join", sessionId });
+    const full = await third.wait(
+      (message) => message.type === "app:error" && message.code === "full",
+    );
+    assert.equal(full.appId, "trivia-community");
+
+    // Disabling removes it from the catalog and ends its active sessions.
+    const ownerBeforeDisable = owner.mark();
+    const disable = await fetch(`${base}/api/apps/trivia-community`, {
+      method: "PATCH",
+      headers: {
+        authorization: `Bearer ${owner.auth.access}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ disabled: true }),
+    });
+    assert.equal(disable.status, 200);
+    await owner.wait(
+      (message) =>
+        message.type === "app:sessions" && message.sessions.length === 0,
+      ownerBeforeDisable,
+    );
+    await owner.wait(
+      (message) =>
+        message.type === "app:catalog" &&
+        !message.apps.some((app) => app.id === "trivia-community"),
+    );
+    assert.equal((await fetch(`${base}${item.entry}`)).status, 404);
   });
 });

@@ -6,7 +6,12 @@ import { leaveApp, saveAppSnapshot, sendAppMessage } from "@/lib/runtime";
 import { useApps } from "@/stores/apps";
 import { useCall } from "@/stores/call";
 import type { AppSession } from "@/types/signaling";
-import { appById, appEntryUrl, type AppCatalogEntry } from "./catalog";
+import {
+  appById,
+  appEntryUrl,
+  appTitle,
+  type AppCatalogEntry,
+} from "./catalog";
 import "./apps.css";
 
 function jsonKey(value: unknown): string {
@@ -199,7 +204,7 @@ function AppPanelInner({
           </span>
           <div className="app-panel__titles">
             <span className="eyebrow">{t("apps.panel.eyebrow")}</span>
-            <strong>{t(app.titleKey)}</strong>
+            <strong>{appTitle(app, t)}</strong>
             <small>
               {t("apps.panel.host", {
                 name: session.hostName || t("apps.panel.unknownHost"),
@@ -261,7 +266,7 @@ function AppPanelInner({
         <iframe
           ref={iframeRef}
           className="app-panel__frame"
-          title={t(app.titleKey)}
+          title={appTitle(app, t)}
           src={appEntryUrl(app)}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
@@ -279,8 +284,9 @@ export function AppPanel() {
     (state) =>
       state.sessions.find((item) => item.id === state.joinedId) ?? null,
   );
+  const catalog = useApps((state) => state.catalog);
   if (!joinedId || !session) return null;
-  const app = appById(session.appId);
+  const app = appById(session.appId, catalog);
   if (!app) return null;
   return <AppPanelInner key={session.id} session={session} app={app} />;
 }

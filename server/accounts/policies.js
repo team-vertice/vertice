@@ -36,6 +36,26 @@ export const HTTP_ROUTES = [
   { metodo: "GET", padrao: /^\/api\/releases$/, acesso: "publico" },
   { metodo: "PUT", padrao: /^\/api\/home$/, acesso: "jwt" },
   { metodo: "POST", padrao: /^\/api\/home\/asset$/, acesso: "jwt" },
+  // Community visual apps: public catalog/files; uploads and moderation
+  // authenticate inside the handler (local host allowed in desktop mode).
+  { metodo: "GET", padrao: /^\/api\/apps$/, acesso: "publico" },
+  { metodo: "POST", padrao: /^\/api\/apps$/, acesso: "jwt" },
+  { metodo: "GET", padrao: /^\/api\/apps\/submissions$/, acesso: "jwt" },
+  {
+    metodo: "POST",
+    padrao: /^\/api\/apps\/[a-z0-9-]{2,32}\/(?:approve|reject)$/,
+    acesso: "jwt",
+  },
+  {
+    metodo: "PATCH",
+    padrao: /^\/api\/apps\/[a-z0-9-]{2,32}$/,
+    acesso: "jwt",
+  },
+  {
+    metodo: "DELETE",
+    padrao: /^\/api\/apps\/[a-z0-9-]{2,32}$/,
+    acesso: "jwt",
+  },
   { metodo: "POST", padrao: /^\/chat\/arquivos$/, acesso: "jwt" },
   { metodo: "GET", padrao: /^\/chat\/arquivos\/[^/]+$/, acesso: "assinatura" },
   { metodo: "POST", padrao: /^\/efeitos$/, acesso: "jwt" },
@@ -54,11 +74,14 @@ export function httpPolicy(method, pathname) {
   const homeRoute =
     pathname === "/api/home" || pathname === "/api/home/asset";
   const releaseRoute = pathname === "/api/releases";
+  const appRoute =
+    pathname === "/api/apps" || pathname.startsWith("/api/apps/");
   if (
     pathname === "/api" ||
     (pathname.startsWith("/api/") &&
       !themeRoute &&
       !homeRoute &&
+      !appRoute &&
       !releaseRoute &&
       !pathname.startsWith("/api/bots/"))
   )
@@ -67,6 +90,8 @@ export function httpPolicy(method, pathname) {
     if (route.metodo === method && route.padrao.test(pathname)) return route;
   // Our prefix, unknown path: the module responds 404 (it knows the routes for real).
   if (pathname.startsWith("/api/bots/")) return { acesso: "modulo" };
+  if (pathname === "/api/apps" || pathname.startsWith("/api/apps/"))
+    return { acesso: "modulo" };
   if (pathname.startsWith("/chat/") || pathname.startsWith("/efeitos"))
     return { acesso: "modulo" };
   return { acesso: "publico" };

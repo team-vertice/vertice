@@ -586,6 +586,9 @@ function handleMessage(message: ServerMessage): void {
       );
       return;
     }
+    case "app:catalog":
+      useApps.getState().setServerCatalog(message.apps, message.revision);
+      return;
     case "app:sessions":
       useApps.getState().setSessions(message.sessions);
       return;

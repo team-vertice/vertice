@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { joinApp } from "@/lib/runtime";
 import { useApps } from "@/stores/apps";
 import { useCall } from "@/stores/call";
-import { appById } from "./catalog";
+import { appById, appTitle } from "./catalog";
 import "./apps.css";
 
 interface Props {
@@ -21,6 +21,7 @@ export function AppActivityIcon({ participantId }: Props) {
   const { t } = useTranslation();
   const sessions = useApps((state) => state.sessions);
   const joinedId = useApps((state) => state.joinedId);
+  const catalog = useApps((state) => state.catalog);
   const room = useCall((state) => state.room);
   const summary = useCall((state) =>
     state.rooms.find((item) => item.code === state.room?.code),
@@ -33,7 +34,7 @@ export function AppActivityIcon({ participantId }: Props) {
     sessions.find((item) =>
       item.participants.some((person) => person.id === participantId),
     ) ?? null;
-  const app = session ? appById(session.appId) : null;
+  const app = session ? appById(session.appId, catalog) : null;
 
   const clearCloseTimer = () => {
     if (closeTimer.current !== null) {
@@ -74,7 +75,7 @@ export function AppActivityIcon({ participantId }: Props) {
 
   const canUseApps = (summary ?? room)?.canUseApps !== false;
   const joined = joinedId === session.id;
-  const appName = t(app.titleKey);
+  const appName = appTitle(app, t);
   const aria = t("apps.activity.aria", { app: appName });
 
   const show = () => {

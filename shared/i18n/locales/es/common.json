@@ -1126,6 +1126,10 @@
       "gerenciar_tela_inicial": {
         "label": "Gestionar pantalla inicial",
         "description": "Editar el destacado, los temas y los medios de la pantalla inicial."
+      },
+      "gerenciar_apps": {
+        "label": "Gestionar aplicaciones",
+        "description": "Aprobar, rechazar, desactivar y quitar aplicaciones de la comunidad."
       }
     }
   },
@@ -1601,9 +1605,11 @@
       "running": "En curso",
       "otherActive": "Otra app está activa",
       "sandboxBadge": "App Vértice",
-      "sandboxNote": "Las apps se ejecutan en un marco aislado, sin acceso a tu cuenta, mensajes ni internet. Pronto la comunidad también podrá publicar apps aquí.",
+      "sandboxNote": "Las apps se ejecutan en un marco aislado, sin acceso a tu cuenta, mensajes ni internet. Las apps de la comunidad se aprueban antes de aparecer aquí.",
       "joinGame": "Entrar al juego",
-      "startAnother": "Iniciar otra partida"
+      "startAnother": "Iniciar otra partida",
+      "communityBadge": "Comunidad",
+      "by": "por {{name}}"
     },
     "invite": {
       "opened": "{{name}} abrió {{app}}",
@@ -1631,7 +1637,8 @@
         "name": "Tres en línea",
         "description": "Duelo clásico de X y O por turnos, con marcador y espacio para que la sala mire.",
         "players": "2 jugadores + espectadores"
-      }
+      },
+      "playersRange": "{{min}} a {{max}} jugadores"
     },
     "errors": {
       "generic": "No se pudo usar la aplicación.",
@@ -1654,6 +1661,42 @@
       "join": "Entrar al juego",
       "back": "Volver al juego",
       "aria": "En actividad: {{app}}"
+    },
+    "community": {
+      "eyebrow": "Comunidad",
+      "title": "Apps de la comunidad",
+      "hint": "Envía un ZIP con vertice-app.json y archivos estáticos. La moderación lo aprueba antes de mostrarlo en las salas.",
+      "upload": "Enviar app (.zip)",
+      "uploading": "Enviando…",
+      "submitted": "App enviada para aprobación.",
+      "published": "App publicada en la central.",
+      "pendingModeration": "Esperando aprobación",
+      "myPending": "Tus envíos",
+      "waiting": "esperando aprobación",
+      "approve": "Aprobar",
+      "approved": "App aprobada y publicada.",
+      "reject": "Rechazar",
+      "rejected": "Envío rechazado.",
+      "manageTitle": "Apps de la comunidad publicadas",
+      "approvedLabel": "publicada",
+      "pendingVersion": "nueva versión {{version}} pendiente",
+      "disabled": "desactivada",
+      "enable": "Activar",
+      "disable": "Desactivar",
+      "enabled": "App reactivada.",
+      "disabledDone": "App desactivada.",
+      "delete": "Eliminar",
+      "removed": "App eliminada.",
+      "errors": {
+        "too-large": "El paquete es demasiado grande.",
+        "invalid": "Paquete inválido.",
+        "pending": "Ya hay un envío esperando aprobación para esta app.",
+        "limit": "Límite de apps alcanzado.",
+        "sem-permissao": "No tienes permiso para moderar apps.",
+        "nao-autenticado": "Inicia sesión para enviar apps.",
+        "modo-local": "Solo la máquina del servidor puede publicar en este modo.",
+        "generic": "No se pudo completar la operación con la app."
+      }
     }
   }
 }

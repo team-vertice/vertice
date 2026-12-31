@@ -357,7 +357,7 @@ const CODE_LENGTH_ORDER = [
   1,
   15
 ];
-function inflateRawFallback(bytes) {
+function inflateRawFallback(bytes, limit = Infinity) {
   const reader = new DeflateReader(bytes);
   const output = [];
   let finalBlock = false;
@@ -371,6 +371,8 @@ function inflateRawFallback(bytes) {
       if ((length ^ 65535) !== inverse)
         throw new Error("ZIP corrompido: bloco DEFLATE inv\xE1lido.");
       const literal = reader.readBytes(length);
+      if (output.length + literal.length > limit)
+        throw new Error("Arquivo grande demais dentro do ZIP.");
       for (let index = 0; index < literal.length; index += 1)
         output.push(literal[index]);
       continue;
@@ -423,6 +425,8 @@ function inflateRawFallback(bytes) {
     while (true) {
       const symbol = decodeHuffman(reader, literalTree);
       if (symbol < 256) {
+        if (output.length + 1 > limit)
+          throw new Error("Arquivo grande demais dentro do ZIP.");
         output.push(symbol);
         continue;
       }
@@ -437,15 +441,18 @@ function inflateRawFallback(bytes) {
       const distance = DISTANCE_BASE[distanceSymbol] + reader.readBits(DISTANCE_EXTRA[distanceSymbol]);
       if (distance <= 0 || distance > output.length)
         throw new Error("ZIP corrompido: refer\xEAncia DEFLATE inv\xE1lida.");
+      if (output.length + length > limit)
+        throw new Error("Arquivo grande demais dentro do ZIP.");
       for (let index = 0; index < length; index += 1)
         output.push(output[output.length - distance]);
     }
   }
   return Uint8Array.from(output);
 }
-async function inflateRaw(bytes) {
+async function inflateRaw(bytes, limit = Infinity) {
   const Decompression = globalThis.DecompressionStream;
-  if (typeof Decompression !== "function") return inflateRawFallback(bytes);
+  if (typeof Decompression !== "function")
+    return inflateRawFallback(bytes, limit);
   const stream = new Decompression("deflate-raw");
   const writer = stream.writable.getWriter();
   const write = writer.write(bytes).then(() => writer.close());
@@ -458,8 +465,12 @@ async function inflateRaw(bytes) {
       if (done) break;
       if (!value) continue;
       const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
-      chunks.push(chunk);
       total += chunk.length;
+      if (total > limit) {
+        await reader.cancel().catch(() => {});
+        throw new Error("Arquivo grande demais dentro do ZIP.");
+      }
+      chunks.push(chunk);
     }
     await write;
   } finally {
@@ -473,7 +484,12 @@ async function inflateRaw(bytes) {
   }
   return output;
 }
-async function readZip(input) {
+async function readZip(input, options = {}) {
+  const maxFiles = Number(options.maxFiles) > 0 ? Number(options.maxFiles) : Infinity;
+  const maxTotalBytes =
+    Number(options.maxTotalBytes) > 0 ? Number(options.maxTotalBytes) : Infinity;
+  const maxFileBytes =
+    Number(options.maxFileBytes) > 0 ? Number(options.maxFileBytes) : Infinity;
   const data = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (data.length < 22)
     throw new Error("Arquivo ZIP inv\xE1lido ou vazio.");
@@ -494,10 +510,13 @@ async function readZip(input) {
   const centralOffset = view.getUint32(eocd + 16, true);
   if (disk !== 0 || centralDisk !== 0 || entries === 65535 || centralSize === 4294967295 || centralOffset === 4294967295)
     throw new Error("ZIP com m\xFAltiplos volumes ou ZIP64 n\xE3o \xE9 suportado.");
+  if (entries > maxFiles)
+    throw new Error("O ZIP tem arquivos demais.");
   if (centralOffset + centralSize > data.length)
     throw new Error("Arquivo ZIP corrompido.");
   const files = /* @__PURE__ */ new Map();
   let cursor = centralOffset;
+  let totalBytes = 0;
   for (let index = 0; index < entries; index += 1) {
     if (cursor + 46 > data.length || view.getUint32(cursor, true) !== CENTRAL_SIGNATURE)
       throw new Error("Diret\xF3rio central do ZIP inv\xE1lido.");
@@ -520,6 +539,10 @@ async function readZip(input) {
       continue;
     if (flags & 1)
       throw new Error("ZIP protegido por senha n\xE3o \xE9 suportado.");
+    if (uncompressedSize > maxFileBytes)
+      throw new Error(`Arquivo grande demais no ZIP: ${name}.`);
+    if (totalBytes + uncompressedSize > maxTotalBytes)
+      throw new Error("Conte\xFAdo descompactado grande demais no ZIP.");
     if (localOffset + 30 > data.length || view.getUint32(localOffset, true) !== LOCAL_SIGNATURE)
       throw new Error("Cabe\xE7alho local do ZIP inv\xE1lido.");
     const localNameLength = view.getUint16(localOffset + 26, true);
@@ -530,10 +553,16 @@ async function readZip(input) {
     const compressed = data.subarray(dataStart, dataStart + compressedSize);
     let bytes;
     if (method === 0) bytes = compressed.slice();
-    else if (method === 8) bytes = await inflateRaw(compressed);
+    else if (method === 8)
+      bytes = await inflateRaw(compressed, maxFileBytes);
     else throw new Error(`M\xE9todo de compress\xE3o ZIP n\xE3o suportado (${method}).`);
     if (bytes.length !== uncompressedSize && uncompressedSize !== 0)
       throw new Error(`Tamanho inv\xE1lido no ZIP: ${name}.`);
+    if (bytes.length > maxFileBytes)
+      throw new Error(`Arquivo grande demais no ZIP: ${name}.`);
+    totalBytes += bytes.length;
+    if (totalBytes > maxTotalBytes)
+      throw new Error("Conte\xFAdo descompactado grande demais no ZIP.");
     files.set(name, bytes);
   }
   return files;

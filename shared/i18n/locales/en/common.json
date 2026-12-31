@@ -1126,6 +1126,10 @@
       "gerenciar_tela_inicial": {
         "label": "Manage home screen",
         "description": "Edit the hero, topics and media on the home screen."
+      },
+      "gerenciar_apps": {
+        "label": "Manage apps",
+        "description": "Approve, reject, disable and remove community apps."
       }
     }
   },
@@ -1601,9 +1605,11 @@
       "running": "Running",
       "otherActive": "Another app is active",
       "sandboxBadge": "Vértice app",
-      "sandboxNote": "Apps run in an isolated frame with no access to your account, messages or the internet. Soon the community will be able to publish apps here too.",
+      "sandboxNote": "Apps run in an isolated frame with no access to your account, messages or the internet. Community apps are approved before appearing here.",
       "joinGame": "Join game",
-      "startAnother": "Start another game"
+      "startAnother": "Start another game",
+      "communityBadge": "Community",
+      "by": "by {{name}}"
     },
     "invite": {
       "opened": "{{name}} started {{app}}",
@@ -1631,7 +1637,8 @@
         "name": "Tic-Tac-Toe",
         "description": "Classic X and O duel in turns, with a scoreboard and room to watch.",
         "players": "2 players + spectators"
-      }
+      },
+      "playersRange": "{{min}} to {{max}} players"
     },
     "errors": {
       "generic": "Could not use the app.",
@@ -1654,6 +1661,42 @@
       "join": "Join game",
       "back": "Back to game",
       "aria": "In activity: {{app}}"
+    },
+    "community": {
+      "eyebrow": "Community",
+      "title": "Community apps",
+      "hint": "Upload a ZIP with vertice-app.json and static files. Moderation approves it before it appears to rooms.",
+      "upload": "Upload app (.zip)",
+      "uploading": "Uploading…",
+      "submitted": "App sent for approval.",
+      "published": "App published to the center.",
+      "pendingModeration": "Waiting for approval",
+      "myPending": "Your submissions",
+      "waiting": "waiting for approval",
+      "approve": "Approve",
+      "approved": "App approved and published.",
+      "reject": "Reject",
+      "rejected": "Submission rejected.",
+      "manageTitle": "Published community apps",
+      "approvedLabel": "published",
+      "pendingVersion": "new version {{version}} pending",
+      "disabled": "disabled",
+      "enable": "Enable",
+      "disable": "Disable",
+      "enabled": "App re-enabled.",
+      "disabledDone": "App disabled.",
+      "delete": "Delete",
+      "removed": "App removed.",
+      "errors": {
+        "too-large": "The package is too large.",
+        "invalid": "Invalid package.",
+        "pending": "A submission for this app is already waiting for approval.",
+        "limit": "App limit reached.",
+        "sem-permissao": "You do not have permission to moderate apps.",
+        "nao-autenticado": "Sign in to submit apps.",
+        "modo-local": "Only the server machine can publish in this mode.",
+        "generic": "Could not complete the app operation."
+      }
     }
   }
 }

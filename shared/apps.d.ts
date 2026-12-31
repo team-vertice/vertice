@@ -17,4 +17,14 @@ export const APP_LIMITS: {
   maxParticipants: number;
   maxSessionsPerRoom: number;
 };
+export const APP_PACKAGE_LIMITS: {
+  manifestName: string;
+  maxPackageBytes: number;
+  maxFileBytes: number;
+  maxTotalBytes: number;
+  maxFiles: number;
+  maxManifestBytes: number;
+};
+export const APP_PACKAGE_PERMISSIONS: string[];
+export function isValidAppId(value: string): boolean;
 export function findBuiltinApp(id: string): BuiltinApp | null;

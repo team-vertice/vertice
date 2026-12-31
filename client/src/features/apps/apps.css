@@ -129,6 +129,162 @@
   border-color: color-mix(in srgb, var(--lime) 42%, var(--line));
 }
 
+.app-card.is-community {
+  border-color: color-mix(in srgb, var(--yellow) 28%, var(--line));
+}
+
+.app-card.is-community .app-card__eyebrow {
+  color: var(--yellow);
+}
+
+.app-community {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel-soft) 58%, transparent);
+}
+
+.app-community__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.app-community__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.app-community__eyebrow,
+.app-community__subtitle {
+  color: var(--yellow);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.app-community__intro strong {
+  color: var(--ink);
+  font:
+    600 16px/1.2 "Space Grotesk",
+    sans-serif;
+}
+
+.app-community__intro p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.app-community__file {
+  display: none;
+}
+
+.app-community__upload {
+  margin-top: 0 !important;
+  padding: 9px 14px;
+  font-size: 12px;
+  flex: none;
+}
+
+.app-community__feedback {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.app-community__feedback.is-ok {
+  border: 1px solid color-mix(in srgb, var(--lime) 35%, var(--line));
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
+}
+
+.app-community__feedback.is-error {
+  border: 1px solid color-mix(in srgb, var(--red) 40%, var(--line));
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+}
+
+.app-community__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.app-community__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+}
+
+.app-community__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: #101312;
+  font-size: 18px;
+}
+
+.app-community__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.app-community__copy strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.app-community__copy small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.app-community__actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.app-community__actions .primary-button,
+.app-community__actions .secondary-button {
+  margin-top: 0;
+  padding: 7px 11px;
+  font-size: 11px;
+}
+
+.app-community__danger {
+  color: var(--red) !important;
+  border-color: color-mix(in srgb, var(--red) 35%, var(--line)) !important;
+}
+
 .app-card__top {
   display: flex;
   align-items: center;

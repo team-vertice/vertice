@@ -61,11 +61,13 @@ export function createApps({
   broadcast,
   canUse = () => true,
   canManage = () => false,
+  findApp = findBuiltinApp,
   now = () => Date.now(),
   ids = () => randomUUID(),
 } = {}) {
   /** @type {Map<string, Map<string, {id:string, appId:string, hostId:string, participants:Set<string>, snapshot:unknown}>>} */
   const sessionsByRoom = new Map();
+  const roomsByCode = new Map();
 
   const error = (socket, code, extra = {}) =>
     send(socket, { type: "app:error", code, ...extra });
@@ -115,7 +117,10 @@ export function createApps({
 
   function pruneRoomIfEmpty(roomCode) {
     const sessions = sessionsByRoom.get(roomCode);
-    if (sessions && sessions.size === 0) sessionsByRoom.delete(roomCode);
+    if (sessions && sessions.size === 0) {
+      sessionsByRoom.delete(roomCode);
+      roomsByCode.delete(roomCode);
+    }
   }
 
   function removeParticipant(room, session, memberId) {
@@ -164,7 +169,7 @@ export function createApps({
   }
 
   function start(socket, room, message) {
-    const app = findBuiltinApp(message.appId);
+    const app = findApp(message.appId);
     if (!app) return error(socket, "unknownApp", { appId: String(message.appId ?? "") });
     const sessions = sessionMap(room);
     if (sessions.size >= APP_LIMITS.maxSessionsPerRoom) {
@@ -197,7 +202,7 @@ export function createApps({
   function join(socket, room, message) {
     const session = sessionById(room, message.sessionId);
     if (!session) return error(socket, "missing", { sessionId: message.sessionId ?? null });
-    const app = findBuiltinApp(session.appId);
+    const app = findApp(session.appId);
     const maxPlayers = Math.min(
       app?.maxPlayers ?? APP_LIMITS.maxParticipants,
       APP_LIMITS.maxParticipants,
@@ -299,6 +304,7 @@ export function createApps({
       if (!message || !APP_MESSAGE_TYPES.has(message.type)) return;
       if (!sessionFor(socket, room))
         return error(socket, "room", { sessionId: message.sessionId ?? null });
+      roomsByCode.set(room.code, room);
       if (message.type !== "app:leave" && !canUse(socket, room.code))
         return error(socket, "permission", {
           appId: message.appId,
@@ -325,6 +331,7 @@ export function createApps({
     /** Sends the list of active sessions to a socket that just joined/resumed the room. */
     onRoomJoined(socket, room) {
       if (!socket || !room) return;
+      if (sessionMap(room).size > 0) roomsByCode.set(room.code, room);
       const sessions = [...sessionMap(room).values()].map((session) =>
         publicSession(room, session),
       );
@@ -346,6 +353,36 @@ export function createApps({
 
     onRoomRemoved(roomCode) {
       sessionsByRoom.delete(roomCode);
+      roomsByCode.delete(roomCode);
+    },
+
+    /** Ends every active session of an app (used when it is disabled/removed). */
+    endByApp(appId) {
+      const id = String(appId ?? "");
+      let changed = false;
+      for (const [code, sessions] of [...sessionsByRoom.entries()]) {
+        let removed = false;
+        for (const [sessionId, session] of [...sessions.entries()]) {
+          if (session.appId !== id) continue;
+          sessions.delete(sessionId);
+          removed = true;
+          changed = true;
+        }
+        if (!removed) continue;
+        const room = roomsByCode.get(code);
+        if (sessions.size === 0) {
+          sessionsByRoom.delete(code);
+          roomsByCode.delete(code);
+        }
+        if (room)
+          broadcast(room, {
+            type: "app:sessions",
+            sessions: [...sessions.values()].map((session) =>
+              publicSession(room, session),
+            ),
+          });
+      }
+      return changed;
     },
 
     sessionsOf(room) {

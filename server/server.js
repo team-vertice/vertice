@@ -69,6 +69,9 @@ import { createPreviewFetcher } from "./chat/preview.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
 import { createApps } from "./apps/index.js";
+import { buildAppCatalog, createAppStore } from "./apps/store.js";
+import { createAppRoutes } from "./apps/http.js";
+import { findBuiltinApp } from "../shared/apps.js";
 import { PROTOCOL, compareVersions, versionAtLeast } from "../shared/version.js";
 
 // Containers often get IPv6 records from DNS without a working IPv6 route.
@@ -649,6 +652,8 @@ let accountThemes = null;
 let themeRoutes = null;
 let homeStore = null;
 let homeRoutes = null;
+let appStore = null;
+let appRoutes = null;
 let releaseFeed = null;
 let releaseRoutes = null;
 let bans = createBans();
@@ -1175,6 +1180,24 @@ function text(value, max = 64) {
   return String(value ?? "")
     .trim()
     .slice(0, max);
+}
+
+function currentAppCatalog() {
+  return appStore
+    ? buildAppCatalog(appStore)
+    : { version: 1, revision: 0, apps: [] };
+}
+
+function appCatalogMessage() {
+  return { type: "app:catalog", ...currentAppCatalog() };
+}
+
+function broadcastAppCatalog() {
+  if (!appStore) return;
+  const message = appCatalogMessage();
+  for (const socket of sockets.values()) {
+    if (socket.presented) send(socket, message);
+  }
 }
 
 function send(socket, message) {
@@ -4944,6 +4967,7 @@ const requestHandler = async (request, response) => {
       return removeLocalAccount(request, response, match[1]);
   }
   if (homeRoutes && (await homeRoutes(request, response, requestUrl))) return;
+  if (appRoutes && (await appRoutes(request, response, requestUrl))) return;
   if (releaseRoutes && (await releaseRoutes(request, response, requestUrl)))
     return;
   if (themeRoutes && (await themeRoutes(request, response, requestUrl))) return;
@@ -5178,6 +5202,7 @@ async function handleConnection(socket, request) {
             refreshExpiryMs: 0,
           }),
         });
+        if (appStore) send(socket, appCatalogMessage());
         return;
       }
       // Route coverage: every known message has a policy; anything not
@@ -5958,6 +5983,9 @@ export async function startVerticeServer({
 } = {}) {
   const resolvedConfig = accountsConfig(process.env, auth);
   await startLog(chatOptions?.dataDir);
+  appStore = createAppStore({
+    folder: join(dataFolder(chatOptions?.dataDir), "apps"),
+  });
   await startAccounts({
     dataDir: chatOptions?.dataDir,
     config: resolvedConfig,
@@ -5995,6 +6023,23 @@ export async function startVerticeServer({
     allowLocal: resolvedConfig.mode === "local" ? isHostMachine : null,
     onChange: () => broadcastToClients({ type: "home:changed" }, "home"),
   });
+  appRoutes = createAppRoutes({
+    store: appStore,
+    accounts,
+    allowLocal: resolvedConfig.mode === "local" ? isHostMachine : null,
+    log,
+    onChange: ({ action, id }) => {
+      if (action === "disabled" || action === "removed") apps?.endByApp(id);
+      if (
+        action === "approved" ||
+        action === "published" ||
+        action === "disabled" ||
+        action === "enabled" ||
+        action === "removed"
+      )
+        broadcastAppCatalog();
+    },
+  });
   releaseFeed = createReleaseFeed();
   releaseRoutes = createReleaseRoutes(releaseFeed);
   if (resolvedConfig.mode === "local")
@@ -6009,6 +6054,7 @@ export async function startVerticeServer({
     broadcast,
     canUse: (socket, code) => canInRoomFor(socket, "usar_apps", code),
     canManage: (socket, room) => canManageRoom(socket, room),
+    findApp: (id) => findBuiltinApp(id) ?? appStore?.findPublic(id) ?? null,
   });
   const { server, websocket, protocol, heartbeat } = createVerticeServer();
   broadcastToClients = (message, feature = "themes") => {
@@ -6061,6 +6107,8 @@ export async function startVerticeServer({
                 await bots?.close();
                 bots = null;
                 apps = null;
+                appStore = null;
+                appRoutes = null;
                 clearInterval(logPruning);
                 await log.flush();
                 await panelPersistence?.close();

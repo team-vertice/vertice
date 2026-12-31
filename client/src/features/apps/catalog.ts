@@ -1,14 +1,20 @@
 import { BUILTIN_APPS, type BuiltinApp } from "@shared/apps.js";
+import type { AppCatalogItem } from "@/types/signaling";
 
 export interface AppCatalogEntry extends BuiltinApp {
   accent: string;
-  titleKey: "apps.catalog.quiz.name" | "apps.catalog.tictactoe.name";
-  descriptionKey:
-    | "apps.catalog.quiz.description"
-    | "apps.catalog.tictactoe.description";
-  playersKey:
-    | "apps.catalog.quiz.players"
-    | "apps.catalog.tictactoe.players";
+  source: "builtin" | "community";
+  titleKey?: string;
+  descriptionKey?: string;
+  playersKey?: string;
+  description?: string;
+  author?: string;
+}
+
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+function tr(t: unknown): Translate {
+  return t as Translate;
 }
 
 const VISUALS: Record<string, { accent: string }> = {
@@ -19,13 +25,71 @@ const VISUALS: Record<string, { accent: string }> = {
 export const APP_CATALOG: AppCatalogEntry[] = BUILTIN_APPS.map((app) => ({
   ...app,
   accent: VISUALS[app.id]?.accent ?? "var(--lime)",
-  titleKey: `apps.catalog.${app.id}.name` as AppCatalogEntry["titleKey"],
-  descriptionKey: `apps.catalog.${app.id}.description` as AppCatalogEntry["descriptionKey"],
-  playersKey: `apps.catalog.${app.id}.players` as AppCatalogEntry["playersKey"],
+  source: "builtin",
+  titleKey: `apps.catalog.${app.id}.name`,
+  descriptionKey: `apps.catalog.${app.id}.description`,
+  playersKey: `apps.catalog.${app.id}.players`,
 }));
 
-export function appById(id: string): AppCatalogEntry | null {
-  return APP_CATALOG.find((app) => app.id === id) ?? null;
+function communityEntry(item: AppCatalogItem): AppCatalogEntry | null {
+  if (!item || typeof item.id !== "string" || !item.id.trim()) return null;
+  if (item.source === "builtin") return null;
+  if (APP_CATALOG.some((builtin) => builtin.id === item.id)) return null;
+  if (typeof item.entry !== "string" || !item.entry.trim()) return null;
+  return {
+    id: item.id,
+    name: String(item.name ?? item.id),
+    description: String(item.description ?? ""),
+    version: String(item.version ?? "1.0.0"),
+    entry: item.entry,
+    icon: String(item.icon || "🧩"),
+    minPlayers: Number(item.minPlayers) || 1,
+    maxPlayers: Number(item.maxPlayers) || 16,
+    permissions: Array.isArray(item.permissions) ? item.permissions : [],
+    accent: String(item.color || "var(--lime)"),
+    source: "community",
+    author: item.author ? String(item.author) : "",
+  };
+}
+
+/** Built-in apps plus the server's approved community catalog. */
+export function buildCatalog(items: AppCatalogItem[] = []): AppCatalogEntry[] {
+  const community = items
+    .map(communityEntry)
+    .filter((entry): entry is AppCatalogEntry => Boolean(entry))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return [...APP_CATALOG, ...community];
+}
+
+export function appById(
+  id: string,
+  catalog: AppCatalogEntry[] = APP_CATALOG,
+): AppCatalogEntry | null {
+  return catalog.find((app) => app.id === id) ?? null;
+}
+
+export function appTitle(app: AppCatalogEntry, translate: unknown): string {
+  const t = tr(translate);
+  return app.source === "builtin" && app.titleKey ? t(app.titleKey) : app.name;
+}
+
+export function appDescription(
+  app: AppCatalogEntry,
+  translate: unknown,
+): string {
+  const t = tr(translate);
+  if (app.source === "builtin" && app.descriptionKey)
+    return t(app.descriptionKey);
+  return app.description ?? "";
+}
+
+export function appPlayers(app: AppCatalogEntry, translate: unknown): string {
+  const t = tr(translate);
+  if (app.source === "builtin" && app.playersKey) return t(app.playersKey);
+  return t("apps.catalog.playersRange", {
+    min: app.minPlayers,
+    max: app.maxPlayers,
+  });
 }
 
 export function appEntryUrl(app: Pick<BuiltinApp, "entry">): string {

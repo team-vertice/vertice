@@ -24,6 +24,13 @@ describe("HTTP routes", () => {
     assert.equal(httpPolicy("GET", "/api/releases").acesso, "publico");
     assert.equal(httpPolicy("PUT", "/api/home").acesso, "jwt");
     assert.equal(httpPolicy("POST", "/api/home/asset").acesso, "jwt");
+    assert.equal(httpPolicy("GET", "/api/apps").acesso, "publico");
+    assert.equal(httpPolicy("POST", "/api/apps").acesso, "jwt");
+    assert.equal(httpPolicy("GET", "/api/apps/submissions").acesso, "jwt");
+    assert.equal(httpPolicy("POST", "/api/apps/trivia/approve").acesso, "jwt");
+    assert.equal(httpPolicy("PATCH", "/api/apps/trivia").acesso, "jwt");
+    assert.equal(httpPolicy("DELETE", "/api/apps/trivia").acesso, "jwt");
+    assert.equal(httpPolicy("GET", "/api/apps/unknown/path").acesso, "modulo");
   });
 
   it("uploads require JWT and chat downloads use a signature", () => {

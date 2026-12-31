@@ -68,6 +68,25 @@ export interface AppSession {
   participants: AppParticipant[];
 }
 
+/** Entry in the server app catalog: built-in or an approved community package. */
+export interface AppCatalogItem {
+  id: string;
+  name: string;
+  description?: string;
+  version: string;
+  entry: string;
+  icon?: string;
+  color?: string;
+  minPlayers: number;
+  maxPlayers: number;
+  permissions?: string[];
+  source?: "builtin" | "community";
+  author?: string;
+  submittedAt?: number | null;
+  approvedAt?: number | null;
+  updatedAt?: number | null;
+}
+
 export interface RoomSummary {
   code: string;
   roomName: string;
@@ -474,6 +493,12 @@ export type ServerMessage =
       effects?: number;
     }
   | { type: "app:sessions"; sessions: AppSession[] }
+  | {
+      type: "app:catalog";
+      version: number;
+      revision: number;
+      apps: AppCatalogItem[];
+    }
   | {
       type: "app:joined";
       session: AppSession;

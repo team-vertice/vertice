@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StatusIcons } from "@/components/Icons/status";
 import { useApps } from "@/stores/apps";
 import { useCall } from "@/stores/call";
+import type { Profile } from "@/types/roles";
 import type { AppSession, Room } from "@/types/signaling";
 
 const startApp = vi.fn((..._args: unknown[]) => undefined);
@@ -11,6 +12,31 @@ const endApp = vi.fn((..._args: unknown[]) => undefined);
 const leaveApp = vi.fn((..._args: unknown[]) => undefined);
 const sendAppMessage = vi.fn((..._args: unknown[]) => true);
 const saveAppSnapshot = vi.fn((..._args: unknown[]) => true);
+const fetchAppCatalog = vi.fn(async (..._args: unknown[]): Promise<any> => ({
+  version: 1,
+  revision: 0,
+  apps: [],
+}));
+const fetchAppSubmissions = vi.fn(
+  async (..._args: unknown[]): Promise<any> => ({
+    canSubmit: true,
+    canManage: false,
+    pending: [],
+    managed: [],
+  }),
+);
+const uploadCommunityApp = vi.fn(
+  async (..._args: unknown[]): Promise<any> => ({
+    status: "pending",
+    app: null,
+    pending: null,
+  }),
+);
+const approveCommunityApp = vi.fn(async (..._args: unknown[]) => undefined);
+const rejectCommunityApp = vi.fn(async (..._args: unknown[]) => undefined);
+const setCommunityAppDisabled = vi.fn(async (..._args: unknown[]) => undefined);
+const removeCommunityApp = vi.fn(async (..._args: unknown[]) => undefined);
+
 vi.mock("@/lib/runtime", () => ({
   startApp: (...args: unknown[]) => startApp(...args),
   joinApp: (...args: unknown[]) => joinApp(...args),
@@ -18,6 +44,16 @@ vi.mock("@/lib/runtime", () => ({
   leaveApp: (...args: unknown[]) => leaveApp(...args),
   sendAppMessage: (...args: unknown[]) => sendAppMessage(...args),
   saveAppSnapshot: (...args: unknown[]) => saveAppSnapshot(...args),
+}));
+vi.mock("@/lib/apps/client", () => ({
+  fetchAppCatalog: (...args: unknown[]) => fetchAppCatalog(...args),
+  fetchAppSubmissions: (...args: unknown[]) => fetchAppSubmissions(...args),
+  uploadCommunityApp: (...args: unknown[]) => uploadCommunityApp(...args),
+  approveCommunityApp: (...args: unknown[]) => approveCommunityApp(...args),
+  rejectCommunityApp: (...args: unknown[]) => rejectCommunityApp(...args),
+  setCommunityAppDisabled: (...args: unknown[]) =>
+    setCommunityAppDisabled(...args),
+  removeCommunityApp: (...args: unknown[]) => removeCommunityApp(...args),
 }));
 
 const { AppCenter } = await import("./AppCenter");
@@ -66,12 +102,23 @@ const ticTacToe: AppSession = {
 describe("app components", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    fetchAppCatalog.mockResolvedValue({ version: 1, revision: 0, apps: [] });
+    fetchAppSubmissions.mockResolvedValue({
+      canSubmit: true,
+      canManage: false,
+      pending: [],
+      managed: [],
+    });
     useApps.getState().reset();
+    useApps.getState().setServerCatalog([], 0);
     useCall.setState({
       room,
       rooms: [{ ...room, count: 2 }],
       myId: "ana",
       name: "Ana",
+      profile: null,
+      authenticated: false,
+      account: false,
     });
   });
 
@@ -309,6 +356,166 @@ describe("app components", () => {
     fireEvent.click(button);
     expect(joinApp).toHaveBeenCalledWith("q1");
     expect(screen.queryByTestId("activity-popover-ana")).toBeNull();
+  });
+
+  it("shows an approved community app in the catalog, panel and invites", async () => {
+    const community = {
+      id: "trivia",
+      name: "Trivia Comunidade",
+      description: "Perguntas da galera",
+      version: "1.0.0",
+      entry: "/community-apps/trivia/abc/index.html",
+      icon: "🎯",
+      color: "#f0c674",
+      minPlayers: 1,
+      maxPlayers: 6,
+      source: "community" as const,
+      author: "Marina",
+    };
+    fetchAppCatalog.mockResolvedValueOnce({
+      version: 1,
+      revision: 3,
+      apps: [community],
+    });
+    render(<AppCenter open onClose={() => {}} />);
+    const card = await screen.findByTestId("app-card-trivia");
+    expect(card).toHaveTextContent("Trivia Comunidade");
+    expect(card).toHaveTextContent("Comunidade");
+    expect(card).toHaveTextContent("Perguntas da galera");
+    expect(card).toHaveTextContent("Marina");
+    fireEvent.click(screen.getByTestId("app-action-trivia"));
+    expect(startApp).toHaveBeenCalledWith("trivia");
+
+    appsStore.getState().joinedSession(
+      {
+        id: "s-trivia",
+        appId: "trivia",
+        hostId: "ana",
+        hostName: "Ana",
+        participants: [{ id: "ana", name: "Ana" }],
+      },
+      null,
+    );
+    render(<AppPanel />);
+    const frame = screen.getByTestId("app-frame");
+    expect(frame.getAttribute("src")).toContain(
+      "/community-apps/trivia/abc/index.html",
+    );
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+
+    appsStore.getState().leaveLocal();
+    appsStore.setState({ dismissed: [] });
+    render(<AppInvite />);
+    expect(screen.getByTestId("app-invite")).toHaveTextContent(
+      "Ana abriu Trivia Comunidade",
+    );
+  });
+
+  it("shows the upload control and pending submission for an account", async () => {
+    const profile: Profile = {
+      id: "member-1",
+      userName: "marina",
+      displayName: "Marina",
+      owner: false,
+      guest: false,
+      roles: [],
+      permissions: [],
+    };
+    useCall.setState({ profile, authenticated: true, account: true });
+    fetchAppSubmissions.mockResolvedValue({
+      canSubmit: true,
+      canManage: false,
+      pending: [
+        {
+          id: "trivia",
+          name: "Trivia",
+          version: "1.0.0",
+          icon: "🎯",
+          author: "Marina",
+          submittedAt: 100,
+        },
+      ],
+      managed: [],
+    });
+    render(<AppCenter open onClose={() => {}} />);
+    expect(await screen.findByTestId("app-pending-trivia")).toHaveTextContent(
+      "aguardando aprovação",
+    );
+    expect(screen.queryByTestId("app-approve-trivia")).toBeNull();
+    expect(screen.getByTestId("app-upload-button")).toBeEnabled();
+
+    const file = new File(["zip"], "trivia.zip", { type: "application/zip" });
+    uploadCommunityApp.mockResolvedValueOnce({
+      status: "pending",
+      app: null,
+      pending: null,
+    });
+    fireEvent.change(screen.getByTestId("app-upload-input"), {
+      target: { files: [file] },
+    });
+    await waitFor(() => expect(uploadCommunityApp).toHaveBeenCalledWith(file));
+    await waitFor(() =>
+      expect(screen.getByTestId("app-community-feedback")).toHaveTextContent(
+        "App enviado para aprovação.",
+      ),
+    );
+  });
+
+  it("moderates pending and published community apps", async () => {
+    const profile: Profile = {
+      id: "owner-1",
+      userName: "owner",
+      displayName: "Owner",
+      owner: true,
+      guest: false,
+      roles: [],
+      permissions: ["gerenciar_apps"],
+    };
+    useCall.setState({ profile, authenticated: true, account: true });
+    fetchAppSubmissions.mockResolvedValue({
+      canSubmit: true,
+      canManage: true,
+      pending: [
+        {
+          id: "trivia",
+          name: "Trivia",
+          version: "1.0.0",
+          icon: "🎯",
+          author: "Marina",
+          submittedAt: 100,
+        },
+      ],
+      managed: [
+        {
+          id: "tool",
+          name: "Ferramenta",
+          version: "2.0.0",
+          icon: "🛠️",
+          author: "Caio",
+          disabled: false,
+          status: "approved",
+          publishedVersion: "2.0.0",
+          pendingVersion: null,
+        },
+      ],
+    });
+    render(<AppCenter open onClose={() => {}} />);
+    expect(await screen.findByTestId("app-pending-trivia")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("app-approve-trivia"));
+    await waitFor(() => expect(approveCommunityApp).toHaveBeenCalledWith("trivia"));
+
+    fireEvent.click(screen.getByTestId("app-reject-trivia"));
+    await waitFor(() => expect(rejectCommunityApp).toHaveBeenCalledWith("trivia"));
+
+    expect(await screen.findByTestId("app-managed-tool")).toHaveTextContent(
+      "Ferramenta",
+    );
+    fireEvent.click(screen.getByTestId("app-toggle-tool"));
+    await waitFor(() =>
+      expect(setCommunityAppDisabled).toHaveBeenCalledWith("tool", true),
+    );
+    fireEvent.click(screen.getByTestId("app-delete-tool"));
+    await waitFor(() => expect(removeCommunityApp).toHaveBeenCalledWith("tool"));
   });
 
   it("activity icon does not appear without a session and offers 'back' when already playing", () => {

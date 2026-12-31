@@ -1,5 +1,10 @@
 import { create } from "zustand";
-import type { AppSession } from "@/types/signaling";
+import {
+  APP_CATALOG,
+  buildCatalog,
+  type AppCatalogEntry,
+} from "@/features/apps/catalog";
+import type { AppCatalogItem, AppSession } from "@/types/signaling";
 
 export interface AppIncomingEvent {
   seq: number;
@@ -10,6 +15,9 @@ export interface AppIncomingEvent {
 const MAX_BUFFERED_EVENTS = 200;
 
 interface AppsState {
+  /** Built-ins plus approved community apps announced by the server. */
+  catalog: AppCatalogEntry[];
+  catalogRevision: number;
   /** Every active app session in the current room (one per app). */
   sessions: AppSession[];
   /** Session the local user is participating in, or null. */
@@ -25,6 +33,7 @@ interface AppsState {
   nextSeq: number;
 
   setStoreOpen: (open: boolean) => void;
+  setServerCatalog: (apps: AppCatalogItem[], revision?: number) => void;
   setSessions: (sessions: AppSession[]) => void;
   joinedSession: (session: AppSession, snapshot: unknown) => void;
   leaveLocal: () => void;
@@ -36,6 +45,8 @@ interface AppsState {
 }
 
 export const useApps = create<AppsState>((set) => ({
+  catalog: APP_CATALOG,
+  catalogRevision: 0,
   sessions: [],
   joinedId: null,
   panelOpen: false,
@@ -46,6 +57,12 @@ export const useApps = create<AppsState>((set) => ({
   nextSeq: 0,
 
   setStoreOpen: (storeOpen) => set({ storeOpen }),
+
+  setServerCatalog: (apps, revision) =>
+    set({
+      catalog: buildCatalog(Array.isArray(apps) ? apps : []),
+      catalogRevision: Number(revision) || 0,
+    }),
 
   setSessions: (raw) =>
     set((state) => {

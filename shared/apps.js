@@ -32,6 +32,26 @@ export const APP_LIMITS = {
   maxSessionsPerRoom: 8,
 };
 
+/** Limits and manifest name for community packages (ZIP). */
+export const APP_PACKAGE_LIMITS = {
+  manifestName: "vertice-app.json",
+  maxPackageBytes: 4 * 1024 * 1024,
+  maxFileBytes: 2 * 1024 * 1024,
+  maxTotalBytes: 8 * 1024 * 1024,
+  maxFiles: 100,
+  maxManifestBytes: 16 * 1024,
+};
+
+/** Capabilities a package may request; the sandbox bridge is the only API. */
+export const APP_PACKAGE_PERMISSIONS = [
+  "room.participants",
+  "session.sync",
+];
+
+export function isValidAppId(value) {
+  return /^[a-z0-9][a-z0-9-]{1,31}$/.test(String(value ?? ""));
+}
+
 export function findBuiltinApp(id) {
   const clean = String(id ?? "").trim();
   return BUILTIN_APPS.find((app) => app.id === clean) ?? null;

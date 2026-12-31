@@ -117,6 +117,50 @@ describe("apps store", () => {
     expect(useApps.getState().dismissed).toEqual(["t1"]);
   });
 
+  it("merges the server community catalog with the built-ins and keeps it on reset", () => {
+    useApps.getState().setServerCatalog(
+      [
+        {
+          id: "quiz",
+          name: "Builtin from server",
+          version: "1.0.0",
+          entry: "apps/quiz/index.html",
+          minPlayers: 1,
+          maxPlayers: 12,
+          source: "builtin",
+        },
+        {
+          id: "trivia",
+          name: "Trivia Comunidade",
+          description: "Perguntas",
+          version: "1.2.0",
+          entry: "/community-apps/trivia/token/index.html",
+          icon: "🎯",
+          color: "#f0c674",
+          minPlayers: 1,
+          maxPlayers: 8,
+          source: "community",
+          author: "Marina",
+        },
+      ],
+      7,
+    );
+    const state = useApps.getState();
+    expect(state.catalogRevision).toBe(7);
+    expect(state.catalog.map((app) => app.id)).toEqual(["quiz", "tictactoe", "trivia"]);
+    const community = state.catalog.find((app) => app.id === "trivia");
+    expect(community).toMatchObject({
+      source: "community",
+      accent: "#f0c674",
+      author: "Marina",
+      description: "Perguntas",
+    });
+    useApps.getState().reset();
+    expect(useApps.getState().catalog.some((app) => app.id === "trivia")).toBe(
+      true,
+    );
+  });
+
   it("reset clears everything including the modal", () => {
     useApps.getState().setSessions([quiz, ticTacToe]);
     useApps.getState().joinedSession(quiz, {});

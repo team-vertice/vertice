@@ -67,6 +67,11 @@ export const PERMISSIONS = [
     rotulo: "Gerenciar tela inicial",
     descricao: "Editar o destaque, os tópicos e as mídias da tela inicial.",
   },
+  {
+    chave: "gerenciar_apps",
+    rotulo: "Gerenciar aplicativos",
+    descricao: "Aprovar, recusar, desativar e remover aplicativos da comunidade.",
+  },
 ];
 
 export const PERMISSION_KEYS = PERMISSIONS.map((item) => item.chave);
