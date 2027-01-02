@@ -38,6 +38,20 @@ const RELEASES_URL =
  */
 export const WHATS_NEW_RELEASES: WhatsNewRelease[] = [
   {
+    version: "2.18.1",
+    items: {
+      pt: [
+        "Aplicativos da sala agora podem travar o ponteiro do mouse para jogos e atividades que precisam de movimentos contínuos, como jogos em primeira pessoa.",
+      ],
+      en: [
+        "Room apps can now lock the mouse pointer for games and activities that need continuous movement, such as first-person games.",
+      ],
+      es: [
+        "Las apps de la sala ahora pueden bloquear el puntero del mouse para juegos y actividades que necesitan movimiento continuo, como juegos en primera persona.",
+      ],
+    },
+  },
+  {
     version: "2.18.0",
     items: {
       pt: [

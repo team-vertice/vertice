@@ -7,34 +7,13 @@
 # - `version` precisa ser igual à versão do package.json (sem o "v").
 # - Use uma lista por idioma (pt, en, es); frases curtas, sem jargão técnico.
 # - Uma frase por linha, começando com "- ".
-version: 2.18.0
+version: 2.18.1
 
 pt:
-  - A Central de Aplicativos chegou para deixar a sala ainda mais divertida: abra Quiz, Jogo da Velha, Ourtube e apps da comunidade sem sair da chamada.
-  - Vários jogos podem ficar abertos ao mesmo tempo na sala, com convite para entrar, indicador de atividade, aba de recentes, busca por nome e filtro por avaliação.
-  - No Quiz, são 100 perguntas em português, inglês e espanhol, temas variados e rodadas escolhidas pelo anfitrião. Todo mundo responde no próprio dispositivo e a resposta só é revelada quando todos marcarem.
-  - O Jogo da Velha ganhou assentos para jogar ou assistir, melhor de três rounds, placar, revanche e uma comemoração com louros, confetes e sons.
-  - O Ourtube toca vídeos do YouTube em grupo com playlist compartilhada, reordenação, tela cheia nativa e sincronização inteligente de play, pausa e avanço — inclusive em outra janela.
-  - No Ourtube, o anfitrião distribui estrelinhas: quem tem estrela controla tudo e quem não tem só assiste. Volume, idioma e legendas continuam individuais.
-  - O painel do desenvolvedor está disponível em verticedeveloper.devcesar.com: entre com sua conta Vértice, peça acesso, publique apps da comunidade e acompanhe aprovações, avaliações e denúncias.
-  - Correções na criação de salas VPN: o servidor agora abre por uma origem segura, liberando microfone e câmera, e a conexão da sala VPN ficou mais estável.
+  - Aplicativos da sala agora podem travar o ponteiro do mouse para jogos e atividades que precisam de movimentos contínuos, como jogos em primeira pessoa.
 
 en:
-  - The App Center is here to make rooms even more fun: open Quiz, Tic-Tac-Toe, Ourtube and community apps without leaving the call.
-  - Several games can stay open in the room at once, with invitations, activity indicators, a Recent tab, name search and rating filter.
-  - Quiz now has 100 questions in Portuguese, English and Spanish, multiple themes and host-picked rounds. Everyone answers on their own device and answers are only revealed once everyone has picked.
-  - Tic-Tac-Toe now has seats to play or watch, best-of-three rounds, a scoreboard, rematches and a celebration with laurels, confetti and sounds.
-  - Ourtube plays YouTube videos together with a shared playlist, reordering, native fullscreen and smart play, pause and seek sync — even in a separate window.
-  - In Ourtube, the host can hand out stars: starred participants get full control while everyone else watches. Volume, language and subtitles stay personal.
-  - The developer panel is live at verticedeveloper.devcesar.com: sign in with your Vértice account, request access, publish community apps and follow approvals, reviews and reports.
-  - Fixes for VPN room creation: the server now loads from a secure origin, unlocking microphone and camera, and the VPN room connection is more reliable.
+  - Room apps can now lock the mouse pointer for games and activities that need continuous movement, such as first-person games.
 
 es:
-  - ¡Llegó la Central de Aplicaciones para animar aún más la sala! Abre Quiz, Tres en Línea, Ourtube y apps de la comunidad sin salir de la llamada.
-  - Se pueden tener varios juegos abiertos a la vez en la sala, con invitaciones, indicador de actividad, pestaña de recientes, búsqueda por nombre y filtro por valoración.
-  - Quiz reúne 100 preguntas en portugués, inglés y español, temas variados y rondas elegidas por el anfitrión. Cada persona responde en su dispositivo y la respuesta solo se revela cuando todos eligen.
-  - Tres en Línea ahora tiene asientos para jugar o mirar, al mejor de tres rondas, marcador, revancha y una celebración con laureles, confeti y sonidos.
-  - Ourtube reproduce videos de YouTube en grupo con lista compartida, reordenación, pantalla completa nativa y sincronización inteligente de play, pausa y avance, incluso en otra ventana.
-  - En Ourtube, el anfitrión reparte estrellas: quien tiene estrella controla todo y quien no, solo mira. El volumen, el idioma y los subtítulos siguen siendo individuales.
-  - El panel del desarrollador está disponible en verticedeveloper.devcesar.com: entra con tu cuenta Vértice, solicita acceso, publica apps de la comunidad y sigue aprobaciones, reseñas y denuncias.
-  - Correcciones al crear salas VPN: el servidor ahora abre desde un origen seguro, liberando micrófono y cámara, y la conexión de la sala VPN es más estable.
+  - Las apps de la sala ahora pueden bloquear el puntero del mouse para juegos y actividades que necesitan movimiento continuo, como juegos en primera persona.
