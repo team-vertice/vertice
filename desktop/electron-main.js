@@ -1928,6 +1928,7 @@ function configureSession() {
     "clipboard-read",
     "clipboard-sanitized-write",
     "fullscreen",
+    "pointerLock",
   ]);
   // Chromium sends the origin sometimes with a trailing slash, sometimes empty (with the real value
   // in `details`). Comparing the raw string rejected the app itself, and without the

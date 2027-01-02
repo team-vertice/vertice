@@ -253,7 +253,7 @@ export const PAGE = `<!doctype html>
       <button type="button" id="sandbox-close" class="action" data-i18n="sandbox.close">Fechar</button>
     </div>
     <div class="sandbox__body">
-      <iframe id="sandbox-frame" sandbox="allow-scripts" referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'"></iframe>
+      <iframe id="sandbox-frame" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'"></iframe>
       <pre id="sandbox-log" class="sandbox__log"></pre>
     </div>
   </div>

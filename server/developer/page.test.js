@@ -19,7 +19,7 @@ describe("developer panel page", () => {
     assert.match(page, /data-tab="developers"/);
     assert.match(page, /data-tab="audit"/);
     assert.match(page, /sandbox-frame/);
-    assert.match(page, /sandbox="allow-scripts"/);
+    assert.match(page, /sandbox="allow-scripts allow-pointer-lock"/);
     assert.match(page, /x-vertice-developer/);
     assert.match(page, /Solicitar acesso/);
     assert.match(page, /Entrar com Vértice/);

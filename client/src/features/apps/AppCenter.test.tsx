@@ -312,7 +312,7 @@ describe("app components", () => {
     appsStore.getState().joinedSession(quiz, null);
     render(<AppPanel />);
     const frame = screen.getByTestId("app-frame");
-    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts allow-pointer-lock");
     expect(frame.getAttribute("src")).toContain("/apps/quiz/index.html");
     expect(frame).toHaveAttribute("referrerpolicy", "no-referrer");
     expect(screen.getByTestId("app-loading")).toBeInTheDocument();
@@ -519,7 +519,7 @@ describe("app components", () => {
     expect(frame.getAttribute("src")).toContain(
       "/community-apps/trivia/abc/index.html",
     );
-    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts allow-pointer-lock");
 
     appsStore.getState().leaveLocal();
     appsStore.setState({ dismissed: [] });
@@ -977,7 +977,7 @@ describe("app components", () => {
     expect(frame.getAttribute("src")).toBe(
       "https://official.test/community-apps/a/t/index.html",
     );
-    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts allow-pointer-lock");
     expect(screen.queryByTestId("app-rate-button")).toBeNull();
     expect(screen.queryByTestId("app-report-button")).toBeNull();
   });

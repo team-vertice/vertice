@@ -454,7 +454,7 @@ function AppPanelInner({
           className="app-panel__frame"
           title={appTitle(app, t)}
           src={appEntryUrl(app)}
-          sandbox="allow-scripts"
+          sandbox="allow-scripts allow-pointer-lock"
           referrerPolicy="no-referrer"
           allow="camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'"
           data-testid="app-frame"
